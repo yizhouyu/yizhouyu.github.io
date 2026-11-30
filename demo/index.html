@@ -57,6 +57,8 @@
 .bh .count b { display: block; font: 900 96px/1 var(--font); font-stretch: 112%; color: var(--accent); }
 
 .list { list-style: none; border-top: 1px solid var(--line); }
+.sec { padding: 64px var(--gut) 28px; }
+.sec p { margin-top: 12px; font: 500 19px/1.4 var(--font); color: var(--ink-2); max-width: 34em; }
 .item a { display: grid; grid-template-columns: 96px minmax(0, 1fr) 340px; text-decoration: none; border-bottom: 1px solid var(--line); transition: background .15s; }
 .item a:hover { background: var(--tint); }
 .item .no { padding: 26px 0 0 var(--gut); font: 900 34px/1 var(--font); font-stretch: 112%; color: var(--muted); }
@@ -78,7 +80,8 @@
   .item a { grid-template-columns: 1fr; }
   .item .no { padding: 18px var(--gut) 0; font-size: 22px; }
   .item .tx { padding: 10px var(--gut) 22px; border-right: 0; }
-  .item .cv { display: none; }
+  .item .cv { order: -1; padding: 18px var(--gut) 0; }
+  .sec { padding: 40px var(--gut) 22px; }
 }
 </style>
 </head>
@@ -108,105 +111,111 @@
           <h1 class="d" style="margin-top:14px">Demos.</h1>
           <p>Small things I built with AI agents. Each one is a page you can open and use.</p>
         </div>
-        <div class="count"><b>14</b><span class="cap">Live</span></div>
+        <div class="count"><b>10</b><span class="cap">Live</span></div>
       </header>
       <ol class="list" reversed>
         <li class="item"><a href="/demo/seat/">
-          <span class="no" aria-hidden="true">14</span>
+          <span class="no" aria-hidden="true">10</span>
           <div class="tx"><h2>Left or right side of the plane?</h2>
           <p>Pull up a shade and land at Newark: is Manhattan on your side? The wind decides. Learn the ten-second rule for Newark, Kennedy and LaGuardia, and practice the landmarks before your next flight.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Newark, JFK, LaGuardia</span><span>Real flight paths</span></div></div>
+          <div class="meta cap"><span>Newark, JFK, LaGuardia</span><span>Real flight paths</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/seat/cover.jpg" alt="Two airplane windows, one showing the Manhattan skyline" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/walk/">
-          <span class="no" aria-hidden="true">13</span>
+          <span class="no" aria-hidden="true">09</span>
           <div class="tx"><h2>Never wait at a red light</h2>
           <p>Walk Midtown Manhattan corner by corner: red ahead, do you wait or cross the other way? Race a neighbor who chooses the opposite, and learn how New Yorkers keep moving without ever crossing on red.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Midtown signals</span><span>Race a neighbor</span></div></div>
+          <div class="meta cap"><span>Midtown signals</span><span>Race a neighbor</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/walk/cover.jpg" alt="Midtown Manhattan from above with a walker choosing at a red light" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/selfie/">
-          <span class="no" aria-hidden="true">12</span>
+          <span class="no" aria-hidden="true">08</span>
           <div class="tx"><h2>Why does my face look big in selfies?</h2>
           <p>Drag the phone away from a sculpted head and watch the nose shrink: it is the distance, not your face. Then zoom, group photos, and the one move that fixes it.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Drag the phone</span><span>For every selfie</span></div></div>
+          <div class="meta cap"><span>Drag the phone</span><span>For every selfie</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/selfie/cover.jpg" alt="A sculpted white head photographed very close, its nose looking large" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/microwave/">
-          <span class="no" aria-hidden="true">11</span>
+          <span class="no" aria-hidden="true">07</span>
           <div class="tx"><h2>Why is it hot outside and cold inside?</h2>
           <p>Cut a heap of reheated rice and look: the edge is burning, the middle is cold. Press it, hollow it, stir it, cover it, and watch the coldest bite climb past the safe line.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Five moves</span><span>Heat computed live</span></div></div>
+          <div class="meta cap"><span>Five moves</span><span>Heat computed live</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/microwave/cover.jpg" alt="A heap of rice cut open on a plate, red hot at the edges and blue cold in the middle" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/elevator/">
-          <span class="no" aria-hidden="true">10</span>
+          <span class="no" aria-hidden="true">06</span>
           <div class="tx"><h2>If the cable snaps, do I fall?</h2>
           <p>Cut the six cables of an old New York elevator, one by one, and see what catches you. Then take away the next thing, and the next: how many must fail before it really falls, and why it can even shoot upward.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Seven small experiments</span><span>Real physics</span></div></div>
+          <div class="meta cap"><span>Seven small experiments</span><span>Real physics</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/elevator/cover.jpg" alt="A cutaway model of an old elevator with its machine room and a passenger in the car" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/window/">
-          <span class="no" aria-hidden="true">09</span>
+          <span class="no" aria-hidden="true">05</span>
           <div class="tx"><h2>When does the sun come in this window?</h2>
           <p>Pick any window in Manhattan and drag the sun through a day or a year. See which building takes your light, what a few floors more would give you, and a trick for your next apartment viewing: count fists.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Real buildings</span><span>For apartment hunting</span></div></div>
+          <div class="meta cap"><span>Real buildings</span><span>For apartment hunting</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/window/cover.jpg" alt="Sunlight from a window falling across a wooden floor" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/subway/">
-          <span class="no" aria-hidden="true">08</span>
+          <span class="no" aria-hidden="true">04</span>
           <div class="tx"><h2>How far can I get in 30 minutes?</h2>
           <p>Tap the station nearest your home: how much of the city is within 30 minutes, at 8:30 a.m. and in the dead of night? Guess, race an express against a local, and find the minute not to miss.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Real timetable</span><span>Every minute of the day</span></div></div>
+          <div class="meta cap"><span>Real timetable</span><span>Every minute of the day</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/subway/cover.jpg" alt="A night map of the New York subway with the streets within 30 minutes lit up" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/flood/">
-          <span class="no" aria-hidden="true">07</span>
+          <span class="no" aria-hidden="true">03</span>
           <div class="tx"><h2>Pour water on New York</h2>
           <p>You are renting in New York. Before you sign, make it rain: where does the water go, which flat floods, and when is it the sea instead? Then look up any place in the five boroughs.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>For renters</span><span>Look up your street</span></div></div>
+          <div class="meta cap"><span>For renters</span><span>Look up your street</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/flood/cover.jpg" alt="A plaster model of lower Manhattan with water in its streets" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/wifi/">
-          <span class="no" aria-hidden="true">06</span>
+          <span class="no" aria-hidden="true">02</span>
           <div class="tx"><h2>Where should I put the router?</h2>
           <p>Drag the router until every room can play video, in 15 different homes or your own. Then see both kinds of Wi-Fi at once: what 2.4 and 5 GHz really are, and which one to join where.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Draw your home</span><span>Waves computed live</span></div></div>
+          <div class="meta cap"><span>Draw your home</span><span>Waves computed live</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/wifi/cover.jpg" alt="A blueprint of an apartment with Wi-Fi waves spreading through it" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/qr/">
-          <span class="no" aria-hidden="true">05</span>
+          <span class="no" aria-hidden="true">01</span>
           <div class="tx"><h2>Ruin a QR code</h2>
           <p>Three scratches to make it unreadable. Then six scenes from daily life: will it scan? Learn what the three corners are for, and make a code with your own logo that still works.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>Game</span><span>How QR codes work</span></div></div>
+          <div class="meta cap"><span>Game</span><span>How QR codes work</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/qr/cover.jpg" alt="A letterpress QR code being scratched" width="1280" height="720"></div>
         </a></li>
+      </ol>
+      <header class="sec">
+        <span class="cap">Manuals, rebuilt</span>
+        <p>Picture-only assembly manuals turned into guides you can follow step by step. Unofficial; not affiliated with IKEA.</p>
+      </header>
+      <ol class="list guides" reversed>
         <li class="item"><a href="/demo/ikea-brimnes-3d/">
           <span class="no" aria-hidden="true">04</span>
           <div class="tx"><h2>IKEA BRIMNES storage bed in 3D</h2>
           <p>All 48 steps of the bed as a live 3D view. When a panel hides the hardware you are fitting, drag to look behind it, or zoom in on a single cam lock.</p>
-          <div class="meta cap"><time datetime="2026-11-25">Nov 25, 2026</time><span>48 steps</span><span>Drag to look around</span><span>Unofficial</span></div></div>
+          <div class="meta cap"><span>48 steps</span><span>Drag to look around</span><span>Unofficial</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/ikea-brimnes-3d/cover.jpg" alt="The finished bed with its four drawers pulled out, in the live 3D view" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/ikea-kallax-3d/">
           <span class="no" aria-hidden="true">03</span>
           <div class="tx"><h2>IKEA KALLAX shelf in 3D</h2>
           <p>The same shelf, drawn live in the browser instead of played as a video. Drag to look behind a panel, zoom in on a screw, and press Reset view to go back to the suggested angle.</p>
-          <div class="meta cap"><time datetime="2026-11-24">Nov 24, 2026</time><span>9 steps</span><span>Drag to look around</span><span>Unofficial</span></div></div>
+          <div class="meta cap"><span>9 steps</span><span>Drag to look around</span><span>Unofficial</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/ikea-kallax-3d/cover.jpg" alt="The seven panels of the shelf unit laid out, in the live 3D view" width="1280" height="720"></div>
         </a></li>
         <li class="item"><a href="/demo/ikea-brimnes/">
           <span class="no" aria-hidden="true">02</span>
           <div class="tx"><h2>IKEA BRIMNES storage bed, step by step</h2>
           <p>A 48-step picture manual with no words, turned into a guide you can follow: a 3D animation for every step, narration and captions in English and Chinese, a picture of every piece of hardware, and the official drawing beside each step.</p>
-          <div class="meta cap"><time datetime="2026-11-24">Nov 24, 2026</time><span>48 steps</span><span>About 3 hours to build</span><span>Unofficial</span></div></div>
+          <div class="meta cap"><span>48 steps</span><span>About 3 hours to build</span><span>Unofficial</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/ikea-brimnes/finished.jpg" alt="3D render of the finished bed frame with drawers" width="1600" height="900"></div>
         </a></li>
         <li class="item"><a href="/demo/ikea-kallax/">
           <span class="no" aria-hidden="true">01</span>
           <div class="tx"><h2>IKEA KALLAX shelf, step by step</h2>
           <p>The first test of the idea, on a 9-step manual. Claude read the manual page by page, wrote the build as data, and animated it in Blender. A program checks the animation before it goes out, for example that every screw turns clockwise.</p>
-          <div class="meta cap"><time datetime="2026-11-24">Nov 24, 2026</time><span>9 steps</span><span>About 25 minutes to build</span><span>Unofficial</span></div></div>
+          <div class="meta cap"><span>9 steps</span><span>About 25 minutes to build</span><span>Unofficial</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/ikea-kallax/finished.jpg" alt="3D render of the finished 2 by 2 shelf unit" width="1600" height="900"></div>
         </a></li>
       </ol>
