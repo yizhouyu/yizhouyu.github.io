@@ -1,7 +1,7 @@
 // All words. {x} are filled in by app.js. en uses feet, zh uses metres.
 export const pickLang = () => { try { const q = new URLSearchParams(location.search).get("lang"); if (q === "en" || q === "zh") return q; const s = localStorage.getItem("elevator.lang"); if (s === "en" || s === "zh") return s; } catch { } return /^zh/i.test(navigator.language || "") ? "zh" : "en"; };
 const en = {
-  title: "Cut the Cable", home: "← All demos", other: "中文", otherL: "切换到中文", about: "About", sound: ["Sound: off", "Sound: on"], theme: ["Lights off", "Lights on"],
+  title: "Cut the Cable", home: "← All demos", other: "中文", otherL: "切换到中文", about: "About", sound: ["Sound: off", "Sound: on"], theme: ["Lights off", "Lights on"], lightDark: "Light / dark",
   canvas: "A cutaway model of an elevator shaft: the machine on top, the car in the middle, the pit below. You can cut its parts.",
   prev: "Back", next: "Next", 
   hold: "What saves you", holdN: "{n} of 8 found", holdHint: "Each time something saves the car, its name goes here. Tap a name to read what it does.",
@@ -140,7 +140,7 @@ const en = {
 };
 const num = n => ["No", "One", "Two", "Three", "Four", "Five", "Six"][n];
 const zh = {
-  title: "剪断电梯", home: "← 全部 demo", other: "EN", otherL: "Switch to English", about: "说明", sound: ["声音：关", "声音：开"], theme: ["关灯", "开灯"],
+  title: "剪断电梯", home: "← 全部 demo", other: "EN", otherL: "Switch to English", about: "说明", sound: ["声音：关", "声音：开"], theme: ["关灯", "开灯"], lightDark: "浅色 / 深色",
   canvas: "一个剖开的电梯井模型：上面是机器，中间是轿厢，下面是井底。你可以剪断里面的零件。",
   prev: "上一步", next: "下一步", 
   hold: "是什么保住了你", holdN: "找到 {n} / 8", holdHint: "每次有东西救了轿厢，它的名字就写在这里。点名字，看它做什么。",

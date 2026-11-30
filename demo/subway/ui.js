@@ -15,7 +15,7 @@ export function initUI(A, core) {
   ui.words = () => {
     document.documentElement.lang = A.lang === "zh" ? "zh-Hans" : "en"; $("#lang").textContent = z().other; $("#lang").lang = A.lang === "zh" ? "en" : "zh-Hans"; $("#home").textContent = z().home; $("#aboutB").textContent = z().about; $("#map").setAttribute("aria-label", z().map); $("#strip").setAttribute("aria-label", z().strip); $("#back1").setAttribute("aria-label", z().back1); $("#fwd1").setAttribute("aria-label", z().fwd1); theme(); ui.ask(); A.numbers(); ui.render(); A.pokeStrip();
   };
-  const theme = () => { const b = $("#theme"); b.title = z().theme[S.theme]; b.setAttribute("aria-label", z().theme[S.theme]); b.dataset.m = S.theme; };
+  const theme = () => { const b = $("#theme"); b.title = z().lightDark; b.setAttribute("aria-label", z().lightDark); b.dataset.m = S.theme; };
   $("#lang").onclick = () => { A.lang = A.lang === "en" ? "zh" : "en"; A.store.set("lang", A.lang); const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", A.lang); try { history.replaceState(null, "", u); } catch { } } ui.words(); if (!$("#modal").hidden) ui.reopen?.(); };
   $("#theme").onclick = () => { S.theme = { auto: A.isDark ? "light" : "dark", light: A.isDark ? "light" : "auto", dark: "auto" }[S.theme]; if (S.theme === "auto") A.store.set("theme", ""); theme(); ui.toast(z().theme[S.theme]); A.saveURL(); A.pokeStrip(); };
   $("#aboutB").onclick = () => ui.about();

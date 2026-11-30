@@ -1,3 +1,4 @@
+const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg>';
 import { P, floorY } from "./sim.js";
 import { Game, verdict, MIN, PART, CODE, isBreak } from "./core.js";
 import { T, pickLang } from "./i18n.js";
@@ -127,7 +128,7 @@ function stepper(kind) { const d = el("div", null, "st"); d.append(el("span", t.
 function guess(d) { if (S.stage) return; S.guess = d; S.stage = 1; S.say = [["s3go"]]; S.lit = { brake: S.now + 1e6 }; S.halos = [{ key: "brake", a: 0, r: 3 }]; S.t3 = S.now; words(); }
 function run(d) { if (S.busy4()) return; S.head = null; S.tag = null; S.lit = {}; use(new Game({ floor: d > 0 ? 11 : 3, people: 1 })); S.say = [["s4f", d > 0 ? 11 : 3]]; S.slipT = 0; S.f4 = 0; act(d > 0 ? "U" : "D"); S.stageDir = d; words(); }
 function words() {
-  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; document.title = t.title; $("#title").textContent = t.title; $("#home").textContent = t.home; $("#lang").textContent = t.other; $("#lang").setAttribute("aria-label", t.otherL); $("#aboutb").textContent = t.about; $("#sound").textContent = t.sound[snd.on ? 1 : 0]; $("#sound").setAttribute("aria-pressed", snd.on); $("#theme").textContent = t.theme[isDark() ? 1 : 0]; cv.setAttribute("aria-label", t.canvas + " " + t.nobody + " " + t.keys);
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; document.title = t.title; $("#title").textContent = t.title; $("#home").textContent = t.home; $("#lang").textContent = t.other; $("#lang").setAttribute("aria-label", t.otherL); $("#aboutb").textContent = t.about; $("#sound").textContent = t.sound[snd.on ? 1 : 0]; $("#sound").setAttribute("aria-pressed", snd.on); $("#theme").innerHTML = ICON; $("#theme").setAttribute("aria-label", t.lightDark); $("#theme").title = t.lightDark; cv.setAttribute("aria-label", t.canvas + " " + t.nobody + " " + t.keys);
   document.body.dataset.ch = S.ch; $("#prev").textContent = t.prev; $("#prev").hidden = S.ch === 1; $("#next").textContent = t.next; $("#next").hidden = S.ch === GAME || !(S.hot || S.done.has(S.ch)); $("#next").classList.toggle("hot", S.hot); $("#skip").textContent = S.ch === GAME ? t.toStart : t.skip; $("#skip").hidden = S.hot;
   story(); tools(); ledger(); kb(); layout();
 }

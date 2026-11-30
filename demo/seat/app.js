@@ -247,7 +247,7 @@ for (const s of 'LR') { const b = $('w' + s); let st = null;
 addEventListener('keydown', e => { if (e.target.closest?.('input,.menu,dialog,svg')) return; if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && S.choose && !S.pick) { e.preventDefault(); S.choose(e.key === 'ArrowLeft' ? 'L' : 'R'); } if (e.key === ' ' && S.step === 5 && e.target === document.body) { e.preventDefault(); playTool(); } });
 
 // ---------- chrome ----------
-function words() { root.lang = lang === 'zh' ? 'zh-Hans' : 'en'; document.title = t().title; $('lang').textContent = t().lang; $('home').textContent = t().all; $('light').setAttribute('aria-label', t().theme); $('light').title = t().theme; cv.setAttribute('aria-label', t().desc); for (const s of 'LR') $('w' + s).setAttribute('aria-label', (s === 'L' ? t().seatL : t().seatR) + ' · ' + t().tapWin); }
+function words() { root.lang = lang === 'zh' ? 'zh-Hans' : 'en'; document.title = t().title; $('lang').textContent = t().lang; $('home').textContent = t().all; { const th = lang === 'zh' ? '浅色 / 深色' : 'Light / dark'; $('light').setAttribute('aria-label', th); $('light').title = th; } cv.setAttribute('aria-label', t().desc); for (const s of 'LR') $('w' + s).setAttribute('aria-label', (s === 'L' ? t().seatL : t().seatR) + ' · ' + t().tapWin); }
 $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); words(); relabel(); };
 $('light').onclick = () => { root.dataset.theme = isDark() ? 'light' : 'dark'; store.set('theme', root.dataset.theme); };
 function relabel() { // same moment, other language

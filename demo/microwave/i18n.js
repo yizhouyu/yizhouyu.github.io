@@ -1,7 +1,7 @@
 // {x} are live values. Temperatures arrive already written in the reader's unit.
 export const TXT = {
 zh: {
-  title: "微波炉|为什么|外烫里冷？", desc: "同一碗剩饭，同样 4 分钟。切开、压平、挖洞、翻一翻、盖上，看最冷的一口怎么过安全线。", home: "← 全部 demo", dark: "深色", light: "浅色", mute: "静音", sound: "声音", about: "原理和出处", lang: "EN",
+  title: "微波炉|为什么|外烫里冷？", desc: "同一碗剩饭，同样 4 分钟。切开、压平、挖洞、翻一翻、盖上，看最冷的一口怎么过安全线。", home: "← 全部 demo", dark: "深色", light: "浅色", themeL: "浅色 / 深色", soundOn: "声音：开", soundOff: "声音：关", about: "说明", lang: "EN",
   cold: "最冷 {t}", hot: "最烫 {t}", safe: "安全线 {t}", goal: "目标 {t}", sealed: "只切给你看，饭还是整碗在转", minutes: "{m} 分钟", power: "",
   tiles: ["切", "压", "挖", "翻", "盖"], tilesT: "每一步最冷的一口", sim: "模拟结果。真饭请用温度计量最冷的地方，要过 {safe}。", waves: "灰蓝的云就是微波，从右边小窗进来", heating: "正在热，点一下快进", watch: "看切面：热从外面往里走。", resting: "静置", again: "再来一次", next: "下一步", enter: "微波从这里进来",
   s0: { ask: "微波炉|为什么|外烫里冷？", say: "这堆剩饭刚热了 4 分钟。把线往下拉，|切开看看里面。", cue: "往下拉", key: "切开", done: "中间还是凉的。", why: "里面才 {lo}：微波从外面往里钻，每深 1 厘米就少掉一大半。外面也有烫有凉，炉里的微波本来就不匀；最薄的底边已经烤干，干了就能超过 {boil}。", go: "怎么救它？" },
@@ -16,7 +16,7 @@ zh: {
   dlg: { close: "关上", body: "" }, noGL: "这台设备画不了立体图，下面是切面图，动作都能照做。", tap: "点一下也行"
 },
 en: {
-  title: "Why is it hot outside and cold inside?", desc: "The same rice, the same 4 minutes. Cut it, press it, open it, stir it, cover it, and watch the coldest bite cross the safe line.", home: "← All demos", dark: "Dark", light: "Light", mute: "Mute", sound: "Sound", about: "How it works, sources", lang: "中文",
+  title: "Why is it hot outside and cold inside?", desc: "The same rice, the same 4 minutes. Cut it, press it, open it, stir it, cover it, and watch the coldest bite cross the safe line.", home: "← All demos", dark: "Dark", light: "Light", themeL: "Light / dark", soundOn: "Sound: on", soundOff: "Sound: off", about: "About", lang: "中文",
   cold: "coldest {t}", hot: "hottest {t}", safe: "safe line {t}", goal: "goal {t}", sealed: "cut only for you to see: the whole bowl is turning", minutes: "{m} min", tiles: ["Cut", "Press", "Open", "Stir", "Cover"], tilesT: "Coldest bite after each step", sim: "Simulated. For real food, check the coldest spot with a thermometer: past {safe}.", waves: "The blue-grey clouds are microwaves, coming in on the right", heating: "Heating. Tap to speed up", watch: "Watch the cut: heat walks in from the outside.", resting: "Resting", again: "Again", next: "Next", enter: "microwaves come in here",
   s0: { ask: "Why is it hot outside and cold inside?", say: "This pile of leftover rice just had 4 minutes in the microwave. Pull the wire down and look inside.", cue: "pull down", key: "Cut it", done: "The middle is still cold.", why: "Inside it is only {lo}: microwaves push in from outside, and every centimetre (⅜ inch) takes more than half of them. The outside is patchy too, because the waves in an oven are uneven; the thin rim has dried out, so it can pass {boil}.", go: "How to save it?" },
   s1: { ask: "Press it flat.", say: "The same rice, the same 4 minutes. Hold the rice and press down. First goal: the coldest bite past {g}.", cue: "press down", more: "A little flatter.", key: "Press", done: "Coldest bite: {was} to {lo}.", why: "Thinner: every bite is closer to the outside. But it is not at the safe line of {safe} yet, and the coldest part is still the middle.", bad: "Still too thick: only {lo}. Take a fresh cold bowl and press more.", go: "Next trick" },

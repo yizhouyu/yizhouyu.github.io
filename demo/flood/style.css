@@ -58,3 +58,14 @@ html.inmap #panel{max-height:46vh}.skip{flex-basis:100%;font-size:15.5px;color:v
 @media (min-width:761px){html.inmap #look{left:32px;transform:none;top:150px;width:430px}html.inmap #panel{left:32px;transform:none;width:430px;bottom:auto;top:222px;max-height:calc(100vh - 320px)}html.inmap #top{text-align:left;padding-left:18px}html.inmap #bot{justify-content:flex-start}}
 @media (max-width:760px){#bot .card{padding:7px 9px 8px}#bot .card b{font-size:15px}#bot .card .pr{font-size:20px}#bot .card small{font-size:13px;line-height:1.3}#bot .skip{flex:0 0 100%;margin:0;min-height:40px}}
 #sug small{font-size:15px;color:var(--ink)}#panel details{margin-top:9px;border-top:1px solid var(--line);padding-top:6px}#panel summary{cursor:pointer;font-size:15.5px;color:var(--dim);min-height:34px;line-height:34px}#bot .lg{background:var(--bg);padding:0 14px;pointer-events:none}@media (max-width:760px){html.inmap #bot{flex-wrap:nowrap}#bot .lg{font-size:12.5px;padding:0 8px;white-space:nowrap}}
+
+/* top bar standard */
+header{height:56px;box-sizing:content-box;padding:env(safe-area-inset-top) 28px 0;align-items:center}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;margin:0}
+header #home,header nav,header nav button{font-size:14px;color:var(--dim)}
+header #home{background:var(--bg);text-decoration:none}
+header nav{gap:20px;padding:0 10px;margin-right:-10px}
+header #home,header nav button{min-height:40px;display:inline-flex;align-items:center}
+header #home:hover,header nav button:hover{color:var(--acc)}
+@media (max-width:760px){header{height:48px;padding:env(safe-area-inset-top) 16px 0}header nav{gap:14px}}
+@media (max-height:520px) and (min-width:700px){header{padding-top:env(safe-area-inset-top)}}

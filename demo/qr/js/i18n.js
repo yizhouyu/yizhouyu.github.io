@@ -1,7 +1,7 @@
 const pl = (n, a, b = a + "s") => `${n} ${n === 1 ? a : b}`;
 export const T = {
 en: {
-  title: "Ruin a QR code", home: "← All demos", other: "中文", otherLong: "切换到中文", about: "About", lightsOff: "Lights off", lightsOn: "Lights on", mute: "Mute", unmute: "Sound", close: "Close", next: "Next", skip: "Skip", copied: "Link copied", savePic: "Save the picture", copyLink: "Copy link", chapters: "Chapters",
+  title: "Ruin a QR code", home: "← All demos", other: "中文", otherLong: "切换到中文", about: "About", lightsOff: "Lights off", lightsOn: "Lights on", mute: "Sound: on", unmute: "Sound: off", close: "Close", next: "Next", skip: "Skip", copied: "Link copied", savePic: "Save the picture", copyLink: "Copy link", chapters: "Chapters",
   rail: { ruin: "Ruin it", find: "Find it", letter: "Letters", flip: "Flip", path: "Path", spare: "Spares", make: "Make one" },
   then: { find: "", letter: "How do squares become letters?", flip: "Why does it look so messy?", path: "In what order is it read?", spare: "So how does it survive?", make: "Make one by hand" },
   ruin: {
@@ -38,7 +38,7 @@ en: {
     yourWord: "Your word", needWord: "Type something first.", room: "Up to 11 letters", full: "No more room.", bytes: n => `${n} of 11 pieces`, layRest: "Lay the rest for me", best: "Use the most even one", png: "PNG", svg: "SVG", poster: "Print", another: "Another", parts: "What each part is for", ruinIt: "Now ruin it", n1: "12 squares: “letters follow, this many.”", n2: "Your letters, 8 squares each.", n3: "Filler.", n4: "Spares, worked out from your letters.", pHead: "Made by hand.", pSays: s => `It says “${s}”.`, pLine: k => `21 × 21 squares, laid one by one. Flip pattern ${k}.` },
 },
 zh: {
-  title: "毁掉一个二维码", home: "← 全部演示", other: "EN", otherLong: "Switch to English", about: "说明", lightsOff: "关灯", lightsOn: "开灯", mute: "静音", unmute: "声音", close: "关闭", next: "下一步", skip: "跳过", copied: "链接已复制", savePic: "保存图片", copyLink: "复制链接", chapters: "章节",
+  title: "毁掉一个二维码", home: "← 全部 demo", other: "EN", otherLong: "Switch to English", about: "说明", lightsOff: "关灯", lightsOn: "开灯", mute: "声音：开", unmute: "声音：关", close: "关闭", next: "下一步", skip: "跳过", copied: "链接已复制", savePic: "保存图片", copyLink: "复制链接", chapters: "章节",
   rail: { ruin: "毁掉它", find: "找到它", letter: "字母", flip: "对调", path: "路线", spare: "备用", make: "做一个" },
   then: { find: "", letter: "方格怎么变成字母？", flip: "为什么看起来这么杂乱？", path: "按什么顺序读？", spare: "它为什么坏了还能读？", make: "亲手做一个" },
   ruin: {

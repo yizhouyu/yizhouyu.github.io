@@ -11,9 +11,9 @@ body{font:16px/1.5 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft Y
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--sun);outline-offset:3px}
-header{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 48px;font-size:14.5px}
+header{display:flex;justify-content:space-between;align-items:flex-start;height:64px;padding:8px 28px 0;box-sizing:border-box;font-size:14px}#home{display:inline-flex;align-items:center;min-height:40px}
 header a{text-decoration:none;color:var(--dim)}header a:hover,header button:hover{color:var(--ink)}
-nav{display:flex;gap:26px;align-items:center;color:var(--dim)}
+nav{display:flex;gap:20px;align-items:center;color:var(--dim)}
 nav button{min-height:40px}
 .ic svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.4}.ic svg .f{fill:currentColor;stroke:none}
 main{display:grid;grid-template-columns:368px minmax(0,1fr);grid-template-rows:auto 1fr auto auto;column-gap:64px;padding:8px 48px 28px;min-height:calc(100dvh - 64px);max-width:1760px;margin:0 auto}
@@ -100,11 +100,11 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:none;width:
 #toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;font-size:15px;z-index:9;max-width:90vw}
 svg.sd{display:block;width:290px;margin-left:-10px;max-width:100%}svg.sd .w{fill:var(--block);transition:fill .3s}svg.sd .hit{fill:transparent;cursor:pointer}svg.sd .b{fill:none;stroke:var(--ink);stroke-width:1.2}svg.sd text{font:400 16px "Marcellus W","Zhuque W",sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:middle;pointer-events:none}svg.sd g[tabindex]{cursor:pointer}svg.sd g[tabindex]:hover .w{stroke:var(--ink);stroke-width:1.5}svg.sd .on .w{fill:var(--sun)}svg.sd .me .w{stroke:var(--ink);stroke-width:1.5}svg.sd .n path{stroke:var(--dim);fill:none;stroke-width:1.2}svg.sd .n text{font-size:13px;fill:var(--dim)}
 @media (min-width:980px) and (max-height:760px){h1{font-size:34px}:lang(zh) h1{font-size:33px}#year{height:168px}#head p{margin-top:10px;font-size:16px}#head p.big{font-size:21px}#acts{margin-top:14px}#yearbox{margin-top:10px}}
-@media (min-width:980px) and (max-width:1180px){main{grid-template-columns:320px minmax(0,1fr);column-gap:36px;padding:8px 28px 24px}header{padding:0 28px}h1{font-size:36px}}
+@media (min-width:980px) and (max-width:1180px){main{grid-template-columns:320px minmax(0,1fr);column-gap:36px;padding:8px 28px 24px}h1{font-size:36px}}
 @media (min-width:980px){main[data-ch="2"] #dayrow{display:none}main[data-ch="2"] #yearbox{grid-column:2;grid-row:4;margin-top:6px}main[data-ch="2"] #stage{grid-row:1/4}main[data-ch="2"] #frame{max-height:calc(100dvh - 64px - 292px);min-height:260px}main[data-ch="2"] #year{height:clamp(180px,27dvh,290px)}}
 nav button{padding:0 6px}nav .ic{padding:10px}#tabs button{min-height:40px}
 @media (max-width:979px){
- header{height:52px;padding:0 16px;font-size:14px}nav{gap:4px}nav button{min-height:44px;min-width:44px}
+ header{height:52px;padding:0 16px;font-size:14px;align-items:center}#home{min-height:44px}nav{gap:4px}nav button{min-height:44px;min-width:44px}
  main{display:flex;flex-direction:column;padding:0 0 150px;min-height:0}
  #stage{order:1}#story{order:2;padding:14px 18px 0}#yearbox{order:3;padding:0 14px}#tools{order:4;margin:14px 18px 0}
  #frame{max-height:none;min-height:0;flex:none;height:min(42dvh,92vw)}

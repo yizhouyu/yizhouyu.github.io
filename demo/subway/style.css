@@ -155,3 +155,10 @@ body.nostrip #strip{display:none}body.nostrip #clockbox button{visibility:hidden
 
 @media (min-width:1000px) and (min-height:520px){body.topside #side{bottom:auto;top:78px}body.pick .big{font-size:30px}body.ending #side{width:500px}body.ending .rules b{font-size:31px;line-height:1.16}body.ending .rules span{font-size:17px}body.ending .rules li{padding:16px 0}body.topside #side .big{font-size:27px}}
 .slip:focus{outline:none}
+
+/* top bar standard */
+nav{left:0;right:0;top:env(safe-area-inset-top);height:56px;padding:0 28px;display:flex;align-items:center;justify-content:flex-end;gap:20px;font-size:14px;background:none;pointer-events:none}
+nav a,nav button{pointer-events:auto;padding:0;min-height:40px;font-size:14px;color:var(--soft)}
+nav #home{margin-right:auto}
+@media (max-width:999px),(max-height:519px){nav{height:48px;padding:0 16px;gap:14px}}
+@media (max-height:519px){nav{background:var(--bg)}header{padding-top:50px}}

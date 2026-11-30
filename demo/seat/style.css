@@ -7,7 +7,7 @@
 #ui{position:fixed;inset:0;pointer-events:none}#ui button,#ui a,#ui .hit,#tool{pointer-events:auto}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
-#top{position:absolute;left:0;right:0;top:0;height:56px;padding:0 24px;display:flex;align-items:center;gap:20px;font-size:14px;color:var(--soft);z-index:5}
+#top{position:absolute;left:0;right:0;top:0;height:56px;padding:0 28px;display:flex;align-items:center;gap:20px;font-size:14px;color:var(--soft);z-index:5}
 #top .sp{flex:1}#top a{color:inherit;text-decoration:none}#top button,#top a{min-height:44px;display:inline-flex;align-items:center}#top button:hover,#top a:hover{color:var(--ink)}
 #dots{display:flex;gap:9px;margin:0;padding:0;list-style:none}#dots li{width:7px;height:10px;border-radius:4px;border:1.2px solid var(--soft);opacity:.75}#dots li.on{background:var(--amber);border-color:var(--amber);opacity:1}#dots li.now{border-color:var(--ink);opacity:1;box-shadow:0 0 0 1px var(--ink)}
 #head{position:absolute;left:0;right:0;text-align:center;padding:0 24px}
@@ -44,7 +44,7 @@ h1{font-weight:300;font-size:clamp(25px,3.1vw,42px);line-height:1.18;letter-spac
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-width:640px;width:calc(100vw - 32px);max-height:86vh;padding:28px 30px;line-height:1.65;font-size:15px}dialog::backdrop{background:rgba(10,16,24,.45)}dialog h2{font-weight:300;font-size:26px;margin:0 0 .5em}dialog a{color:var(--warm)}dialog p{margin:.8em 0}
 #boot{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:13px;color:var(--soft);transition:opacity .4s}
 #bigask{display:block}
-@media (max-width:760px){.sh{display:block;margin:2px auto 0}#top{padding:0 16px;gap:14px;height:52px}#labels div{font-size:11.5px}.pile{grid-template-columns:repeat(12,8px);gap:3px}.pile i{width:8px;height:11px}.plate{font-size:13px}.plate .big{font-size:25px}.goals{gap:12px;font-size:13.5px}dialog{padding:22px 20px}#go{margin-top:8px}.see li:not(.hd) span:first-child{width:6em}}
+@media (max-width:760px){.sh{display:block;margin:2px auto 0}#top{padding:0 16px;gap:14px;height:48px}#labels div{font-size:11.5px}.pile{grid-template-columns:repeat(12,8px);gap:3px}.pile i{width:8px;height:11px}.plate{font-size:13px}.plate .big{font-size:25px}.goals{gap:12px;font-size:13.5px}dialog{padding:22px 20px}#go{margin-top:8px}.see li:not(.hd) span:first-child{width:6em}}
 @media (prefers-reduced-motion:reduce){.pulse,.pile i,.dial .gust{animation:none}}
 
 .st3 .plate .big{display:inline-block}@media (min-width:761px){.st3 .plate .sh{display:inline-block!important;margin:0 0 0 8px!important;font-size:12.5px}}

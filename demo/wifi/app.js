@@ -97,7 +97,7 @@ function roomsNow() { const f = S.sc && !S.sc.rooms ? { rooms: [], map: new Int1
 
 // ---------- words and panels
 function words() {
-  t = T[lang]; root.lang = lang === "zh" ? "zh-CN" : "en"; document.title = t.doc; $("home").textContent = mqP.matches ? t.homeS : t.home; $("home").setAttribute("aria-label", t.home); $("lang").textContent = t.lang; $("theme").textContent = isDark() ? t.light : t.dark; $("theme").setAttribute("aria-label", t.themeL); $("hint").textContent = S.stage === 1 || (whole5() && (S.sc.k === 5 || S.sc.k === 2)) ? t.tap : t.drag; $("unzoom").textContent = t.zoomOut;
+  t = T[lang]; root.lang = lang === "zh" ? "zh-CN" : "en"; document.title = t.doc; $("home").textContent = t.home; $("home").setAttribute("aria-label", t.home); $("lang").textContent = t.lang; $("theme").setAttribute("aria-label", t.themeL); $("theme").title = t.themeL; $("hint").textContent = S.stage === 1 || (whole5() && (S.sc.k === 5 || S.sc.k === 2)) ? t.tap : t.drag; $("unzoom").textContent = t.zoomOut;
   $("gl").setAttribute("aria-label", t.canvas); $("router").setAttribute("aria-label", t.router); $("phone").setAttribute("aria-label", t.phone);
   { const pos = FLOW.indexOf(S.stage); $("index").innerHTML = `<span class="dots">${FLOW.map((i, n) => `<button type="button" data-i="${i}" ${i === S.stage && i !== 5 ? 'aria-current="step"' : ""} class="${i === 5 && S.stage === 5 ? "open " : ""}${S.done.has(i) ? "done" : ""}" aria-label="${n + 1}. ${t.index[i]}" title="${t.index[i]}"><i></i></button>${i === 5 && S.stage === 5 ? t.bands.steps.map((x, k) => `<button type="button" class="sub${bandSet.has(k + 1) ? " done" : ""}" data-k="${k + 1}" ${S.sc.k === k + 1 ? "aria-current=step" : ""} aria-label="2-${k + 1} ${x.name}" title="${x.name}"><i></i></button>`).join("") : ""}`).join("")}</span><span class="where">${S.stage === 5 ? `2-${S.sc.k}` : pos < 0 ? "+" : pos + 1}${S.stage === 5 || pos < 0 ? "" : ` / ${FLOW.length}`}<em>${S.stage === 5 ? t.bands.steps[S.sc.k - 1].name : t.index[S.stage]}</em></span>`; }
   editor && editor.words(); panel(); picker(); strip(); makeTags(); ink(); things(); facts();
@@ -375,7 +375,7 @@ function bind() {
   document.addEventListener("visibilitychange", () => { last = performance.now(); slow = 16; });
 }
 function hover(e) { const p = local(e), c = $("print").classList; c.toggle("tap", S.sc ? mainOf() === "wall" && Math.abs(p[0] - 5.6) < .4 : Math.hypot(p[0] - S.router[0], p[1] - S.router[1]) * V.k > 32 && !!doorAt(p, Math.min(.24, 16 / V.k))); }
-function themed() { $("theme").textContent = isDark() ? t.light : t.dark; $("tc").content = css("--paper"); layout(); if (S.stage === 4) drawTrace(); if (whole5()) { S.sc.k === 3 && bands.drawWalk(); ink(); } }
+function themed() { $("tc").content = css("--paper"); layout(); if (S.stage === 4) drawTrace(); if (whole5()) { S.sc.k === 3 && bands.drawWalk(); ink(); } }
 const quiet = (on) => document.body.classList.toggle("quiet", on);
 function touched() { if (S.bandNote) { S.bandNote = ""; if (free() && !S.answer) panel(); } S.moves = (S.moves || 0) + 1; S.touched = true; quiet(true); if (S.sent) { S.sent = 0; panel(); } if (S.answer && S.answer.at !== "free") { S.answer.at = "free"; const b = $("swap"); if (b) b.textContent = t.toBest; freeLine(); } }
 function moveTo(p) {

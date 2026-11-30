@@ -14,8 +14,8 @@ button:disabled{opacity:.35;cursor:default}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--green);outline-offset:3px}
 [hidden]{display:none!important}
-.top{position:relative;z-index:4;display:flex;align-items:center;justify-content:flex-end;gap:26px;padding:10px 32px 0;font-size:13px;height:52px;flex:none}
-button.t,a.t{font-size:13px}.t{color:var(--soft);text-decoration:none;white-space:nowrap;line-height:32px}
+.top{position:relative;z-index:4;display:flex;align-items:center;justify-content:flex-end;gap:20px;padding:4px 28px 0;font-size:14px;height:52px;flex:none}#home{margin-right:auto}
+button.t,a.t{font-size:14px}.t{color:var(--soft);text-decoration:none;white-space:nowrap;line-height:40px;min-height:40px}
 .t:hover{color:var(--ink)}
 .stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 372px;column-gap:8px;padding:0 64px 0 40px;min-height:0;align-items:center}
 .wall{display:flex;justify-content:center;align-items:center;min-width:0}
@@ -98,9 +98,9 @@ h1{font-weight:300;font-size:clamp(30px,2.9vw,44px);line-height:1.1;letter-spaci
 .pic .acts{display:grid;gap:6px;justify-items:start}
 .btn{border-bottom:1px solid var(--ink);min-height:44px;padding:6px 0;font-size:15px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--wall);padding:8px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90vw;z-index:30}.toast.on{opacity:1}
-@media (min-width:1600px){body,.say{font-size:18px}.kick,.cap,.meter p,.tools button,.rail,.t,button.t,a.t{font-size:14.5px}.link{font-size:15.5px}.msg{font-size:34px}.tools button{width:64px}.stage{grid-template-columns:minmax(0,1fr) 420px;padding:0 120px 0 80px}.label{max-width:420px}}
+@media (min-width:1600px){body,.say{font-size:18px}.kick,.cap,.meter p,.tools button,.rail{font-size:14.5px}.link{font-size:15.5px}.msg{font-size:34px}.tools button{width:64px}.stage{grid-template-columns:minmax(0,1fr) 420px;padding:0 120px 0 80px}.label{max-width:420px}}
 @media (max-width:860px) and (max-aspect-ratio:1/1){
-  .top{gap:16px;padding:8px 16px 0;height:44px;font-size:13px;justify-content:flex-end}
+  .top{gap:14px;padding:4px 16px 0;height:44px;font-size:14px;justify-content:flex-end}
   .stage{display:block;padding:0 20px;flex:1 0 auto;overflow-x:clip}
   .sheet{margin:calc(var(--S)*.045) auto calc(var(--S)*.045 + 28px)}
   .label{max-width:none;max-height:none;overflow:visible;padding-left:0;margin-left:0;display:flex;flex-direction:column;padding-bottom:calc(56px + env(safe-area-inset-bottom));min-height:calc(100dvh - 44px - var(--S)*1.09 - 28px)}

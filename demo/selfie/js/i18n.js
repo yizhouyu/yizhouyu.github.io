@@ -5,7 +5,7 @@ const pc = x => (x >= 0.0005 ? '+' : '') + Math.round(x * 100) + '%';
 export const S = {
   en: {
     cm: cm.en, pc, p0, unit: ['cm', 'm'],
-    title: 'Why does my face look big in selfies?', home: '← All demos', lang: '中文', about: 'How it works', dark: 'Lights off', light: 'Lights on', close: 'Close', loading: 'Bringing in the sitter…',
+    title: 'Why does my face look big in selfies?', home: '← All demos', lang: '中文', about: 'About', dark: 'Lights off', light: 'Lights on', close: 'Close', loading: 'Bringing in the sitter…',
     steps: ['1 Near or far', '2 Why', '3 Zoom', '4 Group', 'Takeaway'], extra: { guess: 'Guess the distance', studio: 'Studio' },
     near: 'near', far: 'far',
     s1: { h: 'Why does my face look big in selfies?', do: 'Hold the orange button and drag it right, to the 150 cm line.', cap: 'how much wider the nose looks than from far away', ok: 'Got it. Same face, same lens, only further away; the photo is enlarged to the same face width.', why: (a, b, c) => `At 20 cm everything near the phone grows: the nose by <b>${a}</b>, the face against the shoulders by <b>${b}</b>, while ears and neck shrink behind. A “big face” is not a wider face: the middle bulges, the sides recede.`, next: 'Why does that happen?', goal: 'drag to here', was: 'at 20 cm', now: 'at 150 cm', sit: 'Try another sitter' },
@@ -21,7 +21,7 @@ export const S = {
   },
   zh: {
     cm: cm.zh, pc, p0, unit: ['厘米', '米'],
-    title: '自拍为什么脸大？', home: '← 全部 demo', lang: 'EN', about: '原理和出处', dark: '关灯', light: '开灯', close: '关闭', loading: '正在请模特入座…',
+    title: '自拍为什么脸大？', home: '← 全部 demo', lang: 'EN', about: '说明', dark: '关灯', light: '开灯', close: '关闭', loading: '正在请模特入座…',
     steps: ['1 远近', '2 为什么', '3 变焦', '4 合影', '记住'], extra: { guess: '猜距离', studio: '影棚' },
     near: '近', far: '远',
     s1: { h: '自拍为什么脸大？', do: '按住橙色按钮往右拖，拖到 150 厘米那条线。', cap: '鼻子显得宽了多少（和从很远处拍的比）', ok: '拍好了。同一张脸、同一个镜头，只是离远了（照片已放大到脸一样大）。', why: (a, b, c) => `贴近到 20 厘米，离手机近的都变大：鼻子宽了 <b>${a}</b>，和肩膀比，脸大了 <b>${b}</b>；耳朵、脖子缩到后面。「脸大」不是脸变宽，是中间鼓、两边缩。`, next: '为什么会这样？', goal: '拖到这里', was: '20 厘米拍的', now: '150 厘米拍的', sit: '换一位模特看看' },

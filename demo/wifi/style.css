@@ -14,9 +14,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 h1, h2, h3, p { margin: 0; font-weight: 400; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 60px; padding: 0 32px; flex: none; font-size: 14px; }
-.top a { color: var(--ink2); text-decoration: none; white-space: nowrap; padding: 10px 0; } .top a:hover { color: var(--ink); }
-.top .right { display: flex; gap: 22px; } .top .right button { color: var(--ink2); min-height: 44px; white-space: nowrap; } .top .right button:hover { color: var(--ink); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 60px; padding: 0 28px 4px; flex: none; font-size: 14px; }
+.top a { color: var(--ink2); text-decoration: none; white-space: nowrap; padding: 10px 0; min-height: 40px; display: inline-flex; align-items: center; } .top a:hover { color: var(--ink); }
+.top .right { display: flex; gap: 20px; } .top .right button { color: var(--ink2); min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; } .top .right button:hover { color: var(--ink); }
 #index { display: flex; align-items: center; gap: 14px; font-size: 14px; } .dots { display: flex; } .dots button { width: 30px; min-height: 44px; display: grid; place-items: center; } .dots i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.4px var(--ink2); } .dots .done i { background: var(--ink2); } .dots [aria-current] i { background: var(--red); box-shadow: none; width: 11px; height: 11px; } .dots button:hover i { box-shadow: inset 0 0 0 1.4px var(--ink); } .dots .sub { width: 20px; } .dots .sub i { width: 6px; height: 6px; } .dots .sub[aria-current] i { width: 9px; height: 9px; } .dots .open i { background: var(--red); box-shadow: none; } .where { color: var(--ink2); font-family: var(--f); white-space: nowrap; } .where em { font-style: normal; font-family: var(--b); color: var(--ink); margin-left: 10px; }
 
 .sheet { flex: none; display: grid; width: 100%; max-width: 1840px; margin: 0 auto; padding: 8px 32px 18px; grid-template: "head print" auto "body print" 1fr "strip2 strip" auto / minmax(250px, 296px) minmax(0, 1fr); column-gap: 36px; align-content: center; --ph: calc(100dvh - 60px - 8px - 18px - 56px - 40px); }
@@ -92,7 +92,7 @@ dialog { border: 0; padding: 0; background: none; max-width: 96vw; max-height: 9
 
 @media (max-width: 1320px) { .sheet { grid-template-columns: minmax(230px, 262px) minmax(0, 1fr); column-gap: 30px; } }
 @media (min-width: 1700px) { .sheet { grid-template-columns: minmax(250px, 372px) minmax(0, 1fr); column-gap: 56px; } h1 { font-size: 56px; } html[lang^="zh"] h1 { font-size: 50px; } #say { font-size: 18px; } .tag { font-size: 17px; } .tag b { font-size: 15px; } }
-@media (max-width: 1180px) { .top { padding: 0 24px; } .sheet { padding: 4px 24px 12px; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); column-gap: 24px; } h1, html[lang^="zh"] h1 { font-size: 34px; } }
+@media (max-width: 1180px) { .sheet { padding: 4px 24px 12px; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); column-gap: 24px; } h1, html[lang^="zh"] h1 { font-size: 34px; } }
 @media (max-height: 560px) { .top { height: 44px; } .sheet { --ph: calc(100dvh - 44px - 60px - 40px); padding-top: 0; } h1, html[lang^="zh"] h1 { font-size: 26px; } #say { margin-top: 8px; font-size: 14px; } .body { padding-top: 10px; gap: 12px; } .tag { font-size: 11px; } .tag b { font-size: 10px; } #router, #router svg, #router2, #router2 svg { width: 32px; height: 32px; } #phone, #phone svg { width: 20px; height: 32px; } #phone span { left: 26px; top: 9px; font-size: 12px; } #phone.flip span { right: 26px; } #hint { font-size: 14px; } }
 @media (orientation: portrait) and (max-width: 900px) {
   .top { height: 46px; padding: 0 max(16px, env(safe-area-inset-left)); gap: 10px; } .top .right { gap: 14px; }
@@ -117,6 +117,6 @@ dialog { border: 0; padding: 0; background: none; max-width: 96vw; max-height: 9
   #router, #router svg, #router2, #router2 svg { width: 42px; height: 42px; } #phone, #phone svg { width: 25px; height: 40px; } #phone span { left: 31px; font-size: 13px; top: 12px; } #phone.flip span { right: 31px; } #hint { font-size: 16px; }
   .two { gap: 12px; } .two figure { display: grid; grid-template-columns: 84px 1fr; gap: 10px; } .two canvas { width: 84px; } .two figcaption { margin: 0; } #cue.low #hint { left: 0; top: 18px; transform: translateX(-50%); } .tabs { grid-template-columns: repeat(7, 1fr); } .tabs button { min-height: 56px; font-size: 11.5px; } .tabs .void { display: none; }
   .editing .head { min-height: 0; } .editing #say { display: none; } .editing .print { width: clamp(min(100%, 280px), calc((100svh - 372px) / 1.4583), 100%); } #tools { gap: 11px; } #tools .hint { min-height: 0; }
-  .mat { grid-template-columns: repeat(3, 1fr); gap: 4px 14px; } .mat small { grid-column: 1 / -1; } .mat div { grid-template-columns: 1fr; gap: 1px; } #cmp { grid-template-columns: 1fr 1fr; margin-top: 12px !important; } #trace { height: 56px; } #extra .tl { margin-top: -2px; } .top a { font-size: 13.5px; }
+  .mat { grid-template-columns: repeat(3, 1fr); gap: 4px 14px; } .mat small { grid-column: 1 / -1; } .mat div { grid-template-columns: 1fr; gap: 1px; } #cmp { grid-template-columns: 1fr 1fr; margin-top: 12px !important; } #trace { height: 56px; } #extra .tl { margin-top: -2px; }
   .sheetbox { padding: 16px; } .sheetbox img { max-height: 58dvh; }
 }
