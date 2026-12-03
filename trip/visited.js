@@ -26,8 +26,8 @@
 //   vlog    optional link to the video or playlist of that trip.
 //   who     leave out when the two of us went together.
 //           'both' when each of us has been but not (or not known to be) on the same trip.
-//           'me' or 'wife' when the records only say that one of us went (shown as "I went" / "my wife went"). The place is lit either way; the page says who went on each visit,
-//           counts "at least one of us" and "together" separately, and has a switch for "only together".
+//           'me' or 'wife' when one of us went (shown as "I went" / "my wife went").
+//           The map starts with the places both of us have been to; "only me" and "only my wife" are the other two views.
 //   home    true for a place we grew up in (no date needed; add who: 'me' or 'wife' if only one of us did).
 //           It lights the place but is not a trip together.
 //
@@ -47,12 +47,16 @@ export const TRIPS = [
   // home
   { home: true, where: ['CHN'], zh: '我们俩都在这里长大', en: 'Where we both grew up' },
   { home: true, where: ['CN-SH'], who: 'me', zh: '我在这里长大', en: 'Where I grew up' },
-  { when: '', where: ['CN-SH'], who: 'both', zh: '', en: '' },
+  // China, by province: each of us has been (never on the same trip), only me, only my wife
   { when: '', where: ['CN-JS'], who: 'both', zh: '南京、苏州', en: 'Nanjing, Suzhou' },
-  { when: '', where: ['CN-ZJ'], who: 'both', zh: '', en: '' },
-  { when: '', where: ['CN-XJ'], who: 'me', zh: '', en: '' },
-  { when: '', where: ['CN-GS'], who: 'me', zh: '', en: '' },
-  { when: '', where: ['CAN'], who: 'both', zh: '', en: '' },
+  { when: '', where: ['CN-SH', 'CN-ZJ', 'CN-GS', 'CN-SC', 'CN-YN', 'CN-HI', 'CN-BJ', 'CN-HK', 'CN-MO'], who: 'both', zh: '', en: '' },
+  { when: '', where: ['CN-XJ', 'CN-GZ'], who: 'me', zh: '', en: '' },
+  { when: '', where: ['CN-QH', 'CN-HL', 'CN-CQ', 'CN-SN', 'CN-GX', 'CN-GD', 'CN-HN', 'CN-HB', 'CN-JX', 'CN-AH', 'CN-FJ', 'CN-SD', 'CN-LN'], who: 'wife', zh: '', en: '' },
+  // other countries without dates
+  { when: '', where: ['CAN', 'CHE', 'ITA', 'AUT', 'VAT'], who: 'both', zh: '', en: '' },
+  { when: '', where: ['IDN', 'THA', 'LIE'], who: 'me', zh: '', en: '' },
+  { when: '', where: ['JPN', 'AUS', 'NZL', 'GBR', 'DEU', 'NLD', 'HUN', 'ESP', 'PRT', 'EST', 'FIN', 'SVK', 'FRA'], who: 'wife', zh: '', en: '' },
+  { when: '', where: ['CZE'], who: 'wife', zh: '布拉格', en: 'Prague' },
 
   // 2022
   { when: '2022-01', where: ['US-NY'], who: 'me', zh: 'Belleayre 滑雪（卡茨基尔山）', en: 'Snowboarding at Belleayre Mountain in the Catskills', vlog: yt('4eufAVqVWKE') },

@@ -195,6 +195,8 @@ export function usScene(states, extra) {
       const f = shape(it.g.key, it.g.name, it.pp.map(poly => poly.map(r => r.map(p => [p[0] * sc + ox, p[1] * sc + oy]))));
       f.inset = k === 'main' ? null : k;
       f.meta = it.g.meta || null;
+      const cap = f.meta && f.meta.cap;
+      if (cap) { const q = proj[k](cap.ll[0], cap.ll[1]); f.cap = { at: [q[0] * sc + ox, q[1] * sc + oy], zh: cap.zh, en: cap.en }; }
       feats.push(f);
     }
     if (k !== 'main') frames.push({ id: k, box: [sl[0] - 5, sl[1] - 5, sl[0] + sl[2] + 5, sl[1] + sl[3] + 5] });
@@ -212,6 +214,11 @@ export function cnScene(provinces, dash, q) {
   const lines = dash.map(flat => { const pts = []; for (let i = 0; i < flat.length; i += 2) pts.push(see([flat[i] / q, flat[i + 1] / q])); return pts; });
   const W = 1000, M = 16, S = (W - 2 * M) / (x1 - x0), H = (y1 - y0) * S + 2 * M;
   const at = p => [(p[0] - x0) * S + M, (p[1] - y0) * S + M];
-  const feats = items.map(it => { const f = shape(it.g.key, it.g.name, it.pp.map(poly => poly.map(r => r.map(at)))); f.meta = it.g.meta; return f; });
+  const feats = items.map(it => {
+    const f = shape(it.g.key, it.g.name, it.pp.map(poly => poly.map(r => r.map(at)))); f.meta = it.g.meta;
+    const cap = f.meta && f.meta.cap;
+    if (cap) f.cap = { at: at(proj(cap.ll[0], cap.ll[1])), zh: cap.zh, en: cap.en };
+    return f;
+  });
   return { id: 'cn', W, H, feats, frames: [], lines: lines.map(l => l.map(at)) };
 }

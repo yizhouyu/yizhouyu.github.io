@@ -93,8 +93,15 @@ ol,ul{list-style:none}
 .vl{margin-left:8px;font-weight:600;white-space:nowrap;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 .vl:hover{color:var(--accent)}
 .none{padding:20px 28px;color:var(--muted)}
-#only{display:flex;align-items:center;gap:10px;padding:8px 0 0;font-size:13.5px;color:var(--ink-2);cursor:pointer;min-height:40px}
-#only input{width:16px;height:16px;margin:0;accent-color:var(--accent);flex:none}
+#filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px}
+#who{display:inline-flex;border:1px solid var(--line)}
+#who button{min-height:34px;padding:0 11px;font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+#who button+button{border-left:1px solid var(--line)}
+#who button.on{background:var(--ink);color:var(--bg)}
+#who button:not(.on):hover{color:var(--ink);background:var(--bg-2)}
+#year{min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:0;background:var(--bg);font-size:13px;font-weight:600;color:var(--ink-2)}
+.flag{width:24px;height:18px;margin-left:8px;vertical-align:-3px;box-shadow:0 0 0 1px var(--line);object-fit:cover}
+#pick .flag{margin:0;flex:none}
 
 #src{padding:6px 28px 4px;font-size:13px}
 #src a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
@@ -128,7 +135,8 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
   #num{font-size:44px}
   #unit{font-size:11.5px;max-width:9.5em}
   #sub{grid-column:1/3;font-size:12.5px;margin-top:10px;min-height:0}
-  #only{grid-column:1/3;padding:4px 0 0;min-height:44px}
+  #filters{grid-column:1/3}
+  #who button,#year{min-height:40px}
   #stage{position:sticky;top:48px;z-index:3;height:240px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   #zoom{right:10px;bottom:8px;flex-direction:row}
   #zoom button{width:34px;height:34px;border-bottom:0;border-right:1px solid var(--line)}
@@ -150,7 +158,7 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 /* ?cover=1: the 1200x630 picture used for link previews (title, number, map; no controls) */
-body.cover #top,body.cover #zoom,body.cover #legend,body.cover #side,body.cover #tabs,body.cover #only,body.cover #load{display:none}
+body.cover #top,body.cover #zoom,body.cover #legend,body.cover #side,body.cover #tabs,body.cover #filters,body.cover #load{display:none}
 body.cover #app{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr)}
 body.cover #head{padding:0 36px;display:flex;flex-direction:column;justify-content:center;border-left:1px solid var(--line)}
 body.cover #kicker{font-size:22px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:700;order:2;margin-top:10px}

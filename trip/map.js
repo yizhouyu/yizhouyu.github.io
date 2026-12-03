@@ -169,6 +169,19 @@ export function createMap(canvas, opt) {
       dots.push({ x, y, f });
     }
     if (active) { raf = requestAnimationFrame(paint); return; }
+    let capBox = null;
+    if (sel && sel.cap) { // the capital of the selected state or province: a ringed dot and its name
+      const x = sel.cap.at[0] * k + tx, y = sel.cap.at[1] * k + ty, t = style.cap(sel);
+      ctx.beginPath(); ctx.arc(x, y, 5.2, 0, 6.2832); ctx.fillStyle = th.halo; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = th.ink; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.2832); ctx.fillStyle = th.ink; ctx.fill();
+      ctx.font = '700 12.5px ' + style.font; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(t).width, left = x + 10 + w > cw - 6;
+      ctx.textAlign = left ? 'right' : 'left';
+      ctx.lineWidth = 3.5; ctx.strokeStyle = th.halo; ctx.lineJoin = 'round'; ctx.strokeText(t, left ? x - 10 : x + 10, y);
+      ctx.fillStyle = th.ink; ctx.fillText(t, left ? x - 10 : x + 10, y);
+      capBox = { x: (left ? x - 10 - w / 2 : x + 10 + w / 2), y, w: w / 2 + 12 };
+    }
     const labels = [];
     if (sel) labels.push({ f: sel, on: 1 });
     for (const f of feats) if (f.st && f !== sel && seen(f)) labels.push({ f });
@@ -184,7 +197,7 @@ export function createMap(canvas, opt) {
       if (!l.fit && style.label(f, 1)) tight++;
     }
     const short = tight > 0 && tight >= cand * 0.34;
-    const placed = [];
+    const placed = capBox ? [capBox] : [];
     for (const l of labels) {
       const f = l.f, x = f.c[0] * k + tx, bwid = (f.sbox[2] - f.sbox[0]) * k, small = f.big * k * k <= 46;
       let y = f.c[1] * k + ty, t = style.label(f, 0);
