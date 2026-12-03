@@ -1,5 +1,5 @@
-import { T } from './i18n.js?v=0a8857e7';
-import { createMap, project } from './map.js?v=0a8857e7';
+import { T } from './i18n.js?v=77e8660e';
+import { createMap, project } from './map.js?v=77e8660e';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -190,7 +190,9 @@ function searchHits(q) { // every place whose name, code or alias matches; best 
     let best = 9, via = '';
     const test = (str, isAlias) => {
       const v = str.toLowerCase(); let sc = 9;
-      if (v === q) sc = 0; else if (v.startsWith(q)) sc = 1; else if (q.length > 1 && v.includes(q)) sc = 2;
+      // Latin text matches at the start of a word only ("uk" must not find Phuket); Chinese matches anywhere
+      if (v === q) sc = 0; else if (v.startsWith(q)) sc = 1;
+      else if (q.length > 1 && (/[^\x00-\x7f]/.test(q) ? v.includes(q) : new RegExp('(^|[\\s\\-(,.\'’])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(v))) sc = 2;
       if (sc < best) { best = sc; via = isAlias ? str : ''; }
     };
     test(p.zh); test(p.en); if (p.id.toLowerCase() === q) best = Math.min(best, 0);
@@ -413,7 +415,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=0a8857e7').then(r => r.json()), fetch('data/world.json?v=0a8857e7').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=77e8660e').then(r => r.json()), fetch('data/world.json?v=77e8660e').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); if (p.gcn && p.gcn.ref) p.gcn = Object.assign({}, DATA.meta.groups[p.gcn.ref], { k: p.gcn.k }); }
   map = createMap($('#map'), world, {
