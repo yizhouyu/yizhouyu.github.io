@@ -1,7 +1,7 @@
-import { TRIPS } from './visited.js?v=9ae5bf2f';
-import { T } from './i18n.js?v=9ae5bf2f';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, neighbours } from './geo.js?v=9ae5bf2f';
-import { createMap } from './map.js?v=9ae5bf2f';
+import { TRIPS } from './visited.js?v=8f657f29';
+import { T } from './i18n.js?v=8f657f29';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, neighbours } from './geo.js?v=8f657f29';
+import { createMap } from './map.js?v=8f657f29';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -18,7 +18,7 @@ if (!T[S.lang]) S.lang = 'en';
 let t = T[S.lang];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || qs.get('still') === '1';
 const touch = matchMedia('(pointer: coarse)').matches;
-const narrow = matchMedia('(max-width: 760px)');
+const narrow = matchMedia('(max-width: 760px), (max-height: 559px)'); // one column: phones, and any short screen (a phone on its side)
 
 // Canvas colours. The page chrome uses the site's tokens (style.css); the foil and the reveal colours live here.
 const THEMES = {
@@ -92,9 +92,11 @@ const whoTag = r => r.home ? '' : t.tag[r.who || 'tog'];
 // On a phone the page scrolls as a whole and the map stays in a strip under the top bar: size that strip to the map.
 function fitStage() {
   const st = $('#stage');
+  for (const k in scenes) scenes[k].focus = narrow.matches && scenes[k].main ? scenes[k].main : null;
   if (!narrow.matches || document.body.classList.contains('cover')) { st.style.height = ''; return; }
-  const sc = scenes[S.view], w = st.clientWidth - 20, h = w * sc.H / sc.W + $('#legend').offsetHeight + 26;
-  st.style.height = Math.round(Math.max(170, Math.min(h, innerHeight * 0.36))) + 'px';
+  const sc = scenes[S.view], b = sc.focus || [0, 0, sc.W, sc.H], w = st.clientWidth - 20, h = w * (b[3] - b[1]) / (b[2] - b[0]) + $('#legend').offsetHeight + 26;
+  st.style.height = Math.round(Math.max(150, Math.min(h, innerHeight * (innerHeight < 700 ? 0.3 : S.view === 'cn' ? 0.42 : 0.36)))) + 'px';
+  document.documentElement.style.setProperty('--strip', st.style.height);
 }
 function build(world, places, states, china) {
   for (const p of places) P.set(p.id, Object.assign({ kind: 'country' }, p));
@@ -130,6 +132,7 @@ function build(world, places, states, china) {
   const cg = decodeStates(china), c = cnScene(cg, china.dash, china.q);
   for (const f of c.feats) f.pid = f.key;
   colourize(c.feats, neighbours(cg));
+  u.dotsAll = c.dotsAll = true;
   scenes.world = w; scenes.us = u; scenes.cn = c;
   for (const sc of [w, u, c]) sc.byPid = new Map(sc.feats.filter(f => f.pid && !f.part).map(f => [f.pid, f]));
 }
@@ -137,7 +140,8 @@ function build(world, places, states, china) {
 // so that two places share a colour only when there are more places than colours. Colours carry no meaning.
 function colourize(feats, adj) {
   const n = THEMES.light.pal.length, used = new Array(n).fill(0);
-  const order = feats.map((f, i) => i).filter(i => feats[i].pid && !feats[i].part && info(feats[i].pid).st).sort((a, b) => info(feats[a].pid).first < info(feats[b].pid).first ? -1 : info(feats[a].pid).first > info(feats[b].pid).first ? 1 : a - b);
+  // the largest shapes choose first, so the ones the eye compares across the map get different colours
+  const order = feats.map((f, i) => i).filter(i => feats[i].pid && !feats[i].part && info(feats[i].pid).st).sort((a, b) => feats[b].area - feats[a].area);
   for (const i of order) {
     const near = new Set([...adj[i]].map(j => feats[j] && feats[j].ci).filter(c => c != null));
     let best = -1;
@@ -260,19 +264,22 @@ function detail(id) {
     p.append(go); d.append(p);
   }
   const ol = el('ol', 'trips');
-  const cov = covered(id);
-  for (const r of lines(id)) {
+  const cov = covered(id), all = lines(id), few = S.view === 'world' && scenes.world.byPid.get(id) && (id === 'USA' || id === 'CHN') && !more && all.length > 6;
+  for (const r of few ? all.slice(0, 5) : all) {
     const li = el('li');
     const w = el('b', 'when', when(r));
     if (whoTag(r)) w.append(el('small', 'tag', whoTag(r)));
     li.append(w);
-    parts(r, id).filter(p => !(bare(r) && p.w && cov.has(p.w))).forEach((p, i) => { // a bare row does not repeat a place that has a fuller row
-      li.append(el('span', 'what', (i ? (S.lang === 'zh' ? '；' : '; ') : '') + p.text));
-      if (p.vlog) { const a = el('a', 'vl', t.vlog + ' ↗'); a.href = p.vlog; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
-    });
+    for (const p of parts(r, id).filter(p => !(bare(r) && p.w && cov.has(p.w)))) { // a bare row does not repeat a place that has a fuller row
+      const seg = el('span', 'seg');
+      if (p.text) seg.append(el('span', 'what', p.text));
+      if (p.vlog) { const a = el('a', 'vl', t.vlog + ' ↗'); a.href = p.vlog; a.target = '_blank'; a.rel = 'noopener'; seg.append(a); }
+      li.append(seg);
+    }
     ol.append(li);
   }
   d.append(ol);
+  if (few) { const b = el('button', 'go all', t.showAll(all.length)); b.type = 'button'; b.onclick = () => { more = true; list(); }; d.append(b); }
   return d;
 }
 function pickNote(f) {
@@ -288,8 +295,10 @@ function pickNote(f) {
 let picked = null; // the shape under the last tap (may be a place we have not been to)
 // A tap on the map scrolls the page (phone), and the click that follows the touch would then land on the list: ignore it.
 let lastPick = 0;
-function select(id, fly, feat) {
+let more = false; // a country's long card is showing every trip, not just the latest five
+function select(id, fly, feat, quiet) { // quiet: do not scroll the page (a link that opens on a place still starts at the title)
   const sc = scenes[S.view];
+  more = false;
   picked = feat || (id ? sc.byPid.get(id) : null) || null;
   S.sel = picked ? (picked.pid || null) : null;
   map.setSel(picked);
@@ -298,6 +307,7 @@ function select(id, fly, feat) {
     const b = picked.sbox, mx = Math.max((b[2] - b[0]) * 0.3, 14), my = Math.max((b[3] - b[1]) * 0.3, 14);
     map.flyTo([b[0] - mx, b[1] - my, b[2] + mx, b[3] + my]);
   }
+  if (quiet) return;
   if (picked && S.sel && shown(S.sel)) { const li = $('#list .row.on'); if (li) li.scrollIntoView({ block: narrow.matches ? 'start' : 'nearest', behavior: reduced ? 'auto' : 'smooth' }); }
   else if (picked) { $('#side').scrollTop = 0; if (narrow.matches) $('#pick').scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); }
 }
@@ -355,7 +365,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=9ae5bf2f', 'data/places.json?v=9ae5bf2f', 'data/us-states.json?v=9ae5bf2f', 'data/cn-provinces.json?v=9ae5bf2f'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=8f657f29', 'data/places.json?v=8f657f29', 'data/us-states.json?v=8f657f29', 'data/cn-provinces.json?v=8f657f29'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -384,7 +394,7 @@ async function start() {
   map.setScene(scenes[S.view]);
   $('#load').hidden = true;
   update();
-  if (S.sel) select(S.sel, true); else play(2600);
+  if (S.sel) select(S.sel, true, null, true); else play(2600);
 
   for (const v of ['world', 'us', 'cn']) $('#t-' + v).onclick = () => setView(v);
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6); $('#zh').onclick = () => { select(null); map.home(); };

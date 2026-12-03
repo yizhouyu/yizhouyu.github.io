@@ -220,5 +220,8 @@ export function cnScene(provinces, dash, q) {
     if (cap) f.cap = { at: at(proj(cap.ll[0], cap.ll[1])), zh: cap.zh, en: cap.en };
     return f;
   });
-  return { id: 'cn', W, H, feats, frames: [], lines: lines.map(l => l.map(at)) };
+  // the mainland, Hainan and Taiwan: what a small screen frames first (the dashed line runs far to the south)
+  const main = [1e9, 1e9, -1e9, -1e9];
+  for (const f of feats) { main[0] = Math.min(main[0], f.sbox[0]); main[1] = Math.min(main[1], f.sbox[1]); main[2] = Math.max(main[2], f.sbox[2]); main[3] = Math.max(main[3], f.sbox[3]); }
+  return { id: 'cn', W, H, feats, frames: [], lines: lines.map(l => l.map(at)), main: [main[0] - 8, main[1] - 8, main[2] + 8, main[3] + 8] };
 }

@@ -71,7 +71,7 @@ export const TRIPS = [
     'US-SC': { zh: '查尔斯顿（彩虹街、Magnolia 庄园）', en: 'Charleston (Rainbow Row, Magnolia Plantation)', vlog: yt('iZZLKs8CVtY') },
     'US-GA': { zh: '萨凡纳（老城、Mrs. Wilkes 餐厅）', en: "Savannah (the old town, lunch at Mrs. Wilkes')", vlog: yt('Qb1phR891Zc') } } },
   { when: '2023-04', where: ['US-NY'], zh: '回伊萨卡（康奈尔、瀑布、酒庄）', en: 'Back to Ithaca (Cornell, waterfalls, wineries)', vlog: yt('5LdfM2CWLG0') },
-  { when: '2023-06', where: ['US-CA'], zh: '湾区（Meta 和苹果总部）、金门大桥、太浩湖加州一侧（Palisades 滑雪、Tahoe City）', en: 'Bay Area (Meta and Apple HQs), the Golden Gate, the California side of Lake Tahoe (skiing at Palisades, Tahoe City)', vlog: yt('QeF9sSZg6yg') },
+  { when: '2023-06', where: ['US-CA'], zh: '硅谷和湾区、金门大桥、太浩湖加州一侧（Palisades 滑雪、Tahoe City）', en: 'Silicon Valley and the Bay Area, the Golden Gate, the California side of Lake Tahoe (skiing at Palisades, Tahoe City)', vlog: yt('QeF9sSZg6yg') },
   { when: '2023-09', where: {
     'US-WA': { zh: '西雅图、圣胡安岛看虎鲸、雷尼尔山', en: 'Seattle, orcas off San Juan Island, Mount Rainier', vlog: from('nL7GjsUOoYU', PL.northwest) },
     'US-OR': { zh: '波特兰、马特诺玛瀑布、胡德山', en: 'Portland, Multnomah Falls, Mount Hood', vlog: from('Zouw1EQqEWU', PL.northwest) } } },

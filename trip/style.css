@@ -66,6 +66,7 @@ ol,ul{list-style:none}
 #sub{margin-top:10px;font-size:13.5px;line-height:1.55;color:var(--ink-2);min-height:3.1em}
 
 #side{grid-area:side;border-left:1px solid var(--line);border-top:1px solid var(--line);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:20px}
+.row.open .rh{position:sticky;top:0;z-index:1}
 #pick{display:flex;align-items:center;gap:10px;padding:10px 20px 10px 28px;background:var(--bg-2);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
 #pick b{color:var(--ink);font-weight:700;flex:none;max-width:45%}
 #pick span{flex:1}
@@ -81,7 +82,7 @@ ol,ul{list-style:none}
 .row.open .chev{transform:rotate(-135deg) translate(-2px,-2px)}
 .row.open .rh,.row.on .rh{background:var(--bg-2)}
 .row.flat .rh{cursor:default}
-.tag{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--line);font:600 11px/1.4 var(--font);letter-spacing:.03em;color:var(--muted);vertical-align:1px;white-space:nowrap}
+.tag{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--line);font:600 12px/1.4 var(--font);letter-spacing:.03em;color:var(--muted);vertical-align:1px;white-space:nowrap}
 .rb{padding:2px 22px 16px 54px;background:var(--bg-2)}
 .sum{font-size:13.5px;color:var(--ink-2);padding:2px 0 10px}
 .go{font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px;min-height:28px}
@@ -89,8 +90,12 @@ ol,ul{list-style:none}
 .trips li{padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5}
 .trips li:first-child{border-top:0;padding-top:2px}
 .when{display:block;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
-.what{color:var(--ink-2)}
-.vl{margin-left:8px;font-weight:600;white-space:nowrap;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.seg{display:block}
+.seg+.seg{margin-top:6px}
+.what{color:var(--ink-2);display:block}
+.rd:empty{display:none}
+.go.all{display:block;margin-top:8px}
+.vl{display:inline-block;margin-top:2px;font-weight:600;white-space:nowrap;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 .vl:hover{color:var(--accent)}
 .none{padding:20px 28px;color:var(--muted)}
 #filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px}
@@ -118,38 +123,41 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
 #aboutx{position:sticky;float:right;top:0;margin:-14px -18px 0 0;width:40px;height:40px;font-size:22px;color:var(--muted)}
 #aboutx:hover{color:var(--ink)}
 
-@media (max-width:760px){
+@media (max-width:760px),(max-height:559px){
   /* the page scrolls as a whole; the map stays in a strip under the top bar */
   html,body{height:auto}
   body{overflow:auto}
-  #top{height:48px;padding:0 16px;gap:14px;background:var(--bg);border-bottom:1px solid var(--line)}
+  #top{height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));gap:16px;background:var(--bg);border-bottom:1px solid var(--line)}
+  #top a,#top button{min-height:44px}
   #home::before{display:none}
   #app{position:static;display:block}
-  #head{padding:58px 16px 12px;border-left:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:end}
+  #head{padding:calc(58px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border-left:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:end}
   #kicker{grid-column:1/3}
   #h{grid-column:1;font-size:24px;margin-top:4px}
   :lang(zh-Hans) #h{font-size:24px}
   #tabs{grid-column:1/3;justify-self:start;margin-top:12px}
-  #tabs button{min-height:40px;padding:0 14px}
+  #tabs button{min-height:44px;padding:0 14px}
   #stat{grid-column:2;grid-row:2;margin:0;gap:6px;align-self:end;justify-content:flex-end}
   #num{font-size:44px}
-  #unit{font-size:11.5px;max-width:9.5em}
+  #unit{font-size:12px;max-width:9.5em}
   #sub{grid-column:1/3;font-size:12.5px;margin-top:10px;min-height:0}
   #filters{grid-column:1/3}
-  #who button,#year{min-height:40px}
-  #stage{position:sticky;top:48px;z-index:3;height:240px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  #who button,#year{min-height:44px}
+  #stage{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:3;height:240px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   #zoom{right:10px;bottom:8px;flex-direction:row}
-  #zoom button{width:34px;height:34px;border-bottom:0;border-right:1px solid var(--line)}
+  #zoom button{width:44px;height:44px;border-bottom:0;border-right:1px solid var(--line)}
   #zoom button:last-child{border-right:0}
-  #legend{left:0;right:0;bottom:0;max-width:none;padding:7px 124px 7px 10px;gap:2px 10px;font-size:12px;min-height:50px}
-  .replay{min-height:34px;min-width:34px;margin-left:0;padding:0 8px}
+  #legend{left:0;right:0;bottom:0;max-width:none;padding:7px 154px 7px 10px;gap:2px 10px;font-size:12px;min-height:60px}
+  .replay{min-height:44px;min-width:44px;margin-left:0;padding:0 8px}
   .replay span{display:none}
-  #side{border-left:0;border-top:0;overflow:visible;padding-bottom:28px}
-  #pick{padding:8px 8px 8px 16px;scroll-margin-top:calc(48px + 36dvh)}
-  .row{scroll-margin-top:calc(48px + 36dvh)}
-  .rh{padding:9px 14px 9px 16px;min-height:54px}
+  #side{border-left:0;border-top:0;overflow:visible;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  .row.open .rh{top:calc(48px + env(safe-area-inset-top) + var(--strip,240px))}
+  #pick{padding:8px 8px 8px 16px;scroll-margin-top:calc(48px + env(safe-area-inset-top) + var(--strip,240px))}
+  .row{scroll-margin-top:calc(48px + env(safe-area-inset-top) + var(--strip,240px))}
+  .rh{padding:8px 14px 8px 16px;min-height:48px}
   .rb{padding:2px 14px 14px 42px}
-  .vl{display:inline-flex;align-items:center;min-height:40px}
+  .vl{display:inline-flex;align-items:center;min-height:40px;margin-top:0}
+  .trips li{padding:6px 0}
   .go{min-height:40px}
   #src{padding:6px 16px 4px}
   #src a{display:inline-flex;align-items:center;min-height:40px}

@@ -12,16 +12,17 @@ export function createMap(canvas, opt) {
   let intro = null, introSeen = -1;
   const KMAX = 40;
   const view = { touched: false };
+  let zoomed = null;
 
   function area() {
     const p = (opt.pad && opt.pad(cw, ch)) || { t: 0, r: 0, b: 0, l: 0 };
     return { p, aw: Math.max(40, cw - p.l - p.r), ah: Math.max(40, ch - p.t - p.b) };
   }
-  function fit() { // the whole map inside the padded area
-    const { p, aw, ah } = area();
-    const kf = Math.min(aw / scene.W, ah / scene.H);
-    kMin = kf;
-    return { k: kf, tx: p.l + (aw - scene.W * kf) / 2, ty: p.t + (ah - scene.H * kf) / 2 };
+  function fit() { // the whole map inside the padded area, or the part named by scene.focus (the mainland, on a phone)
+    const { p, aw, ah } = area(), b = scene.focus || [0, 0, scene.W, scene.H];
+    const kf = Math.min(aw / (b[2] - b[0]), ah / (b[3] - b[1]));
+    kMin = Math.min(kf, aw / scene.W * 4);
+    return { k: kf, tx: p.l + aw / 2 - (b[0] + b[2]) / 2 * kf, ty: p.t + ah / 2 - (b[1] + b[3]) / 2 * kf };
   }
   function clamp() {
     const { p, aw, ah } = area();
@@ -29,6 +30,9 @@ export function createMap(canvas, opt) {
     const mw = scene.W * k, mh = scene.H * k, px = cw * 0.35, py = ch * 0.35;
     tx = mw <= aw ? p.l + (aw - mw) / 2 : Math.min(px, Math.max(cw - mw - px, tx));
     ty = mh <= ah ? p.t + (ah - mh) / 2 : Math.min(py, Math.max(ch - mh - py, ty));
+    // not zoomed in: an up-or-down swipe on the map belongs to the page; zoomed in: one finger moves the map
+    const z = view.touched && k > kMin * 1.04;
+    if (z !== zoomed) { zoomed = z; canvas.style.touchAction = z ? 'none' : 'pan-y'; }
   }
   function resize() {
     if (!scene) return;
@@ -159,12 +163,12 @@ export function createMap(canvas, opt) {
     dots = [];
     const R = style.touch ? 4.6 : 4.2;
     for (const f of feats) {
-      if (!f.st || f.big * k * k > 46) continue;
+      if ((!f.st && !scene.dotsAll) || f.big * k * k > 46) continue; // tiny places get a dot (on the US and China maps also the ones not visited)
       const x = f.c[0] * k + tx, y = f.c[1] * k + ty;
       if (x < -10 || y < -10 || x > cw + 10 || y > ch + 10) continue;
       const on = f === sel, wait = active && active.some(a => a[0] === f && a[1] < 0.5);
       ctx.beginPath(); ctx.arc(x, y, on ? R + 2 : R, 0, 6.2832);
-      ctx.fillStyle = wait ? th.foil[1] : f.col; ctx.fill();
+      ctx.fillStyle = wait || !f.st ? th.foil[1] : f.col; ctx.fill();
       ctx.lineWidth = on ? 2 : 1.5; ctx.strokeStyle = on ? th.ink : th.dotRing; ctx.stroke();
       dots.push({ x, y, f });
     }
@@ -234,8 +238,9 @@ export function createMap(canvas, opt) {
       if (ctx.isPointInPath(f.path, x, y)) { found = f; break; }
     }
     ctx.restore();
-    // a dot wins over the land under the finger only when the tap is really on it, or that land is not a visited place
-    if (dot && found && found !== dot && found.st && bd > (style.touch ? 9 : 6)) dot = null;
+    // the land under the finger wins; a dot wins over other land only when the tap is really on the dot
+    // (on the US and China maps, where every small state has a dot, the land always wins: Maryland must not open Washington DC)
+    if (dot && found && found !== dot && (scene.dotsAll || bd > (style.touch ? 9 : 6))) dot = null;
     return dot || found;
   }
   function zoomAt(px, py, f) {
@@ -263,11 +268,11 @@ export function createMap(canvas, opt) {
     };
     anim = requestAnimationFrame(step);
   }
-  function home() { flyTo([0, 0, scene.W, scene.H], 0); view.touched = false; }
+  function home() { flyTo(scene.focus || [0, 0, scene.W, scene.H], 0); view.touched = false; }
 
   // pointer handling: drag to pan, pinch to zoom, tap to pick (moved > 6 px = drag)
   const ptr = new Map();
-  let moved = 0, pinch = 0, lastTap = 0;
+  let moved = 0, pinch = 0;
   const pos = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
@@ -297,16 +302,13 @@ export function createMap(canvas, opt) {
     const p = ptr.get(e.pointerId); ptr.delete(e.pointerId);
     canvas.classList.remove('drag');
     if (ptr.size === 0 && moved <= 6 && e.type === 'pointerup') {
-      const now = performance.now();
-      if (now - lastTap < 300 && e.pointerType !== 'mouse') { zoomAt(p[0], p[1], 2.2); lastTap = 0; return; }
-      lastTap = now;
-      opt.onPick && opt.onPick(hit(p[0], p[1]));
+      opt.onPick && opt.onPick(hit(p[0], p[1])); // touch: no double-tap zoom (pinch and the + button do that), a tap always picks
     }
     if (ptr.size < 2) pinch = 0;
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('pointerleave', () => opt.onHover && opt.onHover(null));
-  canvas.addEventListener('dblclick', e => { const p = pos(e); zoomAt(p[0], p[1], 2.2); });
+  canvas.addEventListener('dblclick', e => { if (!style.touch) { const p = pos(e); zoomAt(p[0], p[1], 2.2); } });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     const p = pos(e), dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
@@ -332,7 +334,7 @@ export function createMap(canvas, opt) {
       scene = s; feats = s.feats; sel = hover = null; intro = null; view.touched = false;
       feats.forEach((f, i) => { if (!f.seed) f.seed = (i + 1) * 2654435761 >>> 0; });
       const r = canvas.getBoundingClientRect(); cw = Math.max(50, r.width); ch = Math.max(50, r.height);
-      const f = fit(); k = f.k; tx = f.tx; ty = f.ty;
+      const f = fit(); k = f.k; tx = f.tx; ty = f.ty; clamp();
       if (style) { restyle(); draw(true); }
     },
     setStyle(s) { style = s; if (scene) { restyle(); draw(true); } },
