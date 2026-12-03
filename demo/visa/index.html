@@ -17,6 +17,7 @@
   <section id="stage">
     <canvas id="map" role="img" tabindex="0" aria-label=""></canvas>
     <div id="tip" hidden></div>
+    <div id="legend"></div>
     <div id="zoom"><button id="zi">+</button><button id="zo">−</button><button id="zh"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
     <p id="warn"></p>
   </section>
@@ -27,9 +28,8 @@
       <div id="yrs" hidden><span id="yl"></span><span class="seg"><button id="y0"></button><button id="y3"></button></span></div>
       <p id="sum" aria-live="polite"></p>
       <div id="quick"></div>
-      <div id="legend"></div>
       <div id="presets"></div>
-      <label id="cmp"><span id="cl"></span><select id="cmpsel"></select></label>
+      <details id="more"><summary id="morel"></summary><label id="cmp"><span id="cl"></span><select id="cmpsel"></select></label></details>
       <div id="regs"></div>
       <div id="find"><input id="q" type="search" autocomplete="off" spellcheck="false"><span id="cnt"></span></div>
       <ol id="list"></ol>

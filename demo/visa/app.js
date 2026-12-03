@@ -17,7 +17,7 @@ const S = {
   y: qs.get('y') === '3' ? 3 : 0,
   cmp: pick(qs.get('cmp'), IDS, null),
   reg: pick(qs.get('r'), REGS, 'all'),
-  cat: pick(qs.get('c'), CATS.concat(['loss', 'maybe', 'easy', 'walk', 'later']), null),
+  cat: pick(qs.get('c'), CATS.concat(['loss', 'maybe', 'easy', 'walk', 'later', 'home']), null),
   sel: qs.get('sel') || null,
   q: '',
 };
@@ -41,7 +41,6 @@ function st(p, id) {
 }
 function delta(p) { // from S.cmp to S.id
   const a = st(p, S.cmp), b = st(p, S.id);
-  if (b.s === 'home') return { kind: 'same', a, b }; // going home is not a destination gained
   if (RANK[b.s] < RANK[a.s]) return { kind: 'gain', a, b };
   if (RANK[b.s] > RANK[a.s]) return { kind: 'loss', a, b };
   if (b.maybe && b.maybe !== a.maybe && RANK[b.maybe] < RANK[a.s]) return { kind: 'maybe', a, b };
@@ -114,7 +113,7 @@ function setText() {
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#q').placeholder = t.search; $('#q').setAttribute('aria-label', t.search);
   $('#share').textContent = t.share; $('#save').textContent = t.save;
-  $('#yl').textContent = t.yrs; $('#y0').textContent = t.y0; $('#y3').textContent = t.y3; $('#cl').textContent = t.cmp;
+  $('#yl').textContent = t.yrs; $('#y0').textContent = t.y0; $('#y3').textContent = t.y3; $('#cl').textContent = t.cmp; $('#morel').textContent = t.more;
 }
 function renderControls() {
   const ids = $('#ids'); ids.textContent = '';
@@ -163,7 +162,7 @@ function renderLegend() {
   } else {
     const A = t.idShort[S.cmp], B = t.idShort[S.id];
     sum.innerHTML = t.sumCmp(esc(A), esc(B), n.g, n.loss, n.maybe, n.later);
-    for (const c of CATS) if (n.g[c]) row(c, `var(--${c})`, t.better(B) + ' · ' + t.cat[c], n.g[c]);
+    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, t.better(B) + ' · ' + t.cat[c], n.g[c]);
     if (n.later) row('later', 'var(--free)', t.later, n.later, true);
     if (n.maybe) row('maybe', 'var(--loss)', t.maybe, n.maybe, true);
     if (n.loss) row('loss', 'var(--loss)', t.better(A), n.loss);
@@ -185,14 +184,30 @@ function flyRegion() {
   for (const lon of [b[0], (b[0] + b[2]) / 2, b[2]]) for (const lat of [b[1], (b[1] + b[3]) / 2, b[3]]) { const p = project(lon, lat); xs.push(p[0]); ys.push(p[1]); }
   map.flyTo([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 16);
 }
+function searchHits(q) { // every place whose name, code or alias matches; best match first
+  const out = [];
+  for (const p of DATA.places) {
+    let best = 9, via = '';
+    const test = (str, isAlias) => {
+      const v = str.toLowerCase(); let sc = 9;
+      if (v === q) sc = 0; else if (v.startsWith(q)) sc = 1; else if (q.length > 1 && v.includes(q)) sc = 2;
+      if (sc < best) { best = sc; via = isAlias ? str : ''; }
+    };
+    test(p.zh); test(p.en); if (p.id.toLowerCase() === q) best = Math.min(best, 0);
+    for (const al of p.al || []) test(al, true);
+    if (best < 9) out.push({ p, score: best, via });
+  }
+  return out.sort((x, y) => x.score - y.score || name(x.p).length - name(y.p).length);
+}
 function listRows() {
   const q = S.q.trim().toLowerCase();
-  let ps = DATA.places.filter(p => inScope(p) && (!q || p.zh.toLowerCase().includes(q) || p.en.toLowerCase().includes(q) || p.id.toLowerCase() === q));
   const cmpName = (a, b) => name(a).localeCompare(name(b), S.lang === 'zh' ? 'zh-Hans-u-co-pinyin' : 'en');
+  if (q) return searchHits(q).map(h => Object.assign({ p: h.p, via: h.via, found: true }, S.cmp ? { d: delta(h.p) } : { s: st(h.p, S.id) }));
+  const ps = DATA.places.filter(inScope);
   if (S.cmp) {
     const order = { gain: 0, later: 1, maybe: 2, loss: 3 };
     return ps.map(p => ({ p, d: delta(p) })).filter(r => r.d.kind !== 'same' && kindHit(r.d))
-      .sort((x, y) => order[x.d.kind] - order[y.d.kind] || (x.d.kind === 'gain' ? RANK[x.d.b.s] - RANK[y.d.b.s] : 0) || cmpName(x.p, y.p));
+      .sort((x, y) => order[x.d.kind] - order[y.d.kind] || (x.d.kind === 'gain' ? (RANK[x.d.b.s] + 6) % 6 - (RANK[y.d.b.s] + 6) % 6 : 0) || cmpName(x.p, y.p));
   }
   return ps.map(p => ({ p, s: st(p, S.id) })).filter(r => r.s.s !== 'home' && catHit(r.s))
     .sort((x, y) => RANK[x.s.s] - RANK[y.s.s] || cmpName(x.p, y.p));
@@ -206,40 +221,69 @@ function tags(p, s) { // short markers on a list row: conditions, unverified, se
   if (S.id === 'gc' && !s.g && p.gcn && p.gcn.conf) out.push(['cond', t.tagCond]);
   if (s.x && !s.maybe) out.push(['diff', t.tagDiff]);
   if (s.inh || s.via) out.push(['cond', t.tagNote]);
+  if (!s.viaGc && s.lim) out.push(['lim', t.tagLim]);
+  if (!s.viaGc && s.cc) out.push(['cond', t.tagCond]);
   return out;
 }
 function renderList() {
   const rows = listRows(), ol = $('#list'); ol.textContent = '';
+  const q = S.q.trim();
   $('#cnt').textContent = t.count(rows.length);
-  if (!rows.length) { ol.append(el('li', 'none', t.none)); return; }
+  if (!rows.length) { ol.append(el('li', 'none', q ? t.noneQ(q) : t.none)); return; }
   let group = null;
   const frag = document.createDocumentFragment();
   const A = S.cmp && t.idShort[S.cmp], B = t.idShort[S.id];
+  if (q) frag.append(el('li', 'grp', t.found));
   for (const r of rows) {
-    const key = S.cmp ? r.d.kind + (r.d.kind === 'gain' ? r.d.b.s : '') : r.s.s;
-    if (key !== group) {
-      group = key;
-      const label = S.cmp ? (r.d.kind === 'gain' ? t.better(B) + ' · ' + t.cat[r.d.b.s] : r.d.kind === 'loss' ? t.better(A) : r.d.kind === 'later' ? t.later : t.maybe) : t.cat[r.s.s];
-      frag.append(el('li', 'grp', label));
+    const s = S.cmp ? r.d.b : r.s, kind = S.cmp ? r.d.kind : '';
+    if (!q) {
+      const key = S.cmp ? kind + (kind === 'gain' ? s.s : '') : s.s;
+      if (key !== group) {
+        group = key;
+        frag.append(el('li', 'grp', S.cmp ? (kind === 'gain' ? t.better(B) + ' · ' + t.cat[s.s] : kind === 'loss' ? t.better(A) : kind === 'later' ? t.later : t.maybe) : t.cat[s.s]));
+      }
     }
     const li = el('li'), b = el('button', 'row' + (S.sel === r.p.id ? ' on' : ''));
     b.dataset.id = r.p.id;
-    const s = S.cmp ? r.d.b : r.s, kind = S.cmp ? r.d.kind : '';
     const hatch = s.maybe || kind === 'later';
     const sw = el('i', 'sw' + (hatch ? ' hatch' : ''));
     sw.style.setProperty('--c', kind === 'loss' || s.maybe ? 'var(--loss)' : `var(--${kind === 'later' ? r.p.gc.s : s.s})`);
     if (hatch) sw.style.setProperty('--c2', `var(--${s.s})`);
     const nm = el('span', 'nm', name(r.p));
     for (const [cls, txt] of tags(r.p, s)) nm.append(el('em', 'tag t-' + cls, txt));
+    if (r.found) {
+      const notes = [];
+      if (r.via) notes.push(t.partOf(r.via, name(r.p)));
+      if (S.reg !== 'all' && r.p.r !== S.reg) notes.push(t.outside(t.regions[r.p.r]));
+      if (notes.length) nm.append(el('span', 'sub', notes.join(' · ')));
+    }
     b.append(sw, nm);
-    const meta = S.cmp
-      ? `${t.catShort[r.d.a.s]} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p.gc.s] : t.catShort[s.s]}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`
-      : dur(s.d);
+    const meta = s.s === 'home' && !S.cmp ? t.cat.home
+      : S.cmp ? (kind === 'same' ? t.same : `${t.catShort[r.d.a.s]} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p.gc.s] : t.catShort[s.s]}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
+      : (q ? t.catShort[s.s] + (s.d ? ' · ' : '') : '') + dur(s.d);
     b.append(el('span', 'mt', meta));
     b.onclick = () => select(r.p.id, true);
     li.append(b); frag.append(li);
   }
   ol.append(frag);
+}
+function coverage() { // per-region table for the About layer, counted from the data itself
+  const cols = ['official', 'secondary', 'unsure', 'none', 'free', 'unchecked'], wrap = el('div', 'covwrap'), tb = el('table', 'cov');
+  const head = el('tr'); head.append(el('th', '', t.cov.region), el('th', '', t.cov.n)); for (const c of cols) head.append(el('th', '', t.cov[c])); head.append(el('th', '', t.cov.diff)); tb.append(head);
+  const tot = { n: 0, diff: 0 }; for (const c of cols) tot[c] = 0;
+  for (const r of REGS.slice(1).concat(['*'])) {
+    const row = { n: 0, diff: 0 }; for (const c of cols) row[c] = 0;
+    if (r !== '*') for (const p of DATA.places) if (p.r === r) {
+      row.n++; if (p.cn.x) row.diff++;
+      const k = p.gk === 'rule' ? (p.gc.conf === 'firsthand' ? 'official' : p.gc.conf) : p.gk;
+      if (k in row) row[k]++;
+    }
+    const src = r === '*' ? tot : row, tr = el('tr');
+    tr.append(el('td', '', r === '*' ? t.cov.total : t.regions[r]), el('td', '', String(src.n))); for (const c of cols) tr.append(el('td', '', String(src[c] || '·'))); tr.append(el('td', '', String(src.diff || '·')));
+    tb.append(tr);
+    if (r !== '*') { tot.n += row.n; tot.diff += row.diff; for (const c of cols) tot[c] += row[c]; }
+  }
+  wrap.append(tb); return wrap;
 }
 function badge(conf) { return el('span', 'badge b-' + conf, t.conf[conf]); }
 function linkList(srcs) {
@@ -267,26 +311,30 @@ function renderDetail() {
   if (s.d) line.append(el('span', 'stay', t.stay + ' ' + dur(s.d)));
   d.append(line);
   d.append(el('p', 'idline', t.ids[S.id] + (S.id === 'gc' ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : '')));
-  if (s.s !== 'home') d.append(el('p', 'concl', t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase,
-    later: !!(S.id === 'gc' && p.gc && p.gc.minYears && S.y < p.gc.minYears && p.gc.conf !== 'unsure') }) + (S.id === 'gc' && !s.g && p.gcn && p.gcn.conf ? t.seeBelow : '')));
+  const L = S.lang === 'zh' ? 'zh' : 'en';
+  if (s.s !== 'home') d.append(el('p', 'concl', !s.viaGc && s.cc && !s.maybe ? s.cc[L] : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase,
+    lim: !s.viaGc && s.lim ? s.lim[L] : '', later: !!(S.id === 'gc' && p.gc && p.gc.minYears && S.y < p.gc.minYears && p.gc.conf !== 'unsure') }) + (S.id === 'gc' && !s.g && p.gcn && p.gcn.k === 'info' && p.gcn.conf ? t.seeBelow : '')));
   const say = txt => d.append(el('p', 'say', txt));
   if (s.s === 'home') say(s.gcHome ? t.homeGc : S.id === 'us' ? t.homeUs : S.id === 'sg' ? t.homeSg : t.homeCn);
   if (s.via === 'schengen') say(t.viaSchengen);
   if (s.via === 'agency') say(t.viaAgency);
   if (s.inh) say(t.inh(name(byId.get(s.inh))));
-  // green-card rule
-  if (S.id === 'gc' && p.id !== 'USA') {
-    const g = p.gc, sec = el('section', 'gc');
-    const h = el('h3', '', t.gcApplies + ' '); if (g) h.append(badge(g.conf)); sec.append(h);
+  // green-card column: a concession, a checked 'no', already visa-free, or not looked into
+  if (S.id === 'gc' && p.id !== 'USA' && p.id !== 'CHN') {
+    const g = p.gc, n = p.gcn, sec = el('section', 'gc');
+    const h = el('h3', '', (g ? t.gcApplies : t.gk[p.gk] || t.gcApplies) + ' '); sec.append(h);
+    const lines = (arr) => { const ul = el('ul', 'cond'); for (const l of arr) ul.append(el('li', '', l)); return ul; };
     if (g) {
-      const ul = el('ul', 'cond');
-      for (const l of (S.lang === 'zh' ? g.zh : g.en).concat(g.under ? (S.lang === 'zh' ? g.under.zh : g.under.en) : [])) ul.append(el('li', '', l));
-      sec.append(ul, el('p', 'fine', t.confLong[g.conf]), linkList(g.src), el('p', 'fine', t.chk(g.chk)));
-    } else if (p.gcn) {
-      const ul = el('ul', 'cond'); for (const l of (S.lang === 'zh' ? p.gcn.zh : p.gcn.en)) ul.append(el('li', '', l));
-      if (p.gcn.conf) h.append(badge(p.gcn.conf));
-      sec.append(ul, linkList(p.gcn.src), el('p', 'fine', t.chk(p.gcn.chk || DATA.meta.checked)));
-    } else sec.append(el('p', 'fine', t.gcNoRule));
+      h.append(badge(g.conf));
+      sec.append(lines(g[L].concat(g.under ? g.under[L] : [])), el('p', 'fine', t.confLong[g.conf]), linkList(g.src), el('p', 'fine', t.chk(g.chk)));
+    } else {
+      if (p.gk === 'free') sec.append(el('p', 'fine', t.gkFreeLong));
+      if (p.gk === 'unchecked') sec.append(el('p', 'fine', t.gkUncheckedLong));
+      if (n) {
+        if (n.conf) h.append(badge(n.conf));
+        sec.append(lines(n[L]), linkList(n.src), el('p', 'fine', t.chk(n.chk || DATA.meta.checked)));
+      }
+    }
     d.append(sec);
   }
   // base passport row
@@ -294,7 +342,7 @@ function renderDetail() {
     const bid = S.id === 'gc' ? 'cn' : S.id, b = p[bid];
     if (b && b.s !== 'home') {
       const sec = el('section', 'base');
-      const h = el('h3', '', t.ids[bid] + ' '); h.append(badge('wiki')); sec.append(h);
+      const h = el('h3', '', t.ids[bid] + ' '); h.append(badge(b.cc && b.cc.conf ? b.cc.conf : 'wiki')); sec.append(h);
       const l2 = el('p', 'baseline'); const c2 = el('span', 'cat'); const s2 = el('i', 'sw'); s2.style.setProperty('--c', `var(--${b.s})`); c2.append(s2, el('span', '', t.cat[b.s])); l2.append(c2);
       if (b.d) l2.append(el('span', 'stay', t.stay + ' ' + dur(b.d)));
       sec.append(l2);
@@ -307,9 +355,9 @@ function renderDetail() {
         const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(ul); sec.append(det);
       }
       const w = DATA.meta.wiki[bid];
-      const srcs = [{ t: 'Wikipedia: ' + w.title, u: w.url }].concat((b.src || []).map(u => ({ t: host(u), u })));
+      const srcs = (b.cc && b.cc.src ? b.cc.src : []).concat([{ t: 'Wikipedia: ' + w.title, u: w.url }], (b.src || []).map(u => ({ t: host(u), u })));
       if (b.x) srcs.push({ t: DATA.meta.pi.title, u: DATA.meta.pi.url });
-      sec.append(el('p', 'fine', t.confLong.wiki), linkList(srcs), el('p', 'fine', t.chk(DATA.meta.checked)));
+      sec.append(el('p', 'fine', b.cc && b.cc.conf === 'official' ? t.confLong.official : t.confLong.wiki), linkList(srcs), el('p', 'fine', t.chk((b.cc && b.cc.chk) || DATA.meta.checked)));
       d.append(sec);
     }
   }
@@ -367,7 +415,7 @@ async function boot() {
   try {
     [DATA, world] = await Promise.all([fetch('data/visa.json').then(r => r.json()), fetch('data/world.json').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
-  for (const p of DATA.places) byId.set(p.id, p);
+  for (const p of DATA.places) { byId.set(p.id, p); if (p.gcn && p.gcn.ref) p.gcn = Object.assign({}, DATA.meta.groups[p.gcn.ref], { k: p.gcn.k }); }
   map = createMap($('#map'), world, {
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
     onPick: h => { const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)); select(p ? p.id : null); },
@@ -408,7 +456,7 @@ async function boot() {
     document.documentElement.dataset.theme = nx; store.set('visa.theme', nx); restyle();
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => restyle());
-  const fillAbout = () => { $('#aboutbody').innerHTML = t.aboutHtml; $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close'); };
+  const fillAbout = () => { $('#aboutbody').innerHTML = t.aboutHtml; const cv = $('#cov'); if (cv) cv.replaceWith(coverage()); $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close'); };
   $('#aboutb').onclick = () => { fillAbout(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });

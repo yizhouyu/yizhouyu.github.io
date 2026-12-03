@@ -18,7 +18,14 @@ export const T = {
       : o.maybe ? `按中国护照本身的规定：${c}。有说法称凭绿卡可以${o.maybe}，但没有核实，这里不算。`
       : o.later ? `现在：${c}。绿卡满 3 年以后才免签。`
       : o.gc ? `凭绿卡：${c}${stay ? '，可停留 ' + stay : ''}。带绿卡原件。${o.secondary ? '这一条只有二手来源。' : ''}`
-      : `${c}${stay ? '，可停留 ' + stay : ''}。`,
+      : `${c}${stay ? '，可停留 ' + stay : ''}${o.lim ? '（' + o.lim + '）' : ''}。`,
+    gk: { none: '凭美国绿卡：查过，没有优待', free: '凭美国绿卡：不再加什么', unchecked: '凭美国绿卡：没有单独核实' },
+    gkFreeLong: '中国护照本来就免签，绿卡在这里不再多给什么。',
+    gkUncheckedLong: '没有单独核实。维基百科中国护照这一行没有提到美国居留，所以这里按护照本身的规定算。如果你知道这里对绿卡有优待，以该国使领馆的说法为准。',
+    tagLim: '限期', more: '更多比较', found: '搜索结果（不受地区和筛选限制）', same: '没有差别',
+    partOf: (a, n) => `${a}属于${n}`, outside: r => `在「${r}」`,
+    noneQ: q => `没找到「${q}」。试试国家或地区的名字，或者直接在地图上点。`,
+    cov: { region: '地区', n: '地方数', official: '绿卡有优待：官方或领馆答复', secondary: '有优待：只有二手来源', unsure: '说法不一，未核实', none: '查过，没有优待', free: '护照本来就免签', unchecked: '没有单独核实', diff: '护照底表与旧数据集不同', total: '合计' },
     sumOne: (n) => `不用提前跑使领馆的有 <b>${n.easy}</b> 个：免签 ${n.free}、落地签 ${n.voa}、电子签 ${n.eta}。`,
     sumCmp: (a, b, g, l, m, lt) => `「${b}」更方便的有 <b>${g.total}</b> 个（其中 ${g.free} 个是免签），「${a}」更方便的有 <b>${l}</b> 个${lt ? `；另有 ${lt} 个要等绿卡满 3 年` : ''}${m ? `；${m} 个未核实，不算在内` : ''}。`,
     regions: { all: '全部', na: '北美、中美', carib: '加勒比', sa: '南美', eu: '欧洲', as: '亚洲', me: '西亚、中东', af: '非洲', oc: '大洋洲' },
@@ -57,9 +64,12 @@ export const T = {
 <h2>数据从哪来</h2>
 <ul>
 <li><b>三本护照本身的规定</b>：来自维基百科的三张签证要求表（中国、美国、新加坡），核对日期见每一条。它们是二手来源，多数引自航空公司用的 IATA Timatic。每一条都和 Passport Index 数据集（2025 年 1 月停更）比过，两处归类不同的地方在详情里写明。其中维基百科写电子签、旧数据集写要签证的，没有核实之前按要签证算，并画斜纹。</li>
-<li><b>美国绿卡带来的优待</b>：逐国查了该国移民局、外交部或使领馆的页面。读到官方原文的标「官方来源」；读不到的标「只有二手来源」；说法不一的标「未核实」，地图上按没有优待算。</li>
+<li><b>美国绿卡带来的优待</b>：不是每个国家都查过。我做的是：拿维基百科「绿卡」条目里的名单，加上中国护照签证表里所有提到美国签证或居留许可的备注，把这些国家逐个去查该国移民局、外交部或使领馆的页面。读到官方原文的标「官方来源」；读不到的标「只有二手来源」；说法不一的标「未核实」，地图上按没有优待算。其余的地方没有单独核实，按护照本身的规定算，面板里会直接写「没有单独核实」。申根区按欧盟条例一并处理。</li>
 <li><b>危地马拉</b>是一个亲历的例子：使馆网页写绿卡免签，纽约总领馆 2026-10-05 书面更正为：中国护照要在美国连续合法居住满 3 年才免签。所以这页上有「不满 3 年 / 满 3 年」的开关。</li>
 </ul>
+<h2>各地区的把握程度</h2>
+<p>下表按「中国护照 + 美国绿卡」这一栏统计，数字由页面从数据里现算。三本护照本身的规定全部只有二手来源（维基百科），最右一列是其中和 2025 年 1 月的旧数据集归类不同的个数。</p>
+<div id="cov"></div>
 <h2>五种颜色各是什么意思</h2>
 <ul>
 <li><b>免签</b>：带着证件直接去，入境时不用另办手续。</li>
@@ -101,7 +111,14 @@ export const T = {
       : o.maybe ? `By the Chinese-passport rule: ${c.toLowerCase()}. A green-card waiver (${o.maybe.toLowerCase()}) is claimed but unverified, so it is not counted here.`
       : o.later ? `For now: ${c.toLowerCase()}. Visa-free only once the green card is 3 years old.`
       : o.gc ? `With the green card: ${c.toLowerCase()}${stay ? ', stay ' + stay : ''}. Carry the physical card.${o.secondary ? ' Secondary sources only.' : ''}`
-      : `${c}${stay ? ', stay ' + stay : ''}.`,
+      : `${c}${stay ? ', stay ' + stay : ''}${o.lim ? ' (' + o.lim + ')' : ''}.`,
+    gk: { none: 'With a US green card: checked, no concession', free: 'With a US green card: nothing to add', unchecked: 'With a US green card: not checked separately' },
+    gkFreeLong: 'A Chinese passport is already visa-free here, so the green card adds nothing.',
+    gkUncheckedLong: 'Not checked separately. The Wikipedia row for Chinese passports does not mention US residence, so the passport rule is shown. If you know of a green-card concession here, go by the embassy.',
+    tagLim: 'time-limited', more: 'More comparisons', found: 'Search results (ignoring region and filters)', same: 'No difference',
+    partOf: (a, n) => `${a} is part of ${n}`, outside: r => `in ${r}`,
+    noneQ: q => `Nothing found for "${q}". Try the name of a country or region, or tap the map.`,
+    cov: { region: 'Region', n: 'Places', official: 'Green card helps: official or consulate reply', secondary: 'Helps: secondary only', unsure: 'Sources disagree', none: 'Checked: no concession', free: 'Already visa-free', unchecked: 'Not checked separately', diff: 'Passport row differs from 2025 dataset', total: 'Total' },
     sumOne: (n) => `<b>${n.easy}</b> places need no consulate visit first: ${n.free} visa-free, ${n.voa} on arrival, ${n.eta} eVisa.`,
     sumCmp: (a, b, g, l, m, lt) => `Easier with "${b}": <b>${g.total}</b> places (${g.free} of them visa-free). Easier with "${a}": <b>${l}</b>${lt ? `. ${lt} more only after 3 years with the card` : ''}${m ? `. ${m} unverified, not counted` : ''}.`,
     regions: { all: 'All', na: 'North & Central America', carib: 'Caribbean', sa: 'South America', eu: 'Europe', as: 'Asia', me: 'West Asia', af: 'Africa', oc: 'Oceania' },
@@ -140,9 +157,12 @@ export const T = {
 <h2>Where the data comes from</h2>
 <ul>
 <li><b>The three passports themselves</b>: Wikipedia's visa-requirements tables for Chinese, US and Singapore citizens, with the check date on every entry. They are secondary sources, mostly citing IATA Timatic. Each entry was compared with the Passport Index dataset (frozen January 2025); where the two differ, the detail panel says so. Where Wikipedia says eVisa and the older dataset says visa required, the page counts the stricter one until verified, and stripes it.</li>
-<li><b>What a US green card adds</b>: checked country by country on the immigration, foreign-ministry or embassy site. "Official source" means I read the page; "secondary only" means I could not; "unverified" means sources disagree, and the map counts it as no concession.</li>
+<li><b>What a US green card adds</b>: not every country was checked. I took the list in Wikipedia's green-card article plus every note in the Chinese-passport table that mentions a US visa or residence permit, and looked each of those up on the immigration, foreign-ministry or embassy site. "Official source" means I read the page; "secondary only" means I could not; "unverified" means sources disagree, and the map counts it as no concession. Everywhere else was not checked separately: the passport rule is shown and the panel says so. The Schengen area is handled as one, from the EU regulation.</li>
 <li><b>Guatemala</b> is a first-hand case: the embassy's page says a green card is enough; the Consulate General in New York corrected that in writing on 2026-10-05: a Chinese passport needs 3 continuous years of legal US residence. Hence the "under / over 3 years" switch.</li>
 </ul>
+<h2>How sure, region by region</h2>
+<p>The table counts the "Chinese passport + US green card" column and is computed from the data by the page. The three passports' own rules rest on secondary sources only (Wikipedia); the last column counts those that differ in category from the January 2025 dataset.</p>
+<div id="cov"></div>
 <h2>What the five colours mean</h2>
 <ul>
 <li><b>Visa-free</b>: turn up with your documents; nothing to arrange.</li>
