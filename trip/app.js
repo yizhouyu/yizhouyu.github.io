@@ -1,7 +1,7 @@
-import { TRIPS } from './visited.js?v=8cc433da';
-import { T } from './i18n.js?v=8cc433da';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, neighbours } from './geo.js?v=8cc433da';
-import { createMap } from './map.js?v=8cc433da';
+import { TRIPS } from './visited.js?v=07fecc00';
+import { T } from './i18n.js?v=07fecc00';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, neighbours } from './geo.js?v=07fecc00';
+import { createMap } from './map.js?v=07fecc00';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -24,12 +24,12 @@ const THEMES = {
   light: {
     name: 'light', sea: '#EEF1F6', border: 'rgba(255,255,255,.92)', ink: '#0B0D12', halo: '#FFFFFF', frame: '#C3C9D4', dash: '#9AA2B1', dotRing: '#FFFFFF',
     foil: ['#C6A04A', '#EBD793', '#B88E3A', '#F4E6B6', '#C29A45', '#E3C97F', '#B38937'], speck: 0.17, glow: 0,
-    pal: ['#1E45FF', '#EE4A2E', '#0C9B6A', '#D4329A', '#7A3FF2', '#0892AB'],
+    pal: ['#1E45FF', '#EE4A2E', '#0C9B6A', '#D4329A', '#7A3FF2', '#0892AB', '#1F2937', '#65A30D'],
   },
   dark: {
     name: 'dark', sea: '#0A0B0E', border: 'rgba(10,11,14,.95)', ink: '#F3F5F9', halo: '#0A0B0E', frame: '#2E333D', dash: '#5A616E', dotRing: '#0A0B0E',
     foil: ['#6A5120', '#A98839', '#56411A', '#C6A555', '#6E5522', '#9B7C35', '#4E3B17'], speck: 0.24, glow: 12,
-    pal: ['#6F8BFF', '#FF7A5C', '#3DDC97', '#FF6FC1', '#A98BFF', '#35C9DD'],
+    pal: ['#6F8BFF', '#FF7A5C', '#3DDC97', '#FF6FC1', '#A98BFF', '#35C9DD', '#E5E7EB', '#B4E04B'],
   },
 };
 const themeName = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -76,6 +76,13 @@ function when(r) {
   return t.ym(y, m);
 }
 const whoTag = r => r.home ? '' : t.tag[r.who || 'tog'];
+// On a phone the page scrolls as a whole and the map stays in a strip under the top bar: size that strip to the map.
+function fitStage() {
+  const st = $('#stage');
+  if (!narrow.matches || document.body.classList.contains('cover')) { st.style.height = ''; return; }
+  const sc = scenes[S.view], w = st.clientWidth - 20, h = w * sc.H / sc.W + $('#legend').offsetHeight + 26;
+  st.style.height = Math.round(Math.max(170, Math.min(h, innerHeight * 0.36))) + 'px';
+}
 function build(world, places, states, china) {
   for (const p of places) P.set(p.id, Object.assign({ kind: 'country' }, p));
   for (const s of states.states) P.set(s.id, { id: s.id, zh: s.zh, en: s.en, ab: s.ab, kind: 'state' });
@@ -109,16 +116,17 @@ function build(world, places, states, china) {
   scenes.world = w; scenes.us = u; scenes.cn = c;
   for (const sc of [w, u, c]) sc.byPid = new Map(sc.feats.filter(f => f.pid && !f.part).map(f => [f.pid, f]));
 }
-// Give every visited shape a colour index that differs from its visited neighbours.
+// Give every visited shape a colour index: never the colour of a visited neighbour, and the colour used least so far,
+// so that two places share a colour only when there are more places than colours. Colours carry no meaning.
 function colourize(feats, adj) {
-  const n = THEMES.light.pal.length;
+  const n = THEMES.light.pal.length, used = new Array(n).fill(0);
   const order = feats.map((f, i) => i).filter(i => feats[i].pid && !feats[i].part && info(feats[i].pid).st).sort((a, b) => info(feats[a].pid).first < info(feats[b].pid).first ? -1 : info(feats[a].pid).first > info(feats[b].pid).first ? 1 : a - b);
-  let turn = 0;
   for (const i of order) {
-    const used = new Set([...adj[i]].map(j => feats[j] && feats[j].ci).filter(c => c != null));
-    let c = turn % n, tries = 0;
-    while (used.has(c) && tries++ < n) c = (c + 1) % n;
-    feats[i].ci = c; turn++;
+    const near = new Set([...adj[i]].map(j => feats[j] && feats[j].ci).filter(c => c != null));
+    let best = -1;
+    for (let c = 0; c < n; c++) if (!near.has(c) && (best < 0 || used[c] < used[best])) best = c;
+    if (best < 0) best = used.indexOf(Math.min(...used));
+    feats[i].ci = best; used[best]++;
   }
 }
 
@@ -177,7 +185,7 @@ function dateLine(id) {
     return (visits(id).some(r => r.home) ? t.tag.home + ' · ' : '') + text;
   }
   const v = visits(id), dated = v.filter(r => !r.home && when(r)), mixed = ['tog', 'each'].includes(info(id).kind);
-  const bits = [];
+  const bits = v.some(r => r.home) ? [t.tag.home] : [];
   if (dated.length > 6) bits.push(when(Object.assign({}, dated[dated.length - 1], { to: null })) + ' – ' + when(Object.assign({}, dated[0], { to: null })) + ' · ' + t.times(dated.length));
   else for (const r of dated) bits.push(when(r) + (r.who && mixed ? (S.lang === 'zh' ? '（' + whoTag(r) + '）' : ' (' + whoTag(r) + ')') : ''));
   return bits.join(t.sep);
@@ -198,7 +206,7 @@ function list() {
     if (S.view === 'us' && !isUs(id)) nm.append(el('small', 'tag', t.tag.terr));
     b.append(sw, nm, el('span', 'rd', dateLine(id)));
     if (can) b.append(el('span', 'chev'));
-    b.onclick = () => select(S.sel === id ? null : id, true);
+    b.onclick = () => { if (performance.now() - lastPick > 450) select(S.sel === id ? null : id, true); };
     li.append(b);
     if (open) li.append(detail(id));
     ol.append(li);
@@ -240,6 +248,8 @@ function pickNote(f) {
   p.append(x); p.hidden = false;
 }
 let picked = null; // the shape under the last tap (may be a place we have not been to)
+// A tap on the map scrolls the page (phone), and the click that follows the touch would then land on the list: ignore it.
+let lastPick = 0;
 function select(id, fly, feat) {
   const sc = scenes[S.view];
   picked = feat || (id ? sc.byPid.get(id) : null) || null;
@@ -251,7 +261,7 @@ function select(id, fly, feat) {
     map.flyTo([b[0] - mx, b[1] - my, b[2] + mx, b[3] + my]);
   }
   if (picked && S.sel && shown(S.sel)) { const li = $('#list .row.on'); if (li) li.scrollIntoView({ block: narrow.matches ? 'start' : 'nearest', behavior: reduced ? 'auto' : 'smooth' }); }
-  else if (picked) $('#side').scrollTop = 0;
+  else if (picked) { $('#side').scrollTop = 0; if (narrow.matches) $('#pick').scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); }
 }
 function legend() {
   const th = THEMES[themeName()], lg = $('#legend'); lg.textContent = '';
@@ -273,7 +283,7 @@ function texts() {
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#map').setAttribute('aria-label', t.mapLabel[S.view]);
 }
-function update() { texts(); head(); list(); legend(); pickNote(picked); map.setStyle(mapStyle()); map.refit(true); url(); }
+function update() { texts(); head(); list(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); }
 function url() {
   const q = new URLSearchParams();
   if (S.view !== 'world') q.set('v', S.view);
@@ -294,6 +304,7 @@ function play(total) {
 function setView(v) {
   if (v === S.view) return;
   S.view = v; S.sel = null; picked = null;
+  fitStage();
   map.setScene(scenes[v]);
   update(); play(1500);
 }
@@ -305,7 +316,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=8cc433da', 'data/places.json?v=8cc433da', 'data/us-states.json?v=8cc433da', 'data/cn-provinces.json?v=8cc433da'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=07fecc00', 'data/places.json?v=07fecc00', 'data/us-states.json?v=07fecc00', 'data/cn-provinces.json?v=07fecc00'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -314,7 +325,7 @@ async function start() {
   map = createMap($('#map'), {
     reduced,
     pad: () => narrow.matches ? { t: 10, r: 10, b: Math.max(48, $('#legend').offsetHeight + 16), l: 10 } : { t: 72, r: 30, b: 76, l: 30 },
-    onPick: f => { tip.hidden = true; if (f && f.part) f = scenes[S.view].byPid.get(f.pid); if (!f) select(null); else select(f.pid, false, f); },
+    onPick: f => { lastPick = performance.now(); tip.hidden = true; if (f && f.part) f = scenes[S.view].byPid.get(f.pid); if (!f) select(null); else select(f.pid, false, f); },
     onHover: (f, p) => {
       map.setHover(f || null);
       if (!f || !p) { tip.hidden = true; return; }
@@ -326,6 +337,7 @@ async function start() {
     },
     onIntro: (done, total) => head(done < 0 ? null : Math.round(stats().n * done / total)),
   });
+  fitStage();
   map.setScene(scenes[S.view]);
   $('#load').hidden = true;
   update();
@@ -337,7 +349,8 @@ async function start() {
   $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); update(); if ($('#about').open) about(); };
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
-  narrow.addEventListener('change', () => map.refit());
+  narrow.addEventListener('change', () => { fitStage(); map.refit(); });
+  addEventListener('resize', () => { if (narrow.matches) fitStage(); });
   const about = () => { $('#aboutbody').innerHTML = t.aboutHtml; $('#aboutx').setAttribute('aria-label', t.close); };
   $('#aboutb').onclick = () => { about(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();

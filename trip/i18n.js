@@ -42,7 +42,7 @@ export const T = {
 <ul>
 <li><b>去过</b>指真的到过那里。订了没去、还在计划中、只在机场转机的，都不算。</li>
 <li><b>「我们」</b>是我和太太。两个人里任何一人去过的地方都算去过；点开一个地方，每一趟都标着是两人一起去的、各自去过（两人都去过，但不是同一趟）、我去的，还是太太去的。名单下面的开关可以只看两人一起去过的。</li>
-<li>数字分开给：至少一人去过的、两人都去过的、两人一起去的。</li>
+<li>数字分开给：至少一人去过的，和两人一起去的。颜色只为区分相邻的地方，没有别的含义。</li>
 <li>每个地方都列出去的年份和月份，去过几次就列几次；有 vlog 的那一趟带链接。时间来自我们自己的旅行记录，2022 年以前的记录不全。</li>
 <li><b>世界</b>按国家和地区算，百分比的分母是联合国 193 个会员国。波多黎各和美属维尔京群岛算在美国里。面积按地图上的多边形在球面上计算，不含南极洲。</li>
 <li><b>美国</b>按州算，分母是 50 个州；华盛顿特区和美国领地单独列出。阿拉斯加、夏威夷和加勒比海的两块领地挪到了小框里，大小不按比例。</li>
@@ -92,7 +92,7 @@ export const T = {
 <ul>
 <li><b>Been there</b> means we really set foot in it. A booking, a plan or an airport transfer does not count.</li>
 <li><b>We</b> is my wife and me. A place counts if either of us has been there; open it and every visit says whether we went together, separately (both of us have been, on different trips), I went, or my wife went. The switch under the list keeps only the places we have been to together.</li>
-<li>The numbers are given separately: at least one of us, both of us, and the two of us together.</li>
+<li>The numbers are given separately: at least one of us, and the two of us together. The colours only tell neighbouring places apart; they mean nothing else.</li>
 <li>Every place lists the year and month of each visit, with a link when that trip has a vlog. Dates come from our own travel records, which are incomplete before 2022.</li>
 <li><b>World</b> counts countries and territories; the percentage is out of the 193 UN member states. Puerto Rico and the US Virgin Islands count as part of the United States. Area is measured on the sphere from the map's polygons, without Antarctica.</li>
 <li><b>US</b> counts states out of 50; Washington DC and US territories are listed separately. Alaska, Hawaii and the two Caribbean territories sit in inset boxes and are not to scale.</li>

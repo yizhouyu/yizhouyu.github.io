@@ -28,7 +28,8 @@
 //           'both' when each of us has been but not (or not known to be) on the same trip.
 //           'me' or 'wife' when the records only say that one of us went (shown as "I went" / "my wife went"). The place is lit either way; the page says who went on each visit,
 //           counts "at least one of us" and "together" separately, and has a switch for "only together".
-//   home    true for a place we both grew up in (no date needed). It lights the place but is not a trip together.
+//   home    true for a place we grew up in (no date needed; add who: 'me' or 'wife' if only one of us did).
+//           It lights the place but is not a trip together.
 //
 // Rules: only places we really set foot in. A booking, a plan or an airport transfer does not count.
 // Nothing else needs updating: counts, percentages, colours and both maps are worked out from these rows.
@@ -45,6 +46,7 @@ const PL = {
 export const TRIPS = [
   // home
   { home: true, where: ['CHN'], zh: '我们俩都在这里长大', en: 'Where we both grew up' },
+  { home: true, where: ['CN-SH'], who: 'me', zh: '我在这里长大', en: 'Where I grew up' },
   { when: '', where: ['CN-SH'], who: 'both', zh: '', en: '' },
   { when: '', where: ['CN-JS'], who: 'both', zh: '南京、苏州', en: 'Nanjing, Suzhou' },
   { when: '', where: ['CN-ZJ'], who: 'both', zh: '', en: '' },
