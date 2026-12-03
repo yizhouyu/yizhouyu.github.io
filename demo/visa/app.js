@@ -1,5 +1,5 @@
-import { T } from './i18n.js?v=f19b0bb8';
-import { createMap, project, W as MW, H as MH } from './map.js?v=f19b0bb8';
+import { T } from './i18n.js?v=0ae7f3ef';
+import { createMap, project, W as MW, H as MH } from './map.js?v=0ae7f3ef';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -78,11 +78,12 @@ function dur(d) {
 /* ---------- theme ---------- */
 function readTheme() {
   const c = getComputedStyle(document.documentElement), v = n => c.getPropertyValue(n).trim();
-  theme = { sea: v('--sea'), border: v('--border'), ink: v('--ink'), halo: v('--bg'), label: v('--ink2'), dotRing: v('--border'), ghost: v('--ghost'), ghostLine: v('--line'), nodata: v('--nodata'), loss: v('--loss'),
-    free: v('--free'), voa: v('--voa'), eta: v('--eta'), visa: v('--visa'), no: v('--no'), home: v('--home') };
+  theme = { sea: v('--sea'), seaLine: v('--sea-line'), coast: v('--coast'), seaLabel: v('--sea-label'), border: v('--border'), ink: v('--ink'), halo: v('--halo'), labelOn: v('--label'), labelInv: v('--label-inv'),
+    ghost: v('--blank'), blankLine: v('--blank-line'), nodata: v('--blank'), loss: v('--c-loss'), hatch: v('--hatch'), sel: v('--sel'), selKey: v('--sel-key'), shadow: v('--shadow'), hover: v('--hover'), press: v('--press'),
+    free: v('--c-free'), voa: v('--c-voa'), eta: v('--c-eta'), visa: v('--c-visa'), no: v('--c-no'), home: v('--c-home') };
 }
 function styleFor(p) {
-  if (!p) return { fill: theme.nodata };
+  if (!p) return { fill: theme.nodata, skip: true };
   const picked = p.id === S.sel;
   if (S.cmp) {
     const d = delta(p);
@@ -95,12 +96,12 @@ function styleFor(p) {
   const s = st(p, S.id);
   if (s.s === 'home') return { fill: theme.home };
   if (!catHit(s) && !picked) return { fill: theme.ghost, skip: true };
-  return { fill: theme[s.s], hatch: s.maybe ? theme.loss : null };
+  return { fill: theme[s.s], hatch: s.maybe ? theme.hatch : null, soft: true };
 }
 function restyle() {
   readTheme();
   map.setStyle({
-    theme, touch, points, font: getComputedStyle(document.body).fontFamily,
+    theme, touch, points, font: getComputedStyle(document.body).fontFamily, lang: S.lang,
     known: f => byFeat.has(f), of: f => styleFor(byFeat.get(f)), ofPoint: pt => styleFor(byId.get(pt.id)), label: pt => name(byId.get(pt.id)),
   });
 }
@@ -116,7 +117,7 @@ function setText() {
   document.title = t.title + (S.lang === 'zh' ? ' · Passports and a green card' : ' · 护照和绿卡能去哪儿');
   $('#home').textContent = t.home; $('#aboutb').textContent = t.about; $('#lang').textContent = t.lang;
   $('#theme').title = t.theme; $('#theme').setAttribute('aria-label', t.theme);
-  $('#h').textContent = t.h; $('#warnt').textContent = compact() ? t.warnShort : t.warnTop; $('#warnmore').textContent = compact() ? t.warnMoreS : t.warnMore; $('#map').setAttribute('aria-label', t.mapLabel);
+  $('#h').textContent = t.h; $('#warnt').textContent = narrow820() ? t.warnShort : t.warnTop; $('#warnmore').textContent = t.warnMore; $('#map').setAttribute('aria-label', t.mapLabel);
   $('#zi').title = t.zoomIn; $('#zo').title = t.zoomOut; $('#zh').title = t.zoomHome;
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#q').placeholder = t.search; $('#q').setAttribute('aria-label', t.search);
@@ -153,7 +154,7 @@ function renderLegend() {
   const toggle = key => () => { clearSearch(); S.cat = S.cat === key ? null : key; update(); };
   const row = (key, color, label, count, hatch) => {
     const b = el('button', 'lg' + (S.cat === key ? ' on' : ''));
-    const sw = el('i', 'sw' + (hatch ? ' hatch' : '')); sw.style.setProperty('--c', color);
+    const sw = el('i', 'sw' + (hatch ? ' hatch' + (S.cmp ? ' cmp' : '') : '')); sw.style.setProperty('--c', color);
     b.append(sw, el('span', 'lgt', label), el('b', '', String(count)));
     b.dataset.k = key; b.setAttribute('aria-pressed', S.cat === key);
     b.onclick = toggle(key);
@@ -166,15 +167,16 @@ function renderLegend() {
     b.dataset.k = key; b.setAttribute('aria-pressed', S.cat === key); b.onclick = toggle(key); qk.append(b);
   };
   const head = label => lg.append(el('div', 'lg head', label));
-  const narrow = compact();
-  lg.classList.toggle('compact', narrow); lg.classList.toggle('open', narrow && !!S.lgOpen);
+  const narrow = narrow820(); lg.classList.toggle('cmp', !!S.cmp);
+  const dotRow = () => { const r = el('div', 'lg note'); r.append(el('i', 'dotico'), el('span', 'lgt', t.legendDot)); lg.append(r); };
   if (!S.cmp) {
     sum.innerHTML = t.sumOne(n);
     quick('easy', t.qEasy, n.easy, t.qEasySub); quick('walk', t.qWalk, n.walk, t.qWalkSub);
     for (const c of CATS) row(c, `var(--${c})`, narrow ? t.catShort[c] : t.cat[c], n[c]);
-    if (n.maybe) row('maybe', 'var(--loss)', narrow ? t.legendHatchShort : t.legendHatch, n.maybe, true);
+    if (n.maybe) row('maybe', 'var(--visa)', narrow ? t.tagUnsure : t.legendHatch, n.maybe, true);
     info('var(--home)', narrow ? t.catShort.home : t.legendHome);
-    if (S.cat) info('var(--ghost)', t.legendOut);
+    dotRow();
+    if (S.cat) { const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', narrow ? t.legendOutS : t.legendOut)); lg.append(r); }
     const hit = c => !S.cat || S.cat === c || (S.cat === 'easy' && ['free', 'voa', 'eta'].includes(c)) || (S.cat === 'walk' && ['free', 'voa'].includes(c));
     for (const b of lg.querySelectorAll('.lg[data-k]')) b.classList.toggle('dim', !hit(b.dataset.k));
   } else {
@@ -182,17 +184,12 @@ function renderLegend() {
     const A = t.idShort[S.cmp], B = t.idShort[S.id];
     sum.innerHTML = t.sumCmp(esc(A), esc(B), n.g, n.loss, n.maybe, n.later);
     head(t.better(B));
-    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, c === 'visa' ? t.gainVisa : c === 'home' ? (S.id === 'vs' ? t.inHand : t.catShort.home) : t.catShort[c], n.g[c]);
-    if (n.later) row('later', 'var(--free)', t.later, n.later, true);
-    if (n.maybe) row('maybe', 'var(--loss)', t.maybe, n.maybe, true);
+    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, c === 'visa' ? (narrow ? t.gainVisaS : t.gainVisa) : c === 'home' ? (S.id === 'vs' ? t.inHand : t.catShort.home) : t.catShort[c], n.g[c]);
+    if (n.later) row('later', 'var(--free)', narrow ? t.laterS : t.later, n.later, true);
+    if (n.maybe) row('maybe', 'var(--loss)', narrow ? t.tagUnsure : t.maybe, n.maybe, true);
     head(t.better(A) + (n.loss ? '' : t.zero));
     if (n.loss) row('loss', 'var(--loss)', t.lossAll, n.loss);
-    info('var(--ghost)', t.same);
-  }
-  if (narrow) {
-    const m = el('button', 'lgmore', S.lgOpen ? t.lgClose : t.lgOpen); m.id = 'lgmore'; m.setAttribute('aria-expanded', !!S.lgOpen);
-    m.onclick = () => { S.lgOpen = !S.lgOpen; renderLegend(); map.refit(); };
-    lg.append(m);
+    const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', t.same)); lg.append(r);
   }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -204,6 +201,11 @@ function renderRegions() {
     b.onclick = () => { clearSearch(); S.reg = k; update(); flyRegion(); };
     r.append(b);
   }
+}
+function place() {
+  const lg = $('#legend'), w = $('#warn'), phone = narrow820();
+  if (phone && lg.parentNode.id !== 'browse') { $('#h').after(lg); lg.after(w); }
+  if (!phone && lg.parentNode.id !== 'stage') { $('#zoom').before(lg); $('#stage').append(w); }
 }
 function clearSearch(goHome) { // a leftover search term makes the next click look broken
   if (!S.q) return;
@@ -280,9 +282,8 @@ function renderList() {
     const li = el('li'), b = el('button', 'row' + (S.sel === r.p.id ? ' on' : ''));
     b.dataset.id = r.p.id;
     const hatch = s.maybe || kind === 'later';
-    const sw = el('i', 'sw' + (hatch ? ' hatch' : ''));
-    sw.style.setProperty('--c', kind === 'loss' || s.maybe ? 'var(--loss)' : `var(--${kind === 'later' ? r.p.gc.s : s.s})`);
-    if (hatch) sw.style.setProperty('--c2', `var(--${s.s})`);
+    const sw = el('i', 'sw' + (hatch ? ' hatch' + (kind ? ' cmp' : '') : ''));
+    sw.style.setProperty('--c', kind === 'loss' || kind === 'maybe' ? 'var(--loss)' : `var(--${kind === 'later' ? r.p.gc.s : s.s})`);
     const nm = el('span', 'nm', name(r.p));
     for (const [cls, txt] of tags(r.p, s)) nm.append(el('em', 'tag t-' + cls, txt));
     if (r.found) {
@@ -468,7 +469,7 @@ function renderDetail() {
   const four = el('section', 'four'); four.append(el('h3', '', t.four));
   for (const id of IDS) {
     const q = st(p, id), b = el('button', 'frow' + (id === S.id ? ' on' : ''));
-    const sw4 = el('i', 'sw' + (q.maybe ? ' hatch' : '')); sw4.style.setProperty('--c', q.maybe ? 'var(--loss)' : `var(--${q.s})`);
+    const sw4 = el('i', 'sw' + (q.maybe ? ' hatch' : '')); sw4.style.setProperty('--c', `var(--${q.s})`);
     if (q.maybe) sw4.style.setProperty('--c2', `var(--${q.s})`);
     b.dataset.id = id;
     b.append(sw4, el('span', 'nm', t.idShort[id]), el('span', 'mt', lab(q, true) + (q.d ? ' · ' + dur(q.d) : '') + (q.maybe ? ' ?' : '')));
@@ -511,7 +512,7 @@ function sync() {
 function update() {
   t = T[S.lang];
   document.documentElement.classList.toggle('cmp', !!S.cmp);
-  setText(); renderControls(); renderLegend(); renderRegions(); renderList(); renderDetail();
+  place(); setText(); renderControls(); renderLegend(); renderRegions(); renderList(); renderDetail();
   restyle(); map.setSel(selObj()); sync();
   if (narrow820()) map.refit();
 }
@@ -523,12 +524,12 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=f19b0bb8').then(r => r.json()), fetch('data/world.json?v=f19b0bb8').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=0ae7f3ef').then(r => r.json()), fetch('data/world.json?v=0ae7f3ef').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    inset: () => narrow820() ? [$('#stagehead').offsetHeight + 6, $('#warn').offsetHeight + ($('#legend').classList.contains('open') ? 30 : $('#legend').offsetHeight)] : [0, $('#warn').offsetHeight],
+    inset: () => narrow820() ? [0, 0] : [0, $('#warn').offsetHeight],
     onPick: h => { const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)); select(p && p.id !== S.sel ? p.id : null); },
     onHover: (h, pos) => {
       const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)), tip = $('#tip');
@@ -577,7 +578,7 @@ async function boot() {
   const toSearch = () => { const side = $('#side'); side.scrollTop += $('#find').getBoundingClientRect().top - side.getBoundingClientRect().top - 8; };
   $('#q').addEventListener('focus', () => { if (narrow820()) { document.documentElement.classList.add('searching'); requestAnimationFrame(toSearch); setTimeout(toSearch, 120); } });
   $('#q').addEventListener('blur', () => setTimeout(() => { if (!S.q.trim()) { document.documentElement.classList.remove('searching'); map.refit(); } }, 250));
-  for (const mq of ['(max-width: 820px)', '(max-height: 520px)']) matchMedia(mq).addEventListener('change', () => { update(); map.refit(); });
+  matchMedia('(max-width: 820px)').addEventListener('change', () => { update(); map.refit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel && !$('#about').open) select(null); });
   window.__visa = { S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme };
 }

@@ -2,7 +2,7 @@
 // Geometry: world-atlas countries-50m (Natural Earth), TopoJSON decoded here.
 
 export const W = 1000;
-const LAT_TOP = 84, LAT_BOT = -57;
+const LAT_TOP = 84, LAT_BOT = -63;
 // Natural Earth I projection (Tom Patterson, polynomial form by Bojan Savric)
 function raw(lon, lat) {
   const l = lon * Math.PI / 180, p = lat * Math.PI / 180, p2 = p * p, p4 = p2 * p2;
@@ -78,11 +78,34 @@ function decode(topo) {
   return feats;
 }
 
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+export const lstar = h => { if (!/^#[0-9a-f]{6}$/i.test(h)) return 50; const l = hex(h).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 116 * Math.cbrt(0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]) - 16; };
+// centred text with letter spacing, drawn glyph by glyph (ctx.letterSpacing is not in every Safari)
+function spaced(ctx, text, x, y, sp) {
+  const ch = [...text], w = ch.map(c => ctx.measureText(c).width), total = w.reduce((a, b) => a + b, 0) + sp * (ch.length - 1);
+  const al = ctx.textAlign; ctx.textAlign = 'left';
+  let cx = x - total / 2;
+  ch.forEach((c, i) => { ctx.fillText(c, cx, y); cx += w[i] + sp; });
+  ctx.textAlign = al;
+}
+const spacedWidth = (ctx, text, sp) => [...text].reduce((a, c) => a + ctx.measureText(c).width, 0) + sp * ([...text].length - 1);
+const OCEANS = [
+  { zh: '太平洋', en: ['PACIFIC', 'OCEAN'], at: [-128, 6] }, { zh: '太平洋', en: ['PACIFIC', 'OCEAN'], at: [166, 31] },
+  { zh: '大西洋', en: ['ATLANTIC', 'OCEAN'], at: [-40, 30] }, { zh: '印度洋', en: ['INDIAN', 'OCEAN'], at: [80, -27] },
+  { zh: '北冰洋', en: ['ARCTIC', 'OCEAN'], at: [-152, 77.5] }, { zh: '南冰洋', en: ['SOUTHERN', 'OCEAN'], at: [22, -60] },
+];
+function graticule(step) { // every 30 degrees, one path in map units
+  const p = new Path2D();
+  for (let lon = -180 + step; lon < 180; lon += step) { for (let lat = LAT_BOT, i = 0; lat <= LAT_TOP; lat += 2, i++) { const q = project(lon, lat); i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]); } }
+  for (let lat = -60; lat <= 60; lat += step) { for (let lon = -180, i = 0; lon <= 180; lon += 3, i++) { const q = project(lon, lat); i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]); } }
+  return p;
+}
+
 export function createMap(canvas, topo, opt) {
   const ctx = canvas.getContext('2d');
-  const feats = decode(topo);
+  const feats = decode(topo), grat = graticule(30), waters = OCEANS.map(o => { const q = project(o.at[0], o.at[1]); return { zh: o.zh, en: o.en, x: q[0], y: q[1] }; });
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
-  let style = null, sel = null, hover = null, dots = [], raf = 0, coarse = false, idle = 0, hatch = {};
+  let style = null, sel = null, hover = null, pressed = null, dots = [], raf = 0, coarse = false, idle = 0, hatch = {};
   const KMAX = 40;
 
   let ib = 0, it = 0; // strips covered by the title (top) and by the legend and notice (bottom): the whole-world view sits between them
@@ -135,24 +158,36 @@ export function createMap(canvas, topo, opt) {
     ctx.setTransform(k * d, 0, 0, k * d, tx * d, ty * d);
     const vx0 = -tx / k, vy0 = -ty / k, vx1 = (cw - tx) / k, vy1 = (ch - ty) / k;
     ctx.lineJoin = 'round';
+    ctx.strokeStyle = th.seaLine; ctx.lineWidth = 0.8 / k; ctx.stroke(grat);
     const vis = [];
-    for (const f of feats) {
-      const b = f.box;
-      if (b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1) continue;
-      vis.push(f);
-      const st = style.of(f); f._skip = !!st.skip;
+    for (const f of feats) { const b = f.box; if (!(b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1)) vis.push(f); }
+    // water line: a slightly deeper blue just outside every coast (skipped while dragging)
+    if (!coarse) { ctx.strokeStyle = th.coast; ctx.lineWidth = 2.4 / k; for (const f of vis) ctx.stroke(f.path); }
+    const fillOf = f => {
+      const st = style.of(f);
       ctx.fillStyle = st.fill; ctx.fill(f.path);
       if (st.hatch) {
+        if (st.soft) ctx.globalAlpha = 0.5;
         const p = pattern(st.hatch);
         if (p.setTransform) p.setTransform(new DOMMatrix().scale(1 / (k * d)));
-        ctx.fillStyle = p; ctx.fill(f.path);
+        ctx.fillStyle = p; ctx.fill(f.path); ctx.globalAlpha = 1;
       }
+      return st;
+    };
+    for (const f of vis) f._skip = !!fillOf(f).skip;
+    for (const f of vis) { ctx.strokeStyle = f._skip ? th.blankLine : th.border; ctx.lineWidth = (f._skip ? 0.6 : 0.75) / k; ctx.stroke(f.path); }
+    ctx.strokeStyle = th.border; ctx.lineWidth = 0.75 / k;
+    for (const f of vis) if (!f._skip) ctx.stroke(f.path);
+    for (const f of vis) if (f === hover && (!sel || f.path !== sel.path)) { ctx.fillStyle = th.hover; ctx.fill(f.path); }
+    if (pressed) { ctx.fillStyle = th.press; ctx.fill(pressed.path); }
+    // selected: lifted off the map. A soft shadow and a ring in --sel, the shape again, a white key line. No black outline.
+    if (sel && sel.path) {
+      const f = feats.find(q => q.path === sel.path);
+      ctx.save(); ctx.shadowColor = th.shadow; ctx.shadowBlur = 14 * d; ctx.shadowOffsetY = 3 * d;
+      ctx.strokeStyle = th.sel; ctx.lineWidth = 5 / k; ctx.stroke(sel.path); ctx.restore();
+      if (f) fillOf(f);
+      ctx.strokeStyle = th.selKey; ctx.lineWidth = 2 / k; ctx.stroke(sel.path);
     }
-    ctx.lineWidth = 0.55 / k;
-    for (const f of vis) { ctx.strokeStyle = f._skip ? th.ghostLine : th.border; ctx.stroke(f.path); }
-    for (const f of vis) if (!f._skip) { ctx.strokeStyle = th.border; ctx.stroke(f.path); }
-    for (const f of vis) if (f === hover && f !== sel) { ctx.strokeStyle = th.ink; ctx.lineWidth = 1 / k; ctx.stroke(f.path); }
-    if (sel && sel.path) { ctx.strokeStyle = th.ink; ctx.lineWidth = 2 / k; ctx.stroke(sel.path); }
     // dots for places too small to hit (screen space)
     ctx.setTransform(d, 0, 0, d, 0, 0);
     dots = [];
@@ -165,31 +200,45 @@ export function createMap(canvas, topo, opt) {
       const st = style.ofPoint(p);
       if (st.skip) continue;
       const on = sel && sel.pid === p.id;
-      ctx.beginPath(); ctx.arc(x, y, on ? R + 2.2 : R, 0, 6.2832);
+      ctx.beginPath(); ctx.arc(x, y, on ? R + 2 : R, 0, 6.2832);
       ctx.fillStyle = st.fill; ctx.fill();
-      ctx.lineWidth = on ? 2 : 1; ctx.strokeStyle = on ? th.ink : (st.ring || th.dotRing); ctx.stroke();
-      if (st.hatch) { ctx.beginPath(); ctx.arc(x, y, R + 2, 0, 6.2832); ctx.lineWidth = 1.6; ctx.strokeStyle = st.hatch; ctx.stroke(); }
+      ctx.lineWidth = on ? 2 : 1; ctx.strokeStyle = on ? th.selKey : th.border; ctx.stroke();
+      if (on) { ctx.beginPath(); ctx.arc(x, y, R + 3.8, 0, 6.2832); ctx.lineWidth = 1.5; ctx.strokeStyle = th.sel; ctx.stroke(); }
+      else if (st.hatch) { ctx.beginPath(); ctx.arc(x, y, R + 2.4, 0, 6.2832); ctx.lineWidth = 1.2; ctx.setLineDash([2.5, 2]); ctx.strokeStyle = st.hatch; ctx.stroke(); ctx.setLineDash([]); }
       dots.push({ x, y, p });
     }
-    // labels: the selected place, and a few big ones when zoomed in
+    // names: the selected place, and a few big ones when zoomed in. Written straight onto their own colour.
     const labels = [];
     if (sel && sel.label) labels.push({ x: sel.lx * k + tx, y: sel.ly * k + ty, t: sel.label, on: 1 });
     if (k / kMin > 2.6) {
       const cand = style.points.filter(p => p.f && p.f.area * k * k > 2600 && (!sel || sel.pid !== p.id))
-        .map(p => ({ x: p.x * k + tx, y: p.y * k + ty, t: style.label(p), a: p.f.area }))
+        .map(p => ({ x: p.x * k + tx, y: p.y * k + ty, t: style.label(p), a: p.f.area, c: style.ofPoint(p).fill }))
         .filter(l => l.x > 30 && l.y > 20 && l.x < cw - 30 && l.y < ch - 16).sort((a, b) => b.a - a.a).slice(0, 8);
       for (const c of cand) labels.push(c);
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const placed = [];
     for (const l of labels) {
-      ctx.font = (l.on ? '600 13px ' : '500 11.5px ') + style.font;
+      ctx.font = (l.on ? '700 13px ' : (style.lang === 'zh' ? '500' : '600') + ' 12px ') + style.font;
       const w = ctx.measureText(l.t).width / 2 + 4, hgt = 9;
       const y = l.on ? l.y - 16 : l.y;
       if (placed.some(q => Math.abs(q.x - l.x) < q.w + w && Math.abs(q.y - y) < 2 * hgt)) continue;
-      placed.push({ x: l.x, y, w });
-      ctx.lineWidth = 3.5; ctx.strokeStyle = th.halo; ctx.strokeText(l.t, l.x, y);
-      ctx.fillStyle = l.on ? th.ink : th.label; ctx.fillText(l.t, l.x, y);
+      placed.push({ x: l.x, y, w, h: hgt });
+      ctx.lineWidth = l.on ? 4 : 3; ctx.strokeStyle = l.on ? th.halo : (l.c || th.halo); ctx.strokeText(l.t, l.x, y);
+      ctx.fillStyle = l.on ? th.ink : (l.c && lstar(l.c) < 60 ? th.labelInv : th.labelOn); ctx.fillText(l.t, l.x, y);
+    }
+    // ocean names: after the place names, and they give way to names, dots and the canvas edge
+    const zh = style.lang === 'zh', size = (cw < 600 ? (zh ? 12 : 10) : 12) + (k / kMin > 2.2 ? 1 : 0), sp = size * (zh ? 0.5 : 0.2), lh = size * 1.35;
+    ctx.font = `500 ${size}px ${style.font}`; ctx.fillStyle = th.seaLabel;
+    const top = style.insetTop ? style.insetTop() : 0, bottom = ib;
+    for (const wl of waters) {
+      const x = wl.x * k + tx, y = wl.y * k + ty, lines = zh ? [wl.zh] : wl.en;
+      const w = Math.max(...lines.map(l => spacedWidth(ctx, l, sp))) / 2 + 6, h = lines.length * lh / 2 + 3;
+      if (x < w - 4 || x > cw - w + 4 || y < h + top || y > ch - h - bottom) continue;
+      if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < (q.h || 9) + h)) continue;
+      if (dots.some(q => Math.abs(q.x - x) < w + 4 && Math.abs(q.y - y) < h + 4)) continue;
+      placed.push({ x, y, w, h });
+      lines.forEach((l, i) => spaced(ctx, l, x, y + (i - (lines.length - 1) / 2) * lh, sp));
     }
   }
   function draw(now) {
@@ -252,8 +301,8 @@ export function createMap(canvas, topo, opt) {
     canvas.setPointerCapture(e.pointerId);
     const p = pos(e); ptr.set(e.pointerId, p);
     cancelAnimationFrame(anim);
-    if (ptr.size === 1) { down = p; moved = 0; }
-    if (ptr.size === 2) { const a = [...ptr.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); moved = 99; }
+    if (ptr.size === 1) { down = p; moved = 0; const h0 = hit(p[0], p[1]); pressed = h0 && h0.feat ? h0.feat : null; if (pressed) draw(true); }
+    if (ptr.size === 2) { pressed = null; const a = [...ptr.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); moved = 99; }
   });
   canvas.addEventListener('pointermove', e => {
     const p = pos(e);
@@ -264,7 +313,7 @@ export function createMap(canvas, topo, opt) {
     const q = ptr.get(e.pointerId); ptr.set(e.pointerId, p);
     if (ptr.size === 1) {
       moved += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
-      if (moved > 6) { tx += p[0] - q[0]; ty += p[1] - q[1]; view.touched = true; clamp(); draw(); canvas.classList.add('drag'); }
+      if (moved > 6) { pressed = null; tx += p[0] - q[0]; ty += p[1] - q[1]; view.touched = true; clamp(); draw(); canvas.classList.add('drag'); }
     } else if (ptr.size === 2) {
       const a = [...ptr.values()], dist = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
       const mx = (a[0][0] + a[1][0]) / 2, my = (a[0][1] + a[1][1]) / 2;
@@ -276,6 +325,7 @@ export function createMap(canvas, topo, opt) {
     if (!ptr.has(e.pointerId)) return;
     const p = ptr.get(e.pointerId); ptr.delete(e.pointerId);
     canvas.classList.remove('drag');
+    if (pressed) { pressed = null; draw(true); }
     if (ptr.size === 0 && moved <= 6 && e.type === 'pointerup') {
       const now = performance.now();
       lastTap = now;
