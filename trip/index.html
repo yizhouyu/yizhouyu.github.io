@@ -43,8 +43,10 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8f657f29">
+<!-- Archivo for the big number, the English title and the tabs only: two fixed styles, only the characters used, never blocking the page -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;112,900&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%20%2F%25%26%27%3F.%2C-" onload="this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;112,900&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%20%2F%25%26%27%3F.%2C-"></noscript>
+<link rel="stylesheet" href="style.css?v=3897960a">
 </head>
 <body>
 <nav id="top"><a id="home" href="/">← yizhouyu.dev</a><span class="sp"></span><button id="aboutb" type="button">说明</button><button id="share" type="button">复制链接</button><button id="theme" class="ic" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button">EN</button></nav>
@@ -52,10 +54,11 @@
   <header id="head">
     <p class="cap" id="kicker"></p>
     <h1 class="d" id="h"></h1>
+    <p class="d" id="h2"></p>
     <div id="tabs" role="tablist"><button type="button" role="tab" id="t-world"></button><button type="button" role="tab" id="t-us"></button><button type="button" role="tab" id="t-cn"></button></div>
     <p id="stat"><b id="num"></b><span id="unit"></span></p>
     <p id="sub" aria-live="polite"></p>
-    <div id="filters"><div id="who" role="radiogroup"><button type="button" role="radio" data-who="both"></button><button type="button" role="radio" data-who="me"></button><button type="button" role="radio" data-who="wife"></button></div><select id="year"></select></div>
+    <div id="filters"><div id="who" role="group"><button type="button" class="pc me on" id="p-me" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.9" fill="currentColor"/><path d="M4.2 21.2c0-4.5 3.5-7.7 7.8-7.7s7.8 3.2 7.8 7.7z" fill="currentColor"/></svg><span></span></button><button type="button" class="pc wife on" id="p-wife" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.3 14.2V8.4a5.7 5.7 0 0 1 11.4 0v5.8h-2.6V8.6h-6.2v5.6z" fill="currentColor" opacity=".55"/><circle cx="12" cy="8.3" r="3.7" fill="currentColor"/><path d="M4.2 21.2c0-4.3 3.5-7.2 7.8-7.2s7.8 2.9 7.8 7.2z" fill="currentColor"/></svg><span></span></button></div><select id="year"></select></div>
   </header>
   <section id="stage">
     <canvas id="map" role="img" tabindex="0" aria-label=""></canvas>
@@ -72,6 +75,6 @@
 </main>
 <dialog id="about"><button id="aboutx" type="button">×</button><div id="aboutbody"></div></dialog>
 <noscript><p style="padding:5em 2em">这张地图需要 JavaScript。This map needs JavaScript.</p></noscript>
-<script type="module" src="app.js?v=8f657f29"></script>
+<script type="module" src="app.js?v=3897960a"></script>
 </body>
 </html>

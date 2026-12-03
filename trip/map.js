@@ -2,12 +2,32 @@
 // and a coin-scratch animation that takes the foil off the visited places. No dependencies.
 // Pointer handling follows /demo/visa/map.js so the two maps feel the same in the hand.
 
+// Centred text with letter spacing, drawn glyph by glyph (ctx.letterSpacing is not in every Safari).
+function spaced(ctx, text, x, y, sp) {
+  const ch = [...text], w = ch.map(c => ctx.measureText(c).width), total = w.reduce((a, b) => a + b, 0) + sp * (ch.length - 1);
+  const al = ctx.textAlign; ctx.textAlign = 'left';
+  let cx = x - total / 2;
+  ch.forEach((c, i) => { ctx.fillText(c, cx, y); cx += w[i] + sp; });
+  ctx.textAlign = al;
+}
+const spacedWidth = (ctx, text, sp) => [...text].reduce((a, c) => a + ctx.measureText(c).width, 0) + sp * ([...text].length - 1);
+// Diagonal stripes of `color` on transparent, as a canvas pattern locked to the screen.
+const pats = {};
+function stripes(ctx, color, dpr) {
+  const key = color + '|' + dpr;
+  if (pats[key]) return pats[key];
+  const n = Math.round(7 * dpr), c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'); g.strokeStyle = color; g.lineWidth = 2.4 * dpr; g.lineCap = 'square';
+  g.beginPath(); g.moveTo(-1, n + 1); g.lineTo(n + 1, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(n - 1, n + 1); g.lineTo(n + 1, n - 1); g.stroke();
+  return pats[key] = ctx.createPattern(c, 'repeat');
+}
+
 export function createMap(canvas, opt) {
   const ctx = canvas.getContext('2d');
   const off = document.createElement('canvas'), octx = off.getContext('2d');
   let scene = null, feats = [];
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
-  let style = null, sel = null, hover = null, dots = [], raf = 0, coarse = false, idle = 0;
+  let style = null, sel = null, hover = null, press = null, dots = [], raf = 0, coarse = false, idle = 0;
   let foilPath = null, lit = [], noise = {};
   let intro = null, introSeen = -1;
   const KMAX = 40;
@@ -121,25 +141,37 @@ export function createMap(canvas, opt) {
     const pw = Math.round(cw * d), ph = Math.round(ch * d);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
     const th = style.theme;
+    const vx0 = -tx / k, vy0 = -ty / k, vx1 = (cw - tx) / k, vy1 = (ch - ty) / k;
+    const seen = f => !(f.box[2] < vx0 || f.box[0] > vx1 || f.box[3] < vy0 || f.box[1] > vy1);
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.fillStyle = th.sea; ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = th.sea; ctx.fillRect(0, 0, cw, ch);                       // the sea, edge to edge
     ctx.setTransform(k * d, 0, 0, k * d, tx * d, ty * d);
     ctx.lineJoin = 'round';
-    for (const fr of scene.frames) { // inset boxes on the US map
-      const b = fr.box;
-      ctx.strokeStyle = th.frame; ctx.lineWidth = 1 / k; ctx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+    if (scene.grat) { ctx.strokeStyle = th.seaLine; ctx.lineWidth = 0.8 / k; ctx.stroke(scene.grat); }
+    if (scene.context) { // neighbouring land on the country maps: blank, not part of the count
+      ctx.strokeStyle = th.coast; ctx.lineWidth = 2.2 / k; ctx.stroke(scene.context);
+      ctx.fillStyle = th.blank; ctx.fill(scene.context);
+      ctx.strokeStyle = th.blankLine; ctx.lineWidth = 0.6 / k; ctx.stroke(scene.context);
     }
+    for (const fr of scene.frames) { // inset boxes on the US map: a piece of sea in a hairline frame
+      const b = fr.box;
+      ctx.fillStyle = th.sea; ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+      ctx.strokeStyle = th.coast; ctx.lineWidth = 1 / k; ctx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+    }
+    if (fine) { ctx.strokeStyle = th.coast; ctx.lineWidth = 2.4 / k; for (const f of feats) if (seen(f)) ctx.stroke(f.path); } // waterline: a darker rim just outside the land
     if (scene.lines) { // the dashed line in the South China Sea
-      ctx.strokeStyle = th.dash; ctx.lineWidth = Math.max(1.4 / k, 1.1); ctx.lineCap = 'butt';
+      ctx.strokeStyle = th.coast; ctx.lineWidth = Math.max(1.4 / k, 1.1); ctx.lineCap = 'butt';
       for (const l of scene.lines) { ctx.beginPath(); ctx.moveTo(l[0][0], l[0][1]); for (let i = 1; i < l.length; i++) ctx.lineTo(l[i][0], l[i][1]); ctx.stroke(); }
     }
     foil(ctx, foilPath, d, fine);
-    const vx0 = -tx / k, vy0 = -ty / k, vx1 = (cw - tx) / k, vy1 = (ch - ty) / k;
-    const seen = f => !(f.box[2] < vx0 || f.box[0] > vx1 || f.box[3] < vy0 || f.box[1] > vy1);
-    const glow = fine && !active && th.glow;
-    if (glow) ctx.shadowBlur = th.glow * d;
-    for (const f of lit) if (seen(f)) { ctx.fillStyle = f.col; if (glow) ctx.shadowColor = f.col; ctx.fill(f.path); }
-    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    const paintLit = f => { // the colour says who has been; stripes on top when both of us have, on separate trips
+      ctx.fillStyle = f.col; ctx.fill(f.path);
+      if (!style.part(f)) return;
+      const p = stripes(ctx, th.stripe, d); if (p.setTransform) p.setTransform(new DOMMatrix().scale(1 / (k * d)));
+      ctx.fillStyle = p; ctx.fill(f.path);
+    };
+    const refill = f => { if (f.st) paintLit(f); else { const P = new Path2D(); P.addPath(f.path); foil(ctx, P, d, fine); } };
+    for (const f of lit) if (seen(f)) paintLit(f);
     if (active) { // foil still on the places waiting for the coin, with the scratched part cut out
       if (off.width !== pw || off.height !== ph) { off.width = pw; off.height = ph; }
       octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, pw, ph);
@@ -153,38 +185,47 @@ export function createMap(canvas, opt) {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(off, 0, 0);
       ctx.setTransform(k * d, 0, 0, k * d, tx * d, ty * d);
     }
-    ctx.strokeStyle = th.border; ctx.lineWidth = 0.6 / k;
+    ctx.strokeStyle = th.border; ctx.lineWidth = 0.75 / k;
     for (const f of feats) if (seen(f)) ctx.stroke(f.path);
-    if (hover && hover !== sel) { ctx.strokeStyle = th.ink; ctx.lineWidth = 1.1 / k; ctx.stroke(hover.path); }
-    if (sel) { ctx.strokeStyle = th.ink; ctx.lineWidth = 2.2 / k; ctx.stroke(sel.path); }
+    if (hover && hover !== sel) { ctx.fillStyle = th.hover; ctx.fill(hover.path); }   // hover: a lighter wash, no outline
+    if (press && press !== sel) { ctx.fillStyle = th.press; ctx.fill(press.path); }   // pressed: a darker wash
+    if (sel) { // selected: lifted off the map. A soft shadow and a ring, the shape again, a white key line. No black outline.
+      ctx.save();
+      ctx.shadowColor = th.shadow; ctx.shadowBlur = 14 * d; ctx.shadowOffsetY = 3 * d;
+      ctx.strokeStyle = th.sel; ctx.lineWidth = 5 / k; ctx.stroke(sel.path);
+      ctx.restore();
+      refill(sel);
+      ctx.strokeStyle = th.selKey; ctx.lineWidth = 2 / k; ctx.stroke(sel.path);
+    }
 
-    // screen space: dots for visited places too small to see, then names
+    // screen space: dots for places too small to see or tap, then names
     ctx.setTransform(d, 0, 0, d, 0, 0);
     dots = [];
-    const R = style.touch ? 4.6 : 4.2;
+    const R = 4;
     for (const f of feats) {
-      if ((!f.st && !scene.dotsAll) || f.big * k * k > 46) continue; // tiny places get a dot (on the US and China maps also the ones not visited)
+      const wpx = (f.sbox[2] - f.sbox[0]) * k, hpx = (f.sbox[3] - f.sbox[1]) * k;
+      if ((!f.st && !scene.dotsAll) || (wpx >= 12 && hpx >= 12)) continue; // smaller than 12x12 px on screen (on the US and China maps also the ones not visited)
       const x = f.c[0] * k + tx, y = f.c[1] * k + ty;
       if (x < -10 || y < -10 || x > cw + 10 || y > ch + 10) continue;
       const on = f === sel, wait = active && active.some(a => a[0] === f && a[1] < 0.5);
       ctx.beginPath(); ctx.arc(x, y, on ? R + 2 : R, 0, 6.2832);
-      ctx.fillStyle = wait || !f.st ? th.foil[1] : f.col; ctx.fill();
-      ctx.lineWidth = on ? 2 : 1.5; ctx.strokeStyle = on ? th.ink : th.dotRing; ctx.stroke();
+      const ring = f.st && !wait && style.part(f); // both of us, on separate trips: stripes do not show on a dot, so it is a hollow ring
+      ctx.fillStyle = wait || !f.st ? th.foil[2] : ring ? th.bg : f.col; ctx.fill();
+      if (ring) { ctx.lineWidth = 2.5; ctx.strokeStyle = f.col; ctx.stroke(); }
+      else { ctx.lineWidth = on ? 2 : 1.5; ctx.strokeStyle = on ? th.selKey : th.border; ctx.stroke(); }
+      if (on) { ctx.beginPath(); ctx.arc(x, y, R + 3.8, 0, 6.2832); ctx.lineWidth = 1.5; ctx.strokeStyle = th.sel; ctx.stroke(); }
       dots.push({ x, y, f });
     }
     if (active) { raf = requestAnimationFrame(paint); return; }
-    let capBox = null;
-    if (sel && sel.cap) { // the capital of the selected state or province: a ringed dot and its name
-      const x = sel.cap.at[0] * k + tx, y = sel.cap.at[1] * k + ty, t = style.cap(sel);
-      ctx.beginPath(); ctx.arc(x, y, 5.2, 0, 6.2832); ctx.fillStyle = th.halo; ctx.fill();
-      ctx.lineWidth = 1.6; ctx.strokeStyle = th.ink; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.2832); ctx.fillStyle = th.ink; ctx.fill();
-      ctx.font = '700 12.5px ' + style.font; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      const w = ctx.measureText(t).width, left = x + 10 + w > cw - 6;
-      ctx.textAlign = left ? 'right' : 'left';
-      ctx.lineWidth = 3.5; ctx.strokeStyle = th.halo; ctx.lineJoin = 'round'; ctx.strokeText(t, left ? x - 10 : x + 10, y);
-      ctx.fillStyle = th.ink; ctx.fillText(t, left ? x - 10 : x + 10, y);
-      capBox = { x: (left ? x - 10 - w / 2 : x + 10 + w / 2), y, w: w / 2 + 12 };
+    const wt = style.lang === 'zh' ? '500' : '600';
+    const placed = [];
+    let capAt = null;
+    if (sel && sel.cap && style.cap(sel)) { // the capital of the selected state or province: a ringed dot now, its name after the place names
+      const x = sel.cap.at[0] * k + tx, y = sel.cap.at[1] * k + ty;
+      ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = th.label; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.2832); ctx.fillStyle = th.label; ctx.fill();
+      capAt = [x, y];
     }
     const labels = [];
     if (sel) labels.push({ f: sel, on: 1 });
@@ -192,7 +233,7 @@ export function createMap(canvas, opt) {
     labels.sort((a, b) => (b.on || 0) - (a.on || 0) || b.f.big - a.f.big);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     // names: written in full when they fit; if many do not (a phone, long names), every name on the map becomes its short form
-    ctx.font = '700 11.5px ' + style.font;
+    ctx.font = wt + ' 12px ' + style.font;
     let cand = 0, tight = 0;
     for (const l of labels) {
       const f = l.f;
@@ -201,22 +242,47 @@ export function createMap(canvas, opt) {
       if (!l.fit && style.label(f, 1)) tight++;
     }
     const short = tight > 0 && tight >= cand * 0.34;
-    const placed = capBox ? [capBox] : [];
     for (const l of labels) {
-      const f = l.f, x = f.c[0] * k + tx, bwid = (f.sbox[2] - f.sbox[0]) * k, small = f.big * k * k <= 46;
-      let y = f.c[1] * k + ty, t = style.label(f, 0);
-      ctx.font = (l.on ? '700 13px ' : '700 11.5px ') + style.font;
+      const f = l.f, x = f.c[0] * k + tx, bwid = (f.sbox[2] - f.sbox[0]) * k, small = bwid < 12 || (f.sbox[3] - f.sbox[1]) * k < 12;
+      let y = f.c[1] * k + ty, t = style.label(f, 0), above = false;
+      ctx.font = (l.on ? '700 13px ' : wt + ' 12px ') + style.font;
       if (!l.on) {
         if (f.big * k * k < 520) continue;
         if (short) { t = style.label(f, 1); if (!t || ctx.measureText(t).width > bwid * 0.92) continue; }
         else if (!l.fit) continue;
-      } else if (small || ctx.measureText(t).width > bwid * 0.92) y -= (small ? 15 : Math.min(40, (f.sbox[3] - f.sbox[1]) * k / 2 + 10));
+      } else if (small || ctx.measureText(t).width > bwid * 0.92) { y -= (small ? 15 : Math.min(40, (f.sbox[3] - f.sbox[1]) * k / 2 + 10)); above = true; }
       const w = ctx.measureText(t).width / 2 + 4;
       if (x < w || x > cw - w || y < 10 || y > ch - 10) { if (!l.on) continue; }
       if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 17)) continue;
       placed.push({ x, y, w });
-      ctx.lineWidth = 3.5; ctx.strokeStyle = th.halo; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y);
-      ctx.fillStyle = th.ink; ctx.fillText(t, x, y);
+      // a name sits on its own colour: a thin halo of that colour (invisible inside the shape, a soft backing where it spills over), dark text
+      ctx.lineWidth = l.on ? 4 : 3; ctx.strokeStyle = above ? th.halo : f.st ? f.col : th.foil[1]; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y);
+      ctx.fillStyle = above && th.dark ? th.ink : th.label; ctx.fillText(t, x, y);
+    }
+    if (capAt) { // the capital's name: right of its dot, else left, else above; it gives way to the place name
+      const t = style.cap(sel); ctx.font = wt + ' 12px ' + style.font;
+      const w = ctx.measureText(t).width, [x, y] = capAt;
+      const tries = [[x + 6 + 4.5 + w / 2, y], [x - 6 - 4.5 - w / 2, y], [x, y - 14]];
+      const spot = tries.find(q => q[0] - w / 2 > 4 && q[0] + w / 2 < cw - 4 && q[1] > 10 && !placed.some(p => Math.abs(p.x - q[0]) < p.w + w / 2 + 4 && Math.abs(p.y - q[1]) < 17));
+      if (spot) {
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3; ctx.strokeStyle = sel.st ? sel.col : th.foil[1]; ctx.lineJoin = 'round'; ctx.strokeText(t, spot[0], spot[1]);
+        ctx.fillStyle = th.label; ctx.fillText(t, spot[0], spot[1]);
+        placed.push({ x: spot[0], y: spot[1], w: w / 2 + 4 });
+      }
+    }
+    if (scene.waters) { // names of the oceans and seas: decoration, drawn last, dropped when they touch a place name, a dot or the edge
+      const zh = style.lang === 'zh', size = (cw < 600 ? (zh ? 12 : 10) : 12) + (k / kMin > 2.2 ? 1 : 0), sp = size * (zh ? 0.5 : 0.2), lh = size * 1.35;
+      ctx.font = `500 ${size}px ${style.font}`; ctx.fillStyle = th.seaLabel; ctx.textAlign = 'center';
+      for (const it of scene.waters) {
+        const x = it.x * k + tx, y = it.y * k + ty, lines = zh ? [it.zh] : it.en;
+        const w = Math.max(...lines.map(l => spacedWidth(ctx, l, sp))) / 2 + 6, h = lines.length * lh / 2 + 3;
+        if (x < w - 4 || x > cw - w + 4 || y < h || y > ch - h - (style.bottom || 0)) continue;
+        if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < (q.h || 9) + h)) continue;
+        if (dots.some(q => Math.abs(q.x - x) < w + 6 && Math.abs(q.y - y) < h + 6)) continue;
+        placed.push({ x, y, w, h });
+        lines.forEach((l, i) => spaced(ctx, l, x, y + (i - (lines.length - 1) / 2) * lh, sp));
+      }
     }
   }
   function draw(now) {
@@ -278,7 +344,7 @@ export function createMap(canvas, opt) {
     canvas.setPointerCapture(e.pointerId);
     const p = pos(e); ptr.set(e.pointerId, p);
     cancelAnimationFrame(anim);
-    if (ptr.size === 1) moved = 0;
+    if (ptr.size === 1) { moved = 0; if (style && scene) { press = hit(p[0], p[1]); draw(true); } }
     if (ptr.size === 2) { const a = [...ptr.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); moved = 99; }
   });
   canvas.addEventListener('pointermove', e => {
@@ -290,7 +356,7 @@ export function createMap(canvas, opt) {
     const q = ptr.get(e.pointerId); ptr.set(e.pointerId, p);
     if (ptr.size === 1) {
       moved += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
-      if (moved > 6) { tx += p[0] - q[0]; ty += p[1] - q[1]; view.touched = true; clamp(); draw(); canvas.classList.add('drag'); opt.onHover && opt.onHover(null); }
+      if (moved > 6) { press = null; tx += p[0] - q[0]; ty += p[1] - q[1]; view.touched = true; clamp(); draw(); canvas.classList.add('drag'); opt.onHover && opt.onHover(null); }
     } else if (ptr.size === 2) {
       const a = [...ptr.values()], dist = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
       if (pinch > 0) zoomAt((a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2, dist / pinch);
@@ -301,6 +367,7 @@ export function createMap(canvas, opt) {
     if (!ptr.has(e.pointerId)) return;
     const p = ptr.get(e.pointerId); ptr.delete(e.pointerId);
     canvas.classList.remove('drag');
+    if (press) { press = null; draw(true); }
     if (ptr.size === 0 && moved <= 6 && e.type === 'pointerup') {
       opt.onPick && opt.onPick(hit(p[0], p[1])); // touch: no double-tap zoom (pinch and the + button do that), a tap always picks
     }
@@ -331,7 +398,7 @@ export function createMap(canvas, opt) {
 
   return {
     setScene(s) {
-      scene = s; feats = s.feats; sel = hover = null; intro = null; view.touched = false;
+      scene = s; feats = s.feats; sel = hover = press = null; intro = null; view.touched = false;
       feats.forEach((f, i) => { if (!f.seed) f.seed = (i + 1) * 2654435761 >>> 0; });
       const r = canvas.getBoundingClientRect(); cw = Math.max(50, r.width); ch = Math.max(50, r.height);
       const f = fit(); k = f.k; tx = f.tx; ty = f.ty; clamp();

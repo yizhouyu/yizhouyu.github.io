@@ -8,28 +8,32 @@ export const T = {
     kicker: '旅行地图',
     tabs: { world: '世界', us: '美国', cn: '中国' }, tabsLabel: '选一张地图',
     unit: { world: '个国家和地区', us: '/ 50 个州', cn: '/ 34 个省级行政区' },
-    who: { both: '两人都去过', me: '只有我', wife: '只有太太' }, whoLabel: '看谁去过的地方',
+    person: { me: '我', wife: '太太' }, whoLabel: '看谁去过的地方',
     allTime: '所有时间', yearLabel: '看哪一年', inYear: y => `${y} 年：`,
     source: '做一张自己的',
-    sub: {
-      world: (s, who, yr) => who !== 'both' ? `只有${who === 'me' ? '我' : '太太'}去过的国家：${s.n} 个。`
-        : `我和太太都去过 ${s.n} 个国家` + (s.together ? `，其中 ${s.together} 个是两人一起去的` : '') + '。' + (yr ? '' : `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。`),
-      us: (s, who, yr) => (who !== 'both' ? `只有${who === 'me' ? '我' : '太太'}去过的州：${s.n} 个。`
-        : `我和太太都去过 ${s.n} 个州` + (yr ? '' : `（50 个州的 ${s.pct}%）`) + (s.together ? `，其中 ${s.together} 个是两人一起去的` : '') + '。') + (s.extra.length ? `另外还有${s.extra.join('、')}。` : ''),
-      cn: (s, who, yr) => who !== 'both' ? `只有${who === 'me' ? '我' : '太太'}去过的省级行政区：${s.n} 个。`
-        : `我和太太都去过 ${s.n} 个省级行政区` + (yr ? '' : `（34 个里的 ${s.pct}%）`) + (s.together ? `，其中 ${s.together} 个是两人一起去的` : '') + '。',
+    sub: (v, s, yr) => {
+      const u = { world: '个国家', us: '个州', cn: '个省级行政区' }[v], noun = u.slice(1);
+      const head = {
+        all: `我和太太合起来去过 ${s.n} ${u}：两人都去过 ${s.both} 个，只有我 ${s.me} 个，只有太太 ${s.wife} 个。`,
+        mine: `我去过 ${s.n} ${u}，其中 ${s.shownBoth} 个太太也去过。`,
+        hers: `太太去过 ${s.n} ${u}，其中 ${s.shownBoth} 个我也去过。`,
+        both: `我和太太都去过 ${s.n} ${u}` + (s.n && s.together === s.n ? '，都是两人一起去的' : s.together ? `，其中 ${s.together} 个是两人一起去的` : '') + '。',
+        me: `只有我去过的${noun}：${s.n} 个。`, wife: `只有太太去过的${noun}：${s.n} 个。`,
+      }[s.view];
+      const tail = yr || !s.n ? '' : v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` : `占 34 个省级行政区的 ${s.pct}%。`;
+      return head + tail + (v === 'us' && s.extra.length ? `另外还有${s.extra.join('、')}。` : '');
     },
-    legend: { lit: '去过', foil: '还没去过' },
+    summary: (v, b, m, w, dc) => [b ? `两人都去过 ${b} 个${v === 'us' ? '州' : '省级行政区'}` : '', m ? `只有我 ${m} 个` : '', w ? `只有太太 ${w} 个` : ''].filter(Boolean).join('，') + (dc ? '；另有华盛顿特区' : ''),
+    capital: v => v === 'us' ? '首府' : '省会',
+    legend: { both: '都去过', me: '只有我', wife: '只有太太', part: '斜纹或空心：各自去的', foil: '还没去过' },
     replay: '再放一遍', zoomIn: '放大', zoomOut: '缩小', zoomHome: '看全图',
     mapLabel: { world: '世界地图：去过的国家和地区是彩色的，其余是金色。旁边有完整名单。', us: '美国地图：去过的州是彩色的，其余是金色。旁边有完整名单。', cn: '中国地图：去过的省级行政区是彩色的，其余是金色。旁边有完整名单。' },
     listLabel: '去过的地方',
     tag: { home: '老家', tog: '两人一起', each: '各自去过', both: '各自去过', me: '我去过', wife: '太太去过', terr: '美国领地' },
-    notYet: '还没去过', notHere: '不在现在选的范围里（换一个「谁去过」或年份能看到）',
+    notYet: '还没去过', notHere: '不在现在选的范围里（换一下上面的人或年份能看到）',
     close: '关闭',
     times: n => `${n} 次`,
     trips: n => `${n} 趟旅行`,
-    usSummary: (n, dc) => `去过 ${n} 个州` + (dc ? '和华盛顿特区' : ''),
-    cnSummary: n => `去过 ${n} 个省级行政区`,
     open: { us: '看美国各州地图 →', cn: '看中国各省地图 →' },
     vlog: '看 vlog', showAll: n => `展开全部 ${n} 趟`,
     empty: '这张图上还没有去过的地方。',
@@ -42,12 +46,11 @@ export const T = {
 <p>整张图先是金色的，去过一个地方，那里就变成彩色。</p>
 <ul>
 <li><b>去过</b>指真的到过那里。订了没去、还在计划中、只在机场转机的，都不算。</li>
-<li><b>「我们」</b>是我和太太。默认显示两个人都去过的地方，不管是一起去的还是各自去的；也可以只看只有我去过的，或只有太太去过的。点开一个地方，每一趟都标着是两人一起、各自去过、我去过，还是太太去过。</li>
+<li><b>「我们」</b>是我和太太。粉色是两人都去过的地方，蓝色只有我去过，黄色只有太太去过；斜纹（小圆点是空心环）表示两人都去过，但不是同一趟。上面的两个人像可以分别关掉；点图例里的一项，只看那一种。点开一个地方，每一趟都标着是谁去的。</li>
 <li>可以只看某一年：那一年去过的地方才是彩色的。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国，面积不含南极洲。波多黎各和美属维尔京群岛算在美国里，中国香港、中国澳门、中国台湾算在中国里，法国只算欧洲本土。</li>
 <li><b>美国</b>按州算，分母是 50 个州；华盛顿特区和美国领地单独列出。点一个州，地图上会标出它的首府。</li>
 <li><b>中国</b>按 34 个省级行政区算。点一个省，地图上会标出它的省会。</li>
-<li>颜色只为区分相邻的地方，没有别的含义。</li>
 </ul>
 <p>底图：<a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>、<a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；国旗：<a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>。</p>`,
   },
@@ -57,28 +60,32 @@ export const T = {
     kicker: 'Travel map',
     tabs: { world: 'World', us: 'USA', cn: 'China' }, tabsLabel: 'Choose a map',
     unit: { world: 'countries & territories', us: '/ 50 states', cn: '/ 34 provinces' },
-    who: { both: 'Both of us', me: 'Only me', wife: 'Only my wife' }, whoLabel: 'Whose places to show',
+    person: { me: 'Me', wife: 'My wife' }, whoLabel: 'Whose places to show',
     allTime: 'All time', yearLabel: 'Year', inYear: y => `In ${y}: `,
     source: 'Make your own map',
-    sub: {
-      world: (s, who, yr) => who !== 'both' ? `Countries only ${who === 'me' ? 'I have' : 'my wife has'} been to: ${s.n}.`
-        : `Countries my wife and I have both been to: ${s.n}` + (s.together ? `, ${s.together} of them together` : '') + '.' + (yr ? '' : ` That is ${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.`),
-      us: (s, who, yr) => (who !== 'both' ? `States only ${who === 'me' ? 'I have' : 'my wife has'} been to: ${s.n}.`
-        : `States my wife and I have both been to: ${s.n}` + (yr ? '' : ` (${s.pct}% of the 50)`) + (s.together ? `, ${s.together} of them together` : '') + '.') + (s.extra.length ? ` Also ${s.extra.join(', ')}.` : ''),
-      cn: (s, who, yr) => who !== 'both' ? `Province-level divisions only ${who === 'me' ? 'I have' : 'my wife has'} been to: ${s.n}.`
-        : `Province-level divisions my wife and I have both been to: ${s.n}` + (yr ? '' : ` (${s.pct}% of the 34)`) + (s.together ? `, ${s.together} of them together` : '') + '.',
+    sub: (v, s, yr) => {
+      const u = { world: ['country', 'countries'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v], n = k => k + ' ' + u[k === 1 ? 0 : 1];
+      const head = {
+        all: `Between the two of us, my wife and I have been to ${n(s.n)}: both of us ${s.both}, only me ${s.me}, only my wife ${s.wife}.`,
+        mine: `I have been to ${n(s.n)}; my wife has been to ${s.shownBoth} of them too.`,
+        hers: `My wife has been to ${n(s.n)}; I have been to ${s.shownBoth} of them too.`,
+        both: `My wife and I have both been to ${n(s.n)}` + (s.n && s.together === s.n ? ', all of them together' : s.together ? `, ${s.together} of them together` : '') + '.',
+        me: `Only I have been to: ${n(s.n)}.`, wife: `Only my wife has been to: ${n(s.n)}.`,
+      }[s.view];
+      const tail = yr || !s.n ? '' : v === 'world' ? ` That is ${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.` : v === 'us' ? ` That is ${s.pct}% of the 50 states.` : ` That is ${s.pct}% of the 34.`;
+      return head + tail + (v === 'us' && s.extra.length ? ` Also ${s.extra.join(', ')}.` : '');
     },
-    legend: { lit: 'Been there', foil: 'Not been to yet' },
+    summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? 'states' : 'divisions'}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
+    capital: v => 'Capital',
+    legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', part: 'Striped or hollow: on separate trips', foil: 'Not been to yet' },
     replay: 'Play again', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomHome: 'Whole map',
     mapLabel: { world: 'World map: countries and territories we have been to are in colour, the rest is gold. The full list is next to the map.', us: 'Map of the United States: states we have been to are in colour, the rest is gold. The full list is next to the map.', cn: 'Map of China: provinces we have been to are in colour, the rest is gold. The full list is next to the map.' },
     listLabel: 'Places we have been',
     tag: { home: 'Home', tog: 'Together', each: 'Separately', both: 'Separately', me: 'I went', wife: 'My wife went', terr: 'US territory' },
-    notYet: 'Not been to yet', notHere: 'Not in the current view (try another "who" or year)',
+    notYet: 'Not been to yet', notHere: 'Not in the current view (change the person or the year above)',
     close: 'Close',
     times: n => `${n} visits`,
     trips: n => `${n} trips`,
-    usSummary: (n, dc) => `${n} states` + (dc ? ' and Washington DC' : ''),
-    cnSummary: n => `${n} province-level divisions`,
     open: { us: 'See the map of US states →', cn: 'See the map of Chinese provinces →' },
     vlog: 'Watch the vlog', showAll: n => `Show all ${n} trips`,
     empty: 'No places on this map yet.',
@@ -91,12 +98,11 @@ export const T = {
 <p>The whole map starts out gold; a place turns to colour once we have been there.</p>
 <ul>
 <li><b>Been there</b> means we really set foot in it. A booking, a plan or an airport transfer does not count.</li>
-<li><b>We</b> is my wife and me. The map starts with the places both of us have been to, together or on separate trips; you can switch to the places only I have been to, or only my wife. Open a place and every visit says whether we went together, separately, I went, or my wife went.</li>
+<li><b>We</b> is my wife and me. Pink is where both of us have been, blue only me, yellow only my wife; stripes (a hollow ring on the small dots) mean both of us have been, on separate trips. The two people above can be switched off one at a time; tap an item in the key to see only that kind. Open a place and every visit says who went.</li>
 <li>You can look at one year: only the places visited that year are in colour.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states, and the area leaves out Antarctica. Puerto Rico and the US Virgin Islands count as part of the United States; Hong Kong, Macao and Taiwan as part of China; France is the part in Europe.</li>
 <li><b>US</b> counts states out of 50; Washington DC and US territories are listed separately. Select a state and the map marks its capital.</li>
 <li><b>China</b> counts its 34 province-level divisions. Select one and the map marks its capital.</li>
-<li>The colours only tell neighbouring places apart; they mean nothing else.</li>
 </ul>
 <p>Base maps: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>. Flags: <a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>.</p>`,
   },

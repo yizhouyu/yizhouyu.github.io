@@ -75,7 +75,7 @@ export function neighbours(geoms) {
 
 /* ---------- projections ---------- */
 // Natural Earth I (Tom Patterson; polynomial form by Bojan Savric), cropped to 84N..57S like the visa map.
-const LAT_TOP = 84, LAT_BOT = -57;
+export const LAT_TOP = 84, LAT_BOT = -63; // a little sea below South America and Africa, room for the Southern Ocean's name
 function ne1(lon, lat) {
   const l = lon * RAD, p = lat * RAD, p2 = p * p, p4 = p2 * p2;
   return [l * (0.8707 - 0.131979 * p2 + p4 * (-0.013791 + p4 * (0.003971 * p2 - 0.001529 * p4))),
@@ -186,11 +186,12 @@ export function usScene(states, extra) {
     hi: [M + W * 0.235, M + H48 * 0.93, W * 0.125, H48 * 0.145],
     pr: [W * 0.835, M + H48 * 0.905, W * 0.15, H48 * 0.14],
   };
-  const feats = [], frames = [];
+  const feats = [], frames = []; let mainT = null;
   for (const k in raw) {
     const b = raw[k].box, sl = slots[k];
     const sc = k === 'main' ? S : Math.min(sl[2] / (b[2] - b[0]), sl[3] / (b[3] - b[1]));
     const ox = sl[0] + (sl[2] - (b[2] - b[0]) * sc) / 2 - b[0] * sc, oy = sl[1] + (sl[3] - (b[3] - b[1]) * sc) / 2 - b[1] * sc;
+    if (k === 'main') mainT = [sc, ox, oy];
     for (const it of raw[k].items) {
       const f = shape(it.g.key, it.g.name, it.pp.map(poly => poly.map(r => r.map(p => [p[0] * sc + ox, p[1] * sc + oy]))));
       f.inset = k === 'main' ? null : k;
@@ -201,7 +202,7 @@ export function usScene(states, extra) {
     }
     if (k !== 'main') frames.push({ id: k, box: [sl[0] - 5, sl[1] - 5, sl[0] + sl[2] + 5, sl[1] + sl[3] + 5] });
   }
-  return { id: 'us', W, H, feats, frames };
+  return { id: 'us', W, H, feats, frames, project: (lon, lat) => { const q = main(lon, lat); return [q[0] * mainT[0] + mainT[1], q[1] * mainT[0] + mainT[2]]; } };
 }
 
 // provinces: decoded province shapes; dash: the dashed line in the South China Sea, as flat [lon, lat, ...] lists times q.
@@ -223,5 +224,23 @@ export function cnScene(provinces, dash, q) {
   // the mainland, Hainan and Taiwan: what a small screen frames first (the dashed line runs far to the south)
   const main = [1e9, 1e9, -1e9, -1e9];
   for (const f of feats) { main[0] = Math.min(main[0], f.sbox[0]); main[1] = Math.min(main[1], f.sbox[1]); main[2] = Math.max(main[2], f.sbox[2]); main[3] = Math.max(main[3], f.sbox[3]); }
-  return { id: 'cn', W, H, feats, frames: [], lines: lines.map(l => l.map(at)), main: [main[0] - 8, main[1] - 8, main[2] + 8, main[3] + 8] };
+  return { id: 'cn', W, H, feats, frames: [], lines: lines.map(l => l.map(at)), main: [main[0] - 8, main[1] - 8, main[2] + 8, main[3] + 8], project: (lon, lat) => at(proj(lon, lat)) };
+}
+
+// Neighbouring land around a country map, as one path in that scene's units: the polygons of the world shapes that pass `keep`.
+// Drawn blank: it is there so the country does not float in an empty sea, it is not part of the count.
+export function contextPath(geoms, project, keep) {
+  const path = new Path2D();
+  for (const g of geoms) for (const poly of g.polys) {
+    if (!keep(g, poly[0])) continue;
+    for (const r of poly) { r.forEach((p, i) => { const q = project(p[0], p[1]); i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]); }); path.closePath(); }
+  }
+  return path;
+}
+// Graticule every `step` degrees as one path in map units (meridians pole to pole of the frame, parallels 60S to 60N).
+export function graticule(project, step) {
+  const p = new Path2D();
+  for (let lon = -180 + step; lon < 180; lon += step) for (let lat = LAT_BOT, i = 0; lat <= LAT_TOP; lat += 2, i++) { const q = project(lon, lat); i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]); }
+  for (let lat = -60; lat <= 60; lat += step) for (let lon = -180, i = 0; lon <= 180; lon += 3, i++) { const q = project(lon, lat); i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]); }
+  return p;
 }
