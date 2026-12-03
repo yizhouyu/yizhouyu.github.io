@@ -1,5 +1,5 @@
-import { T } from './i18n.js?v=56ed0b7d';
-import { createMap, project, W as MW, H as MH } from './map.js?v=56ed0b7d';
+import { T } from './i18n.js?v=f19b0bb8';
+import { createMap, project, W as MW, H as MH } from './map.js?v=f19b0bb8';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -9,6 +9,8 @@ const REGS = ['all', 'na', 'carib', 'sa', 'eu', 'as', 'me', 'af', 'oc'];
 const REGBOX = { na: [-168, 7, -52, 72], carib: [-91, 9, -58, 28], sa: [-83, -56, -33, 13], eu: [-25, 34, 45, 71], as: [60, -11, 150, 55], me: [25, 12, 63, 43], af: [-20, -36, 53, 38], oc: [110, -48, 180, 22] };
 // document layers on top of the Chinese passport: US green card, US visa
 const DOC = { gc: { note: 'gcn', kind: 'gk', home: 'USA' }, vs: { note: 'vsn', kind: 'vk', home: '' } };
+const NOFLAG = { TWN: 1 }; // follows the naming the page uses: no separate flag here
+const compact = () => matchMedia('(max-width: 820px), (max-height: 520px)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 
 const qs = new URLSearchParams(location.search);
@@ -114,17 +116,17 @@ function setText() {
   document.title = t.title + (S.lang === 'zh' ? ' · Passports and a green card' : ' · 护照和绿卡能去哪儿');
   $('#home').textContent = t.home; $('#aboutb').textContent = t.about; $('#lang').textContent = t.lang;
   $('#theme').title = t.theme; $('#theme').setAttribute('aria-label', t.theme);
-  $('#h').textContent = t.h; $('#warnt').textContent = t.warnTop; $('#warnmore').textContent = t.warnMore; $('#map').setAttribute('aria-label', t.mapLabel);
+  $('#h').textContent = t.h; $('#warnt').textContent = compact() ? t.warnShort : t.warnTop; $('#warnmore').textContent = compact() ? t.warnMoreS : t.warnMore; $('#map').setAttribute('aria-label', t.mapLabel);
   $('#zi').title = t.zoomIn; $('#zo').title = t.zoomOut; $('#zh').title = t.zoomHome;
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#q').placeholder = t.search; $('#q').setAttribute('aria-label', t.search);
-  $('#share').textContent = t.share; $('#save').textContent = t.save;
-  $('#yl').textContent = t.yrs; $('#y0').textContent = t.y0; $('#y3').textContent = t.y3; 
+  for (const b of document.querySelectorAll('.act-share')) b.textContent = t.share; for (const b of document.querySelectorAll('.act-save')) b.textContent = t.save;
+  const sm = narrow820() && t.yrsS; $('#yl').textContent = sm ? t.yrsS : t.yrs; $('#y0').textContent = sm ? t.y0S : t.y0; $('#y3').textContent = sm ? t.y3S : t.y3; 
 }
 function renderControls() {
   const ids = $('#ids'); ids.textContent = '';
   for (const id of IDS) {
-    const b = el('button', 'id' + (S.id === id ? ' on' : '') + (S.cmp === id ? ' from' : ''), t.ids[id]);
+    const b = el('button', 'id' + (S.id === id ? ' on' : '') + (S.cmp === id ? ' from' : ''), narrow820() && t.idsS ? t.idsS[id] : t.ids[id]);
     if (S.cmp && (S.cmp === id || S.id === id)) b.append(el('em', 'ft', S.cmp === id ? t.from : t.to));
     b.dataset.id = id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.id === id);
     b.onclick = () => { clearSearch(true); if (S.cmp === id) S.cmp = null; S.id = id; S.cat = null; update(); };
@@ -136,6 +138,9 @@ function renderControls() {
   $('#vsnote').hidden = !(S.id === 'vs' || S.cmp === 'vs'); $('#vsnote').textContent = t.vsNote;
   const pr = $('#presets'); pr.textContent = '';
   pr.append(el('span', 'prl', t.cmp));
+  const none = el('button', 'preset' + (S.cmp ? '' : ' on'), t.cmpNone); none.dataset.k = 'none'; none.setAttribute('aria-pressed', !S.cmp);
+  none.onclick = () => { if (!S.cmp) return; clearSearch(true); S.cmp = null; S.cat = null; update(); };
+  pr.append(none);
   for (const id of IDS) if (id !== S.id) {
     const btn = el('button', 'preset' + (S.cmp === id ? ' on' : ''), t.idTiny[id]);
     btn.dataset.k = id; btn.title = t.cmpFrom(t.idShort[id]); btn.setAttribute('aria-pressed', S.cmp === id);
@@ -161,7 +166,8 @@ function renderLegend() {
     b.dataset.k = key; b.setAttribute('aria-pressed', S.cat === key); b.onclick = toggle(key); qk.append(b);
   };
   const head = label => lg.append(el('div', 'lg head', label));
-  const narrow = matchMedia('(max-width: 820px)').matches;
+  const narrow = compact();
+  lg.classList.toggle('compact', narrow); lg.classList.toggle('open', narrow && !!S.lgOpen);
   if (!S.cmp) {
     sum.innerHTML = t.sumOne(n);
     quick('easy', t.qEasy, n.easy, t.qEasySub); quick('walk', t.qWalk, n.walk, t.qWalkSub);
@@ -176,12 +182,17 @@ function renderLegend() {
     const A = t.idShort[S.cmp], B = t.idShort[S.id];
     sum.innerHTML = t.sumCmp(esc(A), esc(B), n.g, n.loss, n.maybe, n.later);
     head(t.better(B));
-    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, c === 'visa' ? t.gainVisa : c === 'home' ? t.catShort.home : t.catShort[c], n.g[c]);
+    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, c === 'visa' ? t.gainVisa : c === 'home' ? (S.id === 'vs' ? t.inHand : t.catShort.home) : t.catShort[c], n.g[c]);
     if (n.later) row('later', 'var(--free)', t.later, n.later, true);
     if (n.maybe) row('maybe', 'var(--loss)', t.maybe, n.maybe, true);
     head(t.better(A) + (n.loss ? '' : t.zero));
     if (n.loss) row('loss', 'var(--loss)', t.lossAll, n.loss);
     info('var(--ghost)', t.same);
+  }
+  if (narrow) {
+    const m = el('button', 'lgmore', S.lgOpen ? t.lgClose : t.lgOpen); m.id = 'lgmore'; m.setAttribute('aria-expanded', !!S.lgOpen);
+    m.onclick = () => { S.lgOpen = !S.lgOpen; renderLegend(); map.refit(); };
+    lg.append(m);
   }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -196,7 +207,7 @@ function renderRegions() {
 }
 function clearSearch(goHome) { // a leftover search term makes the next click look broken
   if (!S.q) return;
-  S.q = ''; $('#q').value = ''; S.fromSearch = false;
+  S.q = ''; $('#q').value = ''; S.fromSearch = false; document.documentElement.classList.remove('searching');
   if (goHome) { if (S.reg === 'all') map.home(); else flyRegion(); }
 }
 function flyRegion() {
@@ -263,7 +274,7 @@ function renderList() {
       const key = S.cmp ? kind + (kind === 'gain' ? s.s : '') : s.s;
       if (key !== group) {
         group = key;
-        frag.append(el('li', 'grp', S.cmp ? (kind === 'gain' ? t.better(B) + ' · ' + (s.s === 'visa' ? t.gainVisa : s.s === 'home' ? t.catShort.home : t.cat[s.s]) : kind === 'loss' ? t.better(A) : kind === 'later' ? t.later : t.maybe) : t.cat[s.s]));
+        frag.append(el('li', 'grp', S.cmp ? (kind === 'gain' ? t.better(B) + ' · ' + (s.s === 'visa' ? t.gainVisa : s.chip ? lab(s) : s.s === 'home' ? t.catShort.home : t.cat[s.s]) : kind === 'loss' ? t.better(A) : kind === 'later' ? t.later : t.maybe) : t.cat[s.s]));
       }
     }
     const li = el('li'), b = el('button', 'row' + (S.sel === r.p.id ? ' on' : ''));
@@ -281,8 +292,8 @@ function renderList() {
       if (notes.length) nm.append(el('span', 'sub', notes.join(' · ')));
     }
     b.append(sw, nm);
-    const meta = s.s === 'home' && !S.cmp ? t.cat.home
-      : S.cmp ? (kind === 'same' ? t.sameAs(lab(s, true) + (s.d ? ' ' + dur(s.d) : '')) : `${t.catShort[r.d.a.s]} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p.gc.s] : t.catShort[s.s]}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
+    const meta = s.s === 'home' && !S.cmp ? lab(s)
+      : S.cmp ? (kind === 'same' ? (lab(r.d.a, true) === lab(s, true) ? t.sameAs(lab(s, true) + (s.d ? ' ' + dur(s.d) : '')) : t.same + ' · ' + lab(r.d.a, true) + ' → ' + lab(s, true)) : `${lab(r.d.a, true)} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p.gc.s] : lab(s, true)}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
       : (q || s.chip ? lab(s, true) + (s.d ? ' · ' : '') : '') + dur(s.d);
     b.append(el('span', 'mt', meta));
     b.onclick = () => select(r.p.id, true);
@@ -331,15 +342,16 @@ function saveImage() { // the map with a title, who it is for, the legend with n
     items.push({ x: cx, line, text, sw, hatch: sw && sw.classList.contains('hatch'), col: sw ? getComputedStyle(sw).getPropertyValue('--c').trim().replace(/var\((--[a-z]+)\)/, (m, n) => v(n)) : '' });
     cx += w;
   }
-  const legH = (line + 1) * lh, H = pad + 150 + mh + 30 + legH + 86;
+  const legH = (line + 1) * lh, H = pad + 180 + mh + 30 + legH + 86;
   const c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   g.fillStyle = v('--bg'); g.fillRect(0, 0, W, H);
   g.fillStyle = v('--ink'); g.textBaseline = 'alphabetic'; g.font = '600 52px ' + font; g.fillText(t.saveTitle, pad, pad + 52);
   g.fillStyle = v('--ink2'); g.font = '400 30px ' + font;
   g.fillText(S.cmp ? t.saveVs(t.ids[S.cmp], t.ids[S.id]) : t.ids[S.id] + (S.id === 'gc' ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : ''), pad, pad + 104);
-  g.drawImage(src, x0 * sc, y0 * sc, (x1 - x0) * sc, (y1 - y0) * sc, pad, pad + 140, W - 2 * pad, mh);
-  g.strokeStyle = v('--line'); g.lineWidth = 2; g.strokeRect(pad, pad + 140, W - 2 * pad, mh);
-  const ly0 = pad + 150 + mh + 30;
+  g.font = '400 26px ' + font; g.fillStyle = v('--ink'); g.fillText($('#sum').textContent, pad, pad + 146, W - 2 * pad);
+  g.drawImage(src, x0 * sc, y0 * sc, (x1 - x0) * sc, (y1 - y0) * sc, pad, pad + 170, W - 2 * pad, mh);
+  g.strokeStyle = v('--line'); g.lineWidth = 2; g.strokeRect(pad, pad + 170, W - 2 * pad, mh);
+  const ly0 = pad + 180 + mh + 30;
   for (const it of items) {
     const x = it.x, y = ly0 + it.line * lh;
     g.textAlign = 'left';
@@ -350,7 +362,17 @@ function saveImage() { // the map with a title, who it is for, the legend with n
   }
   g.fillStyle = v('--ink2'); g.font = '400 24px ' + font; g.fillText(t.warnTop, pad, H - 62, W - 2 * pad - 360);
   g.textAlign = 'right'; g.fillStyle = v('--ink'); g.font = '600 26px ' + font; g.fillText('yizhouyu.dev/demo/visa', W - pad, H - 62);
-  c.toBlob(b => { if (!b) return; const a = el('a'); a.href = URL.createObjectURL(b); a.download = 'visa-map-' + S.id + (S.cmp ? '-vs-' + S.cmp : '') + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); window.__lastSave = { w: W, h: H, bytes: b.size }; });
+  c.toBlob(async b => {
+    if (!b) return;
+    const fname = 'visa-map-' + S.id + (S.cmp ? '-vs-' + S.cmp : '') + '.png';
+    window.__lastSave = { w: W, h: H, bytes: b.size };
+    for (const btn of document.querySelectorAll('.act-save')) { btn.textContent = t.saved; setTimeout(() => { btn.textContent = t.save; }, 1600); }
+    try { // in-app browsers often ignore a download link: hand the picture to the system share sheet when it takes files
+      const file = new File([b], fname, { type: 'image/png' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = el('a'); a.href = URL.createObjectURL(b); a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
 }
 function badge(conf) { return el('span', 'badge b-' + conf, t.conf[conf]); }
 function linkList(srcs) {
@@ -369,10 +391,13 @@ function renderDetail() {
   if (!p) { d.textContent = ''; return; }
   d.textContent = '';
   const s = st(p, S.id);
-  const back = el('button', 'back', t.back); back.id = 'back'; back.onclick = () => { const fs = S.fromSearch; select(null); if (fs) { clearSearch(true); renderList(); } };
+  const back = el('button', 'back', t.back); back.id = 'back'; back.onclick = () => { const fs = S.fromSearch; S.fromSearchBack = fs; select(null); S.fromSearchBack = false; if (fs) { clearSearch(true); renderList(); } };
   const cp = el('button', 'back copy', t.copyPlace); cp.id = 'copyplace'; cp.onclick = () => copyLink(cp, t.copyPlace);
   const bar = el('div', 'dbar'); bar.append(back, cp); d.append(bar);
-  d.append(el('h2', 'pn', name(p)), el('p', 'pn2', S.lang === 'zh' ? p.en : p.zh));
+  const pn = el('h2', 'pn');
+  if (p.a2 && !NOFLAG[p.id]) { const fl = el('img', 'flag'); fl.src = 'flags/' + p.a2 + '.svg'; fl.alt = ''; fl.width = 28; fl.height = 21; fl.loading = 'lazy'; fl.onerror = () => fl.remove(); pn.append(fl); }
+  pn.append(document.createTextNode(name(p)));
+  d.append(pn, el('p', 'pn2', S.lang === 'zh' ? p.en : p.zh));
   const line = el('p', 'stline');
   const chip = el('span', 'cat'); const sw = el('i', 'sw'); sw.style.setProperty('--c', `var(--${s.s})`); chip.append(sw, el('span', '', lab(s)));
   line.append(chip);
@@ -381,16 +406,16 @@ function renderDetail() {
   d.append(el('p', 'idline', t.ids[S.id] + (S.id === 'gc' ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : '')));
   const L = S.lang === 'zh' ? 'zh' : 'en', D = DOC[S.id], dn = D ? t.docName[S.id] : '', dnote = D ? p[D.note] : null, dkind = D ? p[D.kind] : '';
   const later = !!(S.id === 'gc' && p.gc && p.gc.minYears && S.y < p.gc.minYears && p.gc.conf !== 'unsure');
-  if (s.s !== 'home') d.append(el('p', 'concl', s.chip && s.g ? s.g[L][0] : !s.viaGc && s.cc && !s.maybe ? s.cc[L]
+  if (s.s !== 'home' || s.chip) d.append(el('p', 'concl', s.chip && s.g ? s.g[L][0] : !s.viaGc && s.cc && !s.maybe ? s.cc[L]
     : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: S.id, dn, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase, lim: !s.viaGc && s.lim ? s.lim[L] : '', later })
       + (D && !s.g && dnote && dnote.k === 'info' ? t.seeBelow : '')));
   const say = txt => d.append(el('p', 'say', txt));
-  if (s.s === 'home') say(s.gcHome ? t.homeGc : S.id === 'us' ? t.homeUs : S.id === 'sg' ? t.homeSg : t.homeCn);
+  if (s.s === 'home' && !s.chip) say(s.gcHome ? t.homeGc : S.id === 'us' ? t.homeUs : S.id === 'sg' ? t.homeSg : t.homeCn);
   if (s.via === 'schengen') say(t.viaSchengen);
   if (s.via === 'agency') say(t.viaAgency);
   if (s.inh) say(t.inh(name(byId.get(s.inh))));
   // document column (green card or US visa): a concession, a checked 'no', already visa-free, or not looked into
-  if (D && s.s !== 'home' && p.id !== 'CHN') {
+  if (D && (s.s !== 'home' || s.chip) && p.id !== 'CHN') {
     const g = p[S.id], n = dnote, sec = el('section', 'gc');
     const h = el('h3', '', (g ? t.docApplies(dn) : t.dk(dn, n && n.k === 'info' && dkind !== 'free' ? 'info' : dkind)) + ' '); sec.append(h);
     const lines = (arr) => { const ul = el('ul', 'cond'); for (const l of arr) ul.append(el('li', '', l)); return ul; };
@@ -424,17 +449,18 @@ function renderDetail() {
       sec.append(l2);
       if (b.uv) sec.append(el('p', 'conflict', t.stricter));
       const nz = S.lang === 'zh' && b.nz;
-      if (nz) { const ul = el('ul', 'cond'); for (const n of nz) ul.append(el('li', '', n)); sec.append(ul); }
       const det = el('details', 'notes'); det.append(el('summary', '', t.details));
+      const above = s.viaGc && (s.conf === 'official' || s.conf === 'firsthand');
+      if (nz) { const ul = el('ul', 'cond'); for (const n of nz) ul.append(el('li', '', n)); if (above) det.append(el('p', 'fine key', t.keyOld), ul); else sec.append(ul); }
       if (b.t) det.append(el('p', 'fine', t.wikiRow + ': ' + b.t));
       if (b.x) det.append(el('p', 'conflict soft', b.uv ? t.uvNote(b.t, b.x) : t.xNote(b.t || t.cat[b.s], b.x)));
       if (b.note && b.note.length) { const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(el('p', 'fine key', t.notes), ul); }
-      if (!nz && b.note && b.note.length && S.lang !== 'zh') { const ul = el('ul', 'cond'); for (const n of b.note.slice(0, 3)) ul.append(el('li', '', n)); sec.append(ul); }
+      if (!nz && !above && b.note && b.note.length && S.lang !== 'zh') { const ul = el('ul', 'cond'); for (const n of b.note.slice(0, 3)) ul.append(el('li', '', n)); sec.append(ul); }
       const w = DATA.meta.wiki[bid];
       const srcs = (b.cc && b.cc.src ? b.cc.src : []).concat([{ t: 'Wikipedia: ' + w.title, u: w.url }], (b.src || []).map(u => ({ t: host(u), u })));
       if (b.x) srcs.push({ t: DATA.meta.pi.title, u: DATA.meta.pi.url });
       sec.append(el('p', 'fine', b.cc && b.cc.conf === 'official' ? t.confLong.official : t.confLong.wiki), linkList(srcs), el('p', 'fine', t.chk((b.cc && b.cc.chk) || DATA.meta.checked)));
-      if (b.t || b.x || (b.note && b.note.length)) sec.append(det);
+      if (b.t || b.x || (b.note && b.note.length) || (above && nz)) sec.append(det);
       d.append(sec);
     }
   }
@@ -452,10 +478,13 @@ function renderDetail() {
   d.append(four, el('p', 'warn2', t.warnTop));
 }
 function select(id, fromList) {
+  if (id && !S.sel) S.listTop = $('#side').scrollTop;
+  const wasOpen = !!S.sel;
   S.sel = id && byId.has(id) ? id : null;
+  document.documentElement.classList.remove('searching');
   S.fromSearch = !!(S.sel && fromList && S.q.trim());
   renderDetail(); renderList(); map.setSel(selObj()); sync();
-  $('#side').scrollTop = 0;
+  $('#side').scrollTop = S.sel ? 0 : (wasOpen && !S.fromSearchBack ? S.listTop || 0 : 0);
   if (S.sel) {
     const pt = points.find(q => q.id === S.sel), v = map.state(), sc = map.screen(pt.x, pt.y);
     const size = pt.f ? Math.sqrt(pt.f.area) * v.k : 0;
@@ -494,13 +523,13 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=56ed0b7d').then(r => r.json()), fetch('data/world.json?v=56ed0b7d').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=f19b0bb8').then(r => r.json()), fetch('data/world.json?v=f19b0bb8').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    inset: () => matchMedia('(max-width: 820px)').matches ? [$('#stagehead').offsetHeight + 8, $('#warn').offsetHeight + $('#legend').offsetHeight] : [0, $('#warn').offsetHeight],
-    onPick: h => { const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)); select(p ? p.id : null); },
+    inset: () => narrow820() ? [$('#stagehead').offsetHeight + 6, $('#warn').offsetHeight + ($('#legend').classList.contains('open') ? 30 : $('#legend').offsetHeight)] : [0, $('#warn').offsetHeight],
+    onPick: h => { const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)); select(p && p.id !== S.sel ? p.id : null); },
     onHover: (h, pos) => {
       const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)), tip = $('#tip');
       map.setHover(h && h.feat && p ? h.feat : null);
@@ -528,9 +557,9 @@ async function boot() {
 
   $('#y0').onclick = () => { S.y = 0; update(); };
   $('#y3').onclick = () => { S.y = 3; update(); };
-  $('#q').oninput = e => { S.q = e.target.value; renderList(); };
+  $('#q').oninput = e => { S.q = e.target.value; renderList(); if (document.documentElement.classList.contains('searching')) toSearch(); };
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6);
-  $('#zh').onclick = () => { S.reg = 'all'; update(); map.home(); };
+  $('#zh').onclick = () => { clearSearch(); S.reg = 'all'; S.sel = null; S.fromSearch = false; update(); map.home(); };
   $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('visa.lang', S.lang); update(); if ($('#about').open) fillAbout(); };
   $('#theme').onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -542,8 +571,13 @@ async function boot() {
   $('#aboutb').onclick = $('#warnmore').onclick = () => { fillAbout(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });
-  $('#share').onclick = () => copyLink($('#share'), t.share);
-  $('#save').onclick = saveImage;
+  for (const b of document.querySelectorAll('.act-share')) b.onclick = () => copyLink(b, t.share);
+  for (const b of document.querySelectorAll('.act-save')) b.onclick = saveImage;
+  // phones: while searching, give the list the whole screen so results are not under the keyboard
+  const toSearch = () => { const side = $('#side'); side.scrollTop += $('#find').getBoundingClientRect().top - side.getBoundingClientRect().top - 8; };
+  $('#q').addEventListener('focus', () => { if (narrow820()) { document.documentElement.classList.add('searching'); requestAnimationFrame(toSearch); setTimeout(toSearch, 120); } });
+  $('#q').addEventListener('blur', () => setTimeout(() => { if (!S.q.trim()) { document.documentElement.classList.remove('searching'); map.refit(); } }, 250));
+  for (const mq of ['(max-width: 820px)', '(max-height: 520px)']) matchMedia(mq).addEventListener('change', () => { update(); map.refit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel && !$('#about').open) select(null); });
   window.__visa = { S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme };
 }

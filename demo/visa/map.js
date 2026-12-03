@@ -278,7 +278,6 @@ export function createMap(canvas, topo, opt) {
     canvas.classList.remove('drag');
     if (ptr.size === 0 && moved <= 6 && e.type === 'pointerup') {
       const now = performance.now();
-      if (now - lastTap < 300 && e.pointerType !== 'mouse') { zoomAt(p[0], p[1], 2.2); lastTap = 0; return; }
       lastTap = now;
       opt.onPick && opt.onPick(hit(p[0], p[1]));
     }
