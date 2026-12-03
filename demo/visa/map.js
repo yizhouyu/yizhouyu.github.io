@@ -85,16 +85,20 @@ export function createMap(canvas, topo, opt) {
   let style = null, sel = null, hover = null, dots = [], raf = 0, coarse = false, idle = 0, hatch = {};
   const KMAX = 40;
 
+  let ib = 0, it = 0; // strips covered by the title (top) and by the legend and notice (bottom): the whole-world view sits between them
   function fit() { // whole world
-    kMin = Math.min(cw / W, ch / H);
-    const kf = Math.max(kMin, Math.min(cw / (W * 0.92), ch / (H * 0.96)));
-    return { k: kf, tx: (cw - W * kf) / 2, ty: (ch - H * kf) / 2 };
+    const ins = opt.inset ? opt.inset() : [0, 0];
+    it = Math.min(ins[0], ch * 0.25); ib = Math.min(ins[1], ch * 0.5);
+    const h = ch - ib - it;
+    kMin = Math.min(cw / W, h / H);
+    const kf = Math.max(kMin, Math.min(cw / (W * 0.92), h / (H * 0.96)));
+    return { k: kf, tx: (cw - W * kf) / 2, ty: it + (h - H * kf) / 2 };
   }
   function clamp() {
     k = Math.max(kMin * 0.9, Math.min(KMAX * kMin, k));
     const mw = W * k, mh = H * k, px = cw * 0.35, py = ch * 0.35;
     tx = mw <= cw ? (cw - mw) / 2 : Math.min(px, Math.max(cw - mw - px, tx));
-    ty = mh <= ch ? (ch - mh) / 2 : Math.min(py, Math.max(ch - mh - py, ty));
+    ty = mh <= ch - ib - it ? it + (ch - ib - it - mh) / 2 : Math.min(py, Math.max(ch - mh - py, ty));
   }
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -136,7 +140,7 @@ export function createMap(canvas, topo, opt) {
       const b = f.box;
       if (b[2] < vx0 || b[0] > vx1 || b[3] < vy0 || b[1] > vy1) continue;
       vis.push(f);
-      const st = style.of(f);
+      const st = style.of(f); f._skip = !!st.skip;
       ctx.fillStyle = st.fill; ctx.fill(f.path);
       if (st.hatch) {
         const p = pattern(st.hatch);
@@ -144,8 +148,9 @@ export function createMap(canvas, topo, opt) {
         ctx.fillStyle = p; ctx.fill(f.path);
       }
     }
-    ctx.strokeStyle = th.border; ctx.lineWidth = 0.55 / k;
-    for (const f of vis) ctx.stroke(f.path);
+    ctx.lineWidth = 0.55 / k;
+    for (const f of vis) { ctx.strokeStyle = f._skip ? th.ghostLine : th.border; ctx.stroke(f.path); }
+    for (const f of vis) if (!f._skip) { ctx.strokeStyle = th.border; ctx.stroke(f.path); }
     for (const f of vis) if (f === hover && f !== sel) { ctx.strokeStyle = th.ink; ctx.lineWidth = 1 / k; ctx.stroke(f.path); }
     if (sel && sel.path) { ctx.strokeStyle = th.ink; ctx.lineWidth = 2 / k; ctx.stroke(sel.path); }
     // dots for places too small to hit (screen space)
@@ -237,7 +242,7 @@ export function createMap(canvas, topo, opt) {
     };
     anim = requestAnimationFrame(step);
   }
-  function home() { const f = fit(); flyTo([0, 0, W, H], 0); view.touched = false; return f; }
+  function home() { const f = fit(); cancelAnimationFrame(anim); k = f.k; tx = f.tx; ty = f.ty; view.touched = false; clamp(); draw(true); return f; }
 
   // pointer handling: drag to pan, pinch to zoom, tap to pick (moved > 6 px = drag)
   const ptr = new Map();
@@ -307,7 +312,7 @@ export function createMap(canvas, topo, opt) {
     setStyle(s) { style = s; draw(true); },
     setSel(s) { sel = s; draw(true); },
     setHover(f) { if (hover !== f) { hover = f; draw(true); } },
-    redraw: () => draw(true),
+    redraw: () => draw(true), refit: () => resize(),
     zoom: f => zoomAt(cw / 2, ch / 2, f),
     flyTo, home,
     state: () => ({ k, tx, ty, kMin, cw, ch }),

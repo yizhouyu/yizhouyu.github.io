@@ -1,3 +1,4 @@
+const lc = x => /^eVisa/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1);
 export const T = {
   zh: {
     title: '护照和绿卡能去哪儿',
@@ -58,19 +59,57 @@ export const T = {
     mapLabel: '世界地图，按入境方式上色。可拖动、缩放，点一个国家或地区看详情。',
     legendHatch: '斜纹：未核实，按保守算',
     ghost: '没有差别', loading: '正在读数据…', loadErr: '数据没读出来，请刷新再试。',
+    // ---- five identities, document layers (later keys override the earlier ones above)
+    ids: { cn: '中国护照', vs: '中国护照 + 美国签证', gc: '中国护照 + 美国绿卡', us: '美国护照', sg: '新加坡护照' },
+    idShort: { cn: '中国护照', vs: '中国护照+美签', gc: '中国护照+绿卡', us: '美国护照', sg: '新加坡护照' },
+    idTiny: { cn: '中国护照', vs: '＋美签', gc: '＋绿卡', us: '美国护照', sg: '新加坡护照' },
+    docName: { gc: '美国绿卡', vs: '美国签证' }, docShort: { gc: '绿卡', vs: '美签' },
+    cmp: '和谁比：', cmpFrom: f => `和「${f}」比`,
+    vsNote: '按贴在护照上的有效美国签证算。各国对签证类别、是否多次入境、是否用过、剩余有效期的要求不同，写在每个地方的面板里。',
+    docApplies: n => `凭${n}`,
+    dk: (n, k) => ({ none: `凭${n}：查过，没有优待`, info: `凭${n}：没有优待，另有说明`, free: `凭${n}：不再加什么`, unchecked: `凭${n}：没有单独核实` }[k] || `凭${n}`),
+    dkFreeLong: n => `中国护照本来就免签，${n}在这里不再多给什么。`,
+    dkUncheckedLong: id => id === 'vs'
+      ? '没有单独核实。维基百科中国护照这一行没有提到美国签证，所以这里按护照本身的规定算。如果你知道这里认美签，以该国使领馆的说法为准。'
+      : '没有单独核实。维基百科中国护照这一行没有提到美国居留，所以这里按护照本身的规定算。如果你知道这里对绿卡有优待，以该国使领馆的说法为准。',
+    need: { cls: '签证类别', multi: '多次入境', used: '须已使用过', valid: '剩余有效期' }, needH: '这里对美国签证的四项要求',
+    concl: (c, stay, o) => o.uvBase ? `两个来源说法不同，这里按更严的算：${c}。（维基百科写${o.maybe}，旧数据集写要签证。）`
+      : o.maybe ? `按中国护照本身的规定：${c}。有说法称凭${o.dn || '绿卡'}可以${o.maybe}，但没有核实，这里不算。`
+      : o.later ? `现在：${c}。绿卡满 3 年以后才免签。`
+      : o.gc && o.doc === 'vs' ? `凭美国签证：${c}${stay ? '，可停留 ' + stay : ''}。对签证的要求见下。${o.secondary ? '这一条只有二手来源。' : ''}`
+      : o.gc ? `凭绿卡：${c}${stay ? '，可停留 ' + stay : ''}。带绿卡原件。${o.secondary ? '这一条只有二手来源。' : ''}`
+      : `${c}${stay ? '，可停留 ' + stay : ''}${o.lim ? '（' + o.lim + '）' : ''}。`,
+    seeBelow: '另有一条要紧的说明，见下。',
+    four: '五种身份对比',
+    tagSecondary: d => `${d}：二手来源`, tagUntil: u => `到 ${u}`,
+    legendHatch: '斜纹或红圈：未核实，按更严的算', legendHome: '本国或居住地', legendOut: '不在当前筛选里',
+    count: n => `${n} 个国家或地区（不含本国和居住地）`, countFound: n => `找到 ${n} 个`,
+    sameAs: l => `没有差别 · 都是${l}`,
+    schengenLine: '申根区按欧盟条例统一处理：中国护照要办申根签证，加上美国签证或绿卡也一样。下面是申根各国和只能经申根进入的小国。',
+    details: '数据细节（原表写法、来源比对、英文备注）', stricter: '两个来源说法不同，这里按更严的算。',
+    copyPlace: '复制这个地方的链接',
+    qEasySub: '含电子签', qWalkSub: '只算免签和落地签', legendHatchShort: '斜纹、红圈：未核实',
+    gainVisa: '原来去不了，现在能办签证', lossAll: '各类合计', zero: '：0 个', from: '从', to: '到',
+    cmpHead: (a, b) => `每行：${a} → ${b}`,
+    saveTitle: '护照、美签和绿卡能去哪儿', saveVs: (a, b) => `${b}，对比 ${a}`,
+    cov: { region: '地区', n: '地方数', official: '有优待：官方或领馆答复', secondary: '有优待：只有二手来源', unsure: '说法不一，未核实', none: '查过，没有优待', free: '护照本来就免签', unchecked: '没有单独核实', diff: '护照底表与旧数据集不同', total: '合计' },
     aboutHtml: `
 <h2>这页是什么</h2>
-<p>一张地图，回答一个问题：拿着某种证件，哪些地方不用提前办签证。四种身份可以切换，也可以两两比较。</p>
+<p>一张地图，回答一个问题：拿着某种证件，哪些地方不用提前办签证。五种身份可以切换，也可以两两比较：中国护照、中国护照加美国签证、中国护照加美国绿卡、美国护照、新加坡护照。</p>
 <p>它最初是为一个具体情况做的：中国护照加一张刚拿到的美国绿卡。很多国家对绿卡持有人有优待，但常常带条件，网上的名单又互相矛盾。</p>
 <h2>数据从哪来</h2>
 <ul>
 <li><b>三本护照本身的规定</b>：来自维基百科的三张签证要求表（中国、美国、新加坡），核对日期见每一条。它们是二手来源，多数引自航空公司用的 IATA Timatic。每一条都和 Passport Index 数据集（2025 年 1 月停更）比过，两处归类不同的地方在详情里写明。其中维基百科写电子签、旧数据集写要签证的，没有核实之前按要签证算，并画斜纹。</li>
 <li><b>美国绿卡带来的优待</b>：不是每个国家都查过。我做的是：拿维基百科「绿卡」条目里的名单，加上中国护照签证表里所有提到美国签证或居留许可的备注，把这些国家逐个去查该国移民局、外交部或使领馆的页面。读到官方原文的标「官方来源」；读不到的标「只有二手来源」；说法不一的标「未核实」，地图上按没有优待算。其余的地方没有单独核实，按护照本身的规定算，面板里会直接写「没有单独核实」。申根区按欧盟条例一并处理。</li>
+<li><b>美国签证带来的优待</b>：做法和绿卡那一栏一样，按「贴在护照上的有效美国签证」算。各国要求不同（只认旅游签还是所有类别、是否要多次入境、是否必须用过、还剩多久有效期），每条规则都把这四项写出来，来源没写的就写「来源没写」。美洲、加勒比和东亚查得最细，其余地区多数是「没有单独核实」。</li>
 <li><b>危地马拉</b>是一个亲历的例子：使馆网页写绿卡免签，纽约总领馆 2026-10-05 书面更正为：中国护照要在美国连续合法居住满 3 年才免签。所以这页上有「不满 3 年 / 满 3 年」的开关。</li>
 </ul>
 <h2>各地区的把握程度</h2>
-<p>下表按「中国护照 + 美国绿卡」这一栏统计，数字由页面从数据里现算。三本护照本身的规定全部只有二手来源（维基百科），最右一列是其中和 2025 年 1 月的旧数据集归类不同的个数。</p>
-<div id="cov"></div>
+<p>下面两张表分别统计「中国护照 + 美国绿卡」和「中国护照 + 美国签证」这两栏，数字由页面从数据里现算（共 244 个地方，含本国和居住地）。三本护照本身的规定全部只有二手来源（维基百科），最右一列是其中和 2025 年 1 月的旧数据集归类不同的个数。</p>
+<h3>中国护照 + 美国绿卡</h3>
+<div id="cov-gc"></div>
+<h3>中国护照 + 美国签证</h3>
+<div id="cov-vs"></div>
 <h2>五种颜色各是什么意思</h2>
 <ul>
 <li><b>免签</b>：带着证件直接去，入境时不用另办手续。</li>
@@ -108,10 +147,10 @@ export const T = {
     better: x => `Easier with: ${x}`,
     qEasy: 'No consulate visit', qWalk: 'Just turn up',
     tagUnsure: 'unverified', tagSecondary: 'secondary source', tagCond: 'conditions', tagLater: 'free after 3 years', tagDiff: 'differs from 2025 data', tagNote: 'note',
-    concl: (c, stay, o) => o.uvBase ? `Counted the stricter way: ${c.toLowerCase()}. Wikipedia says ${o.maybe.toLowerCase()}, the older dataset says a visa is required; not verified.`
-      : o.maybe ? `By the Chinese-passport rule: ${c.toLowerCase()}. A green-card waiver (${o.maybe.toLowerCase()}) is claimed but unverified, so it is not counted here.`
-      : o.later ? `For now: ${c.toLowerCase()}. Visa-free only once the green card is 3 years old.`
-      : o.gc ? `With the green card: ${c.toLowerCase()}${stay ? ', stay ' + stay : ''}. Carry the physical card.${o.secondary ? ' Secondary sources only.' : ''}`
+    concl: (c, stay, o) => o.uvBase ? `Counted the stricter way: ${lc(c)}. Wikipedia says ${lc(o.maybe)}, the older dataset says a visa is required; not verified.`
+      : o.maybe ? `By the Chinese-passport rule: ${lc(c)}. A green-card waiver (${lc(o.maybe)}) is claimed but unverified, so it is not counted here.`
+      : o.later ? `For now: ${lc(c)}. Visa-free only once the green card is 3 years old.`
+      : o.gc ? `With the green card: ${lc(c)}${stay ? ', stay ' + stay : ''}. Carry the physical card.${o.secondary ? ' Secondary sources only.' : ''}`
       : `${c}${stay ? ', stay ' + stay : ''}${o.lim ? ' (' + o.lim + ')' : ''}.`,
     gk: { none: 'With a US green card: checked, no concession', free: 'With a US green card: nothing to add', unchecked: 'With a US green card: not checked separately' },
     gkFreeLong: 'A Chinese passport is already visa-free here, so the green card adds nothing.',
@@ -152,19 +191,57 @@ export const T = {
     mapLabel: 'World map coloured by entry requirement. Drag, zoom, and tap a country or region for details.',
     legendHatch: 'Stripes: unverified, counted the stricter way',
     ghost: 'No difference', loading: 'Loading data…', loadErr: 'The data did not load. Please refresh.',
+    // ---- five identities, document layers (later keys override the earlier ones above)
+    ids: { cn: 'Chinese passport', vs: 'Chinese passport + US visa', gc: 'Chinese passport + US green card', us: 'US passport', sg: 'Singapore passport' },
+    idShort: { cn: 'Chinese passport', vs: 'Chinese + US visa', gc: 'Chinese + green card', us: 'US passport', sg: 'Singapore passport' },
+    idTiny: { cn: 'Chinese', vs: '+ US visa', gc: '+ green card', us: 'US', sg: 'Singapore' },
+    docName: { gc: 'a US green card', vs: 'a US visa' }, docShort: { gc: 'Green card', vs: 'US visa' },
+    cmp: 'Compare with:', cmpFrom: f => `Compare with: ${f}`,
+    vsNote: 'Assumes a valid US visa in the passport. Countries differ on visa class, multiple entry, prior use and remaining validity; each place\'s panel lists what it asks for.',
+    docApplies: n => `With ${n}`,
+    dk: (n, k) => ({ none: `With ${n}: checked, no concession`, info: `With ${n}: no concession, but note`, free: `With ${n}: nothing to add`, unchecked: `With ${n}: not checked separately` }[k] || `With ${n}`),
+    dkFreeLong: n => `A Chinese passport is already visa-free here, so ${n} adds nothing.`,
+    dkUncheckedLong: id => id === 'vs'
+      ? 'Not checked separately. The Wikipedia row for Chinese passports does not mention a US visa, so the passport rule is shown. If you know a US visa is accepted here, go by the embassy.'
+      : 'Not checked separately. The Wikipedia row for Chinese passports does not mention US residence, so the passport rule is shown. If you know of a green-card concession here, go by the embassy.',
+    need: { cls: 'Visa class', multi: 'Multiple entry', used: 'Used before', valid: 'Validity left' }, needH: 'What this place asks of the US visa',
+    concl: (c, stay, o) => o.uvBase ? `Two sources differ; counted the stricter way: ${lc(c)}. (Wikipedia says ${lc(o.maybe)}, the older dataset says a visa is required.)`
+      : o.maybe ? `By the Chinese-passport rule: ${lc(c)}. A waiver with ${o.dn || 'a green card'} (${lc(o.maybe)}) is claimed but unverified, so it is not counted here.`
+      : o.later ? `For now: ${lc(c)}. Visa-free only once the green card is 3 years old.`
+      : o.gc && o.doc === 'vs' ? `With the US visa: ${lc(c)}${stay ? ', stay ' + stay : ''}. What the visa must satisfy is listed below.${o.secondary ? ' Secondary sources only.' : ''}`
+      : o.gc ? `With the green card: ${lc(c)}${stay ? ', stay ' + stay : ''}. Carry the physical card.${o.secondary ? ' Secondary sources only.' : ''}`
+      : `${c}${stay ? ', stay ' + stay : ''}${o.lim ? ' (' + o.lim + ')' : ''}.`,
+    seeBelow: ' There is one more thing to know; see below.',
+    four: 'All five side by side',
+    tagSecondary: d => `${d}: secondary source`, tagUntil: u => `until ${u}`,
+    legendHatch: 'Stripes or red ring: unverified, counted the stricter way', legendHome: 'Home or residence', legendOut: 'Outside the current filter',
+    count: n => `${n} countries and regions (home and residence not counted)`, countFound: n => `${n} found`,
+    sameAs: l => `No difference · both ${lc(l)}`,
+    schengenLine: 'The Schengen area is handled as one, from the EU regulation: a Chinese passport needs a Schengen visa, with or without a US visa or green card. Below are the Schengen states and the microstates reachable only through them.',
+    details: 'Data details (source wording, cross-check, notes)', stricter: 'Two sources differ; this page counts the stricter one.',
+    copyPlace: 'Copy a link to this place',
+    qEasySub: 'eVisa included', qWalkSub: 'visa-free and on arrival only', legendHatchShort: 'Stripes, ring: unverified',
+    gainVisa: 'was impossible, now a visa can be had', lossAll: 'all classes', zero: ': none', from: 'from', to: 'to',
+    cmpHead: (a, b) => `Each row: ${a} → ${b}`,
+    saveTitle: 'Where can this passport go?', saveVs: (a, b) => `${b}, compared with ${a}`,
+    cov: { region: 'Region', n: 'Places', official: 'Helps: official or consulate reply', secondary: 'Helps: secondary only', unsure: 'Sources disagree', none: 'Checked: no concession', free: 'Already visa-free', unchecked: 'Not checked separately', diff: 'Passport row differs from 2025 dataset', total: 'Total' },
     aboutHtml: `
 <h2>What this is</h2>
-<p>One map for one question: with a given document, which places can you visit without arranging a visa first? Switch between four identities, or compare any two.</p>
+<p>One map for one question: with a given document, which places can you visit without arranging a visa first? Switch between five identities, or compare any two: a Chinese passport, the same with a US visa, the same with a US green card, a US passport, a Singapore passport.</p>
 <p>It was built for a concrete case: a Chinese passport plus a newly issued US green card. Many countries give green-card holders a concession, often with conditions, and the lists online contradict each other.</p>
 <h2>Where the data comes from</h2>
 <ul>
 <li><b>The three passports themselves</b>: Wikipedia's visa-requirements tables for Chinese, US and Singapore citizens, with the check date on every entry. They are secondary sources, mostly citing IATA Timatic. Each entry was compared with the Passport Index dataset (frozen January 2025); where the two differ, the detail panel says so. Where Wikipedia says eVisa and the older dataset says visa required, the page counts the stricter one until verified, and stripes it.</li>
 <li><b>What a US green card adds</b>: not every country was checked. I took the list in Wikipedia's green-card article plus every note in the Chinese-passport table that mentions a US visa or residence permit, and looked each of those up on the immigration, foreign-ministry or embassy site. "Official source" means I read the page; "secondary only" means I could not; "unverified" means sources disagree, and the map counts it as no concession. Everywhere else was not checked separately: the passport rule is shown and the panel says so. The Schengen area is handled as one, from the EU regulation.</li>
+<li><b>What a US visa adds</b>: done the same way as the green-card column, assuming a valid US visa in the passport. Countries ask for different things (tourist visas only or any class, multiple entry, prior use, validity left), so every rule spells out those four, and says "not stated" where the source is silent. The Americas, the Caribbean and East Asia were checked most closely; elsewhere most places read "not checked separately".</li>
 <li><b>Guatemala</b> is a first-hand case: the embassy's page says a green card is enough; the Consulate General in New York corrected that in writing on 2026-10-05: a Chinese passport needs 3 continuous years of legal US residence. Hence the "under / over 3 years" switch.</li>
 </ul>
 <h2>How sure, region by region</h2>
-<p>The table counts the "Chinese passport + US green card" column and is computed from the data by the page. The three passports' own rules rest on secondary sources only (Wikipedia); the last column counts those that differ in category from the January 2025 dataset.</p>
-<div id="cov"></div>
+<p>The two tables count the "Chinese passport + US green card" and "Chinese passport + US visa" columns and are computed from the data by the page (244 places, home and residence included). The three passports' own rules rest on secondary sources only (Wikipedia); the last column counts those that differ in category from the January 2025 dataset.</p>
+<h3>Chinese passport + US green card</h3>
+<div id="cov-gc"></div>
+<h3>Chinese passport + US visa</h3>
+<div id="cov-vs"></div>
 <h2>What the five colours mean</h2>
 <ul>
 <li><b>Visa-free</b>: turn up with your documents; nothing to arrange.</li>

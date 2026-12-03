@@ -1,12 +1,14 @@
-import { T } from './i18n.js?v=289cfa3e';
-import { createMap, project } from './map.js?v=289cfa3e';
+import { T } from './i18n.js?v=56ed0b7d';
+import { createMap, project, W as MW, H as MH } from './map.js?v=56ed0b7d';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const RANK = { home: -1, free: 0, voa: 1, eta: 2, visa: 3, no: 4 };
-const IDS = ['cn', 'gc', 'us', 'sg'], CATS = ['free', 'voa', 'eta', 'visa', 'no'];
+const IDS = ['cn', 'vs', 'gc', 'us', 'sg'], CATS = ['free', 'voa', 'eta', 'visa', 'no'];
 const REGS = ['all', 'na', 'carib', 'sa', 'eu', 'as', 'me', 'af', 'oc'];
 const REGBOX = { na: [-168, 7, -52, 72], carib: [-91, 9, -58, 28], sa: [-83, -56, -33, 13], eu: [-25, 34, 45, 71], as: [60, -11, 150, 55], me: [25, 12, 63, 43], af: [-20, -36, 53, 38], oc: [110, -48, 180, 22] };
+// document layers on top of the Chinese passport: US green card, US visa
+const DOC = { gc: { note: 'gcn', kind: 'gk', home: 'USA' }, vs: { note: 'vsn', kind: 'vk', home: '' } };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 
 const qs = new URLSearchParams(location.search);
@@ -28,17 +30,19 @@ const touch = matchMedia('(pointer: coarse)').matches;
 /* ---------- model ---------- */
 function st(p, id) {
   const base = (e, bid, extra) => Object.assign({ conf: 'wiki', base: bid, maybe: e.uv || '', uvBase: !!e.uv }, e, extra);
-  if (id !== 'gc') return base(p[id], id);
+  const D = DOC[id];
+  if (!D) return base(p[id], id);
   const b = p.cn;
-  if (p.id === 'USA') return { s: 'home', d: '', note: [], src: [], conf: 'wiki', gcHome: true, base: 'cn' };
-  const g = p.gc;
-  if (!g) return base(b, 'cn', { gcNone: true });
+  if (p.id === D.home) return { s: 'home', d: '', note: [], src: [], conf: 'wiki', gcHome: true, base: 'cn' };
+  const g = p[id];
+  if (!g) return base(b, 'cn', {});
   const under = !!(g.minYears && S.y < g.minYears);
   const gs = under ? g.under.s : g.s;
   if (g.conf === 'unsure') return base(b, 'cn', { maybe: gs, uvBase: false, g });
-  if (RANK[gs] < RANK[b.s] || (gs === b.s && g.d && !under)) return { s: gs, d: under ? '' : g.d, note: [], src: [], conf: g.conf, g, viaGc: true };
+  if (RANK[gs] < RANK[b.s] || (gs === b.s && g.d && !under)) return { s: gs, d: under ? '' : g.d, note: [], src: [], conf: g.conf, g, viaGc: true, chip: g.chip };
   return base(b, 'cn', { g });
 }
+const lab = (s, short) => s.chip ? s.chip[S.lang === 'zh' ? 'zh' : 'en'] : (short ? t.catShort : t.cat)[s.s];
 function delta(p) { // from S.cmp to S.id
   const a = st(p, S.cmp), b = st(p, S.id);
   if (RANK[b.s] < RANK[a.s]) return { kind: 'gain', a, b };
@@ -72,21 +76,23 @@ function dur(d) {
 /* ---------- theme ---------- */
 function readTheme() {
   const c = getComputedStyle(document.documentElement), v = n => c.getPropertyValue(n).trim();
-  theme = { sea: v('--sea'), border: v('--border'), ink: v('--ink'), halo: v('--bg'), label: v('--ink2'), dotRing: v('--border'), ghost: v('--ghost'), nodata: v('--nodata'), loss: v('--loss'),
+  theme = { sea: v('--sea'), border: v('--border'), ink: v('--ink'), halo: v('--bg'), label: v('--ink2'), dotRing: v('--border'), ghost: v('--ghost'), ghostLine: v('--line'), nodata: v('--nodata'), loss: v('--loss'),
     free: v('--free'), voa: v('--voa'), eta: v('--eta'), visa: v('--visa'), no: v('--no'), home: v('--home') };
 }
 function styleFor(p) {
   if (!p) return { fill: theme.nodata };
+  const picked = p.id === S.sel;
   if (S.cmp) {
     const d = delta(p);
-    if (d.kind === 'same' || !kindHit(d)) return { fill: theme.ghost, skip: true };
+    if (d.kind === 'same' || (!kindHit(d) && !picked)) return picked ? { fill: theme[d.b.s] } : { fill: theme.ghost, skip: true };
     if (d.kind === 'gain') return { fill: theme[d.b.s] };
     if (d.kind === 'loss') return { fill: theme.loss };
     if (d.kind === 'later') return { fill: theme.ghost, hatch: theme[p.gc.s] };
     return { fill: theme.ghost, hatch: theme.loss };
   }
   const s = st(p, S.id);
-  if (!catHit(s)) return { fill: theme.ghost, skip: true };
+  if (s.s === 'home') return { fill: theme.home };
+  if (!catHit(s) && !picked) return { fill: theme.ghost, skip: true };
   return { fill: theme[s.s], hatch: s.maybe ? theme.loss : null };
 }
 function restyle() {
@@ -113,35 +119,33 @@ function setText() {
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#q').placeholder = t.search; $('#q').setAttribute('aria-label', t.search);
   $('#share').textContent = t.share; $('#save').textContent = t.save;
-  $('#yl').textContent = t.yrs; $('#y0').textContent = t.y0; $('#y3').textContent = t.y3; $('#cl').textContent = t.cmp; $('#morel').textContent = t.more;
+  $('#yl').textContent = t.yrs; $('#y0').textContent = t.y0; $('#y3').textContent = t.y3; 
 }
 function renderControls() {
   const ids = $('#ids'); ids.textContent = '';
   for (const id of IDS) {
-    const b = el('button', 'id' + (S.id === id ? ' on' : ''), t.ids[id]);
+    const b = el('button', 'id' + (S.id === id ? ' on' : '') + (S.cmp === id ? ' from' : ''), t.ids[id]);
+    if (S.cmp && (S.cmp === id || S.id === id)) b.append(el('em', 'ft', S.cmp === id ? t.from : t.to));
     b.dataset.id = id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.id === id);
-    b.onclick = () => { if (S.cmp === id) S.cmp = null; S.id = id; S.cat = null; update(); };
+    b.onclick = () => { clearSearch(true); if (S.cmp === id) S.cmp = null; S.id = id; S.cat = null; update(); };
     ids.append(b);
   }
   $('#yrs').hidden = !(S.id === 'gc' || S.cmp === 'gc');
   $('#y0').classList.toggle('on', S.y < 3); $('#y3').classList.toggle('on', S.y >= 3);
   $('#y0').setAttribute('aria-pressed', S.y < 3); $('#y3').setAttribute('aria-pressed', S.y >= 3);
-  const sel = $('#cmpsel'); sel.textContent = '';
-  const o0 = el('option', '', t.cmpNone); o0.value = ''; sel.append(o0);
-  for (const id of IDS) if (id !== S.id) { const o = el('option', '', t.cmpFrom(t.idShort[id])); o.value = id; sel.append(o); }
-  sel.value = S.cmp || '';
+  $('#vsnote').hidden = !(S.id === 'vs' || S.cmp === 'vs'); $('#vsnote').textContent = t.vsNote;
   const pr = $('#presets'); pr.textContent = '';
-  for (const key of Object.keys(t.presets)) {
-    const [a, b] = key.split('>');
-    const btn = el('button', 'preset' + (S.cmp === a && S.id === b ? ' on' : ''), t.presets[key]);
-    btn.dataset.k = key;
-    btn.onclick = () => { if (S.cmp === a && S.id === b) S.cmp = null; else { S.cmp = a; S.id = b; } S.cat = null; update(); };
+  pr.append(el('span', 'prl', t.cmp));
+  for (const id of IDS) if (id !== S.id) {
+    const btn = el('button', 'preset' + (S.cmp === id ? ' on' : ''), t.idTiny[id]);
+    btn.dataset.k = id; btn.title = t.cmpFrom(t.idShort[id]); btn.setAttribute('aria-pressed', S.cmp === id);
+    btn.onclick = () => { clearSearch(true); S.cmp = S.cmp === id ? null : id; S.cat = null; update(); };
     pr.append(btn);
   }
 }
 function renderLegend() {
   const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = '';
-  const toggle = key => () => { S.cat = S.cat === key ? null : key; update(); };
+  const toggle = key => () => { clearSearch(); S.cat = S.cat === key ? null : key; update(); };
   const row = (key, color, label, count, hatch) => {
     const b = el('button', 'lg' + (S.cat === key ? ' on' : ''));
     const sw = el('i', 'sw' + (hatch ? ' hatch' : '')); sw.style.setProperty('--c', color);
@@ -150,22 +154,34 @@ function renderLegend() {
     b.onclick = toggle(key);
     lg.append(b);
   };
-  const quick = (key, label, count) => {
+  const info = (color, label) => { const r = el('div', 'lg note'); const sw = el('i', 'sw'); sw.style.setProperty('--c', color); r.append(sw, el('span', 'lgt', label)); lg.append(r); };
+  const quick = (key, label, count, sub) => {
     const b = el('button', 'chip qk' + (S.cat === key ? ' on' : ''), label + ' ' + count);
+    b.append(el('small', '', sub)); b.title = sub;
     b.dataset.k = key; b.setAttribute('aria-pressed', S.cat === key); b.onclick = toggle(key); qk.append(b);
   };
+  const head = label => lg.append(el('div', 'lg head', label));
+  const narrow = matchMedia('(max-width: 820px)').matches;
   if (!S.cmp) {
     sum.innerHTML = t.sumOne(n);
-    quick('easy', t.qEasy, n.easy); quick('walk', t.qWalk, n.walk);
-    for (const c of CATS) row(c, `var(--${c})`, t.cat[c], n[c]);
-    if (n.maybe) row('maybe', 'var(--loss)', t.legendHatch, n.maybe, true);
+    quick('easy', t.qEasy, n.easy, t.qEasySub); quick('walk', t.qWalk, n.walk, t.qWalkSub);
+    for (const c of CATS) row(c, `var(--${c})`, narrow ? t.catShort[c] : t.cat[c], n[c]);
+    if (n.maybe) row('maybe', 'var(--loss)', narrow ? t.legendHatchShort : t.legendHatch, n.maybe, true);
+    info('var(--home)', narrow ? t.catShort.home : t.legendHome);
+    if (S.cat) info('var(--ghost)', t.legendOut);
+    const hit = c => !S.cat || S.cat === c || (S.cat === 'easy' && ['free', 'voa', 'eta'].includes(c)) || (S.cat === 'walk' && ['free', 'voa'].includes(c));
+    for (const b of lg.querySelectorAll('.lg[data-k]')) b.classList.toggle('dim', !hit(b.dataset.k));
   } else {
+    // two plain groups: where B is easier (by what you get), where A is easier (one colour)
     const A = t.idShort[S.cmp], B = t.idShort[S.id];
     sum.innerHTML = t.sumCmp(esc(A), esc(B), n.g, n.loss, n.maybe, n.later);
-    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, t.better(B) + ' · ' + t.cat[c], n.g[c]);
+    head(t.better(B));
+    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, c === 'visa' ? t.gainVisa : c === 'home' ? t.catShort.home : t.catShort[c], n.g[c]);
     if (n.later) row('later', 'var(--free)', t.later, n.later, true);
     if (n.maybe) row('maybe', 'var(--loss)', t.maybe, n.maybe, true);
-    if (n.loss) row('loss', 'var(--loss)', t.better(A), n.loss);
+    head(t.better(A) + (n.loss ? '' : t.zero));
+    if (n.loss) row('loss', 'var(--loss)', t.lossAll, n.loss);
+    info('var(--ghost)', t.same);
   }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -174,9 +190,14 @@ function renderRegions() {
   for (const k of REGS) {
     const b = el('button', 'chip' + (S.reg === k ? ' on' : ''), t.regions[k]);
     b.dataset.r = k; b.setAttribute('aria-pressed', S.reg === k);
-    b.onclick = () => { S.reg = k; update(); flyRegion(); };
+    b.onclick = () => { clearSearch(); S.reg = k; update(); flyRegion(); };
     r.append(b);
   }
+}
+function clearSearch(goHome) { // a leftover search term makes the next click look broken
+  if (!S.q) return;
+  S.q = ''; $('#q').value = ''; S.fromSearch = false;
+  if (goHome) { if (S.reg === 'all') map.home(); else flyRegion(); }
 }
 function flyRegion() {
   if (S.reg === 'all') { map.home(); return; }
@@ -185,6 +206,7 @@ function flyRegion() {
   map.flyTo([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 16);
 }
 function searchHits(q) { // every place whose name, code or alias matches; best match first
+  if (/申根|schengen/.test(q)) return DATA.meta.schengen.map(id => ({ p: byId.get(id), score: 0, via: '', group: 'schengen' }));
   const out = [];
   for (const p of DATA.places) {
     let best = 9, via = '';
@@ -193,7 +215,7 @@ function searchHits(q) { // every place whose name, code or alias matches; best 
       // Latin text matches at the start of a word only ("uk" must not find Phuket); Chinese matches anywhere
       if (v === q) sc = 0; else if (v.startsWith(q)) sc = 1;
       else if (q.length > 1 && (/[^\x00-\x7f]/.test(q) ? v.includes(q) : new RegExp('(^|[\\s\\-(,.\'’])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(v))) sc = 2;
-      if (sc < best) { best = sc; via = isAlias ? str : ''; }
+      if (sc < best) { best = sc; via = isAlias && !p.zh.includes(str) && !p.en.toLowerCase().includes(v) ? str : ''; }
     };
     test(p.zh); test(p.en); if (p.id.toLowerCase() === q) best = Math.min(best, 0);
     for (const al of p.al || []) test(al, true);
@@ -214,35 +236,34 @@ function listRows() {
   return ps.map(p => ({ p, s: st(p, S.id) })).filter(r => r.s.s !== 'home' && catHit(r.s))
     .sort((x, y) => RANK[x.s.s] - RANK[y.s.s] || cmpName(x.p, y.p));
 }
-function tags(p, s) { // short markers on a list row: conditions, unverified, secondary, older data differs
-  const out = [];
-  if (s.maybe) out.push(['unsure', t.tagUnsure]);
-  else if (s.viaGc && s.conf === 'secondary') out.push(['sec', t.tagSecondary]);
-  if (s.viaGc && s.conf !== 'secondary') out.push(['cond', t.tagCond]);
-  if (!s.viaGc && s.g && !s.maybe) out.push(['cond', s.g.minYears && S.y < s.g.minYears ? t.tagLater : t.tagCond]);
-  if (S.id === 'gc' && !s.g && p.gcn && p.gcn.conf) out.push(['cond', t.tagCond]);
-  if (s.x && !s.maybe) out.push(['diff', t.tagDiff]);
-  if (s.inh || s.via) out.push(['cond', t.tagNote]);
-  if (!s.viaGc && s.lim) out.push(['lim', t.tagLim]);
-  if (!s.viaGc && s.cc) out.push(['cond', t.tagCond]);
-  return out;
+function tags(p, s) { // at most one marker per row: unverified > conditions > end date
+  const D = DOC[S.id];
+  if (s.maybe) return [['unsure', t.tagUnsure]];
+  if (s.viaGc && s.conf === 'secondary') return [['sec', t.tagSecondary(t.docShort[S.id])]];
+  if (s.viaGc && !s.chip) return [['cond', t.tagCond]];
+  if (!s.viaGc && s.g) return [['cond', s.g.minYears && S.y < s.g.minYears ? t.tagLater : t.tagCond]];
+  if (D && !s.g && p[D.note] && p[D.note].k === 'info') return [['cond', t.tagCond]];
+  if (s.inh || s.via || s.cc) return [['cond', t.tagCond]];
+  if (s.lim && s.lim.until) return [['lim', t.tagUntil(s.lim.until)]];
+  return [];
 }
 function renderList() {
   const rows = listRows(), ol = $('#list'); ol.textContent = '';
   const q = S.q.trim();
-  $('#cnt').textContent = t.count(rows.length);
+  $('#cnt').textContent = q ? t.countFound(rows.length) : S.cmp || S.cat ? t.countFound(rows.length) : t.count(rows.length);
   if (!rows.length) { ol.append(el('li', 'none', q ? t.noneQ(q) : t.none)); return; }
   let group = null;
   const frag = document.createDocumentFragment();
   const A = S.cmp && t.idShort[S.cmp], B = t.idShort[S.id];
-  if (q) frag.append(el('li', 'grp', t.found));
+  if (S.cmp) frag.append(el('li', 'cmphead', t.cmpHead(A, B)));
+  if (q) { if (/申根|schengen/i.test(q)) frag.append(el('li', 'gnote', t.schengenLine)); frag.append(el('li', 'grp', t.found)); }
   for (const r of rows) {
     const s = S.cmp ? r.d.b : r.s, kind = S.cmp ? r.d.kind : '';
     if (!q) {
       const key = S.cmp ? kind + (kind === 'gain' ? s.s : '') : s.s;
       if (key !== group) {
         group = key;
-        frag.append(el('li', 'grp', S.cmp ? (kind === 'gain' ? t.better(B) + ' · ' + t.cat[s.s] : kind === 'loss' ? t.better(A) : kind === 'later' ? t.later : t.maybe) : t.cat[s.s]));
+        frag.append(el('li', 'grp', S.cmp ? (kind === 'gain' ? t.better(B) + ' · ' + (s.s === 'visa' ? t.gainVisa : s.s === 'home' ? t.catShort.home : t.cat[s.s]) : kind === 'loss' ? t.better(A) : kind === 'later' ? t.later : t.maybe) : t.cat[s.s]));
       }
     }
     const li = el('li'), b = el('button', 'row' + (S.sel === r.p.id ? ' on' : ''));
@@ -261,15 +282,15 @@ function renderList() {
     }
     b.append(sw, nm);
     const meta = s.s === 'home' && !S.cmp ? t.cat.home
-      : S.cmp ? (kind === 'same' ? t.same : `${t.catShort[r.d.a.s]} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p.gc.s] : t.catShort[s.s]}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
-      : (q ? t.catShort[s.s] + (s.d ? ' · ' : '') : '') + dur(s.d);
+      : S.cmp ? (kind === 'same' ? t.sameAs(lab(s, true) + (s.d ? ' ' + dur(s.d) : '')) : `${t.catShort[r.d.a.s]} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p.gc.s] : t.catShort[s.s]}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
+      : (q || s.chip ? lab(s, true) + (s.d ? ' · ' : '') : '') + dur(s.d);
     b.append(el('span', 'mt', meta));
     b.onclick = () => select(r.p.id, true);
     li.append(b); frag.append(li);
   }
   ol.append(frag);
 }
-function coverage() { // per-region table for the About layer, counted from the data itself
+function coverage(doc) { // per-region table for the About layer, counted from the data itself
   const cols = ['official', 'secondary', 'unsure', 'none', 'free', 'unchecked'], wrap = el('div', 'covwrap'), tb = el('table', 'cov');
   const head = el('tr'); head.append(el('th', '', t.cov.region), el('th', '', t.cov.n)); for (const c of cols) head.append(el('th', '', t.cov[c])); head.append(el('th', '', t.cov.diff)); tb.append(head);
   const tot = { n: 0, diff: 0 }; for (const c of cols) tot[c] = 0;
@@ -277,7 +298,7 @@ function coverage() { // per-region table for the About layer, counted from the 
     const row = { n: 0, diff: 0 }; for (const c of cols) row[c] = 0;
     if (r !== '*') for (const p of DATA.places) if (p.r === r) {
       row.n++; if (p.cn.x) row.diff++;
-      const k = p.gk === 'rule' ? (p.gc.conf === 'firsthand' ? 'official' : p.gc.conf) : p.gk;
+      const kk = p[DOC[doc].kind], k = kk === 'rule' ? (p[doc].conf === 'firsthand' ? 'official' : p[doc].conf) : kk;
       if (k in row) row[k]++;
     }
     const src = r === '*' ? tot : row, tr = el('tr');
@@ -286,6 +307,50 @@ function coverage() { // per-region table for the About layer, counted from the 
     if (r !== '*') { tot.n += row.n; tot.diff += row.diff; for (const c of cols) tot[c] += row[c]; }
   }
   wrap.append(tb); return wrap;
+}
+async function copyLink(btn, label) {
+  try { await navigator.clipboard.writeText(location.href); } catch (e) { const i = el('input'); i.value = location.href; document.body.append(i); i.select(); try { document.execCommand('copy'); } catch (x) { } i.remove(); }
+  btn.textContent = t.copied; setTimeout(() => { btn.textContent = label; }, 1400);
+}
+function saveImage() { // the map with a title, who it is for, the legend with numbers, and the address
+  map.redraw();
+  const src = $('#map'), W = 1600, pad = 56, cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  // crop to the map itself: the stage is taller than the world and its bottom is covered by the notice
+  const stt = map.state(), sc = src.width / stt.cw, x0 = Math.max(0, stt.tx - 14), y0 = Math.max(0, stt.ty - 14);
+  const x1 = Math.min(stt.cw, stt.tx + MW * stt.k + 14), y1 = Math.min(stt.ch - $('#warn').offsetHeight, stt.ty + MH * stt.k + 14);
+  const mh = Math.round((W - 2 * pad) * (y1 - y0) / (x1 - x0)), rows = [...document.querySelectorAll('#legend .lg')];
+  const font = getComputedStyle(document.body).fontFamily, lh = 42, meas = el('canvas').getContext('2d');
+  // legend flows left to right; a group heading starts a new line
+  const items = []; let cx = pad, line = 0;
+  for (const r of rows) {
+    const sw = r.querySelector('.sw'), b = r.querySelector('b'), lt = r.querySelector('.lgt');
+    const text = sw ? (lt ? lt.textContent : r.textContent) + (b ? '  ' + b.textContent : '') : r.textContent + ':';
+    meas.font = (sw ? '400' : '600') + ' 26px ' + font;
+    const w = meas.measureText(text).width + (sw ? 38 : 0) + 34;
+    if ((!sw && cx > pad) || cx + w > W - pad) { line++; cx = pad; }
+    items.push({ x: cx, line, text, sw, hatch: sw && sw.classList.contains('hatch'), col: sw ? getComputedStyle(sw).getPropertyValue('--c').trim().replace(/var\((--[a-z]+)\)/, (m, n) => v(n)) : '' });
+    cx += w;
+  }
+  const legH = (line + 1) * lh, H = pad + 150 + mh + 30 + legH + 86;
+  const c = el('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = v('--bg'); g.fillRect(0, 0, W, H);
+  g.fillStyle = v('--ink'); g.textBaseline = 'alphabetic'; g.font = '600 52px ' + font; g.fillText(t.saveTitle, pad, pad + 52);
+  g.fillStyle = v('--ink2'); g.font = '400 30px ' + font;
+  g.fillText(S.cmp ? t.saveVs(t.ids[S.cmp], t.ids[S.id]) : t.ids[S.id] + (S.id === 'gc' ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : ''), pad, pad + 104);
+  g.drawImage(src, x0 * sc, y0 * sc, (x1 - x0) * sc, (y1 - y0) * sc, pad, pad + 140, W - 2 * pad, mh);
+  g.strokeStyle = v('--line'); g.lineWidth = 2; g.strokeRect(pad, pad + 140, W - 2 * pad, mh);
+  const ly0 = pad + 150 + mh + 30;
+  for (const it of items) {
+    const x = it.x, y = ly0 + it.line * lh;
+    g.textAlign = 'left';
+    if (!it.sw) { g.fillStyle = v('--ink'); g.font = '600 26px ' + font; g.fillText(it.text, x, y + 21); continue; }
+    g.fillStyle = it.col; g.fillRect(x, y, 24, 24); g.strokeStyle = v('--line'); g.lineWidth = 2; g.strokeRect(x, y, 24, 24);
+    if (it.hatch) { g.strokeStyle = v('--bg'); g.lineWidth = 3; for (let k = -24; k < 24; k += 9) { g.beginPath(); g.moveTo(x + Math.max(0, k), y + Math.max(0, -k)); g.lineTo(x + Math.min(24, k + 24), y + Math.min(24, 24 - k)); g.stroke(); } }
+    g.fillStyle = v('--ink'); g.font = '400 26px ' + font; g.fillText(it.text, x + 38, y + 21);
+  }
+  g.fillStyle = v('--ink2'); g.font = '400 24px ' + font; g.fillText(t.warnTop, pad, H - 62, W - 2 * pad - 360);
+  g.textAlign = 'right'; g.fillStyle = v('--ink'); g.font = '600 26px ' + font; g.fillText('yizhouyu.dev/demo/visa', W - pad, H - 62);
+  c.toBlob(b => { if (!b) return; const a = el('a'); a.href = URL.createObjectURL(b); a.download = 'visa-map-' + S.id + (S.cmp ? '-vs-' + S.cmp : '') + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); window.__lastSave = { w: W, h: H, bytes: b.size }; });
 }
 function badge(conf) { return el('span', 'badge b-' + conf, t.conf[conf]); }
 function linkList(srcs) {
@@ -304,34 +369,43 @@ function renderDetail() {
   if (!p) { d.textContent = ''; return; }
   d.textContent = '';
   const s = st(p, S.id);
-  const back = el('button', 'back', t.back); back.id = 'back'; back.onclick = () => select(null);
-  d.append(back);
+  const back = el('button', 'back', t.back); back.id = 'back'; back.onclick = () => { const fs = S.fromSearch; select(null); if (fs) { clearSearch(true); renderList(); } };
+  const cp = el('button', 'back copy', t.copyPlace); cp.id = 'copyplace'; cp.onclick = () => copyLink(cp, t.copyPlace);
+  const bar = el('div', 'dbar'); bar.append(back, cp); d.append(bar);
   d.append(el('h2', 'pn', name(p)), el('p', 'pn2', S.lang === 'zh' ? p.en : p.zh));
   const line = el('p', 'stline');
-  const chip = el('span', 'cat'); const sw = el('i', 'sw'); sw.style.setProperty('--c', `var(--${s.s})`); chip.append(sw, el('span', '', t.cat[s.s]));
+  const chip = el('span', 'cat'); const sw = el('i', 'sw'); sw.style.setProperty('--c', `var(--${s.s})`); chip.append(sw, el('span', '', lab(s)));
   line.append(chip);
   if (s.d) line.append(el('span', 'stay', t.stay + ' ' + dur(s.d)));
   d.append(line);
   d.append(el('p', 'idline', t.ids[S.id] + (S.id === 'gc' ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : '')));
-  const L = S.lang === 'zh' ? 'zh' : 'en';
-  if (s.s !== 'home') d.append(el('p', 'concl', !s.viaGc && s.cc && !s.maybe ? s.cc[L] : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase,
-    lim: !s.viaGc && s.lim ? s.lim[L] : '', later: !!(S.id === 'gc' && p.gc && p.gc.minYears && S.y < p.gc.minYears && p.gc.conf !== 'unsure') }) + (S.id === 'gc' && !s.g && p.gcn && p.gcn.k === 'info' && p.gcn.conf ? t.seeBelow : '')));
+  const L = S.lang === 'zh' ? 'zh' : 'en', D = DOC[S.id], dn = D ? t.docName[S.id] : '', dnote = D ? p[D.note] : null, dkind = D ? p[D.kind] : '';
+  const later = !!(S.id === 'gc' && p.gc && p.gc.minYears && S.y < p.gc.minYears && p.gc.conf !== 'unsure');
+  if (s.s !== 'home') d.append(el('p', 'concl', s.chip && s.g ? s.g[L][0] : !s.viaGc && s.cc && !s.maybe ? s.cc[L]
+    : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: S.id, dn, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase, lim: !s.viaGc && s.lim ? s.lim[L] : '', later })
+      + (D && !s.g && dnote && dnote.k === 'info' ? t.seeBelow : '')));
   const say = txt => d.append(el('p', 'say', txt));
   if (s.s === 'home') say(s.gcHome ? t.homeGc : S.id === 'us' ? t.homeUs : S.id === 'sg' ? t.homeSg : t.homeCn);
   if (s.via === 'schengen') say(t.viaSchengen);
   if (s.via === 'agency') say(t.viaAgency);
   if (s.inh) say(t.inh(name(byId.get(s.inh))));
-  // green-card column: a concession, a checked 'no', already visa-free, or not looked into
-  if (S.id === 'gc' && p.id !== 'USA' && p.id !== 'CHN') {
-    const g = p.gc, n = p.gcn, sec = el('section', 'gc');
-    const h = el('h3', '', (g ? t.gcApplies : t.gk[p.gk] || t.gcApplies) + ' '); sec.append(h);
+  // document column (green card or US visa): a concession, a checked 'no', already visa-free, or not looked into
+  if (D && s.s !== 'home' && p.id !== 'CHN') {
+    const g = p[S.id], n = dnote, sec = el('section', 'gc');
+    const h = el('h3', '', (g ? t.docApplies(dn) : t.dk(dn, n && n.k === 'info' && dkind !== 'free' ? 'info' : dkind)) + ' '); sec.append(h);
     const lines = (arr) => { const ul = el('ul', 'cond'); for (const l of arr) ul.append(el('li', '', l)); return ul; };
     if (g) {
       h.append(badge(g.conf));
-      sec.append(lines(g[L].concat(g.under ? g.under[L] : [])), el('p', 'fine', t.confLong[g.conf]), linkList(g.src), el('p', 'fine', t.chk(g.chk)));
+      sec.append(lines(g[L].concat(g.under ? g.under[L] : [])));
+      if (g.need) {
+        const dl = el('dl', 'need');
+        for (const k of ['cls', 'multi', 'used', 'valid']) dl.append(el('dt', '', t.need[k]), el('dd', '', g.need[k][L]));
+        sec.append(el('p', 'fine key', t.needH), dl);
+      }
+      sec.append(el('p', 'fine', t.confLong[g.conf]), linkList(g.src), el('p', 'fine', t.chk(g.chk)));
     } else {
-      if (p.gk === 'free') sec.append(el('p', 'fine', t.gkFreeLong));
-      if (p.gk === 'unchecked') sec.append(el('p', 'fine', t.gkUncheckedLong));
+      if (dkind === 'free') sec.append(el('p', 'fine', t.dkFreeLong(dn)));
+      if (dkind === 'unchecked') sec.append(el('p', 'fine', t.dkUncheckedLong(S.id)));
       if (n) {
         if (n.conf) h.append(badge(n.conf));
         sec.append(lines(n[L]), linkList(n.src), el('p', 'fine', t.chk(n.chk || DATA.meta.checked)));
@@ -341,25 +415,26 @@ function renderDetail() {
   }
   // base passport row
   if (s.s !== 'home' || !s.gcHome) {
-    const bid = S.id === 'gc' ? 'cn' : S.id, b = p[bid];
+    const bid = D ? 'cn' : S.id, b = p[bid];
     if (b && b.s !== 'home') {
       const sec = el('section', 'base');
       const h = el('h3', '', t.ids[bid] + ' '); h.append(badge(b.cc && b.cc.conf ? b.cc.conf : 'wiki')); sec.append(h);
       const l2 = el('p', 'baseline'); const c2 = el('span', 'cat'); const s2 = el('i', 'sw'); s2.style.setProperty('--c', `var(--${b.s})`); c2.append(s2, el('span', '', t.cat[b.s])); l2.append(c2);
       if (b.d) l2.append(el('span', 'stay', t.stay + ' ' + dur(b.d)));
       sec.append(l2);
-      if (b.t) sec.append(el('p', 'fine', t.wikiRow + ': ' + b.t));
-      if (b.x) sec.append(el('p', b.uv ? 'conflict' : 'conflict soft', b.uv ? t.uvNote(b.t, b.x) : t.xNote(b.t || t.cat[b.s], b.x)));
+      if (b.uv) sec.append(el('p', 'conflict', t.stricter));
       const nz = S.lang === 'zh' && b.nz;
-      if (nz) { const ul = el('ul', 'cond'); for (const n of nz) ul.append(el('li', '', n)); sec.append(el('p', 'fine key', t.keyPts), ul); }
-      if (b.note && b.note.length) {
-        const det = el('details', 'notes'); det.open = !nz; det.append(el('summary', '', t.notes));
-        const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(ul); sec.append(det);
-      }
+      if (nz) { const ul = el('ul', 'cond'); for (const n of nz) ul.append(el('li', '', n)); sec.append(ul); }
+      const det = el('details', 'notes'); det.append(el('summary', '', t.details));
+      if (b.t) det.append(el('p', 'fine', t.wikiRow + ': ' + b.t));
+      if (b.x) det.append(el('p', 'conflict soft', b.uv ? t.uvNote(b.t, b.x) : t.xNote(b.t || t.cat[b.s], b.x)));
+      if (b.note && b.note.length) { const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(el('p', 'fine key', t.notes), ul); }
+      if (!nz && b.note && b.note.length && S.lang !== 'zh') { const ul = el('ul', 'cond'); for (const n of b.note.slice(0, 3)) ul.append(el('li', '', n)); sec.append(ul); }
       const w = DATA.meta.wiki[bid];
       const srcs = (b.cc && b.cc.src ? b.cc.src : []).concat([{ t: 'Wikipedia: ' + w.title, u: w.url }], (b.src || []).map(u => ({ t: host(u), u })));
       if (b.x) srcs.push({ t: DATA.meta.pi.title, u: DATA.meta.pi.url });
       sec.append(el('p', 'fine', b.cc && b.cc.conf === 'official' ? t.confLong.official : t.confLong.wiki), linkList(srcs), el('p', 'fine', t.chk((b.cc && b.cc.chk) || DATA.meta.checked)));
+      if (b.t || b.x || (b.note && b.note.length)) sec.append(det);
       d.append(sec);
     }
   }
@@ -369,7 +444,8 @@ function renderDetail() {
     const q = st(p, id), b = el('button', 'frow' + (id === S.id ? ' on' : ''));
     const sw4 = el('i', 'sw' + (q.maybe ? ' hatch' : '')); sw4.style.setProperty('--c', q.maybe ? 'var(--loss)' : `var(--${q.s})`);
     if (q.maybe) sw4.style.setProperty('--c2', `var(--${q.s})`);
-    b.append(sw4, el('span', 'nm', t.idShort[id]), el('span', 'mt', t.catShort[q.s] + (q.d ? ' · ' + dur(q.d) : '') + (q.maybe ? ' ?' : '')));
+    b.dataset.id = id;
+    b.append(sw4, el('span', 'nm', t.idShort[id]), el('span', 'mt', lab(q, true) + (q.d ? ' · ' + dur(q.d) : '') + (q.maybe ? ' ?' : '')));
     b.onclick = () => { if (S.cmp === id) S.cmp = null; S.id = id; S.cat = null; update(); };
     four.append(b);
   }
@@ -377,6 +453,7 @@ function renderDetail() {
 }
 function select(id, fromList) {
   S.sel = id && byId.has(id) ? id : null;
+  S.fromSearch = !!(S.sel && fromList && S.q.trim());
   renderDetail(); renderList(); map.setSel(selObj()); sync();
   $('#side').scrollTop = 0;
   if (S.sel) {
@@ -407,7 +484,9 @@ function update() {
   document.documentElement.classList.toggle('cmp', !!S.cmp);
   setText(); renderControls(); renderLegend(); renderRegions(); renderList(); renderDetail();
   restyle(); map.setSel(selObj()); sync();
+  if (narrow820()) map.refit();
 }
+const narrow820 = () => matchMedia('(max-width: 820px)').matches;
 
 /* ---------- boot ---------- */
 async function boot() {
@@ -415,19 +494,20 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=289cfa3e').then(r => r.json()), fetch('data/world.json?v=289cfa3e').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=56ed0b7d').then(r => r.json()), fetch('data/world.json?v=56ed0b7d').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
-  for (const p of DATA.places) { byId.set(p.id, p); if (p.gcn && p.gcn.ref) p.gcn = Object.assign({}, DATA.meta.groups[p.gcn.ref], { k: p.gcn.k }); }
+  for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    inset: () => matchMedia('(max-width: 820px)').matches ? [$('#stagehead').offsetHeight + 8, $('#warn').offsetHeight + $('#legend').offsetHeight] : [0, $('#warn').offsetHeight],
     onPick: h => { const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)); select(p ? p.id : null); },
     onHover: (h, pos) => {
       const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)), tip = $('#tip');
       map.setHover(h && h.feat && p ? h.feat : null);
       $('#map').style.cursor = p ? 'pointer' : '';
-      if (!p) { tip.hidden = true; return; }
+      if (!p || p.id === S.sel) { tip.hidden = true; return; }
       const s = st(p, S.id);
-      tip.textContent = name(p) + ' · ' + t.catShort[s.s] + (s.d ? ' ' + dur(s.d) : '') + (s.maybe ? ' ?' : '');
+      tip.textContent = name(p) + ' · ' + lab(s, true) + (s.d ? ' ' + dur(s.d) : '') + (s.maybe ? ' ?' : '');
       tip.hidden = false; tip.style.left = Math.min(pos[0] + 14, map.state().cw - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.max(6, pos[1] - 30) + 'px';
     },
   });
@@ -443,12 +523,11 @@ async function boot() {
   if (S.sel && !byId.has(S.sel)) S.sel = null;
   update();
   if (S.reg !== 'all') setTimeout(flyRegion, 60);
-  new ResizeObserver(() => $('#stage').style.setProperty('--warnh', $('#warn').offsetHeight + 'px')).observe($('#warn'));
+  new ResizeObserver(() => { $('#stage').style.setProperty('--warnh', $('#warn').offsetHeight + 'px'); map.refit(); }).observe($('#warn'));
   document.documentElement.classList.add('ready');
 
   $('#y0').onclick = () => { S.y = 0; update(); };
   $('#y3').onclick = () => { S.y = 3; update(); };
-  $('#cmpsel').onchange = e => { S.cmp = e.target.value || null; S.cat = null; update(); };
   $('#q').oninput = e => { S.q = e.target.value; renderList(); };
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6);
   $('#zh').onclick = () => { S.reg = 'all'; update(); map.home(); };
@@ -459,20 +538,13 @@ async function boot() {
     document.documentElement.dataset.theme = nx; store.set('visa.theme', nx); restyle();
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => restyle());
-  const fillAbout = () => { $('#aboutbody').innerHTML = t.aboutHtml; const cv = $('#cov'); if (cv) cv.replaceWith(coverage()); $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close'); };
+  const fillAbout = () => { $('#aboutbody').innerHTML = t.aboutHtml; for (const dc of ['gc', 'vs']) { const cv = $('#cov-' + dc); if (cv) cv.replaceWith(coverage(dc)); } $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close'); };
   $('#aboutb').onclick = $('#warnmore').onclick = () => { fillAbout(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });
-  $('#share').onclick = async () => {
-    const b = $('#share');
-    try { await navigator.clipboard.writeText(location.href); } catch (e) { const i = el('input'); i.value = location.href; document.body.append(i); i.select(); try { document.execCommand('copy'); } catch (x) { } i.remove(); }
-    b.textContent = t.copied; setTimeout(() => { b.textContent = t.share; }, 1400);
-  };
-  $('#save').onclick = () => {
-    map.redraw();
-    $('#map').toBlob(b => { if (!b) return; const a = el('a'); a.href = URL.createObjectURL(b); a.download = 'visa-map-' + S.id + (S.cmp ? '-vs-' + S.cmp : '') + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
-  };
+  $('#share').onclick = () => copyLink($('#share'), t.share);
+  $('#save').onclick = saveImage;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel && !$('#about').open) select(null); });
-  window.__visa = { S, st, delta, tally, select, map, data: DATA };
+  window.__visa = { S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme };
 }
 boot();
