@@ -36,11 +36,13 @@ a{color:inherit}
 #map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-3px}
 #map.drag{cursor:grabbing}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:3px 8px;white-space:nowrap;z-index:2}
-#zoom{position:absolute;right:16px;bottom:48px;display:flex;flex-direction:column;border:1px solid var(--line);background:var(--panel)}
+#zoom{position:absolute;right:16px;bottom:calc(var(--warnh,38px) + 10px);display:flex;flex-direction:column;border:1px solid var(--line);background:var(--panel)}
 #zoom button{width:36px;height:36px;display:grid;place-items:center;font-size:18px;color:var(--ink2);border-bottom:1px solid var(--line)}
 #zoom button:last-child{border-bottom:0}
 #zoom button:hover{color:var(--ink)}
-#warn{position:absolute;left:0;right:0;bottom:0;margin:0;padding:8px 16px 10px 28px;font-size:12.5px;color:var(--ink2);background:color-mix(in srgb,var(--sea) 86%,transparent);pointer-events:none}
+#warn{position:absolute;left:0;right:0;bottom:0;margin:0;padding:8px 16px 10px 28px;font-size:12.5px;line-height:1.45;color:var(--ink);background:color-mix(in srgb,var(--sea) 90%,transparent);border-top:1px solid var(--line)}
+#warnmore{font-size:inherit;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);white-space:nowrap;min-height:24px}
+#warnmore:hover{color:var(--ink)}
 
 #side{background:var(--panel);border-left:1px solid var(--line);border-top:56px solid var(--panel);overflow-y:auto;overscroll-behavior:contain;padding:8px 28px 28px;min-height:0}
 #h{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0 0 10px}
@@ -70,7 +72,7 @@ a{color:inherit}
 #sum b{font-weight:700;font-size:17px}
 #quick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .qk b{font-weight:600}
-#legend{position:absolute;left:28px;bottom:48px;display:flex;flex-direction:column;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);padding:2px 10px;max-width:330px}
+#legend{position:absolute;left:28px;bottom:calc(var(--warnh,38px) + 10px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);padding:2px 10px;max-width:330px}
 .lg{display:flex;align-items:center;gap:9px;padding:3px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);text-align:left;font-size:13px;min-height:28px}
 .lg:last-child{border-bottom:0}
 .lg b{min-width:2.2em;text-align:right}
@@ -151,7 +153,7 @@ dialog .src{font-size:12.5px;color:var(--ink2)}
 
 @media (max-width:820px){
   #top{height:48px;padding:0 16px;gap:14px;background:var(--panel)}
-  #app{grid-template-columns:1fr;grid-template-rows:34svh minmax(0,1fr);top:48px}
+  #app{grid-template-columns:1fr;grid-template-rows:37svh minmax(0,1fr);top:48px}
   #side{border-left:0;border-top:1px solid var(--line);padding:14px 16px 28px}
   html:not(.cmp) #sum{display:none}
   #regs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -16px 6px;padding:0 16px 2px}
@@ -161,11 +163,11 @@ dialog .src{font-size:12.5px;color:var(--ink2)}
   #home::before{display:none}
   #zoom{right:12px;bottom:auto;top:12px}
   #zoom button{width:38px;height:38px}
-  #warn{padding:5px 16px 6px;font-size:11.5px;line-height:1.35}
+  #warn{padding:5px 16px 6px;font-size:11.5px;line-height:1.4}
   .id{font-size:13px;padding:8px}
   .row,.frow{min-height:42px}
   .visually-hidden,#h{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  #legend{left:0;right:0;bottom:24px;max-width:none;flex-direction:row;gap:0 16px;border:0;padding:0 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;background:color-mix(in srgb,var(--sea) 86%,transparent)}
+  #legend{left:0;right:0;bottom:var(--warnh,42px);max-width:none;flex-direction:row;gap:0 16px;border:0;padding:0 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;background:color-mix(in srgb,var(--sea) 86%,transparent)}
   #legend::-webkit-scrollbar{display:none}
   .lg{min-height:34px;border-bottom:0;padding:0;gap:6px;font-size:12.5px;flex:none}
   .lg .lgt{flex:none}

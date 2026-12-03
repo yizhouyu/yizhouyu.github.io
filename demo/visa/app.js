@@ -1,5 +1,5 @@
-import { T } from './i18n.js?v=77e8660e';
-import { createMap, project } from './map.js?v=77e8660e';
+import { T } from './i18n.js?v=289cfa3e';
+import { createMap, project } from './map.js?v=289cfa3e';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -108,7 +108,7 @@ function setText() {
   document.title = t.title + (S.lang === 'zh' ? ' · Passports and a green card' : ' · 护照和绿卡能去哪儿');
   $('#home').textContent = t.home; $('#aboutb').textContent = t.about; $('#lang').textContent = t.lang;
   $('#theme').title = t.theme; $('#theme').setAttribute('aria-label', t.theme);
-  $('#h').textContent = t.h; $('#warn').textContent = t.warn; $('#map').setAttribute('aria-label', t.mapLabel);
+  $('#h').textContent = t.h; $('#warnt').textContent = t.warnTop; $('#warnmore').textContent = t.warnMore; $('#map').setAttribute('aria-label', t.mapLabel);
   $('#zi').title = t.zoomIn; $('#zo').title = t.zoomOut; $('#zh').title = t.zoomHome;
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#q').placeholder = t.search; $('#q').setAttribute('aria-label', t.search);
@@ -373,7 +373,7 @@ function renderDetail() {
     b.onclick = () => { if (S.cmp === id) S.cmp = null; S.id = id; S.cat = null; update(); };
     four.append(b);
   }
-  d.append(four, el('p', 'warn2', t.warn));
+  d.append(four, el('p', 'warn2', t.warnTop));
 }
 function select(id, fromList) {
   S.sel = id && byId.has(id) ? id : null;
@@ -415,7 +415,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=77e8660e').then(r => r.json()), fetch('data/world.json?v=77e8660e').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=289cfa3e').then(r => r.json()), fetch('data/world.json?v=289cfa3e').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); if (p.gcn && p.gcn.ref) p.gcn = Object.assign({}, DATA.meta.groups[p.gcn.ref], { k: p.gcn.k }); }
   map = createMap($('#map'), world, {
@@ -443,6 +443,7 @@ async function boot() {
   if (S.sel && !byId.has(S.sel)) S.sel = null;
   update();
   if (S.reg !== 'all') setTimeout(flyRegion, 60);
+  new ResizeObserver(() => $('#stage').style.setProperty('--warnh', $('#warn').offsetHeight + 'px')).observe($('#warn'));
   document.documentElement.classList.add('ready');
 
   $('#y0').onclick = () => { S.y = 0; update(); };
@@ -459,7 +460,7 @@ async function boot() {
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => restyle());
   const fillAbout = () => { $('#aboutbody').innerHTML = t.aboutHtml; const cv = $('#cov'); if (cv) cv.replaceWith(coverage()); $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close'); };
-  $('#aboutb').onclick = () => { fillAbout(); $('#about').showModal(); };
+  $('#aboutb').onclick = $('#warnmore').onclick = () => { fillAbout(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });
   $('#share').onclick = async () => {
