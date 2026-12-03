@@ -1,0 +1,168 @@
+export const T = {
+  zh: {
+    title: '护照和绿卡能去哪儿',
+    home: '← 全部 demo', about: '说明', theme: '浅色 / 深色', lang: 'EN',
+    h: '这本护照，能去哪儿？',
+    ids: { cn: '中国护照', gc: '中国护照 + 美国绿卡', us: '美国护照', sg: '新加坡护照' },
+    idShort: { cn: '中国护照', gc: '中国护照+绿卡', us: '美国护照', sg: '新加坡护照' },
+    yrs: '绿卡拿了多久', y0: '不满 3 年', y3: '满 3 年',
+    cmp: '和谁比', cmpNone: '不比较', cmpFrom: f => `比 ${f} 多出什么`,
+    presets: { 'cn>gc': '加了绿卡多出哪些', 'gc>us': '换成美国护照差多少', 'us>sg': '新加坡护照和美国护照比' },
+    cat: { free: '免签', voa: '落地签', eta: '电子签或电子许可', visa: '要提前办签证', no: '去不了或不明', home: '本国或居住地' },
+    catShort: { free: '免签', voa: '落地签', eta: '电子签', visa: '要签证', no: '去不了', home: '本国' },
+    maybe: '可能可以，未核实', later: '绿卡满 3 年以后才有',
+    better: x => `「${x}」更方便`,
+    qEasy: '不用提前跑使领馆', qWalk: '拿着证件直接走',
+    tagUnsure: '未核实', tagSecondary: '二手来源', tagCond: '有条件', tagLater: '满 3 年才免签', tagDiff: '与旧数据不同', tagNote: '有说明',
+    concl: (c, stay, o) => o.uvBase ? `按保守算：${c}。维基百科写的是${o.maybe}，旧数据集写的是要签证，没有核实。`
+      : o.maybe ? `按中国护照本身的规定：${c}。有说法称凭绿卡可以${o.maybe}，但没有核实，这里不算。`
+      : o.later ? `现在：${c}。绿卡满 3 年以后才免签。`
+      : o.gc ? `凭绿卡：${c}${stay ? '，可停留 ' + stay : ''}。带绿卡原件。${o.secondary ? '这一条只有二手来源。' : ''}`
+      : `${c}${stay ? '，可停留 ' + stay : ''}。`,
+    sumOne: (n) => `不用提前跑使领馆的有 <b>${n.easy}</b> 个：免签 ${n.free}、落地签 ${n.voa}、电子签 ${n.eta}。`,
+    sumCmp: (a, b, g, l, m, lt) => `「${b}」更方便的有 <b>${g.total}</b> 个（其中 ${g.free} 个是免签），「${a}」更方便的有 <b>${l}</b> 个${lt ? `；另有 ${lt} 个要等绿卡满 3 年` : ''}${m ? `；${m} 个未核实，不算在内` : ''}。`,
+    regions: { all: '全部', na: '北美、中美', carib: '加勒比', sa: '南美', eu: '欧洲', as: '亚洲', me: '西亚、中东', af: '非洲', oc: '大洋洲' },
+    search: '搜国家或地区', none: '这个筛选下没有结果。', count: n => `${n} 个国家或地区`,
+    back: '← 回到名单', stay: '可停留', days: n => `${n} 天`, months: n => `${n} 个月`, weeks: n => `${n} 周`, years: n => `${n} 年`, upto: '最多 ',
+    cond: '条件和提醒', notes: '维基百科原文备注（英文）', keyPts: '要点（据同一行维基百科备注整理）',
+    uvNote: (a, b) => `维基百科写「${a}」，Passport Index 数据集（停更于 2025 年 1 月）写「${b}」。电子签和要签证之间的界线各家画法不同，没有核实之前，本页按要提前办签证算，不计入「不用提前跑使领馆」。`, srcs: '出处', chk: d => `核对日期 ${d}`,
+    conf: {
+      official: '官方来源', firsthand: '领馆书面答复', secondary: '只有二手来源', unsure: '未核实，说法不一', wiki: '二手来源：维基百科'
+    },
+    confLong: {
+      official: '我在核对日期当天读过下面的官方页面。',
+      firsthand: '依据是领馆给本站作者的书面答复，官方网页上的说法与它不同。',
+      secondary: '没能读到官方原文，只有二手来源。出发前请自己向使领馆确认。',
+      unsure: '来源之间说法不一，或者没有提到绿卡。地图上按没有优待来算，用斜纹标出。',
+      wiki: '这一行来自维基百科的签证要求表（它多数引自航空公司用的 IATA Timatic）。不是官方来源。'
+    },
+    xNote: (a, b) => `两处来源不一致：维基百科写「${a}」；Passport Index 数据集（停更于 2025 年 1 月）写「${b}」。本页按较新的维基百科上色，可能是规则后来变了。`,
+    inh: p => `来源表里没有单列这个地区，这里按所属国（${p}）显示，可能不准。`,
+    viaSchengen: '当地不设签证，但只能经申根国家进入，实际上要有申根签证。',
+    viaAgency: '维基百科写的是「有条件的电子签」：住在中国大陆的申请人要经指定旅行社代办。本页把它归为要提前办签证。',
+    homeCn: '持中国护照回中国。', homeUs: '本国。', homeSg: '本国。', homeGc: '绿卡持有人的居住地。',
+    gcNoRule: '没有查到这个地方对美国绿卡持有人的优待，按中国护照本身的规定。',
+    gcApplies: '凭美国绿卡', seeBelow: '住在美国的人另有限制，见下。',
+    four: '四种身份对比', wikiRow: '原表写法',
+    warn: '规则会变。出发前以该国使领馆和航空公司的说法为准。',
+    share: '复制链接', copied: '已复制', save: '存图',
+    zoomIn: '放大', zoomOut: '缩小', zoomHome: '看全图',
+    mapLabel: '世界地图，按入境方式上色。可拖动、缩放，点一个国家或地区看详情。',
+    legendHatch: '斜纹：未核实，按保守算',
+    ghost: '没有差别', loading: '正在读数据…', loadErr: '数据没读出来，请刷新再试。',
+    aboutHtml: `
+<h2>这页是什么</h2>
+<p>一张地图，回答一个问题：拿着某种证件，哪些地方不用提前办签证。四种身份可以切换，也可以两两比较。</p>
+<p>它最初是为一个具体情况做的：中国护照加一张刚拿到的美国绿卡。很多国家对绿卡持有人有优待，但常常带条件，网上的名单又互相矛盾。</p>
+<h2>数据从哪来</h2>
+<ul>
+<li><b>三本护照本身的规定</b>：来自维基百科的三张签证要求表（中国、美国、新加坡），核对日期见每一条。它们是二手来源，多数引自航空公司用的 IATA Timatic。每一条都和 Passport Index 数据集（2025 年 1 月停更）比过，两处归类不同的地方在详情里写明。其中维基百科写电子签、旧数据集写要签证的，没有核实之前按要签证算，并画斜纹。</li>
+<li><b>美国绿卡带来的优待</b>：逐国查了该国移民局、外交部或使领馆的页面。读到官方原文的标「官方来源」；读不到的标「只有二手来源」；说法不一的标「未核实」，地图上按没有优待算。</li>
+<li><b>危地马拉</b>是一个亲历的例子：使馆网页写绿卡免签，纽约总领馆 2026-10-05 书面更正为：中国护照要在美国连续合法居住满 3 年才免签。所以这页上有「不满 3 年 / 满 3 年」的开关。</li>
+</ul>
+<h2>五种颜色各是什么意思</h2>
+<ul>
+<li><b>免签</b>：带着证件直接去，入境时不用另办手续。</li>
+<li><b>落地签</b>：到了口岸再办，通常要交费，偶尔要排队或带照片。</li>
+<li><b>电子签或电子许可</b>：全程在网上办，不用交护照原件，不用面谈，通常两周内出结果。有的几分钟批，有的要几天，所以也要提前。网上递交但按领事签证审批的（比如厄瓜多尔对中国护照），归到下一类。</li>
+<li><b>要提前办签证</b>：要向使领馆或签证中心递材料，常常要本人去，按周算时间。</li>
+<li><b>去不了或不明</b>：对方不接待、暂停发签，或来源里查不到。</li>
+</ul>
+<p>「不用提前跑使领馆」是前三类之和；「拿着证件直接走」是前两类之和。</p>
+<h2>这页不能替你做什么</h2>
+<ul>
+<li>规则会变，而且变得很快。<b>出发前以该国使领馆和航空公司的说法为准。</b></li>
+<li>只看旅游短期停留，不含过境、工作、学习。</li>
+<li>航空公司的值机系统常常只按护照国籍判断，不认绿卡。带上绿卡原件，走人工柜台。</li>
+<li>免签不等于一定放行：边检有最终决定权，护照有效期、回程票、资金证明都可能被查。</li>
+<li>港澳台和法国海外属地等地方，来源表的写法不统一，详情里有说明。</li>
+<li>地图底图来自 Natural Earth，边界画法是它的，不代表本站立场。</li>
+</ul>
+<h2>出处</h2>
+<p class="src"><a href="https://en.wikipedia.org/wiki/Visa_requirements_for_Chinese_citizens" rel="noopener">Visa requirements for Chinese citizens</a>、<a href="https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens" rel="noopener">United States citizens</a>、<a href="https://en.wikipedia.org/wiki/Visa_requirements_for_Singapore_citizens" rel="noopener">Singapore citizens</a>（维基百科，CC BY-SA 4.0，本页有改写）；<a href="https://github.com/ilyankou/passport-index-dataset" rel="noopener">Passport Index dataset</a>；地图 <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> 经 <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；地名 Unicode CLDR。各国官方页面的链接在每个国家的详情里。</p>
+<p class="src">数据核对日期：2026-12-02。</p>`
+  },
+  en: {
+    title: 'Where can this passport go?',
+    home: '← All demos', about: 'About', theme: 'Light / dark', lang: '中文',
+    h: 'Where can this passport go?',
+    ids: { cn: 'Chinese passport', gc: 'Chinese passport + US green card', us: 'US passport', sg: 'Singapore passport' },
+    idShort: { cn: 'Chinese passport', gc: 'Chinese + green card', us: 'US passport', sg: 'Singapore passport' },
+    yrs: 'Green card held for', y0: 'under 3 years', y3: '3 years or more',
+    cmp: 'Compare with', cmpNone: 'No comparison', cmpFrom: f => `What it adds over: ${f}`,
+    presets: { 'cn>gc': 'What the green card adds', 'gc>us': 'Green card vs US passport', 'us>sg': 'US vs Singapore passport' },
+    cat: { free: 'Visa-free', voa: 'Visa on arrival', eta: 'eVisa or e-authorisation', visa: 'Visa in advance', no: 'Not possible or unclear', home: 'Home or residence' },
+    catShort: { free: 'Visa-free', voa: 'On arrival', eta: 'eVisa', visa: 'Visa', no: 'No entry', home: 'Home' },
+    maybe: 'Possibly, unverified', later: 'Only after 3 years with the card',
+    better: x => `Easier with: ${x}`,
+    qEasy: 'No consulate visit', qWalk: 'Just turn up',
+    tagUnsure: 'unverified', tagSecondary: 'secondary source', tagCond: 'conditions', tagLater: 'free after 3 years', tagDiff: 'differs from 2025 data', tagNote: 'note',
+    concl: (c, stay, o) => o.uvBase ? `Counted the stricter way: ${c.toLowerCase()}. Wikipedia says ${o.maybe.toLowerCase()}, the older dataset says a visa is required; not verified.`
+      : o.maybe ? `By the Chinese-passport rule: ${c.toLowerCase()}. A green-card waiver (${o.maybe.toLowerCase()}) is claimed but unverified, so it is not counted here.`
+      : o.later ? `For now: ${c.toLowerCase()}. Visa-free only once the green card is 3 years old.`
+      : o.gc ? `With the green card: ${c.toLowerCase()}${stay ? ', stay ' + stay : ''}. Carry the physical card.${o.secondary ? ' Secondary sources only.' : ''}`
+      : `${c}${stay ? ', stay ' + stay : ''}.`,
+    sumOne: (n) => `<b>${n.easy}</b> places need no consulate visit first: ${n.free} visa-free, ${n.voa} on arrival, ${n.eta} eVisa.`,
+    sumCmp: (a, b, g, l, m, lt) => `Easier with "${b}": <b>${g.total}</b> places (${g.free} of them visa-free). Easier with "${a}": <b>${l}</b>${lt ? `. ${lt} more only after 3 years with the card` : ''}${m ? `. ${m} unverified, not counted` : ''}.`,
+    regions: { all: 'All', na: 'North & Central America', carib: 'Caribbean', sa: 'South America', eu: 'Europe', as: 'Asia', me: 'West Asia', af: 'Africa', oc: 'Oceania' },
+    search: 'Search a country or region', none: 'Nothing matches this filter.', count: n => `${n} countries and regions`,
+    back: '← Back to the list', stay: 'Stay', days: n => `${n} days`, months: n => `${n} months`, weeks: n => `${n} weeks`, years: n => `${n} years`, upto: 'up to ',
+    cond: 'Conditions and cautions', notes: 'Notes from Wikipedia', keyPts: 'Key points',
+    uvNote: (a, b) => `Wikipedia says "${a}"; the Passport Index dataset (frozen January 2025) says "${b}". Sources draw the line between an eVisa and a visa differently, so until verified this page counts it as a visa in advance, not as "no consulate visit".`, srcs: 'Sources', chk: d => `Checked ${d}`,
+    conf: {
+      official: 'Official source', firsthand: 'Written reply from a consulate', secondary: 'Secondary sources only', unsure: 'Unverified, sources disagree', wiki: 'Secondary: Wikipedia'
+    },
+    confLong: {
+      official: 'I read the official page below on the check date.',
+      firsthand: 'Based on a consulate\'s written reply to the site owner; the official web page says otherwise.',
+      secondary: 'No official text could be read, only secondary sources. Confirm with the consulate before you go.',
+      unsure: 'Sources disagree or do not mention green cards. The map counts it as no concession and marks it with stripes.',
+      wiki: 'This row comes from Wikipedia\'s visa-requirements table (mostly citing IATA Timatic, the airlines\' database). Not an official source.'
+    },
+    xNote: (a, b) => `Two sources disagree: Wikipedia says "${a}"; the Passport Index dataset (frozen January 2025) says "${b}". The page colours by the newer Wikipedia entry; the rule may simply have changed.`,
+    inh: p => `The source table has no separate row for this territory, so it is shown as its parent state (${p}). This may be wrong.`,
+    viaSchengen: 'No visa of its own, but reachable only through the Schengen area, so a Schengen visa is needed in practice.',
+    viaAgency: 'Wikipedia calls this a "conditional eVisa": applicants living in mainland China must go through an accredited travel agency. This page files it under visa in advance.',
+    homeCn: 'Home, on a Chinese passport.', homeUs: 'Home.', homeSg: 'Home.', homeGc: 'Where a green-card holder lives.',
+    gcNoRule: 'No green-card concession found for this place; the Chinese-passport rule applies.',
+    gcApplies: 'With a US green card', seeBelow: ' People living in the US face a further restriction; see below.',
+    four: 'All four side by side', wikiRow: 'Source wording',
+    warn: 'Rules change. Before you travel, go by the destination\'s embassy and your airline.',
+    share: 'Copy link', copied: 'Copied', save: 'Save image',
+    zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomHome: 'Whole map',
+    mapLabel: 'World map coloured by entry requirement. Drag, zoom, and tap a country or region for details.',
+    legendHatch: 'Stripes: unverified, counted the stricter way',
+    ghost: 'No difference', loading: 'Loading data…', loadErr: 'The data did not load. Please refresh.',
+    aboutHtml: `
+<h2>What this is</h2>
+<p>One map for one question: with a given document, which places can you visit without arranging a visa first? Switch between four identities, or compare any two.</p>
+<p>It was built for a concrete case: a Chinese passport plus a newly issued US green card. Many countries give green-card holders a concession, often with conditions, and the lists online contradict each other.</p>
+<h2>Where the data comes from</h2>
+<ul>
+<li><b>The three passports themselves</b>: Wikipedia's visa-requirements tables for Chinese, US and Singapore citizens, with the check date on every entry. They are secondary sources, mostly citing IATA Timatic. Each entry was compared with the Passport Index dataset (frozen January 2025); where the two differ, the detail panel says so. Where Wikipedia says eVisa and the older dataset says visa required, the page counts the stricter one until verified, and stripes it.</li>
+<li><b>What a US green card adds</b>: checked country by country on the immigration, foreign-ministry or embassy site. "Official source" means I read the page; "secondary only" means I could not; "unverified" means sources disagree, and the map counts it as no concession.</li>
+<li><b>Guatemala</b> is a first-hand case: the embassy's page says a green card is enough; the Consulate General in New York corrected that in writing on 2026-10-05: a Chinese passport needs 3 continuous years of legal US residence. Hence the "under / over 3 years" switch.</li>
+</ul>
+<h2>What the five colours mean</h2>
+<ul>
+<li><b>Visa-free</b>: turn up with your documents; nothing to arrange.</li>
+<li><b>Visa on arrival</b>: issued at the border, usually for a fee, sometimes with a queue or a photo.</li>
+<li><b>eVisa or e-authorisation</b>: done entirely online, no passport handed in, no interview, normally decided within two weeks. Some come in minutes, some take days, so plan ahead. Applications filed online but processed like a consular visa (Ecuador for Chinese passports, for one) go in the next class.</li>
+<li><b>Visa in advance</b>: papers go to a consulate or visa centre, often in person; think in weeks.</li>
+<li><b>Not possible or unclear</b>: no admission, visas suspended, or nothing in the sources.</li>
+</ul>
+<p>"No consulate visit" is the first three together; "just turn up" is the first two.</p>
+<h2>What this page cannot do for you</h2>
+<ul>
+<li>Rules change, often quickly. <b>Before you travel, go by the destination's embassy and your airline.</b></li>
+<li>Short tourist stays only; no transit, work or study.</li>
+<li>Airline check-in systems often judge by passport nationality alone and ignore a green card. Carry the physical card and use a staffed desk.</li>
+<li>Visa-free is not a guarantee: border officers decide, and may check passport validity, return tickets and funds.</li>
+<li>Hong Kong, Macao, Taiwan and overseas territories are handled unevenly in the source tables; the detail panel explains.</li>
+<li>The base map is Natural Earth; its boundaries are its own and do not express a position of this site.</li>
+</ul>
+<h2>Sources</h2>
+<p class="src"><a href="https://en.wikipedia.org/wiki/Visa_requirements_for_Chinese_citizens" rel="noopener">Visa requirements for Chinese citizens</a>, <a href="https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens" rel="noopener">United States citizens</a>, <a href="https://en.wikipedia.org/wiki/Visa_requirements_for_Singapore_citizens" rel="noopener">Singapore citizens</a> (Wikipedia, CC BY-SA 4.0, adapted); <a href="https://github.com/ilyankou/passport-index-dataset" rel="noopener">Passport Index dataset</a>; map <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> via <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>; place names Unicode CLDR. Links to each country's official pages are in its detail panel.</p>
+<p class="src">Data checked on 2026-12-02.</p>`
+  }
+};
