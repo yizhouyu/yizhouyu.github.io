@@ -125,6 +125,10 @@ export function createMap(canvas, opt) {
       const b = fr.box;
       ctx.strokeStyle = th.frame; ctx.lineWidth = 1 / k; ctx.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
     }
+    if (scene.lines) { // the dashed line in the South China Sea
+      ctx.strokeStyle = th.dash; ctx.lineWidth = Math.max(1.4 / k, 1.1); ctx.lineCap = 'butt';
+      for (const l of scene.lines) { ctx.beginPath(); ctx.moveTo(l[0][0], l[0][1]); for (let i = 1; i < l.length; i++) ctx.lineTo(l[i][0], l[i][1]); ctx.stroke(); }
+    }
     foil(ctx, foilPath, d, fine);
     const vx0 = -tx / k, vy0 = -ty / k, vx1 = (cw - tx) / k, vy1 = (ch - ty) / k;
     const seen = f => !(f.box[2] < vx0 || f.box[0] > vx1 || f.box[3] < vy0 || f.box[1] > vy1);

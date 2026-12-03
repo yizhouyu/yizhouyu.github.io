@@ -1,7 +1,7 @@
-import { TRIPS } from './visited.js';
-import { T } from './i18n.js';
-import { decodeWorld, decodeStates, worldScene, usScene, km2, neighbours } from './geo.js';
-import { createMap } from './map.js';
+import { TRIPS } from './visited.js?v=ea4926cf';
+import { T } from './i18n.js?v=ea4926cf';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, neighbours } from './geo.js?v=ea4926cf';
+import { createMap } from './map.js?v=ea4926cf';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -9,7 +9,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const qs = new URLSearchParams(location.search);
 const S = {
   lang: ['zh', 'en'].includes(qs.get('lang')) ? qs.get('lang') : (store.get('been.lang') || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en')),
-  view: qs.get('v') === 'us' ? 'us' : 'world',
+  view: ['us', 'cn'].includes(qs.get('v')) ? qs.get('v') : 'world',
   tog: qs.get('together') === '1', // only places the two of us went to together
   sel: qs.get('sel') || null,
 };
@@ -22,12 +22,12 @@ const narrow = matchMedia('(max-width: 760px)');
 // Canvas colours. The page chrome uses the site's tokens (style.css); the foil and the reveal colours live here.
 const THEMES = {
   light: {
-    name: 'light', sea: '#EEF1F6', border: 'rgba(255,255,255,.92)', ink: '#0B0D12', halo: '#FFFFFF', frame: '#C3C9D4', dotRing: '#FFFFFF',
+    name: 'light', sea: '#EEF1F6', border: 'rgba(255,255,255,.92)', ink: '#0B0D12', halo: '#FFFFFF', frame: '#C3C9D4', dash: '#9AA2B1', dotRing: '#FFFFFF',
     foil: ['#C6A04A', '#EBD793', '#B88E3A', '#F4E6B6', '#C29A45', '#E3C97F', '#B38937'], speck: 0.17, glow: 0,
     pal: ['#1E45FF', '#EE4A2E', '#0C9B6A', '#D4329A', '#7A3FF2', '#0892AB'],
   },
   dark: {
-    name: 'dark', sea: '#0A0B0E', border: 'rgba(10,11,14,.95)', ink: '#F3F5F9', halo: '#0A0B0E', frame: '#2E333D', dotRing: '#0A0B0E',
+    name: 'dark', sea: '#0A0B0E', border: 'rgba(10,11,14,.95)', ink: '#F3F5F9', halo: '#0A0B0E', frame: '#2E333D', dash: '#5A616E', dotRing: '#0A0B0E',
     foil: ['#6A5120', '#A98839', '#56411A', '#C6A555', '#6E5522', '#9B7C35', '#4E3B17'], speck: 0.24, glow: 12,
     pal: ['#6F8BFF', '#FF7A5C', '#3DDC97', '#FF6FC1', '#A98BFF', '#35C9DD'],
   },
@@ -38,8 +38,8 @@ const FONT = '"Archivo","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microso
 const EXTRA = { 'Somaliland': '索马里兰', 'N. Cyprus': '北塞浦路斯', 'S. Geo. and the Is.': '南乔治亚和南桑威奇群岛', 'Fr. S. Antarctic Lands': '法属南部领地', 'Heard I. and McDonald Is.': '赫德岛和麦克唐纳群岛', 'Indian Ocean Ter.': '印度洋领地', 'Siachen Glacier': '锡亚琴冰川' };
 
 /* ---------- model ---------- */
-const P = new Map();          // place id -> { id, zh, en, kind: 'country' | 'state', un, ab }
-const scenes = {};            // world, us
+const P = new Map();          // place id -> { id, zh, en, kind: 'country' | 'state' | 'province', un, ab }
+const scenes = {};            // world, us, cn
 let map = null, landAll = 0;
 const trips = TRIPS.map((r, i) => {
   const o = Object.assign({ i }, r);
@@ -48,14 +48,17 @@ const trips = TRIPS.map((r, i) => {
   return o;
 });
 const isUs = id => id.startsWith('US-');
-const visitsAll = id => trips.filter(r => id === 'USA' ? r.where.some(isUs) : r.where.includes(id)).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.i - b.i);
+// A state, a province or a US territory also counts for its country on the world map.
+const TERR = { PRI: 'USA', VIR: 'USA' };
+const parent = id => isUs(id) ? 'USA' : id.startsWith('CN-') ? 'CHN' : TERR[id] || null;
+const visitsAll = id => trips.filter(r => r.where.some(w => w === id || parent(w) === id)).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.i - b.i);
 const cache = new Map();
 // st: has either of us been; tog: did we go together at least once;
-// kind: 'tog' together | 'each' both of us, never together | 'me' | 'wife' only one of us
+// kind: 'tog' together | 'each' both of us have been, not (known to be) together | 'me' | 'wife' one of us
 function info(id) {
   if (cache.has(id)) return cache.get(id);
   const v = visitsAll(id), tog = v.some(r => !r.who && !r.home), who = new Set(v.filter(r => r.who).map(r => r.who));
-  const kind = tog ? 'tog' : v.some(r => r.home && !r.who) || who.size > 1 ? 'each' : v.length ? v[0].who : null;
+  const kind = tog ? 'tog' : v.some(r => r.home && !r.who) || who.has('both') || (who.has('me') && who.has('wife')) ? 'each' : v.length ? v[0].who : null;
   const o = { st: v.length ? 1 : 0, tog, kind, v, first: v.length ? v[0].key : '9999-99' };
   cache.set(id, o); return o;
 }
@@ -75,9 +78,12 @@ const whoTag = r => r.home ? '' : t.tag[r.who || 'tog'];
 // What to say about trip `r` on the card of place `id`: only what was in that place.
 // A card that covers several of the trip's places (the United States on the world map) names each one.
 function what(r, id) {
-  if (!r.by) return r[S.lang];
-  if (r.by[id]) return r.by[id][S.lang];
-  return r.where.map(w => name(w) + (S.lang === 'zh' ? '：' : ': ') + r.by[w][S.lang]).join(S.lang === 'zh' ? '；' : '; ');
+  const colon = S.lang === 'zh' ? '：' : ': ';
+  if (r.by) return r.by[id] ? r.by[id][S.lang] : r.where.map(w => name(w) + (r.by[w][S.lang] ? colon + r.by[w][S.lang] : '')).join(S.lang === 'zh' ? '；' : '; ');
+  if (r.where.includes(id)) return r[S.lang];
+  // a country's card showing a row of one of its states, provinces or territories
+  const names = r.where.map(name).join(t.sep);
+  return !r[S.lang] ? names : r.where.some(w => TERR[w]) ? names + colon + r[S.lang] : r[S.lang];
 }
 function vlogs(r, id) {
   if (!r.by) return r.vlog ? [r.vlog] : [];
@@ -85,29 +91,35 @@ function vlogs(r, id) {
   return [...new Set(r.where.map(w => r.by[w].vlog || r.vlog).filter(Boolean))];
 }
 
-function build(world, places, states) {
+function build(world, places, states, china) {
   for (const p of places) P.set(p.id, Object.assign({ kind: 'country' }, p));
   for (const s of states.states) P.set(s.id, { id: s.id, zh: s.zh, en: s.en, ab: s.ab, kind: 'state' });
+  for (const s of china.provinces) P.set(s.id, { id: s.id, zh: s.zh, en: s.en, kind: 'province' });
   const bad = [...new Set(trips.flatMap(r => r.where))].filter(id => !P.has(id));
   if (bad.length) console.warn('visited.js: unknown place codes', bad);
   const byN = new Map(places.filter(p => p.n).map(p => [p.n, p.id]));
   const wg = decodeWorld(world), sg = decodeStates(states);
   const pidOf = g => byN.get(g.key) || (g.name === 'Kosovo' ? 'XKX' : '');
   const w = worldScene(wg);
-  w.feats.forEach((f, i) => { f.pid = pidOf(wg[i]); f.km2 = km2(wg[i]); landAll += f.km2; });
+  // Puerto Rico and the US Virgin Islands are separate shapes in the base map: on the world map they are part of the United States
+  w.feats.forEach((f, i) => { const id = pidOf(wg[i]); f.pid = TERR[id] || id; f.part = !!TERR[id]; f.km2 = km2(wg[i]); landAll += f.km2; });
   colourize(w.feats, neighbours(wg));
-  const terr = wg.filter(g => ['PRI', 'VIR'].includes(pidOf(g)));
+  for (const f of w.feats) if (f.part) f.ci = w.feats.find(g => g.pid === f.pid && !g.part).ci;
+  const terr = wg.filter(g => TERR[pidOf(g)]);
   const u = usScene(sg, terr);
   for (const f of u.feats) f.pid = isUs(f.key) ? f.key : byN.get(f.key);
   const adj = neighbours(sg), at = new Map(u.feats.map((f, i) => [f.key, i]));
   colourize(u.feats, u.feats.map(f => { const i = sg.findIndex(g => g.key === f.key); return i < 0 ? new Set() : new Set([...adj[i]].map(j => at.get(sg[j].key))); }));
-  scenes.world = w; scenes.us = u;
-  for (const sc of [w, u]) sc.byPid = new Map(sc.feats.filter(f => f.pid).map(f => [f.pid, f]));
+  const cg = decodeStates(china), c = cnScene(cg, china.dash, china.q);
+  for (const f of c.feats) f.pid = f.key;
+  colourize(c.feats, neighbours(cg));
+  scenes.world = w; scenes.us = u; scenes.cn = c;
+  for (const sc of [w, u, c]) sc.byPid = new Map(sc.feats.filter(f => f.pid && !f.part).map(f => [f.pid, f]));
 }
 // Give every visited shape a colour index that differs from its visited neighbours.
 function colourize(feats, adj) {
   const n = THEMES.light.pal.length;
-  const order = feats.map((f, i) => i).filter(i => feats[i].pid && info(feats[i].pid).st).sort((a, b) => info(feats[a].pid).first < info(feats[b].pid).first ? -1 : info(feats[a].pid).first > info(feats[b].pid).first ? 1 : a - b);
+  const order = feats.map((f, i) => i).filter(i => feats[i].pid && !feats[i].part && info(feats[i].pid).st).sort((a, b) => info(feats[a].pid).first < info(feats[b].pid).first ? -1 : info(feats[a].pid).first > info(feats[b].pid).first ? 1 : a - b);
   let turn = 0;
   for (const i of order) {
     const used = new Set([...adj[i]].map(j => feats[j] && feats[j].ci).filter(c => c != null));
@@ -120,13 +132,16 @@ function colourize(feats, adj) {
 /* ---------- numbers ---------- */
 function stats() {
   // every number is given two ways: `all` = either of us has been, `together` = we went together; `n` is the one on screen
-  const sc = scenes[S.view], any = sc.feats.filter(f => f.pid && info(f.pid).st), tog = any.filter(f => info(f.pid).tog), lit = S.tog ? tog : any;
+  // `both` = each of us has been, together or not
+  const sc = scenes[S.view], every = sc.feats.filter(f => f.pid && info(f.pid).st), any = every.filter(f => !f.part), tog = any.filter(f => info(f.pid).tog), lit = S.tog ? tog : any;
+  const both = any.filter(f => ['tog', 'each'].includes(info(f.pid).kind)).length;
   if (S.view === 'world') {
-    const un = lit.filter(f => P.get(f.pid).un).length;
-    return { n: lit.length, all: any.length, together: tog.length, un, pct: (un / 193 * 100).toFixed(1), land: Math.round(lit.reduce((a, f) => a + f.km2, 0) / landAll * 100) };
+    const un = lit.filter(f => P.get(f.pid).un).length, km = every.filter(f => !S.tog || info(f.pid).tog).reduce((a, f) => a + f.km2, 0);
+    return { n: lit.length, all: any.length, both, together: tog.length, un, pct: (un / 193 * 100).toFixed(1), land: Math.round(km / landAll * 100) };
   }
+  if (S.view === 'cn') return { n: lit.length, all: any.length, both, together: tog.length, pct: Math.round(lit.length / 34 * 100) };
   const state = f => isUs(f.pid) && f.pid !== 'US-DC', n = lit.filter(state).length;
-  return { n, all: any.filter(state).length, together: tog.filter(state).length, pct: Math.round(n / 50 * 100), extra: lit.filter(f => !state(f)).sort((a, b) => info(a.pid).first < info(b.pid).first ? -1 : 1).map(f => name(f.pid)) };
+  return { n, all: any.filter(state).length, both: any.filter(f => state(f) && ['tog', 'each'].includes(info(f.pid).kind)).length, together: tog.filter(state).length, pct: Math.round(n / 50 * 100), extra: lit.filter(f => !state(f)).sort((a, b) => info(a.pid).first < info(b.pid).first ? -1 : 1).map(f => name(f.pid)) };
 }
 
 /* ---------- drawing the page ---------- */
@@ -143,11 +158,11 @@ function head(count) {
   const s = stats();
   $('#num').textContent = count == null ? s.n : count;
   $('#unit').textContent = t.unit[S.view] + (S.tog ? t.unitTog : '');
-  $('#sub').textContent = S.view === 'world' ? t.subWorld(s, S.tog) : t.subUs(s, S.tog);
+  $('#sub').textContent = t.sub[S.view](s, S.tog);
 }
 function rows() {
   const sc = scenes[S.view];
-  return sc.feats.filter(f => f.pid && shown(f.pid)).map(f => f.pid)
+  return sc.feats.filter(f => f.pid && !f.part && shown(f.pid)).map(f => f.pid)
     .sort((a, b) => { const x = info(a), y = info(b); return x.first < y.first ? -1 : x.first > y.first ? 1 : name(a).localeCompare(name(b)); });
 }
 function dateLine(id) {
@@ -183,10 +198,11 @@ function list() {
 }
 function detail(id) {
   const d = el('div', 'rb'), v = visits(id);
-  if (id === 'USA') {
-    const st = scenes.us.feats.filter(f => isUs(f.pid) && shown(f.pid));
-    const p = el('p', 'sum', t.usSummary(st.filter(f => f.pid !== 'US-DC').length, st.some(f => f.pid === 'US-DC')) + (S.lang === 'zh' ? '。' : '. '));
-    const go = el('button', 'go', t.openUs); go.type = 'button'; go.onclick = () => setView('us');
+  if (S.view === 'world' && (id === 'USA' || id === 'CHN')) { // a country that has its own map
+    const v2 = id === 'USA' ? 'us' : 'cn', st = scenes[v2].feats.filter(f => shown(f.pid));
+    const text = id === 'USA' ? t.usSummary(st.filter(f => isUs(f.pid) && f.pid !== 'US-DC').length, st.some(f => f.pid === 'US-DC')) : t.cnSummary(st.length);
+    const p = el('p', 'sum', text + (S.lang === 'zh' ? '。' : '. '));
+    const go = el('button', 'go', t.open[v2]); go.type = 'button'; go.onclick = () => setView(v2);
     p.append(go); d.append(p);
   }
   const ol = el('ol', 'trips');
@@ -240,7 +256,7 @@ function texts() {
   $('#theme').setAttribute('aria-label', t.themeLabel); $('#theme').title = t.themeLabel;
   $('#kicker').textContent = t.kicker; $('#h').textContent = t.title;
   $('#tabs').setAttribute('aria-label', t.tabsLabel);
-  for (const v of ['world', 'us']) { const b = $('#t-' + v); b.textContent = t.tabs[v]; b.setAttribute('aria-selected', S.view === v ? 'true' : 'false'); b.classList.toggle('on', S.view === v); }
+  for (const v of ['world', 'us', 'cn']) { const b = $('#t-' + v); b.textContent = t.tabs[v]; b.setAttribute('aria-selected', S.view === v ? 'true' : 'false'); b.classList.toggle('on', S.view === v); }
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#map').setAttribute('aria-label', t.mapLabel[S.view]);
 }
@@ -258,7 +274,7 @@ function url() {
 function play(total) {
   if (reduced) return;
   const sc = scenes[S.view];
-  const order = sc.feats.filter(f => f.pid && shown(f.pid)).sort((a, b) => info(a.pid).first < info(b.pid).first ? -1 : info(a.pid).first > info(b.pid).first ? 1 : 0);
+  const order = sc.feats.filter(f => f.pid && shown(f.pid)).sort((a, b) => (a.part ? 1 : 0) - (b.part ? 1 : 0)).sort((a, b) => info(a.pid).first < info(b.pid).first ? -1 : info(a.pid).first > info(b.pid).first ? 1 : 0);
   head(0);
   map.play(order, total);
 }
@@ -275,7 +291,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json', 'data/places.json', 'data/us-states.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=ea4926cf', 'data/places.json?v=ea4926cf', 'data/us-states.json?v=ea4926cf', 'data/cn-provinces.json?v=ea4926cf'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -284,7 +300,7 @@ async function start() {
   map = createMap($('#map'), {
     reduced,
     pad: () => narrow.matches ? { t: 10, r: 10, b: Math.max(48, $('#legend').offsetHeight + 16), l: 10 } : { t: 72, r: 30, b: 76, l: 30 },
-    onPick: f => { tip.hidden = true; if (!f) select(null); else select(f.pid, false, f); },
+    onPick: f => { tip.hidden = true; if (f && f.part) f = scenes[S.view].byPid.get(f.pid); if (!f) select(null); else select(f.pid, false, f); },
     onHover: (f, p) => {
       map.setHover(f || null);
       if (!f || !p) { tip.hidden = true; return; }
@@ -301,7 +317,7 @@ async function start() {
   update();
   if (S.sel) select(S.sel, true); else play(2600);
 
-  $('#t-world').onclick = () => setView('world'); $('#t-us').onclick = () => setView('us');
+  for (const v of ['world', 'us', 'cn']) $('#t-' + v).onclick = () => setView(v);
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6); $('#zh').onclick = () => map.home();
   $('#onlyc').onchange = e => { S.tog = e.target.checked; if (S.sel && !shown(S.sel)) { S.sel = null; picked = null; map.setSel(null); } update(); };
   $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); update(); if ($('#about').open) about(); };

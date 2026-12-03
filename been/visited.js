@@ -16,12 +16,16 @@
 //   to      optional 'YYYY-MM', only when the trip ran into another month.
 //   where   every place the trip lights up: a list when there is one place (or one text fits all of them),
 //           or { code: { zh, en, vlog } } when the trip covered several places.
-//             countries and territories: ISO 3166-1 alpha-3, as in been/data/places.json ('MEX', 'JPN', 'PRI')
-//             US states: 'US-' + postal code ('US-NY', 'US-CA', 'US-DC'). A state also lights up the United States.
+//             countries: ISO 3166-1 alpha-3, as in been/data/places.json ('MEX', 'JPN', 'CAN')
+//             US states: 'US-' + postal code ('US-NY', 'US-CA', 'US-DC'); Puerto Rico 'PRI', US Virgin Islands 'VIR'
+//             Chinese provinces: 'CN-' + two letters, as in been/data/cn-provinces.json ('CN-SH', 'CN-JS', 'CN-XJ')
+//           A state, a province or a US territory also lights up its country on the world map.
+//           For the United States and China always use the state or province code when it is known.
 //   zh, en  what we saw, in a few words ('' when all we know is that one of us has been). Name only sights that are inside that place: check the state or the side
 //           of the border (Lake Tahoe, the Columbia River Gorge, Death Valley) before writing it down.
 //   vlog    optional link to the video or playlist of that trip.
 //   who     leave out when the two of us went together.
+//           'both' when each of us has been but not (or not known to be) on the same trip.
 //           'me' or 'wife' when the records only say that one of us went (shown as "I went" / "my wife went"). The place is lit either way; the page says who went on each visit,
 //           counts "at least one of us" and "together" separately, and has a switch for "only together".
 //   home    true for a place we both grew up in (no date needed). It lights the place but is not a trip together.
@@ -41,6 +45,12 @@ const PL = {
 export const TRIPS = [
   // home
   { home: true, where: ['CHN'], zh: '老家，我们俩都在这里长大', en: 'Where we both grew up' },
+  { when: '', where: ['CN-SH'], who: 'both', zh: '', en: '' },
+  { when: '', where: ['CN-JS'], who: 'both', zh: '南京、苏州', en: 'Nanjing, Suzhou' },
+  { when: '', where: ['CN-ZJ'], who: 'both', zh: '', en: '' },
+  { when: '', where: ['CN-XJ'], who: 'me', zh: '', en: '' },
+  { when: '', where: ['CN-GS'], who: 'me', zh: '', en: '' },
+  { when: '', where: ['CAN'], who: 'both', zh: '', en: '' },
 
   // 2022
   { when: '2022-01', where: ['US-NY'], who: 'me', zh: 'Belleayre 滑雪（卡茨基尔山）', en: 'Snowboarding at Belleayre Mountain in the Catskills', vlog: yt('4eufAVqVWKE') },
@@ -93,7 +103,9 @@ export const TRIPS = [
   { when: '2026-10', where: {
     'US-CA': { zh: '橙县、死亡谷（恶水盆地）', en: 'Orange County, Death Valley (Badwater Basin)', vlog: yt('ZylshBCYz2w') },
     'US-NV': { zh: '拉斯维加斯', en: 'Las Vegas', vlog: yt('ZylshBCYz2w') } } },
-  { when: '2026-10', to: '2026-11', where: ['CHN'], who: 'me', zh: '上海、杭州', en: 'Shanghai, Hangzhou', vlog: PL.china },
+  { when: '2026-10', to: '2026-11', who: 'me', where: {
+    'CN-SH': { zh: '南京路、外滩', en: 'Nanjing Road, the Bund', vlog: PL.china },
+    'CN-ZJ': { zh: '杭州', en: 'Hangzhou' } } },
   { when: '2026-11', where: ['GTM'], zh: '安提瓜、阿卡特南戈火山（山上过夜）、弗洛雷斯、蒂卡尔', en: 'Antigua, a night on Acatenango volcano, Flores, Tikal' },
   { when: '2026-11', to: '2026-12', where: ['BLZ'], zh: '圣伊格纳西奥、ATM 洞穴', en: 'San Ignacio, the ATM cave' },
 

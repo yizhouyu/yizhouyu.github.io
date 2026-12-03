@@ -31,7 +31,7 @@ export function decodeWorld(topo) {
 
 export function decodeStates(data) {
   const q = data.q;
-  return data.states.map(s => ({
+  return (data.states || data.provinces).map(s => ({
     key: s.id, name: s.en, meta: s,
     polys: s.p.map(poly => poly.map(flat => {
       const r = []; let x = 0, y = 0;
@@ -200,4 +200,18 @@ export function usScene(states, extra) {
     if (k !== 'main') frames.push({ id: k, box: [sl[0] - 5, sl[1] - 5, sl[0] + sl[2] + 5, sl[1] + sl[3] + 5] });
   }
   return { id: 'us', W, H, feats, frames };
+}
+
+// provinces: decoded province shapes; dash: the dashed line in the South China Sea, as flat [lon, lat, ...] lists times q.
+// Albers equal-area conic with the parallels China's own maps use (25N, 47N, centre 105E); the whole country in one frame.
+export function cnScene(provinces, dash, q) {
+  const proj = albers(25, 47, 105, 36);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const see = p => { const r = proj(p[0], p[1]); if (r[0] < x0) x0 = r[0]; if (r[0] > x1) x1 = r[0]; if (r[1] < y0) y0 = r[1]; if (r[1] > y1) y1 = r[1]; return r; };
+  const items = provinces.map(g => ({ g, pp: g.polys.map(poly => poly.map(r => r.map(see))) }));
+  const lines = dash.map(flat => { const pts = []; for (let i = 0; i < flat.length; i += 2) pts.push(see([flat[i] / q, flat[i + 1] / q])); return pts; });
+  const W = 1000, M = 16, S = (W - 2 * M) / (x1 - x0), H = (y1 - y0) * S + 2 * M;
+  const at = p => [(p[0] - x0) * S + M, (p[1] - y0) * S + M];
+  const feats = items.map(it => { const f = shape(it.g.key, it.g.name, it.pp.map(poly => poly.map(r => r.map(at)))); f.meta = it.g.meta; return f; });
+  return { id: 'cn', W, H, feats, frames: [], lines: lines.map(l => l.map(at)) };
 }
