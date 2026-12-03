@@ -1,5 +1,5 @@
-import { T } from './i18n.js';
-import { createMap, project } from './map.js';
+import { T } from './i18n.js?v=0a8857e7';
+import { createMap, project } from './map.js?v=0a8857e7';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -413,7 +413,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json').then(r => r.json()), fetch('data/world.json').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=0a8857e7').then(r => r.json()), fetch('data/world.json?v=0a8857e7').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); if (p.gcn && p.gcn.ref) p.gcn = Object.assign({}, DATA.meta.groups[p.gcn.ref], { k: p.gcn.k }); }
   map = createMap($('#map'), world, {
