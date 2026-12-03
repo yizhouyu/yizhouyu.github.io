@@ -24,10 +24,11 @@
 <meta property="og:title" content="我们去过的地方 · Where we've been">
 <meta property="og:description" content="A map of the countries, US states and Chinese provinces we have been to, with the month of every visit.">
 <meta property="og:url" content="https://yizhouyu.dev/trip/">
-<meta property="og:image" content="https://yizhouyu.dev/assets/og.jpg">
+<meta property="og:image" content="https://yizhouyu.dev/trip/cover.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yizhouyu.dev/trip/cover.jpg">
 <meta name="twitter:site" content="@yizhou_yu">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E45FF'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='square'%3E%3Cpath d='M4.5 8.5 8 15.5 11.5 8.5M8 15.5V23.5'/%3E%3Cpath d='M13.5 8.5h6l-6 15h6'/%3E%3Cpath d='M20.5 8.5 24 15.5 27.5 8.5M24 15.5V23.5'/%3E%3C/g%3E%3C/svg%3E">
@@ -43,10 +44,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=b9433060">
+<link rel="stylesheet" href="style.css?v=8cc433da">
 </head>
 <body>
-<nav id="top"><a id="home" href="/">← yizhouyu.dev</a><span class="sp"></span><button id="aboutb" type="button">说明</button><button id="theme" class="ic" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button">EN</button></nav>
+<nav id="top"><a id="home" href="/">← yizhouyu.dev</a><span class="sp"></span><button id="aboutb" type="button">说明</button><button id="share" type="button">复制链接</button><button id="theme" class="ic" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button">EN</button></nav>
 <main id="app">
   <header id="head">
     <p class="cap" id="kicker"></p>
@@ -54,6 +55,7 @@
     <div id="tabs" role="tablist"><button type="button" role="tab" id="t-world"></button><button type="button" role="tab" id="t-us"></button><button type="button" role="tab" id="t-cn"></button></div>
     <p id="stat"><b id="num"></b><span id="unit"></span></p>
     <p id="sub" aria-live="polite"></p>
+    <label id="only" hidden><input type="checkbox" id="onlyc"><span id="onlyt"></span></label>
   </header>
   <section id="stage">
     <canvas id="map" role="img" tabindex="0" aria-label=""></canvas>
@@ -65,12 +67,11 @@
   <section id="side">
     <p id="pick" hidden aria-live="polite"></p>
     <ol id="list"></ol>
-    <label id="only" hidden><input type="checkbox" id="onlyc"><span id="onlyt"></span></label>
     <p id="src"><a id="srca" href="https://github.com/yizhouyu/scratch-map" rel="noopener"></a></p>
   </section>
 </main>
 <dialog id="about"><button id="aboutx" type="button">×</button><div id="aboutbody"></div></dialog>
 <noscript><p style="padding:5em 2em">这张地图需要 JavaScript。This map needs JavaScript.</p></noscript>
-<script type="module" src="app.js?v=b9433060"></script>
+<script type="module" src="app.js?v=8cc433da"></script>
 </body>
 </html>

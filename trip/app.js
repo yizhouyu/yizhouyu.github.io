@@ -1,7 +1,7 @@
-import { TRIPS } from './visited.js?v=b9433060';
-import { T } from './i18n.js?v=b9433060';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, neighbours } from './geo.js?v=b9433060';
-import { createMap } from './map.js?v=b9433060';
+import { TRIPS } from './visited.js?v=8cc433da';
+import { T } from './i18n.js?v=8cc433da';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, neighbours } from './geo.js?v=8cc433da';
+import { createMap } from './map.js?v=8cc433da';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -35,7 +35,7 @@ const THEMES = {
 const themeName = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 const FONT = '"Archivo","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif';
 // Natural Earth shapes that are not in the country list
-const EXTRA = { 'Somaliland': '索马里兰', 'N. Cyprus': '北塞浦路斯', 'S. Geo. and the Is.': '南乔治亚和南桑威奇群岛', 'Fr. S. Antarctic Lands': '法属南部领地', 'Heard I. and McDonald Is.': '赫德岛和麦克唐纳群岛', 'Indian Ocean Ter.': '印度洋领地', 'Siachen Glacier': '锡亚琴冰川' };
+const EXTRA = { 'France (overseas)': '法国海外省', 'Somaliland': '索马里兰', 'N. Cyprus': '北塞浦路斯', 'S. Geo. and the Is.': '南乔治亚和南桑威奇群岛', 'Fr. S. Antarctic Lands': '法属南部领地', 'Heard I. and McDonald Is.': '赫德岛和麦克唐纳群岛', 'Indian Ocean Ter.': '印度洋领地', 'Siachen Glacier': '锡亚琴冰川' };
 
 /* ---------- model ---------- */
 const P = new Map();          // place id -> { id, zh, en, kind: 'country' | 'state' | 'province', un, ab }
@@ -63,7 +63,8 @@ function info(id) {
   cache.set(id, o); return o;
 }
 const shown = id => { const o = info(id); return !!o.st && (!S.tog || o.tog); };
-const visits = id => info(id).v.filter(r => !S.tog || (!r.who && !r.home));
+// newest first; where we grew up leads, visits without a date come last
+const visits = id => { const v = info(id).v.filter(r => !S.tog || (!r.who && !r.home)); return v.filter(r => r.home).concat(v.filter(r => !r.home && r.when).reverse(), v.filter(r => !r.home && !r.when)); };
 const name = id => { const p = P.get(id); return p ? p[S.lang] : id; };
 const fname = f => f.pid ? name(f.pid) : (S.lang === 'zh' && EXTRA[f.name]) || f.name;
 
@@ -75,22 +76,6 @@ function when(r) {
   return t.ym(y, m);
 }
 const whoTag = r => r.home ? '' : t.tag[r.who || 'tog'];
-// What to say about trip `r` on the card of place `id`: only what was in that place.
-// A card that covers several of the trip's places (the United States on the world map) names each one.
-function what(r, id) {
-  const colon = S.lang === 'zh' ? '：' : ': ';
-  if (r.by) return r.by[id] ? r.by[id][S.lang] : r.where.map(w => name(w) + (r.by[w][S.lang] ? colon + r.by[w][S.lang] : '')).join(S.lang === 'zh' ? '；' : '; ');
-  if (r.where.includes(id)) return r[S.lang];
-  // a country's card showing a row of one of its states, provinces or territories
-  const names = r.where.map(name).join(t.sep);
-  return !r[S.lang] ? names : r.where.some(w => TERR[w]) ? names + colon + r[S.lang] : r[S.lang];
-}
-function vlogs(r, id) {
-  if (!r.by) return r.vlog ? [r.vlog] : [];
-  if (r.by[id]) return r.by[id].vlog || r.vlog ? [r.by[id].vlog || r.vlog] : [];
-  return [...new Set(r.where.map(w => r.by[w].vlog || r.vlog).filter(Boolean))];
-}
-
 function build(world, places, states, china) {
   for (const p of places) P.set(p.id, Object.assign({ kind: 'country' }, p));
   for (const s of states.states) P.set(s.id, { id: s.id, zh: s.zh, en: s.en, ab: s.ab, kind: 'state' });
@@ -99,6 +84,14 @@ function build(world, places, states, china) {
   if (bad.length) console.warn('visited.js: unknown place codes', bad);
   const byN = new Map(places.filter(p => p.n).map(p => [p.n, p.id]));
   const wg = decodeWorld(world), sg = decodeStates(states);
+  // A country whose shape in the base map carries far-off territories: only the part inside the box counts as that country.
+  // (France comes with French Guiana, Reunion and the Caribbean departments; lighting them would say we had been to South America.)
+  for (const [key, box] of Object.entries({ 250: [-6, 41, 10, 52] })) {
+    const i = wg.findIndex(g => g.key === key); if (i < 0) continue;
+    const g = wg[i], inside = p => p[0].every(q => q[0] >= box[0] && q[0] <= box[2] && q[1] >= box[1] && q[1] <= box[3]);
+    wg.push({ key: '', name: g.name + ' (overseas)', polys: g.polys.filter(p => !inside(p)) });
+    wg[i] = Object.assign({}, g, { polys: g.polys.filter(inside) });
+  }
   const pidOf = g => byN.get(g.key) || (g.name === 'Kosovo' ? 'XKX' : '');
   const w = worldScene(wg);
   // Puerto Rico and the US Virgin Islands are separate shapes in the base map: on the world map they are part of the United States
@@ -160,16 +153,32 @@ function head(count) {
   $('#unit').textContent = t.unit[S.view] + (S.tog ? t.unitTog : '');
   $('#sub').textContent = t.sub[S.view](s, S.tog);
 }
+const lastKey = id => { const d = visits(id).filter(r => r.when).map(r => r.to || r.when).sort(); return d.length ? d[d.length - 1] : ''; };
 function rows() {
+  // places we went to together first, then the rest; in each group the most recent visit first, undated last
   const sc = scenes[S.view];
   return sc.feats.filter(f => f.pid && !f.part && shown(f.pid)).map(f => f.pid)
-    .sort((a, b) => { const x = info(a), y = info(b); return x.first < y.first ? -1 : x.first > y.first ? 1 : name(a).localeCompare(name(b)); });
+    .sort((a, b) => { const ka = lastKey(a), kb = lastKey(b); return (info(b).tog - info(a).tog) || (ka > kb ? -1 : ka < kb ? 1 : name(a).localeCompare(name(b))); });
 }
+// What one visit says on the card of `id`, as [{ text, vlog }]: only what was in that place.
+// On a country's card every part starts with the name of its state, province or territory.
+function parts(r, id) {
+  const colon = S.lang === 'zh' ? '：' : ': ';
+  const own = w => r.by ? r.by[w][S.lang] : r[S.lang], link = w => (r.by ? r.by[w].vlog : null) || r.vlog || null;
+  if (r.where.includes(id)) return [{ text: own(id), vlog: link(id) }];
+  return r.where.filter(w => parent(w) === id).map(w => ({ text: name(w) + (own(w) ? colon + own(w) : ''), vlog: link(w) }));
+}
+const blank = (r, id) => !when(r) && parts(r, id).every(p => !p.text && !p.vlog); // nothing to show beyond who went
+const expandable = id => visits(id).some(r => !blank(r, id));
 function dateLine(id) {
+  if (S.view === 'world' && (id === 'USA' || id === 'CHN')) { // a country with its own map: how much of it, not a list of dates
+    const st = scenes[id === 'USA' ? 'us' : 'cn'].feats.filter(f => shown(f.pid));
+    const text = id === 'USA' ? t.usSummary(st.filter(f => isUs(f.pid) && f.pid !== 'US-DC').length, st.some(f => f.pid === 'US-DC')) : t.cnSummary(st.length);
+    return (visits(id).some(r => r.home) ? t.tag.home + ' · ' : '') + text;
+  }
   const v = visits(id), dated = v.filter(r => !r.home && when(r)), mixed = ['tog', 'each'].includes(info(id).kind);
   const bits = [];
-  if (v.some(r => r.home)) bits.push(t.tag.home);
-  if (dated.length > 6) bits.push(when(Object.assign({}, dated[0], { to: null })) + ' – ' + when(Object.assign({}, dated[dated.length - 1], { to: null })) + ' · ' + t.times(dated.length));
+  if (dated.length > 6) bits.push(when(Object.assign({}, dated[dated.length - 1], { to: null })) + ' – ' + when(Object.assign({}, dated[0], { to: null })) + ' · ' + t.times(dated.length));
   else for (const r of dated) bits.push(when(r) + (r.who && mixed ? (S.lang === 'zh' ? '（' + whoTag(r) + '）' : ' (' + whoTag(r) + ')') : ''));
   return bits.join(t.sep);
 }
@@ -179,15 +188,17 @@ function list() {
   ol.setAttribute('aria-label', t.listLabel);
   if (!ids.length) ol.append(el('li', 'none', t.empty));
   for (const id of ids) {
-    const o = info(id), f = sc.byPid.get(id), open = S.sel === id;
-    const li = el('li', 'row' + (open ? ' open' : '')); li.dataset.id = id;
-    const b = el('button', 'rh'); b.type = 'button'; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const o = info(id), f = sc.byPid.get(id), can = expandable(id), open = S.sel === id && can;
+    const li = el('li', 'row' + (open ? ' open' : '') + (S.sel === id ? ' on' : '') + (can ? '' : ' flat')); li.dataset.id = id;
+    const b = el('button', 'rh'); b.type = 'button';
+    if (can) b.setAttribute('aria-expanded', open ? 'true' : 'false');
     const sw = el('i', 'sw'); sw.style.setProperty('--c', th.pal[f.ci || 0]);
     const nm = el('span', 'rn', name(id));
     if (o.kind !== 'tog') nm.append(el('small', 'tag', t.tag[o.kind]));
     if (S.view === 'us' && !isUs(id)) nm.append(el('small', 'tag', t.tag.terr));
-    b.append(sw, nm, el('span', 'rd', dateLine(id)), el('span', 'chev'));
-    b.onclick = () => select(open ? null : id, true);
+    b.append(sw, nm, el('span', 'rd', dateLine(id)));
+    if (can) b.append(el('span', 'chev'));
+    b.onclick = () => select(S.sel === id ? null : id, true);
     li.append(b);
     if (open) li.append(detail(id));
     ol.append(li);
@@ -197,21 +208,23 @@ function list() {
   $('#onlyc').checked = S.tog;
 }
 function detail(id) {
-  const d = el('div', 'rb'), v = visits(id);
+  const d = el('div', 'rb');
   if (S.view === 'world' && (id === 'USA' || id === 'CHN')) { // a country that has its own map
-    const v2 = id === 'USA' ? 'us' : 'cn', st = scenes[v2].feats.filter(f => shown(f.pid));
-    const text = id === 'USA' ? t.usSummary(st.filter(f => isUs(f.pid) && f.pid !== 'US-DC').length, st.some(f => f.pid === 'US-DC')) : t.cnSummary(st.length);
-    const p = el('p', 'sum', text + (S.lang === 'zh' ? '。' : '. '));
+    const v2 = id === 'USA' ? 'us' : 'cn', p = el('p', 'sum');
     const go = el('button', 'go', t.open[v2]); go.type = 'button'; go.onclick = () => setView(v2);
     p.append(go); d.append(p);
   }
   const ol = el('ol', 'trips');
-  for (const r of v) {
+  for (const r of visits(id)) {
+    if (blank(r, id)) continue;
     const li = el('li');
     const w = el('b', 'when', when(r));
     if (whoTag(r)) w.append(el('small', 'tag', whoTag(r)));
-    li.append(w, el('span', 'what', what(r, id)));
-    for (const u of vlogs(r, id)) { const a = el('a', 'vl', t.vlog + ' ↗'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
+    li.append(w);
+    parts(r, id).forEach((p, i) => {
+      li.append(el('span', 'what', (i ? (S.lang === 'zh' ? '；' : '; ') : '') + p.text));
+      if (p.vlog) { const a = el('a', 'vl', t.vlog + ' ↗'); a.href = p.vlog; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
+    });
     ol.append(li);
   }
   d.append(ol);
@@ -237,7 +250,7 @@ function select(id, fly, feat) {
     const b = picked.sbox, mx = Math.max((b[2] - b[0]) * 0.3, 14), my = Math.max((b[3] - b[1]) * 0.3, 14);
     map.flyTo([b[0] - mx, b[1] - my, b[2] + mx, b[3] + my]);
   }
-  if (picked && S.sel && shown(S.sel)) { const li = $('#list .row.open'); if (li) li.scrollIntoView({ block: narrow.matches ? 'start' : 'nearest', behavior: reduced ? 'auto' : 'smooth' }); }
+  if (picked && S.sel && shown(S.sel)) { const li = $('#list .row.on'); if (li) li.scrollIntoView({ block: narrow.matches ? 'start' : 'nearest', behavior: reduced ? 'auto' : 'smooth' }); }
   else if (picked) $('#side').scrollTop = 0;
 }
 function legend() {
@@ -252,9 +265,9 @@ function texts() {
   t = T[S.lang];
   document.documentElement.lang = S.lang === 'zh' ? 'zh-Hans' : 'en';
   document.title = t.title + ' · ' + t.other;
-  $('#home').textContent = '← ' + location.hostname; $('#aboutb').textContent = t.about; $('#srca').textContent = t.source + ' ↗'; $('#lang').textContent = t.lang;
+  $('#home').textContent = '← ' + location.hostname; $('#aboutb').textContent = t.about; $('#share').textContent = t.share; $('#srca').textContent = t.source + ' ↗'; $('#lang').textContent = t.lang;
   $('#theme').setAttribute('aria-label', t.themeLabel); $('#theme').title = t.themeLabel;
-  $('#kicker').textContent = t.kicker; $('#h').textContent = t.title;
+  $('#kicker').textContent = document.body.classList.contains('cover') ? t.other : t.kicker; $('#h').textContent = t.title;
   $('#tabs').setAttribute('aria-label', t.tabsLabel);
   for (const v of ['world', 'us', 'cn']) { const b = $('#t-' + v); b.textContent = t.tabs[v]; b.setAttribute('aria-selected', S.view === v ? 'true' : 'false'); b.classList.toggle('on', S.view === v); }
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
@@ -267,7 +280,7 @@ function url() {
   if (S.sel) q.set('sel', S.sel);
   if (S.tog) q.set('together', '1');
   if (qs.get('lang') || store.get('been.lang')) q.set('lang', S.lang);
-  for (const k of ['theme', 'still']) if (qs.get(k)) q.set(k, qs.get(k));
+  for (const k of ['theme', 'still', 'cover']) if (qs.get(k)) q.set(k, qs.get(k));
   const s = q.toString();
   history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
 }
@@ -287,11 +300,12 @@ function setView(v) {
 
 /* ---------- start ---------- */
 async function start() {
+  if (qs.get('cover') === '1') document.body.classList.add('cover'); // the picture for link previews
   texts();
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=b9433060', 'data/places.json?v=b9433060', 'data/us-states.json?v=b9433060', 'data/cn-provinces.json?v=b9433060'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=8cc433da', 'data/places.json?v=8cc433da', 'data/us-states.json?v=8cc433da', 'data/cn-provinces.json?v=8cc433da'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -327,6 +341,11 @@ async function start() {
   const about = () => { $('#aboutbody').innerHTML = t.aboutHtml; $('#aboutx').setAttribute('aria-label', t.close); };
   $('#aboutb').onclick = () => { about(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
+  $('#share').onclick = () => { // the address already carries the map, the place and the switch
+    const done = () => { $('#share').textContent = t.copied; setTimeout(() => { $('#share').textContent = t.share; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, () => {});
+    else { const i = document.createElement('input'); i.value = location.href; document.body.append(i); i.select(); try { document.execCommand('copy'); done(); } catch (e) { } i.remove(); }
+  };
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });
   document.fonts && document.fonts.ready.then(() => map.redraw());
   window.__been = { S, scenes, info, stats, map, P }; // for tests

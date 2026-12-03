@@ -13,7 +13,7 @@ import os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DST = os.path.join(ROOT, "trip")
-FILES = ["index.html", "style.css", "app.js", "map.js", "geo.js", "i18n.js", "visited.js"]
+FILES = ["index.html", "style.css", "app.js", "map.js", "geo.js", "i18n.js", "visited.js", "cover.jpg"]
 
 tmp = None
 if len(sys.argv) > 1:
