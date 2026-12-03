@@ -109,7 +109,7 @@ export const TRIPS = [
     'CN-SH': { zh: '南京路、外滩', en: 'Nanjing Road, the Bund', vlog: PL.china },
     'CN-ZJ': { zh: '杭州', en: 'Hangzhou' } } },
   { when: '2026-11', where: ['GTM'], zh: '安提瓜、阿卡特南戈火山（山上过夜）、弗洛雷斯、蒂卡尔', en: 'Antigua, a night on Acatenango volcano, Flores, Tikal' },
-  { when: '2026-11', to: '2026-12', where: ['BLZ'], zh: '圣伊格纳西奥、ATM 洞穴', en: 'San Ignacio, the ATM cave' },
+  { when: '2026-11', to: '2026-12', where: ['BLZ'], zh: '圣伊格纳西奥、ATM 洞穴、苏南图尼奇玛雅遗址、飞越大蓝洞', en: 'San Ignacio, the ATM cave, Xunantunich, a flight over the Great Blue Hole' },
 
   // only one of us (when: '' = no date written yet)
   { when: '', about: { zh: '中学时', en: 'In middle school' }, where: ['FRA'], who: 'me', zh: '学校组织的旅行；另外和父母去过一次', en: 'A school trip; another time with my parents' },
