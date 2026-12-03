@@ -10,7 +10,7 @@ const qs = new URLSearchParams(location.search);
 const S = {
   lang: ['zh', 'en'].includes(qs.get('lang')) ? qs.get('lang') : (store.get('been.lang') || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en')),
   view: qs.get('v') === 'us' ? 'us' : 'world',
-  solo: qs.get('solo') === '1',
+  tog: qs.get('together') === '1', // only places the two of us went to together
   sel: qs.get('sel') || null,
 };
 if (!T[S.lang]) S.lang = 'en';
@@ -43,20 +43,24 @@ const scenes = {};            // world, us
 let map = null, landAll = 0;
 const trips = TRIPS.map((r, i) => {
   const o = Object.assign({ i }, r);
+  if (!Array.isArray(r.where)) { o.by = r.where; o.where = Object.keys(r.where); } // a trip with its own words for each place
   o.key = r.home ? '0000-00' : r.when ? (r.when.length === 4 ? r.when + '-00' : r.when) : '9999-99';
   return o;
 });
 const isUs = id => id.startsWith('US-');
 const visitsAll = id => trips.filter(r => id === 'USA' ? r.where.some(isUs) : r.where.includes(id)).sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.i - b.i);
 const cache = new Map();
-function info(id) { // { st: 0 none | 1 both of us | 2 only one, v: all visits, who }
+// st: has either of us been; tog: did we go together at least once;
+// kind: 'tog' together | 'each' both of us, never together | 'me' | 'wife' only one of us
+function info(id) {
   if (cache.has(id)) return cache.get(id);
-  const v = visitsAll(id), st = v.some(r => !r.who) ? 1 : v.length ? 2 : 0;
-  const o = { st, v, who: st === 2 ? v[0].who : null, home: v.some(r => r.home && !r.who), first: v.length ? v.find(r => !r.who || st === 2).key : '9999-99' };
+  const v = visitsAll(id), tog = v.some(r => !r.who && !r.home), who = new Set(v.filter(r => r.who).map(r => r.who));
+  const kind = tog ? 'tog' : v.some(r => r.home && !r.who) || who.size > 1 ? 'each' : v.length ? v[0].who : null;
+  const o = { st: v.length ? 1 : 0, tog, kind, v, first: v.length ? v[0].key : '9999-99' };
   cache.set(id, o); return o;
 }
-const shown = id => { const o = info(id); return o.st === 1 || (o.st === 2 && S.solo); };
-const visits = id => info(id).v.filter(r => !r.who || S.solo);
+const shown = id => { const o = info(id); return !!o.st && (!S.tog || o.tog); };
+const visits = id => info(id).v.filter(r => !S.tog || (!r.who && !r.home));
 const name = id => { const p = P.get(id); return p ? p[S.lang] : id; };
 const fname = f => f.pid ? name(f.pid) : (S.lang === 'zh' && EXTRA[f.name]) || f.name;
 
@@ -67,7 +71,19 @@ function when(r) {
   if (r.to) { const [y2, m2] = r.to.split('-').map(Number); return t.range(y, m, y2, m2); }
   return t.ym(y, m);
 }
-const whoTag = r => r.who ? t.tag[r.who] : '';
+const whoTag = r => r.home ? '' : t.tag[r.who || 'tog'];
+// What to say about trip `r` on the card of place `id`: only what was in that place.
+// A card that covers several of the trip's places (the United States on the world map) names each one.
+function what(r, id) {
+  if (!r.by) return r[S.lang];
+  if (r.by[id]) return r.by[id][S.lang];
+  return r.where.map(w => name(w) + (S.lang === 'zh' ? '：' : ': ') + r.by[w][S.lang]).join(S.lang === 'zh' ? '；' : '; ');
+}
+function vlogs(r, id) {
+  if (!r.by) return r.vlog ? [r.vlog] : [];
+  if (r.by[id]) return r.by[id].vlog || r.vlog ? [r.by[id].vlog || r.vlog] : [];
+  return [...new Set(r.where.map(w => r.by[w].vlog || r.vlog).filter(Boolean))];
+}
 
 function build(world, places, states) {
   for (const p of places) P.set(p.id, Object.assign({ kind: 'country' }, p));
@@ -103,13 +119,14 @@ function colourize(feats, adj) {
 
 /* ---------- numbers ---------- */
 function stats() {
-  const sc = scenes[S.view], lit = sc.feats.filter(f => f.pid && info(f.pid).st === 1), half = sc.feats.filter(f => f.pid && info(f.pid).st === 2);
+  // every number is given two ways: `all` = either of us has been, `together` = we went together; `n` is the one on screen
+  const sc = scenes[S.view], any = sc.feats.filter(f => f.pid && info(f.pid).st), tog = any.filter(f => info(f.pid).tog), lit = S.tog ? tog : any;
   if (S.view === 'world') {
     const un = lit.filter(f => P.get(f.pid).un).length;
-    return { n: lit.length, un, pct: (un / 193 * 100).toFixed(1), land: Math.round(lit.reduce((a, f) => a + f.km2, 0) / landAll * 100), half: half.length };
+    return { n: lit.length, all: any.length, together: tog.length, un, pct: (un / 193 * 100).toFixed(1), land: Math.round(lit.reduce((a, f) => a + f.km2, 0) / landAll * 100) };
   }
-  const st = lit.filter(f => isUs(f.pid) && f.pid !== 'US-DC');
-  return { n: st.length, pct: Math.round(st.length / 50 * 100), extra: lit.filter(f => !isUs(f.pid) || f.pid === 'US-DC').sort((a, b) => info(a.pid).first < info(b.pid).first ? -1 : 1).map(f => name(f.pid)), half: half.length };
+  const state = f => isUs(f.pid) && f.pid !== 'US-DC', n = lit.filter(state).length;
+  return { n, all: any.filter(state).length, together: tog.filter(state).length, pct: Math.round(n / 50 * 100), extra: lit.filter(f => !state(f)).sort((a, b) => info(a.pid).first < info(b.pid).first ? -1 : 1).map(f => name(f.pid)) };
 }
 
 /* ---------- drawing the page ---------- */
@@ -117,7 +134,7 @@ function mapStyle() {
   const th = THEMES[themeName()];
   return {
     theme: th, font: FONT, touch,
-    state: f => { const o = f.pid ? info(f.pid) : null; return !o || !o.st ? 0 : o.st === 1 ? 1 : S.solo ? 2 : 0; },
+    state: f => f.pid && shown(f.pid) ? 1 : 0,
     color: f => th.pal[f.ci || 0],
     label: (f, short) => short ? (P.get(f.pid).ab || '') : fname(f),
   };
@@ -125,20 +142,20 @@ function mapStyle() {
 function head(count) {
   const s = stats();
   $('#num').textContent = count == null ? s.n : count;
-  $('#unit').textContent = t.unit[S.view];
-  $('#sub').textContent = (S.view === 'world' ? t.subWorld(s.un, s.pct, s.land) : t.subUs(s.pct, s.extra)) + (s.half && S.solo ? ' ' + t.soloMore(s.half) : '');
+  $('#unit').textContent = t.unit[S.view] + (S.tog ? t.unitTog : '');
+  $('#sub').textContent = S.view === 'world' ? t.subWorld(s, S.tog) : t.subUs(s, S.tog);
 }
 function rows() {
   const sc = scenes[S.view];
   return sc.feats.filter(f => f.pid && shown(f.pid)).map(f => f.pid)
-    .sort((a, b) => { const x = info(a), y = info(b); return (x.st - y.st) || (x.first < y.first ? -1 : x.first > y.first ? 1 : name(a).localeCompare(name(b))); });
+    .sort((a, b) => { const x = info(a), y = info(b); return x.first < y.first ? -1 : x.first > y.first ? 1 : name(a).localeCompare(name(b)); });
 }
 function dateLine(id) {
-  const v = visits(id), dated = v.filter(r => !r.home);
+  const v = visits(id), dated = v.filter(r => !r.home && when(r)), mixed = ['tog', 'each'].includes(info(id).kind);
   const bits = [];
   if (v.some(r => r.home)) bits.push(t.tag.home);
-  if (dated.length > 6) bits.push(when(dated[0]) + ' – ' + when(dated.filter(r => r.when).pop() || dated[dated.length - 1]) + ' · ' + t.times(dated.length));
-  else for (const r of dated) bits.push(when(r) + (r.who && info(id).st === 1 ? '（' + whoTag(r) + '）' : ''));
+  if (dated.length > 6) bits.push(when(dated[0]) + ' – ' + when(dated[dated.length - 1]) + ' · ' + t.times(dated.length));
+  else for (const r of dated) bits.push(when(r) + (r.who && mixed ? (S.lang === 'zh' ? '（' + whoTag(r) + '）' : ' (' + whoTag(r) + ')') : ''));
   return bits.join(t.sep);
 }
 function list() {
@@ -148,27 +165,26 @@ function list() {
   if (!ids.length) ol.append(el('li', 'none', t.empty));
   for (const id of ids) {
     const o = info(id), f = sc.byPid.get(id), open = S.sel === id;
-    const li = el('li', 'row' + (open ? ' open' : '') + (o.st === 2 ? ' half' : '')); li.dataset.id = id;
+    const li = el('li', 'row' + (open ? ' open' : '')); li.dataset.id = id;
     const b = el('button', 'rh'); b.type = 'button'; b.setAttribute('aria-expanded', open ? 'true' : 'false');
     const sw = el('i', 'sw'); sw.style.setProperty('--c', th.pal[f.ci || 0]);
     const nm = el('span', 'rn', name(id));
-    if (o.st === 2) nm.append(el('small', 'tag', t.tag[o.who]));
-    else if (S.view === 'us' && !isUs(id)) nm.append(el('small', 'tag', t.tag.terr));
+    if (o.kind !== 'tog') nm.append(el('small', 'tag', t.tag[o.kind]));
+    if (S.view === 'us' && !isUs(id)) nm.append(el('small', 'tag', t.tag.terr));
     b.append(sw, nm, el('span', 'rd', dateLine(id)), el('span', 'chev'));
     b.onclick = () => select(open ? null : id, true);
     li.append(b);
     if (open) li.append(detail(id));
     ol.append(li);
   }
-  const soloN = scenes[S.view].feats.filter(f => f.pid && info(f.pid).st === 2).length;
-  $('#solo').hidden = !soloN;
-  $('#solot').textContent = t.solo + (S.lang === 'zh' ? `（${soloN}）` : ` (${soloN})`);
-  $('#soloc').checked = S.solo;
+  $('#only').hidden = !scenes[S.view].feats.some(f => f.pid && info(f.pid).st && !info(f.pid).tog);
+  $('#onlyt').textContent = t.only;
+  $('#onlyc').checked = S.tog;
 }
 function detail(id) {
   const d = el('div', 'rb'), v = visits(id);
   if (id === 'USA') {
-    const st = scenes.us.feats.filter(f => isUs(f.pid) && info(f.pid).st === 1);
+    const st = scenes.us.feats.filter(f => isUs(f.pid) && shown(f.pid));
     const p = el('p', 'sum', t.usSummary(st.filter(f => f.pid !== 'US-DC').length, st.some(f => f.pid === 'US-DC')) + (S.lang === 'zh' ? '。' : '. '));
     const go = el('button', 'go', t.openUs); go.type = 'button'; go.onclick = () => setView('us');
     p.append(go); d.append(p);
@@ -177,9 +193,9 @@ function detail(id) {
   for (const r of v) {
     const li = el('li');
     const w = el('b', 'when', when(r));
-    if (r.who) w.append(el('small', 'tag', whoTag(r)));
-    li.append(w, el('span', 'what', r[S.lang]));
-    if (r.vlog) { const a = el('a', 'vl', t.vlog + ' ↗'); a.href = r.vlog; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
+    if (whoTag(r)) w.append(el('small', 'tag', whoTag(r)));
+    li.append(w, el('span', 'what', what(r, id)));
+    for (const u of vlogs(r, id)) { const a = el('a', 'vl', t.vlog + ' ↗'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
     ol.append(li);
   }
   d.append(ol);
@@ -190,7 +206,7 @@ function pickNote(f) {
   if (!f || (f.pid && shown(f.pid))) { p.hidden = true; return; }
   const o = f.pid ? info(f.pid) : null;
   p.textContent = '';
-  p.append(el('b', '', fname(f)), el('span', '', o && o.st === 2 ? t.notYetSolo(o.who) : t.notYet));
+  p.append(el('b', '', fname(f)), el('span', '', o && o.st ? t.notTogether : t.notYet));
   const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
   p.append(x); p.hidden = false;
 }
@@ -212,7 +228,6 @@ function legend() {
   const th = THEMES[themeName()], lg = $('#legend'); lg.textContent = '';
   const item = (cls, text, c) => { const s = el('span', 'lg'); const i = el('i', 'sw ' + cls); if (c) i.style.setProperty('--c', c); s.append(i, text); return s; };
   lg.append(item('multi', t.legend.lit), item('foil', t.legend.foil));
-  if (S.solo) lg.append(item('hatch', t.legend.half, th.pal[0]));
   const r = el('button', 'replay', '↺'); r.append(el('span', '', ' ' + t.replay)); r.type = 'button'; r.setAttribute('aria-label', t.replay); r.title = t.replay; r.onclick = () => play(2400); r.hidden = reduced;
   lg.append(r);
   for (const [k, v] of Object.entries({ '--p0': th.pal[0], '--p1': th.pal[1], '--p2': th.pal[2], '--f0': th.foil[0], '--f1': th.foil[1], '--f2': th.foil[3] })) document.documentElement.style.setProperty(k, v);
@@ -234,7 +249,7 @@ function url() {
   const q = new URLSearchParams();
   if (S.view !== 'world') q.set('v', S.view);
   if (S.sel) q.set('sel', S.sel);
-  if (S.solo) q.set('solo', '1');
+  if (S.tog) q.set('together', '1');
   if (qs.get('lang') || store.get('been.lang')) q.set('lang', S.lang);
   for (const k of ['theme', 'still']) if (qs.get(k)) q.set(k, qs.get(k));
   const s = q.toString();
@@ -264,7 +279,7 @@ async function start() {
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
-  if (S.sel && info(S.sel).st === 2) S.solo = true;
+  if (S.sel && info(S.sel).st && !info(S.sel).tog) S.tog = false; // a link to a place only one of us has been must be able to show it
   const tip = $('#tip');
   map = createMap($('#map'), {
     reduced,
@@ -288,7 +303,7 @@ async function start() {
 
   $('#t-world').onclick = () => setView('world'); $('#t-us').onclick = () => setView('us');
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6); $('#zh').onclick = () => map.home();
-  $('#soloc').onchange = e => { S.solo = e.target.checked; if (S.sel && !shown(S.sel)) { S.sel = null; picked = null; map.setSel(null); } update(); };
+  $('#onlyc').onchange = e => { S.tog = e.target.checked; if (S.sel && !shown(S.sel)) { S.sel = null; picked = null; map.setSel(null); } update(); };
   $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); update(); if ($('#about').open) about(); };
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());

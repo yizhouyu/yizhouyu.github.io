@@ -8,7 +8,7 @@ export function createMap(canvas, opt) {
   let scene = null, feats = [];
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
   let style = null, sel = null, hover = null, dots = [], raf = 0, coarse = false, idle = 0;
-  let foilPath = null, lit = [], half = [], noise = {}, hatch = {};
+  let foilPath = null, lit = [], noise = {};
   let intro = null, introSeen = -1;
   const KMAX = 40;
   const view = { touched: false };
@@ -59,15 +59,6 @@ export function createMap(canvas, opt) {
     for (let i = 0; i < 26; i++) { const y = rnd() * n, x = rnd() * n, w = 18 + rnd() * 60; g.strokeStyle = rnd() > 0.5 ? '#fff' : '#000'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y - w * 0.18); g.stroke(); }
     return noise[key] = c;
   }
-  function hatchTile(color, d) {
-    const key = color + '|' + d;
-    if (hatch[key]) return hatch[key];
-    const n = Math.round(9 * d), c = document.createElement('canvas'); c.width = c.height = n;
-    const g = c.getContext('2d');
-    g.strokeStyle = color; g.lineWidth = n * 0.36; g.lineCap = 'square';
-    g.beginPath(); g.moveTo(-n, n); g.lineTo(n, -n); g.moveTo(0, 2 * n); g.lineTo(2 * n, 0); g.moveTo(-n / 2, n / 2 + n); g.lineTo(n / 2 + n, -n / 2); g.stroke();
-    return hatch[key] = c;
-  }
   // Fill `path` with foil. The sheen is fixed to the screen, so it slides over the land as the map moves, like light on metal.
   function foil(c, path, d, fine) {
     const th = style.theme;
@@ -102,10 +93,10 @@ export function createMap(canvas, opt) {
   }
 
   function restyle() {
-    foilPath = new Path2D(); lit = []; half = [];
+    foilPath = new Path2D(); lit = [];
     for (const f of feats) {
       f.st = style.state(f); f.col = f.st ? style.color(f) : null;
-      if (f.st === 1) lit.push(f); else { foilPath.addPath(f.path); if (f.st === 2) half.push(f); }
+      if (f.st) lit.push(f); else foilPath.addPath(f.path);
     }
   }
 
@@ -141,11 +132,6 @@ export function createMap(canvas, opt) {
     if (glow) ctx.shadowBlur = th.glow * d;
     for (const f of lit) if (seen(f)) { ctx.fillStyle = f.col; if (glow) ctx.shadowColor = f.col; ctx.fill(f.path); }
     ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-    for (const f of half) if (seen(f)) { // only one of us: scratched in stripes
-      const p = ctx.createPattern(hatchTile(f.col, d), 'repeat');
-      if (p.setTransform) p.setTransform(new DOMMatrix().scale(1 / (k * d)));
-      ctx.fillStyle = p; ctx.fill(f.path);
-    }
     if (active) { // foil still on the places waiting for the coin, with the scratched part cut out
       if (off.width !== pw || off.height !== ph) { off.width = pw; off.height = ph; }
       octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, pw, ph);
@@ -176,7 +162,6 @@ export function createMap(canvas, opt) {
       ctx.beginPath(); ctx.arc(x, y, on ? R + 2 : R, 0, 6.2832);
       ctx.fillStyle = wait ? th.foil[1] : f.col; ctx.fill();
       ctx.lineWidth = on ? 2 : 1.5; ctx.strokeStyle = on ? th.ink : th.dotRing; ctx.stroke();
-      if (f.st === 2) { ctx.beginPath(); ctx.arc(x, y, R * 0.42, 0, 6.2832); ctx.fillStyle = th.foil[1]; ctx.fill(); }
       dots.push({ x, y, f });
     }
     if (active) { raf = requestAnimationFrame(paint); return; }
