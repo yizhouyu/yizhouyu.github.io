@@ -1,5 +1,5 @@
-import { T } from './i18n.js?v=0ae7f3ef';
-import { createMap, project, W as MW, H as MH } from './map.js?v=0ae7f3ef';
+import { T } from './i18n.js?v=0a40e5ef';
+import { createMap, project, W as MW, H as MH } from './map.js?v=0a40e5ef';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -524,12 +524,13 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=0ae7f3ef').then(r => r.json()), fetch('data/world.json?v=0ae7f3ef').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=0a40e5ef').then(r => r.json()), fetch('data/world.json?v=0a40e5ef').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
     inset: () => narrow820() ? [0, 0] : [0, $('#warn').offsetHeight],
+    top: () => narrow820(), // phones: the world sits at the top of the strip, the zoom buttons at the bottom left over open sea
     onPick: h => { const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)); select(p && p.id !== S.sel ? p.id : null); },
     onHover: (h, pos) => {
       const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)), tip = $('#tip');

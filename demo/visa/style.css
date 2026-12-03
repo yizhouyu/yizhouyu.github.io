@@ -225,7 +225,7 @@ dialog .src{font-size:12.5px;color:var(--muted)}
   html.searching #app{grid-template-rows:0 minmax(0,1fr)}
   html.searching #stage{visibility:hidden}
   html.searching #browse>:not(#find):not(#list){display:none}
-  #zoom{right:8px;bottom:auto;top:8px;flex-direction:row}
+  #zoom{left:8px;right:auto;bottom:8px;top:auto;flex-direction:row}
   #zoom button{width:44px;height:44px;border-bottom:0;border-right:1px solid var(--line)}
   #zoom button:last-child{border-right:0}
   #side{border-left:0;border-top:1px solid var(--line);padding:10px 16px calc(28px + env(safe-area-inset-bottom))}
