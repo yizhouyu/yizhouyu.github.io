@@ -1,79 +1,12 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-T39LJ72QFL"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-T39LJ72QFL');
-    </script>
-
-    <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8502e35b873b4becad641200564f6c41"}'></script><!-- End Cloudflare Web Analytics -->
-
-    <!-- GoatCounter Analytics -->
-    <script data-goatcounter="https://yizhouyu.goatcounter.com/count"
-            async src="//gc.zgo.at/count.js"></script>
-    <!-- End GoatCounter Analytics -->
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>我们去过的地方 · Where we've been</title>
-<meta name="description" content="我们去过的国家、美国各州和中国各省，每个地方是哪年哪月去的。A map of the countries, US states and Chinese provinces we have been to, with the month of every visit.">
-<link rel="canonical" href="https://yizhouyu.dev/been/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Yizhou Yu">
-<meta property="og:title" content="我们去过的地方 · Where we've been">
-<meta property="og:description" content="A map of the countries, US states and Chinese provinces we have been to, with the month of every visit.">
-<meta property="og:url" content="https://yizhouyu.dev/been/">
-<meta property="og:image" content="https://yizhouyu.dev/assets/og.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@yizhou_yu">
-<meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E45FF'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='square'%3E%3Cpath d='M4.5 8.5 8 15.5 11.5 8.5M8 15.5V23.5'/%3E%3Cpath d='M13.5 8.5h6l-6 15h6'/%3E%3Cpath d='M20.5 8.5 24 15.5 27.5 8.5M24 15.5V23.5'/%3E%3C/g%3E%3C/svg%3E">
-<script>
-  /* Theme: ?theme= (screenshots) > localStorage 'theme' > system. Same key as the rest of the site. Runs before paint. */
-  (function () {
-    var t = null;
-    try { t = new URLSearchParams(location.search).get('theme'); } catch (e) {}
-    if (t !== 'dark' && t !== 'light') { try { t = localStorage.getItem('theme'); } catch (e) {} }
-    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
-  })();
-</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=ea4926cf">
+<title>Where we've been</title>
+<link rel="canonical" href="https://yizhouyu.dev/trip/">
+<script>location.replace('/trip/' + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=/trip/">
 </head>
-<body>
-<nav id="top"><a id="home" href="/">← yizhouyu.dev</a><span class="sp"></span><button id="aboutb" type="button">说明</button><button id="theme" class="ic" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button">EN</button></nav>
-<main id="app">
-  <header id="head">
-    <p class="cap" id="kicker"></p>
-    <h1 class="d" id="h"></h1>
-    <div id="tabs" role="tablist"><button type="button" role="tab" id="t-world"></button><button type="button" role="tab" id="t-us"></button><button type="button" role="tab" id="t-cn"></button></div>
-    <p id="stat"><b id="num"></b><span id="unit"></span></p>
-    <p id="sub" aria-live="polite"></p>
-  </header>
-  <section id="stage">
-    <canvas id="map" role="img" tabindex="0" aria-label=""></canvas>
-    <p id="load"></p>
-    <div id="tip" hidden></div>
-    <div id="legend"></div>
-    <div id="zoom"><button id="zi" type="button">+</button><button id="zo" type="button">−</button><button id="zh" type="button"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
-  </section>
-  <section id="side">
-    <p id="pick" hidden aria-live="polite"></p>
-    <ol id="list"></ol>
-    <label id="only" hidden><input type="checkbox" id="onlyc"><span id="onlyt"></span></label>
-  </section>
-</main>
-<dialog id="about"><button id="aboutx" type="button">×</button><div id="aboutbody"></div></dialog>
-<noscript><p style="padding:5em 2em">这张地图需要 JavaScript。This map needs JavaScript.</p></noscript>
-<script type="module" src="app.js?v=ea4926cf"></script>
-</body>
+<body><p>This page is now at <a href="/trip/">yizhouyu.dev/trip/</a>.</p></body>
 </html>
