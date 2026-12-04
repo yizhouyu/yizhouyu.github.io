@@ -138,6 +138,7 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 #card .rb{padding:10px 0 0 26px;background:none}
 #pick b{color:var(--ink);font-weight:700;flex:none;max-width:45%}
 #pick span{flex:1}
+#pick span:not(.hint){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25} /* a long capital line takes two lines inside the same 44px bar */
 #pick .x{width:32px;height:32px;font-size:18px;color:var(--muted);flex:none}
 #pick .x:hover{color:var(--ink)}
 .row{border-bottom:1px solid var(--line)}

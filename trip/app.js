@@ -1,7 +1,7 @@
-import { TRIPS, HOME } from './visited.js?v=b5d0ee40';
-import { T } from './i18n.js?v=b5d0ee40';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=b5d0ee40';
-import { createMap } from './map.js?v=b5d0ee40';
+import { TRIPS, HOME } from './visited.js?v=d4596f27';
+import { T } from './i18n.js?v=d4596f27';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=d4596f27';
+import { createMap } from './map.js?v=d4596f27';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -103,7 +103,7 @@ function fitStage() {
   st.style.height = Math.round(Math.max(150, Math.min(h, innerHeight * (innerHeight < 700 ? 0.3 : S.view === 'cn' ? 0.46 : 0.4)))) + 'px';
   document.documentElement.style.setProperty('--strip', st.style.height);
 }
-function build(world, places, states, china) {
+function build(world, places, states, china, capitals) {
   for (const p of places) P.set(p.id, Object.assign({ kind: 'country' }, p));
   for (const s of states.states) P.set(s.id, { id: s.id, zh: s.zh, en: s.en, ab: s.ab, kind: 'state' });
   for (const s of china.provinces) P.set(s.id, { id: s.id, zh: s.zh, en: s.en, kind: 'province' });
@@ -134,6 +134,13 @@ function build(world, places, states, china) {
   for (const f of c.feats) f.pid = f.key;
   // a city that is its own state or province has no separate capital to mark
   for (const id of ['US-DC', 'CN-BJ', 'CN-TJ', 'CN-SH', 'CN-CQ', 'CN-HK', 'CN-MO']) { const f = (isUs(id) ? u : c).feats.find(f => f.pid === id); if (f) f.cap = null; }
+  // the capital or capitals of every country and territory on the world map (data/capitals.json); a shape that is only part of
+  // another (Puerto Rico, Hong Kong, the other pieces of Australia) has none of its own, and Western Sahara has no agreed one
+  const noCode = { 'Somaliland': 'SOL', 'N. Cyprus': 'CYN' };
+  for (const f of w.feats) {
+    const c = f.part ? null : capitals[f.pid || noCode[f.name]];
+    if (c) f.cap = { list: c.c.map(x => ({ at: w.project(x.ll[0], x.ll[1]), zh: x.zh, en: x.en, r: x.r, label: x.r ? { zh: x.zh + '（' + x.r.zh + '）', en: x.en + ' (' + x.r.en + ')' } : null })), kind: c.k || '', self: c.k === 'self' };
+  }
   // base map extras: graticule and ocean names (world), neighbouring land and nearby waters (US, China)
   w.grat = graticule(w.project, 30);
   const pt = (sc, lon, lat, zh, en) => { const q = sc.project(lon, lat); return { zh, en, x: q[0], y: q[1] }; };
@@ -171,7 +178,6 @@ function mapStyle() {
     state: f => f.pid && shown(f.pid) ? 1 : 0,
     color: f => th[cat(f.pid)],
     label: (f, short) => short ? (P.get(f.pid).ab || '') : fname(f),
-    cap: f => f.cap ? f.cap[S.lang] : '',
   };
 }
 function head(count) {
@@ -258,9 +264,15 @@ function card() {
   const up = el('button', 'tall', tall ? '⌄' : '⌃'); up.type = 'button'; up.setAttribute('aria-label', tall ? t.collapse : t.expand); up.onclick = () => { tall = !tall; card(); };
   h.append(el('i', 'sw w-' + cat(id)), nm, up, x); c.append(h);
   if (second(id)) c.append(el('p', 'rd', second(id)));
-  if (f.cap) c.append(el('p', 'rc', '★ ' + t.capital(S.view) + ' · ' + f.cap[S.lang]));
+  if (f.cap) c.append(el('p', 'rc', capLine(f)));
   c.append(detail(id));
   c.hidden = false; placeCard(); c.scrollTop = same ? top : 0;
+}
+// The capital line of a card: "★ Capital · Warsaw". Several capitals say what each does; a city-state says that it is one.
+const paren = s => S.lang === 'zh' ? '（' + s + '）' : ' (' + s + ')';
+function capLine(f, brief) { // brief: with several capitals, the names only (the bar over the list is one line; the map labels say what each does)
+  const k = f.cap, names = k.list.map(c => c[S.lang] + (c.r && !(brief && k.list.length > 1) ? paren(c.r[S.lang]) : '')).join(' · ');
+  return '★ ' + t.capital(S.view, k.kind, k.list.length) + ' · ' + names + (k.self ? paren(t.cityState) : '');
 }
 let tall = false;
 function placeCard() { // on a phone the sheet covers the key under the map and the list, wherever the page is scrolled to; the map stays in view
@@ -318,7 +330,9 @@ function pickNote(f) { // the bar above the list is always there: a hint, or the
   if (!f || (f.pid && shown(f.pid))) { p.append(el('span', 'hint', t.hint)); return; }
   const o = f.pid ? info(f.pid) : null;
   if (S.view === 'world' && f.pid && flag(f.pid)) p.append(flag(f.pid));
-  p.append(el('b', '', fname(f)), el('span', '', (o && o.st ? t.notHere : t.notYet) + (f.cap ? (S.lang === 'zh' ? '。★ ' : '. ★ ') + t.capital(S.view) + ' · ' + f.cap[S.lang] : '')));
+  const msg = el('span', '', (o && o.st ? t.notHere : t.notYet) + (f.cap ? (S.lang === 'zh' ? '。' : '. ') + capLine(f, true) : ''));
+  msg.title = msg.textContent; // the whole line, when the bar has to cut it
+  p.append(el('b', '', fname(f)), msg);
   const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
   p.append(x);
 }
@@ -334,7 +348,9 @@ function select(id, fly, feat) { // nothing scrolls and nothing changes size: th
   map.setSel(picked);
   list(); card(); pickNote(picked); url();
   if (picked && fly) {
-    const b = picked.sbox, mx = Math.max((b[2] - b[0]) * 0.3, 14), my = Math.max((b[3] - b[1]) * 0.3, 14);
+    const b = picked.sbox.slice(); // the main landmass, and the capital too when it lies outside it (Tarawa, Funafuti)
+    if (picked.cap && !picked.cap.self) for (const c of picked.cap.list) { b[0] = Math.min(b[0], c.at[0]); b[1] = Math.min(b[1], c.at[1]); b[2] = Math.max(b[2], c.at[0]); b[3] = Math.max(b[3], c.at[1]); }
+    const mx = Math.max((b[2] - b[0]) * 0.3, 14), my = Math.max((b[3] - b[1]) * 0.3, 14);
     map.flyTo([b[0] - mx, b[1] - my, b[2] + mx, b[3] + my]);
   }
 }
@@ -402,7 +418,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=b5d0ee40', 'data/places.json?v=b5d0ee40', 'data/us-states.json?v=b5d0ee40', 'data/cn-provinces.json?v=b5d0ee40'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=d4596f27', 'data/places.json?v=d4596f27', 'data/us-states.json?v=d4596f27', 'data/cn-provinces.json?v=d4596f27', 'data/capitals.json?v=d4596f27'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -458,6 +474,6 @@ async function start() {
   };
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });
   document.fonts && document.fonts.ready.then(() => map.redraw());
-  window.__been = { S, scenes, info, cur, stats, map, P }; // for tests
+  window.__been = { S, scenes, info, cur, stats, map, P, select }; // for tests
 }
 start();

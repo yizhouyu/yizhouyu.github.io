@@ -17,7 +17,7 @@ export function createMap(canvas, opt) {
   let scene = null, feats = [];
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
   let style = null, sel = null, hover = null, press = null, dots = [], raf = 0, coarse = false, idle = 0;
-  let foilPath = null, lit = [], noise = {}, capSpot = null;
+  let foilPath = null, lit = [], noise = {}, capSpot = [];
   let intro = null, introSeen = -1;
   const KMAX = 40;
   const view = { touched: false };
@@ -206,15 +206,16 @@ export function createMap(canvas, opt) {
     if (active) { raf = requestAnimationFrame(paint); return; }
     const wt = style.lang === 'zh' ? '500' : '600';
     const placed = [];
-    let capAt = null; capSpot = null;
-    if (sel && sel.cap && style.cap(sel)) { // the capital of the selected state or province: a star now, its name after the place names
-      const x = sel.cap.at[0] * k + tx, y = sel.cap.at[1] * k + ty;
+    let capAts = []; capSpot = [];
+    const caps = sel && sel.cap && !sel.cap.self ? sel.cap.list : []; // a city-state has no extra mark: its own dot is the capital
+    for (const c of caps) { // the capital (or capitals) of the selected place: a star now, the names after the place names
+      const x = c.at[0] * k + tx, y = c.at[1] * k + ty;
       ctx.beginPath(); // a five-pointed star (a dot would read as "been there")
       for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6; i ? ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
       ctx.closePath(); ctx.lineJoin = 'round';
       ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.fillStyle = th.label; ctx.fill();
-      capAt = [x, y];
+      capAts.push([x, y, c]);
     }
     const labels = [];
     if (sel) labels.push({ f: sel, on: 1 });
@@ -241,7 +242,7 @@ export function createMap(canvas, opt) {
         else if (!l.fit) continue;
       } else if (small || ctx.measureText(t).width > bwid * 0.92) { y -= (small ? 15 : Math.min(40, (f.sbox[3] - f.sbox[1]) * k / 2 + 10)); above = true; }
       const w = ctx.measureText(t).width / 2 + 4;
-      if (l.on && capAt && Math.abs(x - capAt[0]) < w + 8 && Math.abs(y - capAt[1]) < 16) y = capAt[1] + (y <= capAt[1] ? -18 : 18); // never on top of the capital's star
+      for (const q of capAts) if (l.on && Math.abs(x - q[0]) < w + 8 && Math.abs(y - q[1]) < 16) y = q[1] + (y <= q[1] ? -18 : 18); // never on top of a capital's star
       if (x < w || x > cw - w || y < 10 || y > ch - 10) { if (!l.on) continue; }
       if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 17)) continue;
       placed.push({ x, y, w });
@@ -249,9 +250,9 @@ export function createMap(canvas, opt) {
       ctx.lineWidth = l.on ? 4 : 3; ctx.strokeStyle = above ? th.halo : f.st ? f.col : th.foil[1]; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y);
       ctx.fillStyle = above && th.dark ? th.ink : th.label; ctx.fillText(t, x, y);
     }
-    if (capAt) { // the capital's name: right of its dot, else left, else above; it gives way to the place name
-      const t = style.cap(sel); ctx.font = wt + ' 12px ' + style.font;
-      const w = ctx.measureText(t).width, [x, y] = capAt;
+    for (const [x, y, c] of capAts) { // a capital's name: right of its dot, else left, else above; it gives way to the place name
+      const t = (c.label || c)[style.lang]; ctx.font = wt + ' 12px ' + style.font;
+      const w = ctx.measureText(t).width;
       // right, left, above, below: the first place where the whole name lies inside its own state or province
       // (so it never crosses a border or the selection ring); failing that, the first that is free
       const tries = [[x + 12 + w / 2, y], [x - 12 - w / 2, y], [x, y - 16], [x, y + 16]];
@@ -260,7 +261,7 @@ export function createMap(canvas, opt) {
       const within = q => [[-w / 2 - 2, -8], [w / 2 + 2, -8], [-w / 2 - 2, 8], [w / 2 + 2, 8], [0, 0]].every(o => ctx.isPointInPath(sel.path, (q[0] + o[0] - tx) / k, (q[1] + o[1] - ty) / k));
       const spot = tries.find(q => free(q) && within(q)) || tries.find(free);
       ctx.restore();
-      capSpot = spot ? [spot[0], spot[1], w] : null;
+      capSpot.push(spot ? [spot[0], spot[1], w] : null);
       if (spot) {
         ctx.textAlign = 'center';
         ctx.lineWidth = 3; ctx.strokeStyle = sel.st ? sel.col : th.foil[1]; ctx.lineJoin = 'round'; ctx.strokeText(t, spot[0], spot[1]);

@@ -24,7 +24,8 @@ export const T = {
       return head + tail + (v === 'us' && s.extra.length ? `另外还有${s.extra.join('、')}。` : '');
     },
     summary: (v, b, m, w, dc) => [b ? `两人都去过 ${b} 个${v === 'us' ? '州' : '省级行政区'}` : '', m ? `只有我 ${m} 个` : '', w ? `只有太太 ${w} 个` : ''].filter(Boolean).join('，') + (dc ? '；另有华盛顿特区' : ''),
-    capital: v => v === 'us' ? '首府' : '省会',
+    capital: (v, kind) => v === 'us' ? '首府' : v === 'cn' ? '省会' : kind === 'terr' ? '首府' : kind === 'seat' ? '政府所在地' : '首都',
+    cityState: '城邦',
     legend: { both: '都去过', me: '只有我', wife: '只有太太', foil: '还没去过' },
     eachNote: '两人都去过，不是同一趟', hint: '点地图或名单里的一个地方，看去过几次、哪年哪月',
     replay: '再放一遍', zoomIn: '放大', zoomOut: '缩小', zoomHome: '看全图',
@@ -49,7 +50,7 @@ export const T = {
 <li><b>去过</b>指真的到过那里。订了没去、还在计划中、只在机场转机的，都不算。</li>
 <li><b>「我们」</b>是我和太太。粉色是两人都去过的地方，蓝色只有我去过，黄色只有太太去过。上面的两个人像可以分别关掉；点图例里的一项，只看那一种。点开一个地方，每一趟都标着是谁去的。</li>
 <li>可以只看某一年：那一年去过的地方才是彩色的。</li>
-<li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国，面积不含南极洲。波多黎各和美属维尔京群岛算在美国里，中国香港、中国澳门、中国台湾算在中国里，法国只算欧洲本土。</li>
+<li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国，面积不含南极洲。波多黎各和美属维尔京群岛算在美国里，中国香港、中国澳门、中国台湾算在中国里，法国只算欧洲本土。点一个国家，地图上用星号标出它的首都；有的国家不止一个首都，就分别标出。</li>
 <li><b>美国</b>按州算，分母是 50 个州；华盛顿特区和美国领地单独列出。点一个州，地图上用星号标出它的首府。</li>
 <li><b>中国</b>按 34 个省级行政区算。点一个省，地图上用星号标出它的省会。</li>
 </ul>
@@ -77,7 +78,8 @@ export const T = {
       return head + tail + (v === 'us' && s.extra.length ? ` Also ${s.extra.join(', ')}.` : '');
     },
     summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? 'states' : 'divisions'}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
-    capital: v => 'Capital',
+    capital: (v, kind, n) => kind === 'seat' ? 'Seat of government' : n > 1 ? 'Capitals' : 'Capital',
+    cityState: 'city-state',
     legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', foil: 'Not been to yet' },
     legendShort: { both: 'Both', me: 'Me only', wife: 'Wife only', foil: 'Not yet' }, // on a phone
     eachNote: 'Both been, on separate trips', hint: 'Tap a place on the map or in the list for every visit and its date',
@@ -103,7 +105,7 @@ export const T = {
 <li><b>Been there</b> means we really set foot in it. A booking, a plan or an airport transfer does not count.</li>
 <li><b>We</b> is my wife and me. Pink is where both of us have been, blue only me, yellow only my wife. The two people above can be switched off one at a time; tap an item in the key to see only that kind. Open a place and every visit says who went.</li>
 <li>You can look at one year: only the places visited that year are in colour.</li>
-<li><b>World</b> counts countries; the percentage is out of the 193 UN member states, and the area leaves out Antarctica. Puerto Rico and the US Virgin Islands count as part of the United States; Hong Kong, Macao and Taiwan as part of China; France is the part in Europe.</li>
+<li><b>World</b> counts countries; the percentage is out of the 193 UN member states, and the area leaves out Antarctica. Puerto Rico and the US Virgin Islands count as part of the United States; Hong Kong, Macao and Taiwan as part of China; France is the part in Europe. Select a country and a star marks its capital; a country with more than one gets a star for each.</li>
 <li><b>US</b> counts states out of 50; Washington DC and US territories are listed separately. Select a state and a star marks its capital.</li>
 <li><b>China</b> counts its 34 province-level divisions. Select one and a star marks its capital.</li>
 </ul>

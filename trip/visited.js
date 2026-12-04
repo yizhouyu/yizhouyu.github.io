@@ -122,6 +122,7 @@ export const TRIPS = [
   { when: '', about: { zh: '中学时', en: 'In middle school' }, where: ['FRA'], who: 'me', zh: '学校组织的旅行；另外和父母去过一次', en: 'A school trip; another time with my parents' },
   { when: '', where: ['US-OH'], who: 'me', zh: '在这里考的驾照', en: 'Where I got my driving licence' },
   { when: '', where: ['US-IL'], who: 'me', zh: '芝加哥', en: 'Chicago' },
+  { when: '', where: ['US-IL'], who: 'wife', zh: '', en: '' },
   { when: '', where: ['US-PA'], who: 'me', zh: '费城', en: 'Philadelphia' },
   { when: '2022-06', where: ['US-LA'], who: 'wife', zh: '新奥尔良', en: 'New Orleans' },
   { when: '2015-07', to: '2015-08', where: ['US-MI'], who: 'me', zh: '在安娜堡的密歇根大学读夏校', en: 'Summer school at the University of Michigan in Ann Arbor' },

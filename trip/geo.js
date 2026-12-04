@@ -22,7 +22,7 @@ export function decodeWorld(topo) {
   };
   const out = [];
   for (const g of topo.objects.countries.geometries) {
-    if (g.id === '010') continue; // Antarctica: no scratch-off there
+    if (g.id === '010') continue; // Antarctica: nobody lives there, it is not on the map
     const polys = (g.type === 'Polygon' ? [g.arcs] : g.type === 'MultiPolygon' ? g.arcs : []).map(p => p.map(ring));
     out.push({ key: g.id || '', name: g.properties.name, polys });
   }
@@ -199,7 +199,7 @@ export function usScene(states, extra) {
       f.inset = k === 'main' ? null : k;
       f.meta = it.g.meta || null;
       const cap = f.meta && f.meta.cap;
-      if (cap) { const q = proj[k](cap.ll[0], cap.ll[1]); f.cap = { at: [q[0] * sc + ox, q[1] * sc + oy], zh: cap.zh, en: cap.en }; }
+      if (cap) { const q = proj[k](cap.ll[0], cap.ll[1]); f.cap = { list: [{ at: [q[0] * sc + ox, q[1] * sc + oy], zh: cap.zh, en: cap.en }] }; }
       feats.push(f);
     }
     if (k !== 'main') frames.push({ id: k, box: [sl[0] - 5, sl[1] - 5, sl[0] + sl[2] + 5, sl[1] + sl[3] + 5] });
@@ -220,7 +220,7 @@ export function cnScene(provinces, dash, q) {
   const feats = items.map(it => {
     const f = shape(it.g.key, it.g.name, it.pp.map(poly => poly.map(r => r.map(at)))); f.meta = it.g.meta;
     const cap = f.meta && f.meta.cap;
-    if (cap) f.cap = { at: at(proj(cap.ll[0], cap.ll[1])), zh: cap.zh, en: cap.en };
+    if (cap) f.cap = { list: [{ at: at(proj(cap.ll[0], cap.ll[1])), zh: cap.zh, en: cap.en }] };
     return f;
   });
   // the mainland, Hainan and Taiwan: what a small screen frames first (the dashed line runs far to the south)
