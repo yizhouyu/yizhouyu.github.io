@@ -1,7 +1,7 @@
-import { TRIPS } from './visited.js?v=3897960a';
-import { T } from './i18n.js?v=3897960a';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=3897960a';
-import { createMap } from './map.js?v=3897960a';
+import { TRIPS } from './visited.js?v=50a2799d';
+import { T } from './i18n.js?v=50a2799d';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=50a2799d';
+import { createMap } from './map.js?v=50a2799d';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -99,8 +99,8 @@ function fitStage() {
   const st = $('#stage');
   for (const k in scenes) scenes[k].focus = narrow.matches && scenes[k].main ? scenes[k].main : null;
   if (!narrow.matches || document.body.classList.contains('cover')) { st.style.height = ''; return; }
-  const sc = scenes[S.view], b = sc.focus || [0, 0, sc.W, sc.H], w = st.clientWidth - 20, h = w * (b[3] - b[1]) / (b[2] - b[0]) + $('#legend').offsetHeight + 26;
-  st.style.height = Math.round(Math.max(150, Math.min(h, innerHeight * (innerHeight < 700 ? 0.3 : S.view === 'cn' ? 0.42 : 0.36)))) + 'px';
+  const sc = scenes[S.view], b = sc.focus || [0, 0, sc.W, sc.H], w = st.clientWidth - 16, h = w * (b[3] - b[1]) / (b[2] - b[0]) + $('#legend').offsetHeight + 14;
+  st.style.height = Math.round(Math.max(150, Math.min(h, innerHeight * (innerHeight < 700 ? 0.3 : S.view === 'cn' ? 0.46 : 0.4)))) + 'px';
   document.documentElement.style.setProperty('--strip', st.style.height);
 }
 function build(world, places, states, china) {
@@ -321,17 +321,20 @@ function select(id, fly, feat, quiet) { // quiet: do not scroll the page (a link
   else if (picked) { $('#side').scrollTop = 0; if (narrow.matches) $('#pick').scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); }
 }
 function legend() { // the key is also the numbers and a filter: tap a kind to see only that kind
-  const s = stats(), lg = $('#legend'); lg.textContent = '';
+  const s = stats(), lg = $('#legend'), words = narrow.matches && t.legendShort ? t.legendShort : t.legend; lg.textContent = '';
+  // two rows on a phone (kinds and the zoom buttons; notes and replay), one line on a desktop
+  const l1 = el('div', 'l1'), l2 = el('div', 'l2');
   for (const c of ['both', 'me', 'wife']) {
     const b = el('button', 'lg' + (S.only === c ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', S.only === c ? 'true' : 'false');
-    b.append(el('i', 'sw w-' + c), t.legend[c] + ' ', el('b', '', String(s[c])));
+    b.append(el('i', 'sw w-' + c), words[c] + ' ', el('b', '', String(s[c])));
     b.onclick = () => { S.only = S.only === c ? '' : c; if (S.only && S.only !== 'both' && !S[S.only]) { S.me = S.wife = true; } refilter(); };
-    lg.append(b);
+    l1.append(b);
   }
-  const part = el('span', 'lg note'); part.append(el('i', 'sw w-both part'), el('i', 'ring'), t.legend.part); lg.append(part);
-  const foil = el('span', 'lg note'); foil.append(el('i', 'sw foil'), t.legend.foil); lg.append(foil);
+  const part = el('span', 'lg note'); part.append(el('i', 'sw w-both part'), el('i', 'ring'), words.part); l2.append(part);
+  const foil = el('span', 'lg note'); foil.append(el('i', 'sw foil'), words.foil); l2.append(foil);
   const r = el('button', 'replay', '↺'); r.append(el('span', '', ' ' + t.replay)); r.type = 'button'; r.setAttribute('aria-label', t.replay); r.title = t.replay; r.onclick = () => play(2400); r.hidden = reduced;
-  lg.append(r);
+  l2.append(r);
+  lg.append(l1, l2);
 }
 function refilter() { if (S.sel && !shown(S.sel)) { S.sel = null; picked = null; map.setSel(null); } update(); }
 function texts() {
@@ -382,7 +385,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=3897960a', 'data/places.json?v=3897960a', 'data/us-states.json?v=3897960a', 'data/cn-provinces.json?v=3897960a'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=50a2799d', 'data/places.json?v=50a2799d', 'data/us-states.json?v=50a2799d', 'data/cn-provinces.json?v=50a2799d'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -390,7 +393,7 @@ async function start() {
   const tip = $('#tip');
   map = createMap($('#map'), {
     reduced,
-    pad: () => narrow.matches ? { t: 10, r: 10, b: Math.max(48, $('#legend').offsetHeight + 16), l: 10 } : { t: 72, r: 30, b: 76, l: 30 },
+    pad: () => narrow.matches ? { t: 8, r: 8, b: $('#legend').offsetHeight + 6, l: 8 } : { t: 72, r: 30, b: 76, l: 30 },
     onPick: f => { // a tap on the selected place, or on the sea, takes the selection off
       lastPick = performance.now(); tip.hidden = true;
       if (f && f.part) f = scenes[S.view].byPid.get(f.pid);
@@ -425,7 +428,7 @@ async function start() {
   $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); update(); if ($('#about').open) about(); };
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
-  narrow.addEventListener('change', () => { fitStage(); map.refit(); });
+  narrow.addEventListener('change', () => { update(); map.refit(); });
   addEventListener('resize', () => { if (narrow.matches) fitStage(); });
   const about = () => { $('#aboutbody').innerHTML = t.aboutHtml; $('#aboutx').setAttribute('aria-label', t.close); };
   $('#aboutb').onclick = () => { about(); $('#about').showModal(); };

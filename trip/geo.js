@@ -117,12 +117,13 @@ function shape(key, name, ppolys) {
   const parts = [];
   for (const poly of ppolys) {
     let pa = 0, px0 = 1e9, py0 = 1e9, px1 = -1e9, py1 = -1e9;
+    const one = new Path2D();
     poly.forEach((pts, ri) => {
       if (pts.length < 3) return;
       let a = 0, cx = 0, cy = 0;
-      path.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) path.lineTo(pts[i][0], pts[i][1]);
-      path.closePath();
+      one.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) one.lineTo(pts[i][0], pts[i][1]);
+      one.closePath();
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i], q = pts[(i + 1) % pts.length], c = p[0] * q[1] - q[0] * p[1];
         a += c; cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c;
@@ -135,13 +136,14 @@ function shape(key, name, ppolys) {
     });
     if (px1 < px0) continue;
     total += Math.max(0, pa);
-    parts.push([pa, px0, py0, px1, py1]);
+    path.addPath(one);
+    parts.push([pa, px0, py0, px1, py1, one]);
     if (px0 < x0) x0 = px0; if (px1 > x1) x1 = px1; if (py0 < y0) y0 = py0; if (py1 > y1) y1 = py1;
   }
   let s = [1e9, 1e9, -1e9, -1e9];
   for (const p of parts) if (p[0] >= big * 0.03) { s[0] = Math.min(s[0], p[1]); s[1] = Math.min(s[1], p[2]); s[2] = Math.max(s[2], p[3]); s[3] = Math.max(s[3], p[4]); }
   if (s[2] < s[0]) s = [x0, y0, x1, y1];
-  return { key, name, path, box: [x0, y0, x1, y1], sbox: s, area: total, big, c: [bx, by] };
+  return { key, name, path, box: [x0, y0, x1, y1], sbox: s, area: total, big, c: [bx, by], pieces: parts.length > 1 ? parts.map(p => ({ w: p[3] - p[1], h: p[4] - p[2], path: p[5] })) : null };
 }
 
 export function worldScene(geoms) {

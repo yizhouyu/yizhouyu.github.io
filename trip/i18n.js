@@ -14,7 +14,7 @@ export const T = {
     sub: (v, s, yr) => {
       const u = { world: '个国家', us: '个州', cn: '个省级行政区' }[v], noun = u.slice(1);
       const head = {
-        all: `我和太太合起来去过 ${s.n} ${u}：两人都去过 ${s.both} 个，只有我 ${s.me} 个，只有太太 ${s.wife} 个。`,
+        all: `我和太太合起来去过 ${s.n} ${u}` + (k => k.length ? '：' + k.join('，') : '')([s.both && `两人都去过 ${s.both} 个`, s.me && `只有我 ${s.me} 个`, s.wife && `只有太太 ${s.wife} 个`].filter(Boolean)) + '。', // a kind with nothing in it is left out
         mine: `我去过 ${s.n} ${u}，其中 ${s.shownBoth} 个太太也去过。`,
         hers: `太太去过 ${s.n} ${u}，其中 ${s.shownBoth} 个我也去过。`,
         both: `我和太太都去过 ${s.n} ${u}` + (s.n && s.together === s.n ? '，都是两人一起去的' : s.together ? `，其中 ${s.together} 个是两人一起去的` : '') + '。',
@@ -66,7 +66,7 @@ export const T = {
     sub: (v, s, yr) => {
       const u = { world: ['country', 'countries'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v], n = k => k + ' ' + u[k === 1 ? 0 : 1];
       const head = {
-        all: `Between the two of us, my wife and I have been to ${n(s.n)}: both of us ${s.both}, only me ${s.me}, only my wife ${s.wife}.`,
+        all: `Between the two of us, my wife and I have been to ${n(s.n)}` + (k => k.length ? ': ' + k.join(', ') : '')([s.both && `both of us ${s.both}`, s.me && `only me ${s.me}`, s.wife && `only my wife ${s.wife}`].filter(Boolean)) + '.', // a kind with nothing in it is left out
         mine: `I have been to ${n(s.n)}; my wife has been to ${s.shownBoth} of them too.`,
         hers: `My wife has been to ${n(s.n)}; I have been to ${s.shownBoth} of them too.`,
         both: `My wife and I have both been to ${n(s.n)}` + (s.n && s.together === s.n ? ', all of them together' : s.together ? `, ${s.together} of them together` : '') + '.',
@@ -78,6 +78,7 @@ export const T = {
     summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? 'states' : 'divisions'}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
     capital: v => 'Capital',
     legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', part: 'Striped or hollow: on separate trips', foil: 'Not been to yet' },
+    legendShort: { both: 'Both', me: 'Me only', wife: 'Wife only', part: 'Stripes or ring: separate trips', foil: 'Not yet' }, // on a phone
     replay: 'Play again', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomHome: 'Whole map',
     mapLabel: { world: 'World map: countries and territories we have been to are in colour, the rest is gold. The full list is next to the map.', us: 'Map of the United States: states we have been to are in colour, the rest is gold. The full list is next to the map.', cn: 'Map of China: provinces we have been to are in colour, the rest is gold. The full list is next to the map.' },
     listLabel: 'Places we have been',

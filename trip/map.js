@@ -28,7 +28,7 @@ export function createMap(canvas, opt) {
   let scene = null, feats = [];
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
   let style = null, sel = null, hover = null, press = null, dots = [], raf = 0, coarse = false, idle = 0;
-  let foilPath = null, lit = [], noise = {};
+  let foilPath = null, lit = [], noise = {}, capSpot = null;
   let intro = null, introSeen = -1;
   const KMAX = 40;
   const view = { touched: false };
@@ -190,18 +190,23 @@ export function createMap(canvas, opt) {
     if (hover && hover !== sel) { ctx.fillStyle = th.hover; ctx.fill(hover.path); }   // hover: a lighter wash, no outline
     if (press && press !== sel) { ctx.fillStyle = th.press; ctx.fill(press.path); }   // pressed: a darker wash
     if (sel) { // selected: lifted off the map. A soft shadow and a ring, the shape again, a white key line. No black outline.
+      let ring = sel.path;
+      if (sel.pieces) { // far-off specks (under 6x6 px on screen) keep their colour but get no ring: no string of little circles
+        ring = new Path2D();
+        for (const p of sel.pieces) if (p.w * k >= 6 || p.h * k >= 6) ring.addPath(p.path);
+      }
       ctx.save();
       ctx.shadowColor = th.shadow; ctx.shadowBlur = 14 * d; ctx.shadowOffsetY = 3 * d;
-      ctx.strokeStyle = th.sel; ctx.lineWidth = 5 / k; ctx.stroke(sel.path);
+      ctx.strokeStyle = th.sel; ctx.lineWidth = 5 / k; ctx.stroke(ring);
       ctx.restore();
       refill(sel);
-      ctx.strokeStyle = th.selKey; ctx.lineWidth = 2 / k; ctx.stroke(sel.path);
+      ctx.strokeStyle = th.selKey; ctx.lineWidth = 2 / k; ctx.stroke(ring);
     }
 
     // screen space: dots for places too small to see or tap, then names
     ctx.setTransform(d, 0, 0, d, 0, 0);
     dots = [];
-    const R = 4;
+    const R = k / kMin < 1.6 ? 3.6 : 4.6; // smaller on the whole map, where Europe's dots would run together (the tap range stays the same)
     for (const f of feats) {
       const wpx = (f.sbox[2] - f.sbox[0]) * k, hpx = (f.sbox[3] - f.sbox[1]) * k;
       if ((!f.st && !scene.dotsAll) || (wpx >= 12 && hpx >= 12)) continue; // smaller than 12x12 px on screen (on the US and China maps also the ones not visited)
@@ -219,7 +224,7 @@ export function createMap(canvas, opt) {
     if (active) { raf = requestAnimationFrame(paint); return; }
     const wt = style.lang === 'zh' ? '500' : '600';
     const placed = [];
-    let capAt = null;
+    let capAt = null; capSpot = null;
     if (sel && sel.cap && style.cap(sel)) { // the capital of the selected state or province: a ringed dot now, its name after the place names
       const x = sel.cap.at[0] * k + tx, y = sel.cap.at[1] * k + ty;
       ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill();
@@ -262,8 +267,15 @@ export function createMap(canvas, opt) {
     if (capAt) { // the capital's name: right of its dot, else left, else above; it gives way to the place name
       const t = style.cap(sel); ctx.font = wt + ' 12px ' + style.font;
       const w = ctx.measureText(t).width, [x, y] = capAt;
-      const tries = [[x + 6 + 4.5 + w / 2, y], [x - 6 - 4.5 - w / 2, y], [x, y - 14]];
-      const spot = tries.find(q => q[0] - w / 2 > 4 && q[0] + w / 2 < cw - 4 && q[1] > 10 && !placed.some(p => Math.abs(p.x - q[0]) < p.w + w / 2 + 4 && Math.abs(p.y - q[1]) < 17));
+      // right, left, above, below: the first place where the whole name lies inside its own state or province
+      // (so it never crosses a border or the selection ring); failing that, the first that is free
+      const tries = [[x + 6 + 4.5 + w / 2, y], [x - 6 - 4.5 - w / 2, y], [x, y - 15], [x, y + 15]];
+      const free = q => q[0] - w / 2 > 4 && q[0] + w / 2 < cw - 4 && q[1] > 10 && q[1] < ch - 10 && !placed.some(p => Math.abs(p.x - q[0]) < p.w + w / 2 + 4 && Math.abs(p.y - q[1]) < 17);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const within = q => [[-w / 2 - 2, -8], [w / 2 + 2, -8], [-w / 2 - 2, 8], [w / 2 + 2, 8], [0, 0]].every(o => ctx.isPointInPath(sel.path, (q[0] + o[0] - tx) / k, (q[1] + o[1] - ty) / k));
+      const spot = tries.find(q => free(q) && within(q)) || tries.find(free);
+      ctx.restore();
+      capSpot = spot ? [spot[0], spot[1], w] : null;
       if (spot) {
         ctx.textAlign = 'center';
         ctx.lineWidth = 3; ctx.strokeStyle = sel.st ? sel.col : th.foil[1]; ctx.lineJoin = 'round'; ctx.strokeText(t, spot[0], spot[1]);
@@ -419,7 +431,7 @@ export function createMap(canvas, opt) {
     redraw: () => draw(true),
     zoom: f => zoomAt(cw / 2, ch / 2, f),
     flyTo, home,
-    state: () => ({ k, tx, ty, kMin, cw, ch }),
+    state: () => ({ k, tx, ty, kMin, cw, ch, capSpot }),
     screen: (x, y) => [x * k + tx, y * k + ty],
     canvas,
   };
