@@ -4,6 +4,7 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 export const T = {
   zh: {
     title: '我们去过的地方', other: "Where we've been",
+    desc: '我们去过的国家、美国各州和中国各省，每个地方是哪年哪月去的。',
     about: '说明', share: '复制链接', copied: '已复制', lang: 'EN', themeLabel: '浅色 / 深色',
     kicker: '旅行地图',
     tabs: { world: '世界', us: '美国', cn: '中国' }, tabsLabel: '选一张地图',
@@ -11,23 +12,23 @@ export const T = {
     person: { me: '我', wife: '太太' }, whoLabel: '看谁去过的地方',
     allTime: '所有时间', yearLabel: '看哪一年', inYear: y => `${y} 年：`,
     source: '做一张自己的',
-    sub: (v, s, yr) => {
+    sub: (v, s, yr, short) => { // short: a phone with a short screen (the head must fit in two lines)
       const u = { world: '个国家', us: '个州', cn: '个省级行政区' }[v], noun = u.slice(1);
       const head = {
-        all: `我和太太合起来去过 ${s.n} ${u}` + (k => k.length ? '：' + k.join('，') : '')([s.both && `两人都去过 ${s.both} 个`, s.me && `只有我 ${s.me} 个`, s.wife && `只有太太 ${s.wife} 个`].filter(Boolean)) + '。', // a kind with nothing in it is left out
-        mine: `我去过 ${s.n} ${u}，其中 ${s.shownBoth} 个太太也去过。`,
-        hers: `太太去过 ${s.n} ${u}，其中 ${s.shownBoth} 个我也去过。`,
+        all: `${short ? '合起来去过' : '我和太太合起来去过'} ${s.n} ${u}` + (k => k.length ? '：' + k.join('，') : '')([s.both && `两人都去过 ${s.both} 个`, s.me && `只有我 ${s.me} 个`, s.wife && `只有太太 ${s.wife} 个`].filter(Boolean)) + '。', // a kind with nothing in it is left out
+        mine: `我去过 ${s.n} ${u}` + (s.shownBoth ? `，其中 ${s.shownBoth} 个太太也去过` : '') + '。', // nothing is said about a count of 0
+        hers: `太太去过 ${s.n} ${u}` + (s.shownBoth ? `，其中 ${s.shownBoth} 个我也去过` : '') + '。',
         both: `我和太太都去过 ${s.n} ${u}` + (s.n && s.together === s.n ? '，都是两人一起去的' : s.together ? `，其中 ${s.together} 个是两人一起去的` : '') + '。',
         me: `只有我去过的${noun}：${s.n} 个。`, wife: `只有太太去过的${noun}：${s.n} 个。`,
       }[s.view];
-      const tail = yr || !s.n ? '' : v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` : `占 34 个省级行政区的 ${s.pct}%。`;
+      const tail = yr || !s.n || short ? '' : v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` : `占 34 个省级行政区的 ${s.pct}%。`;
       return head + tail + (v === 'us' && s.extra.length ? `另外还有${s.extra.join('、')}。` : '');
     },
     summary: (v, b, m, w, dc) => [b ? `两人都去过 ${b} 个${v === 'us' ? '州' : '省级行政区'}` : '', m ? `只有我 ${m} 个` : '', w ? `只有太太 ${w} 个` : ''].filter(Boolean).join('，') + (dc ? '；另有华盛顿特区' : ''),
     capital: (v, kind) => v === 'us' ? '首府' : v === 'cn' ? '省会' : kind === 'terr' ? '首府' : kind === 'seat' ? '政府所在地' : '首都',
     cityState: '城邦',
     legend: { both: '都去过', me: '只有我', wife: '只有太太', foil: '还没去过' },
-    eachNote: '两人都去过，不是同一趟', hint: '点地图或名单里的一个地方，看去过几次、哪年哪月',
+    eachNote: '两人都去过，不是同一趟', hint: '点一个地方，看去过几次、哪年哪月',
     replay: '再放一遍', zoomIn: '放大', zoomOut: '缩小', zoomHome: '看全图',
     mapLabel: { world: '世界地图：去过的国家和地区是彩色的，其余是金色。旁边有完整名单。', us: '美国地图：去过的州是彩色的，其余是金色。旁边有完整名单。', cn: '中国地图：去过的省级行政区是彩色的，其余是金色。旁边有完整名单。' },
     listLabel: '去过的地方',
@@ -58,6 +59,7 @@ export const T = {
   },
   en: {
     title: "Where we've been", other: '我们去过的地方',
+    desc: 'A map of the countries, US states and Chinese provinces we have been to, with the month of every visit.',
     about: 'About', share: 'Copy link', copied: 'Copied', lang: '中文', themeLabel: 'Light / dark',
     kicker: 'Travel map',
     tabs: { world: 'World', us: 'USA', cn: 'China' }, tabsLabel: 'Choose a map',
@@ -65,16 +67,16 @@ export const T = {
     person: { me: 'Me', wife: 'My wife' }, whoLabel: 'Whose places to show',
     allTime: 'All time', yearLabel: 'Year', inYear: y => `In ${y}: `,
     source: 'Make your own map',
-    sub: (v, s, yr) => {
+    sub: (v, s, yr, short) => {
       const u = { world: ['country', 'countries'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v], n = k => k + ' ' + u[k === 1 ? 0 : 1];
       const head = {
-        all: `Between the two of us, my wife and I have been to ${n(s.n)}` + (k => k.length ? ': ' + k.join(', ') : '')([s.both && `both of us ${s.both}`, s.me && `only me ${s.me}`, s.wife && `only my wife ${s.wife}`].filter(Boolean)) + '.', // a kind with nothing in it is left out
-        mine: `I have been to ${n(s.n)}; my wife has been to ${s.shownBoth} of them too.`,
-        hers: `My wife has been to ${n(s.n)}; I have been to ${s.shownBoth} of them too.`,
+        all: `${short ? 'We have been to' : 'Between the two of us, my wife and I have been to'} ${n(s.n)}` + (k => k.length ? ': ' + k.join(', ') : '')([s.both && `both of us ${s.both}`, s.me && `only me ${s.me}`, s.wife && `only my wife ${s.wife}`].filter(Boolean)) + '.', // a kind with nothing in it is left out
+        mine: `I have been to ${n(s.n)}` + (s.shownBoth ? `; my wife has been to ${s.shownBoth} of them too` : '') + '.',
+        hers: `My wife has been to ${n(s.n)}` + (s.shownBoth ? `; I have been to ${s.shownBoth} of them too` : '') + '.',
         both: `My wife and I have both been to ${n(s.n)}` + (s.n && s.together === s.n ? ', all of them together' : s.together ? `, ${s.together} of them together` : '') + '.',
         me: `Only I have been to: ${n(s.n)}.`, wife: `Only my wife has been to: ${n(s.n)}.`,
       }[s.view];
-      const tail = yr || !s.n ? '' : v === 'world' ? ` That is ${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.` : v === 'us' ? ` That is ${s.pct}% of the 50 states.` : ` That is ${s.pct}% of the 34.`;
+      const tail = yr || !s.n || short ? '' : v === 'world' ? ` That is ${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.` : v === 'us' ? ` That is ${s.pct}% of the 50 states.` : ` That is ${s.pct}% of the 34.`;
       return head + tail + (v === 'us' && s.extra.length ? ` Also ${s.extra.join(', ')}.` : '');
     },
     summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? 'states' : 'divisions'}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
@@ -82,7 +84,7 @@ export const T = {
     cityState: 'city-state',
     legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', foil: 'Not been to yet' },
     legendShort: { both: 'Both', me: 'Me only', wife: 'Wife only', foil: 'Not yet' }, // on a phone
-    eachNote: 'Both been, on separate trips', hint: 'Tap a place on the map or in the list for every visit and its date',
+    eachNote: 'Both been, on separate trips', hint: 'Tap a place to see when we went',
     replay: 'Play again', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomHome: 'Whole map',
     mapLabel: { world: 'World map: countries and territories we have been to are in colour, the rest is gold. The full list is next to the map.', us: 'Map of the United States: states we have been to are in colour, the rest is gold. The full list is next to the map.', cn: 'Map of China: provinces we have been to are in colour, the rest is gold. The full list is next to the map.' },
     listLabel: 'Places we have been',

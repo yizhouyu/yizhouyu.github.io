@@ -1,7 +1,7 @@
-import { TRIPS, HOME } from './visited.js?v=5212791e';
-import { T } from './i18n.js?v=5212791e';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=5212791e';
-import { createMap } from './map.js?v=5212791e';
+import { TRIPS, HOME } from './visited.js?v=11fe345c';
+import { T } from './i18n.js?v=11fe345c';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=11fe345c';
+import { createMap } from './map.js?v=11fe345c';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -20,6 +20,7 @@ let t = T[S.lang];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || qs.get('still') === '1';
 const touch = matchMedia('(pointer: coarse)').matches;
 const narrow = matchMedia('(max-width: 760px), (max-height: 559px)'); // one column: phones, and any short screen (a phone on its side)
+const short = matchMedia('(max-width: 760px) and (max-height: 700px)'); // a small phone held upright (iPhone SE, 664 high in an in-app browser): the head is made smaller
 
 // Every colour is a CSS variable in style.css (two palettes, light and dark); the canvas reads them from there.
 if (qs.get('pal') === 'morandi') document.documentElement.dataset.palette = 'morandi';
@@ -100,7 +101,8 @@ function fitStage() {
   for (const k in scenes) scenes[k].focus = narrow.matches && scenes[k].main ? scenes[k].main : null;
   if (!narrow.matches || document.body.classList.contains('cover')) { st.style.height = ''; return; }
   const sc = scenes[S.view], b = sc.focus || [0, 0, sc.W, sc.H], w = st.clientWidth - 16, h = w * (b[3] - b[1]) / (b[2] - b[0]) + $('#legend').offsetHeight + 14;
-  st.style.height = Math.round(Math.max(150, Math.min(h, innerHeight * (innerHeight < 700 ? 0.3 : S.view === 'cn' ? 0.46 : 0.4)))) + 'px';
+  // on a short screen the map itself (without the key under it) is a third of the screen's height, whatever the head takes
+  st.style.height = Math.round(short.matches ? $('#legend').offsetHeight + innerHeight / 3 : Math.max(150, Math.min(h, innerHeight * (innerHeight < 700 ? 0.3 : S.view === 'cn' ? 0.46 : 0.4)))) + 'px';
   document.documentElement.style.setProperty('--strip', st.style.height);
 }
 function build(world, places, states, china, capitals) {
@@ -161,7 +163,8 @@ function stats() {
   const sc = scenes[S.view], unit = S.view === 'us' ? (f => isUs(f.pid) && f.pid !== 'US-DC') : (f => !f.part);
   const all = sc.feats.filter(f => f.pid && cat(f.pid)), lit = all.filter(f => shown(f.pid)), counted = lit.filter(unit);
   const o = { n: counted.length, together: counted.filter(f => cur(f.pid).kind === 'tog').length };
-  for (const c of ['both', 'me', 'wife']) o[c] = all.filter(f => unit(f) && cat(f.pid) === c).length;
+  // (a person who is switched off has no places on the map: that kind counts 0)
+  for (const c of ['both', 'me', 'wife']) o[c] = c === 'both' || S[c] ? all.filter(f => unit(f) && cat(f.pid) === c).length : 0;
   o.shownBoth = counted.filter(f => cat(f.pid) === 'both').length;
   if (S.view === 'world') { const un = counted.filter(f => P.get(f.pid).un).length; o.pct = (un / 193 * 100).toFixed(1); o.land = Math.round(lit.reduce((a, f) => a + f.km2, 0) / landAll * 100); }
   else if (S.view === 'cn') o.pct = Math.round(o.n / 34 * 100);
@@ -175,6 +178,7 @@ function mapStyle() {
   const th = readTheme();
   return {
     theme: th, font: FONT, touch, lang: S.lang,
+    bottom: narrow.matches ? $('#legend').offsetHeight : 0, // on a phone the key covers the lower edge of the canvas: that part is not the map
     state: f => f.pid && shown(f.pid) ? 1 : 0,
     color: f => th[cat(f.pid)],
     label: (f, short) => short ? (P.get(f.pid).ab || '') : fname(f),
@@ -184,7 +188,7 @@ function head(count) {
   const s = stats();
   $('#num').textContent = count == null ? s.n : count;
   $('#unit').textContent = t.unit[S.view] + (S.year ? ' · ' + S.year : '');
-  $('#sub').textContent = (S.year ? t.inYear(S.year) : '') + t.sub(S.view, s, !!S.year);
+  $('#sub').textContent = (S.year ? t.inYear(S.year) : '') + t.sub(S.view, s, !!S.year, short.matches);
   if (document.body.classList.contains('cover')) { // the link-preview picture: the key in three lines instead of the sentence
     const p = $('#sub'); p.textContent = '';
     for (const c of ['both', 'me', 'wife']) { const l = el('span', 'ck'); l.append(el('i', 'sw w-' + c), T.zh.legend[c] + ' ' + s[c]); p.append(l); }
@@ -359,7 +363,7 @@ function legend() { // the key is also the numbers and a filter: tap a kind to s
   // two rows on a phone (kinds and the zoom buttons; notes and replay), one line on a desktop
   const l1 = el('div', 'l1'), l2 = el('div', 'l2');
   for (const c of ['both', 'me', 'wife']) {
-    const b = el('button', 'lg' + (S.only === c ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', S.only === c ? 'true' : 'false');
+    const b = el('button', 'lg' + (S.only === c ? ' on' : '') + (c !== 'both' && !S[c] ? ' off' : '')); b.type = 'button'; b.setAttribute('aria-pressed', S.only === c ? 'true' : 'false');
     b.append(el('i', 'sw w-' + c), words[c] + ' ', el('b', '', String(s[c])));
     b.onclick = () => { S.only = S.only === c ? '' : c; if (S.only && S.only !== 'both' && !S[S.only]) { S.me = S.wife = true; } refilter(); };
     l1.append(b);
@@ -373,7 +377,9 @@ function refilter() { if (S.sel && !shown(S.sel)) { S.sel = null; picked = null;
 function texts() {
   t = T[S.lang];
   document.documentElement.lang = S.lang === 'zh' ? 'zh-Hans' : 'en';
-  document.title = t.title + ' · ' + t.other;
+  document.title = t.title; // the page's own language only (the addresses of link previews keep both, in index.html)
+  const meta = (sel, v) => { const m = document.querySelector(sel); if (m) m.setAttribute('content', v); };
+  meta('meta[name=description]', t.desc); meta('meta[property="og:title"]', t.title); meta('meta[property="og:description"]', t.desc);
   $('#home').textContent = '← ' + location.hostname; $('#aboutb').textContent = t.about; $('#share').textContent = t.share; $('#srca').textContent = t.source + ' ↗'; $('#lang').textContent = t.lang;
   $('#theme').setAttribute('aria-label', t.themeLabel); $('#theme').title = t.themeLabel;
   const cover = document.body.classList.contains('cover');
@@ -418,7 +424,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=5212791e', 'data/places.json?v=5212791e', 'data/us-states.json?v=5212791e', 'data/cn-provinces.json?v=5212791e', 'data/capitals.json?v=5212791e'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=11fe345c', 'data/places.json?v=11fe345c', 'data/us-states.json?v=11fe345c', 'data/cn-provinces.json?v=11fe345c', 'data/capitals.json?v=11fe345c'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -462,6 +468,7 @@ async function start() {
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
   narrow.addEventListener('change', () => { update(); map.refit(); });
+  short.addEventListener('change', () => { update(); map.refit(); });
   addEventListener('resize', () => { if (narrow.matches) fitStage(); placeCard(); });
   addEventListener('scroll', () => { if (!$('#card').hidden) placeCard(); }, { passive: true });
   const about = () => { $('#aboutbody').innerHTML = t.aboutHtml; $('#aboutx').setAttribute('aria-label', t.close); };

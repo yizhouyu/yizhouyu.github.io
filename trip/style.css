@@ -99,6 +99,7 @@ ol,ul{list-style:none}
 .lg{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;min-height:30px;padding:0 4px;border:1px solid transparent;border-radius:4px;font:inherit;color:inherit}
 button.lg:hover{background:var(--bg-2)}
 button.lg.on{background:var(--bg-2);border-color:var(--line)}
+.lg.off{opacity:.45} /* a person who is switched off: that kind has nothing on the map */
 .lg b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
 .sw{width:14px;height:14px;flex:none;display:inline-block;border-radius:3px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}
 .sw.w-both{background:var(--w-both)}.sw.w-me{background:var(--w-me)}.sw.w-wife{background:var(--w-wife)}
@@ -127,8 +128,8 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 #pick .hint{color:var(--muted)}
 #pick span{overflow:hidden;text-overflow:ellipsis}
 /* the details of the selected place lie over the list: opening or closing them moves nothing on the page */
-#card{grid-area:side;z-index:2;background:var(--bg);border-left:1px solid var(--line);border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;padding:14px 22px 24px 28px}
-.ch{display:flex;align-items:center;gap:12px}
+#card{grid-area:side;z-index:2;background:var(--bg);border-left:1px solid var(--line);border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;padding:0 22px 24px 28px}
+.ch{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:1;background:var(--bg);padding:14px 0 4px} /* the name and the close button stay at the top while the card scrolls */
 .cn{flex:1;min-width:0;margin:0;font-size:18px;font-weight:700;line-height:1.3}
 :lang(zh-Hans) .cn{font-weight:600}
 .ch .x,.ch .tall{flex:none;width:32px;height:32px;font-size:20px;color:var(--muted)}
@@ -210,7 +211,7 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
   #unit{font-size:12px;max-width:9.5em}
   #sub{grid-column:1/3;font-size:12.5px;margin-top:10px;min-height:0}
   #filters{grid-column:1/3}
-  #year{min-height:44px}
+  #year{min-height:44px;font-size:16px} /* a form control under 16px makes iPhone zoom the page when it is opened */
   #stage{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:3;height:240px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   /* one bar under the map, 84px, nothing on top of the map: row 1 (44px) the three kinds and, at the right edge, + and "whole map";
      row 2 (32px) the two notes and, at the right edge, replay */
@@ -219,7 +220,9 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
   .l2{display:flex;align-items:center;gap:10px;height:32px}
   button.lg{min-height:44px;padding:0}
   .lg.note{min-height:28px;padding:0}
-  .replay{position:relative;margin-left:auto;width:32px;height:32px;min-height:0;padding:0}
+  .replay{position:relative;margin-left:auto;width:32px;height:32px;min-height:0;padding:0;border:0;background:none;border-radius:6px;font-size:18px;color:var(--ink-2)} /* the same plain icon button as + and the whole-map button */
+  .replay:active,#zoom button:active{background:var(--bg-2)}
+  #zoom button{border-radius:6px;color:var(--ink-2)}
   .replay::after{content:"";position:absolute;inset:-6px 0} /* the tap range reaches 44px */
   .replay span{display:none}
   #zoom{right:4px;top:auto;bottom:36px;flex-direction:row;border:0;border-radius:0;background:none}
@@ -227,7 +230,8 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
   #zo{display:none!important} /* touch: pinch to zoom out; + and "whole map" stay */
   #side{border-left:0;border-top:0;overflow:visible;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   #pick{padding:0 8px 0 16px}
-  #card{position:fixed;left:0;right:0;bottom:0;z-index:4;border-left:0;padding:12px 16px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px var(--shadow)}
+  #card{position:fixed;left:0;right:0;bottom:0;z-index:4;border-left:0;padding:0 16px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px var(--shadow)}
+  .ch{padding-top:12px}
   .ch .x,.ch .tall{width:44px;height:44px}
   .ch .tall{display:block}
   .ch{gap:6px}
@@ -238,6 +242,20 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
   #src{padding:6px 16px 4px}
   #src a{display:inline-flex;align-items:center;min-height:40px}
   dialog{padding:24px 20px 20px}
+}
+/* a small phone held upright (iPhone SE, or 664 high inside an in-app browser): the head is made smaller so that the map keeps
+   a third of the screen and the first rows of the list show */
+@media (max-width:760px) and (max-height:700px){
+  #head{padding-top:calc(52px + env(safe-area-inset-top));padding-bottom:8px}
+  #kicker{display:none}
+  #h{font-size:20px;margin-top:0;line-height:1.05}
+  :lang(zh-Hans) #h{font-size:22px}
+  #num{font-size:36px}
+  #stat{grid-row:1;align-self:center} /* the number beside the title, not under it */
+  #unit{font-size:11px}
+  #tabs{margin-top:8px}
+  #sub{font-size:12px;line-height:1.4;margin-top:6px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #filters{margin-top:0}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 

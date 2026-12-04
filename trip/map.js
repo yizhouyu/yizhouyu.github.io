@@ -232,24 +232,32 @@ export function createMap(canvas, opt) {
       if (!l.fit && style.label(f, 1)) tight++;
     }
     const short = tight > 0 && tight >= cand * 0.34;
-    for (const l of labels) {
-      const f = l.f, x = f.c[0] * k + tx, bwid = (f.sbox[2] - f.sbox[0]) * k, small = bwid < 12 || (f.sbox[3] - f.sbox[1]) * k < 12;
-      let y = f.c[1] * k + ty, t = style.label(f, 0), above = false;
+    const putLabel = l => {
+      const f = l.f, bwid = (f.sbox[2] - f.sbox[0]) * k, small = bwid < 12 || (f.sbox[3] - f.sbox[1]) * k < 12;
+      let x = f.c[0] * k + tx, y = f.c[1] * k + ty, t = style.label(f, 0), above = false;
       ctx.font = (l.on ? '700 13px ' : wt + ' 12px ') + style.font;
       if (!l.on) {
-        if (f.big * k * k < 520) continue;
-        if (short) { t = style.label(f, 1); if (!t || ctx.measureText(t).width > bwid * 0.92) continue; }
-        else if (!l.fit) continue;
+        if (f.big * k * k < 520) return;
+        if (short) { t = style.label(f, 1); if (!t || ctx.measureText(t).width > bwid * 0.92) return; }
+        else if (!l.fit) return;
       } else if (small || ctx.measureText(t).width > bwid * 0.92) { y -= (small ? 15 : Math.min(40, (f.sbox[3] - f.sbox[1]) * k / 2 + 10)); above = true; }
       const w = ctx.measureText(t).width / 2 + 4;
+      if (l.on && !above) { // the middle of a shape that curls round another one (Hebei round Beijing and Tianjin) is not in the shape: write the name where it is
+        const ins = (px, py) => [[-w, -8], [w, -8], [-w, 8], [w, 8], [0, 0]].every(o => ctx.isPointInPath(f.path, (px + o[0] - tx) / k, (py + o[1] - ty) / k));
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (!ins(x, y)) search: for (let r = 6; r <= 90; r += 6) for (let a = 0; a < 16; a++) { const px = x + r * Math.cos(a * Math.PI / 8), py = y + r * Math.sin(a * Math.PI / 8); if (ins(px, py)) { x = px; y = py; break search; } }
+        ctx.restore();
+      }
       for (const q of capAts) if (l.on && Math.abs(x - q[0]) < w + 8 && Math.abs(y - q[1]) < 16) y = q[1] + (y <= q[1] ? -18 : 18); // never on top of a capital's star
-      if (x < w || x > cw - w || y < 10 || y > ch - 10) { if (!l.on) continue; }
-      if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 17)) continue;
+      if (x < w || x > cw - w || y < 10 || y > ch - 10) { if (!l.on) return; }
+      if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 17)) return;
       placed.push({ x, y, w });
       // a name sits on its own colour: a thin halo of that colour (invisible inside the shape, a soft backing where it spills over), dark text
       ctx.lineWidth = l.on ? 4 : 3; ctx.strokeStyle = above ? th.halo : f.st ? f.col : th.foil[1]; ctx.lineJoin = 'round'; ctx.strokeText(t, x, y);
       ctx.fillStyle = above && th.dark ? th.ink : th.label; ctx.fillText(t, x, y);
-    }
+    };
+    // the selected name first, then the capitals' names, then every other name: a neighbour's name never takes the place of a capital's
+    for (const l of labels) if (l.on) putLabel(l);
     for (const [x, y, c] of capAts) { // a capital's name: right of its dot, else left, else above; it gives way to the place name
       const t = (c.label || c)[style.lang]; ctx.font = wt + ' 12px ' + style.font;
       const w = ctx.measureText(t).width;
@@ -259,16 +267,17 @@ export function createMap(canvas, opt) {
       const free = q => q[0] - w / 2 > 4 && q[0] + w / 2 < cw - 4 && q[1] > 10 && q[1] < ch - 10 && !placed.some(p => Math.abs(p.x - q[0]) < p.w + w / 2 + 4 && Math.abs(p.y - q[1]) < 17);
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       const within = q => [[-w / 2 - 2, -8], [w / 2 + 2, -8], [-w / 2 - 2, 8], [w / 2 + 2, 8], [0, 0]].every(o => ctx.isPointInPath(sel.path, (q[0] + o[0] - tx) / k, (q[1] + o[1] - ty) / k));
-      const spot = tries.find(q => free(q) && within(q)) || tries.find(free);
+      const spot = tries.find(q => free(q) && within(q)) || tries.find(free), inShape = !!spot && within(spot);
       ctx.restore();
       capSpot.push(spot ? [spot[0], spot[1], w] : null);
       if (spot) {
         ctx.textAlign = 'center';
-        ctx.lineWidth = 3; ctx.strokeStyle = sel.st ? sel.col : th.foil[1]; ctx.lineJoin = 'round'; ctx.strokeText(t, spot[0], spot[1]);
+        ctx.lineWidth = 3; ctx.strokeStyle = !inShape ? th.halo : sel.st ? sel.col : th.foil[1]; ctx.lineJoin = 'round'; ctx.strokeText(t, spot[0], spot[1]); // a name that falls outside its own shape (at sea) gets the neutral halo, not the shape's colour
         ctx.fillStyle = th.label; ctx.fillText(t, spot[0], spot[1]);
         placed.push({ x: spot[0], y: spot[1], w: w / 2 + 4 });
       }
     }
+    for (const l of labels) if (!l.on) putLabel(l);
     if (scene.waters) { // names of the oceans and seas: decoration, drawn last, dropped when they touch a place name, a dot or the edge
       const zh = style.lang === 'zh', size = (cw < 600 ? (zh ? 12 : 10) : 12) + (k / kMin > 2.2 ? 1 : 0), sp = size * (zh ? 0.5 : 0.2), lh = size * 1.35;
       ctx.font = `500 ${size}px ${style.font}`; ctx.fillStyle = th.seaLabel; ctx.textAlign = 'center';
@@ -302,9 +311,11 @@ export function createMap(canvas, opt) {
       if (ctx.isPointInPath(f.path, x, y)) { found = f; break; }
     }
     ctx.restore();
-    // the land under the finger wins; a dot wins over other land only when the tap is really on the dot
-    // (on the US and China maps, where every small state has a dot, the land always wins: Maryland must not open Washington DC)
-    if (dot && found && found !== dot && (scene.dotsAll || bd > (style.touch ? 9 : 6))) dot = null;
+    // the land under the finger wins: a tap inside a country's shape opens that country, and a dot only counts where it covers
+    // no other country (so a tap in Italy near the Vatican is Italy; the Vatican is picked from the list, or by zooming in).
+    // On the US and China maps, where every small state has a dot, one exception: a tap right on the dot opens it, which is the only way
+    // to hit Washington DC, a few pixels wide between Maryland and Virginia.
+    if (dot && found && found !== dot && !(scene.dotsAll && bd <= (style.touch ? 8 : 5))) dot = null;
     return dot || found;
   }
   function zoomAt(px, py, f) {
