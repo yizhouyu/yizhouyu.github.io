@@ -114,14 +114,15 @@ export function createMap(canvas, topo, opt) {
     it = Math.min(ins[0], ch * 0.25); ib = Math.min(ins[1], ch * 0.5);
     const h = ch - ib - it;
     kMin = Math.min(cw / W, h / H);
-    const kf = Math.max(kMin, Math.min(cw / (W * 0.92), h / (H * 0.96)));
-    return { k: kf, tx: (cw - W * kf) / 2, ty: opt.top && opt.top() ? it + 4 : it + (h - H * kf) / 2 };
+    const top = !!(opt.top && opt.top());
+    const kf = top ? Math.min(cw / W, (h - 8) / H) : Math.max(kMin, Math.min(cw / (W * 0.92), h / (H * 0.96)));
+    return { k: kf, tx: (cw - W * kf) / 2, ty: top ? it + 6 : it + (h - H * kf) / 2 };
   }
   function clamp() {
     k = Math.max(kMin * 0.9, Math.min(KMAX * kMin, k));
     const mw = W * k, mh = H * k, px = cw * 0.35, py = ch * 0.35;
     tx = mw <= cw ? (cw - mw) / 2 : Math.min(px, Math.max(cw - mw - px, tx));
-    ty = mh <= ch - ib - it ? (opt.top && opt.top() ? it + 4 : it + (ch - ib - it - mh) / 2) : Math.min(py, Math.max(ch - mh - py, ty));
+    ty = mh <= ch - ib - it ? (opt.top && opt.top() ? it + 6 : it + (ch - ib - it - mh) / 2) : Math.min(py, Math.max(ch - mh - py, ty));
   }
   function resize() {
     const r = canvas.getBoundingClientRect();

@@ -1,5 +1,5 @@
-import { T } from './i18n.js?v=9a390743';
-import { createMap, project, W as MW, H as MH } from './map.js?v=9a390743';
+import { T } from './i18n.js?v=9dd4607b';
+import { createMap, project, W as MW, H as MH } from './map.js?v=9dd4607b';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -114,7 +114,8 @@ function selObj() {
 /* ---------- UI ---------- */
 function setText() {
   document.documentElement.lang = S.lang === 'zh' ? 'zh-Hans' : 'en';
-  document.title = t.title + (S.lang === 'zh' ? ' · Passports and a green card' : ' · 护照和绿卡能去哪儿');
+  document.title = t.pageTitle;
+  for (const [sel, val] of [['meta[name="description"]', t.pageDesc], ['meta[property="og:title"]', t.pageTitle], ['meta[property="og:description"]', t.pageDesc]]) { const m = document.querySelector(sel); if (m) m.setAttribute('content', val); }
   $('#home').textContent = t.home; $('#aboutb').textContent = t.about; $('#lang').textContent = t.lang;
   $('#theme').title = t.theme; $('#theme').setAttribute('aria-label', t.theme);
   $('#h').textContent = t.h; $('#warnt').textContent = narrow820() ? t.warnShort : t.warnTop; $('#warnmore').textContent = t.warnMore; $('#map').setAttribute('aria-label', t.mapLabel);
@@ -336,11 +337,12 @@ function saveImage() { // the map with a title, who it is for, the legend with n
   const items = []; let cx = pad, line = 0;
   for (const r of rows) {
     const sw = r.querySelector('.sw'), b = r.querySelector('b'), lt = r.querySelector('.lgt');
-    const text = sw ? (lt ? lt.textContent : r.textContent) + (b ? '  ' + b.textContent : '') : r.textContent + ':';
-    meas.font = (sw ? '400' : '600') + ' 26px ' + font;
-    const w = meas.measureText(text).width + (sw ? 38 : 0) + 34;
-    if ((!sw && cx > pad) || cx + w > W - pad) { line++; cx = pad; }
-    items.push({ x: cx, line, text, sw, hatch: sw && sw.classList.contains('hatch'), col: sw ? getComputedStyle(sw).getPropertyValue('--c').trim().replace(/var\((--[a-z]+)\)/, (m, n) => v(n)) : '' });
+    const isHead = r.classList.contains('head'), dot = r.querySelector('.dotico');
+    const text = isHead ? r.textContent + ':' : (lt ? lt.textContent : r.textContent) + (b ? '  ' + b.textContent : '');
+    meas.font = (isHead ? '600' : '400') + ' 26px ' + font;
+    const w = meas.measureText(text).width + (isHead ? 0 : 38) + 34;
+    if ((isHead && cx > pad) || cx + w > W - pad) { line++; cx = pad; }
+    items.push({ x: cx, line, text, sw, isHead, dot: !!dot, hatch: sw && sw.classList.contains('hatch'), col: sw ? getComputedStyle(sw).getPropertyValue('--c').trim().replace(/var\((--[a-z]+)\)/, (m, n) => v(n)) : '' });
     cx += w;
   }
   const legH = (line + 1) * lh, H = pad + 180 + mh + 30 + legH + 86;
@@ -356,7 +358,8 @@ function saveImage() { // the map with a title, who it is for, the legend with n
   for (const it of items) {
     const x = it.x, y = ly0 + it.line * lh;
     g.textAlign = 'left';
-    if (!it.sw) { g.fillStyle = v('--ink'); g.font = '600 26px ' + font; g.fillText(it.text, x, y + 21); continue; }
+    if (it.isHead) { g.fillStyle = v('--ink'); g.font = '600 26px ' + font; g.fillText(it.text, x, y + 21); continue; }
+    if (it.dot) { g.beginPath(); g.arc(x + 12, y + 12, 8, 0, 6.2832); g.strokeStyle = v('--muted'); g.lineWidth = 2.5; g.stroke(); g.fillStyle = v('--ink'); g.font = '400 26px ' + font; g.fillText(it.text, x + 38, y + 21); continue; }
     g.fillStyle = it.col; g.fillRect(x, y, 24, 24); g.strokeStyle = v('--line'); g.lineWidth = 2; g.strokeRect(x, y, 24, 24);
     if (it.hatch) { g.strokeStyle = v('--bg'); g.lineWidth = 3; for (let k = -24; k < 24; k += 9) { g.beginPath(); g.moveTo(x + Math.max(0, k), y + Math.max(0, -k)); g.lineTo(x + Math.min(24, k + 24), y + Math.min(24, 24 - k)); g.stroke(); } }
     g.fillStyle = v('--ink'); g.font = '400 26px ' + font; g.fillText(it.text, x + 38, y + 21);
@@ -366,12 +369,16 @@ function saveImage() { // the map with a title, who it is for, the legend with n
   c.toBlob(async b => {
     if (!b) return;
     const fname = 'visa-map-' + S.id + (S.cmp ? '-vs-' + S.cmp : '') + '.png';
-    window.__lastSave = { w: W, h: H, bytes: b.size };
-    for (const btn of document.querySelectorAll('.act-save')) { btn.textContent = t.saved; setTimeout(() => { btn.textContent = t.save; }, 1600); }
+    window.__lastSave = { w: W, h: H, bytes: b.size, legend: items.map(i => i.text) };
+    const say = (txt, ms) => { for (const btn of document.querySelectorAll('.act-save')) { btn.textContent = txt; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = t.save; }, ms); } };
     try { // in-app browsers often ignore a download link: hand the picture to the system share sheet when it takes files
       const file = new File([b], fname, { type: 'image/png' });
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+        say(t.sharing, 60000); // the sheet is the system's; the button says what happened instead of looking dead
+        await navigator.share({ files: [file] }); say(t.saved, 1600); return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') { say(t.save, 0); return; } }
+    say(t.saved, 1600);
     const a = el('a'); a.href = URL.createObjectURL(b); a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
 }
@@ -524,14 +531,14 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=9a390743').then(r => r.json()), fetch('data/world.json?v=9a390743').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=9dd4607b').then(r => r.json()), fetch('data/world.json?v=9dd4607b').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
     inset: () => narrow820() ? [0, 0] : [0, $('#warn').offsetHeight],
     top: () => narrow820(), // phones: the world sits at the top of the strip, the zoom buttons at the bottom left over open sea
-    onPick: h => { const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)); select(p && p.id !== S.sel ? p.id : null); },
+    onPick: h => { const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)), id = p && p.id !== S.sel ? p.id : null, fs = S.fromSearch; select(id); if (!id && fs) { clearSearch(true); renderList(); } },
     onHover: (h, pos) => {
       const p = h && (h.point ? byId.get(h.point.id) : byFeat.get(h.feat)), tip = $('#tip');
       map.setHover(h && h.feat && p ? h.feat : null);
@@ -580,7 +587,7 @@ async function boot() {
   $('#q').addEventListener('focus', () => { if (narrow820()) { document.documentElement.classList.add('searching'); requestAnimationFrame(toSearch); setTimeout(toSearch, 120); } });
   $('#q').addEventListener('blur', () => setTimeout(() => { if (!S.q.trim()) { document.documentElement.classList.remove('searching'); map.refit(); } }, 250));
   matchMedia('(max-width: 820px)').addEventListener('change', () => { update(); map.refit(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel && !$('#about').open) select(null); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel && !$('#about').open) { const fs = S.fromSearch; select(null); if (fs) { clearSearch(true); renderList(); } } });
   window.__visa = { S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; update(); } };
 }
 boot();
