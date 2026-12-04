@@ -8,10 +8,12 @@
   if (location.hostname === 'yizhouyu.dev' && location.pathname.indexOf('/scratch-map') === 0) location.replace('/trip/' + location.search + location.hash);
   if (location.hostname === 'yizhouyu.dev') (function () {
     function add(src, attrs) { var s = document.createElement('script'); s.async = true; s.src = src; for (var k in attrs || {}) s.setAttribute(k, attrs[k]); document.head.appendChild(s); }
-    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', 'G-T39LJ72QFL');
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', 'G-T39LJ72QFL', { page_location: location.href.split('#')[0] }); // never the part after #: a visitor's own map lives there
     add('https://www.googletagmanager.com/gtag/js?id=G-T39LJ72QFL');
     add('https://static.cloudflareinsights.com/beacon.min.js', { 'data-cf-beacon': '{"token": "8502e35b873b4becad641200564f6c41"}' });
     add('https://gc.zgo.at/count.js', { 'data-goatcounter': 'https://yizhouyu.goatcounter.com/count' });
+    // "Make your own map": the handle added to posts on X, and the address printed on saved pictures
+    window.SITE = { via: '@yizhou_yu', url: 'yizhouyu.dev/trip' };
   })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -47,7 +49,7 @@
 <!-- Archivo for the big number, the English title and the tabs only: two fixed styles, only the characters used, never blocking the page -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;112,900&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%20%2F%25%26%27%3F.%2C-" onload="this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;112,900&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%20%2F%25%26%27%3F.%2C-"></noscript>
-<link rel="stylesheet" href="style.css?v=11fe345c">
+<link rel="stylesheet" href="style.css?v=51ee97d4">
 </head>
 <body>
 <nav id="top"><a id="home" href="/">← yizhouyu.dev</a><span class="sp"></span><button id="aboutb" type="button">说明</button><button id="share" type="button">复制链接</button><button id="theme" class="ic" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button">EN</button></nav>
@@ -69,14 +71,15 @@
     <div id="zoom"><button id="zi" type="button">+</button><button id="zo" type="button">−</button><button id="zh" type="button"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
   </section>
   <section id="side">
+    <div id="mk" hidden></div>
     <p id="pick" aria-live="polite"></p>
     <ol id="list"></ol>
-    <p id="src"><a id="srca" href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener"></a></p>
+    <p id="src"><a id="srca" href="#make"></a></p>
   </section>
   <aside id="card" hidden aria-live="polite"></aside>
 </main>
 <dialog id="about"><button id="aboutx" type="button">×</button><div id="aboutbody"></div></dialog>
 <noscript><p style="padding:5em 2em">这张地图需要 JavaScript。This map needs JavaScript.</p></noscript>
-<script type="module" src="app.js?v=11fe345c"></script>
+<script type="module" src="app.js?v=51ee97d4"></script>
 </body>
 </html>

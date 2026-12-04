@@ -5,6 +5,42 @@ export const T = {
   zh: {
     title: '我们去过的地方', other: "Where we've been",
     desc: '我们去过的国家、美国各州和中国各省，每个地方是哪年哪月去的。',
+    // "Make your own map": a visitor's own map. A and B are the two names (A alone for one person); `def` = no names given.
+    mine: {
+      kickerMake: '做一张自己的', kickerView: '旅行地图',
+      me: '我', other: '另一半',
+      title: (A, B, duo, def) => def ? (duo ? '我们去过的地方' : '我去过的地方') : duo ? `${A}和${B}去过的地方` : `${A}去过的地方`,
+      legend: { both: () => '都去过', me: A => `只有${A}`, wife: B => `只有${B}`, solo: '去过' },
+      short: { both: () => '都去过', me: A => A, wife: B => B, solo: '去过' },
+      status: { both: () => '两人都去过', me: A => `只有${A}去过`, wife: B => `只有${B}去过`, solo: '去过', none: '还没去过' },
+      sub: (v, s, duo) => {
+        const head = (duo ? '合起来去过 ' : '去过 ') + s.n + ' ' + { world: '个国家和地区', us: '个州', cn: '个省级行政区' }[v] + '，';
+        return head + (v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` + (s.extra.length ? `另外还有${s.extra.join('、')}。` : '') : `占 34 个省级行政区的 ${s.pct}%。`);
+      },
+      start: (A, B, duo) => duo ? `点地图上去过的地方：点一下是${A}，两下是${B}，三下是两人都去过。` : '点地图上去过的地方，再点一下取消。',
+      pickHint: (A, B, duo) => duo ? `点一下换一种：${A} → ${B} → 都去过 → 没去过` : '点一下标上，再点一下取消',
+      viewHint: '点一个地方，看谁去过',
+      none: '还没去过', both: '都',
+      one: '一个人', two: '两个人', peopleLabel: '几个人', nameA: '第一个人的名字', nameB: '第二个人的名字',
+      find: '找一个地方', findLabel: '在名单里找一个地方', noMatch: '没有找到这个地方。',
+      copy: '复制链接', copied: '已复制', image: '存图', post: '发到 X', make: '做一张自己的', remix: '在这张基础上改',
+      remixed: '已换成刚才那张图。', restore: '恢复我原来的', clear: '清空重来', clearSure: '再点一次就清空',
+      back: '回到原来的地图', dev: '会写代码？在 GitHub 上复制这个模板',
+      privacy: '这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。',
+      unitWord: { world: '个国家和地区', us: '个州', cn: '个省级行政区' },
+      post1: (v, n, both, duo, unit) => duo ? `我们俩去过 ${n} ${unit}` + (both ? `，其中 ${both} 个两个人都去过` : '') + '。做一张你们俩的旅行地图：' : `我去过 ${n} ${unit}。做一张你自己的旅行地图：`,
+      file: '旅行地图.png',
+      coverTitle: '做一张你们俩的\n旅行地图',
+      aboutHtml: (A, B, duo) => `
+<h2>这张图怎么用</h2>
+<ul>
+<li>点地图上的一个地方，${duo ? `点一下是${A}去过，两下是${B}去过，三下是两人都去过，再点一下回到没去过` : '点一下标上去过，再点一下取消'}。小地方点不准，用旁边的名单找。</li>
+<li>${duo ? `粉色是两人都去过，蓝色只有${A}，黄色只有${B}。` : '去过的地方是蓝色的。'}标了一个州或省，世界图上的美国或中国也会一起标上。</li>
+<li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国。中国香港、中国澳门、中国台湾算在中国里；波多黎各和美属维尔京群岛算在美国里。<b>美国</b>按 50 个州算，<b>中国</b>按 34 个省级行政区算。</li>
+<li>这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。</li>
+</ul>
+<p>底图：<a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>、<a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；国旗：<a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>。</p>`,
+    },
     about: '说明', share: '复制链接', copied: '已复制', lang: 'EN', themeLabel: '浅色 / 深色',
     kicker: '旅行地图',
     tabs: { world: '世界', us: '美国', cn: '中国' }, tabsLabel: '选一张地图',
@@ -60,6 +96,42 @@ export const T = {
   en: {
     title: "Where we've been", other: '我们去过的地方',
     desc: 'A map of the countries, US states and Chinese provinces we have been to, with the month of every visit.',
+    mine: {
+      kickerMake: 'Make your own', kickerView: 'Travel map',
+      me: 'Me', other: 'Partner',
+      title: (A, B, duo, def) => def ? (duo ? "Where we've been" : "Where I've been") : duo ? `Where ${A} & ${B} have been` : `Where ${A} has been`,
+      legend: { both: () => 'Both', me: (A, def) => def ? 'Only me' : `Only ${A}`, wife: (B, def) => def ? 'Only my partner' : `Only ${B}`, solo: 'Been' },
+      short: { both: () => 'Both', me: A => A, wife: B => B, solo: 'Been' },
+      status: { both: def => def ? 'Both of us have been' : 'Both have been', me: (A, def) => def ? 'Only I have been' : `Only ${A} has been`, wife: (B, def) => def ? 'Only my partner has been' : `Only ${B} has been`, solo: 'Been', none: 'Not been to yet' },
+      sub: (v, s, duo) => {
+        const u = { world: ['country or territory', 'countries and territories'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v];
+        const head = (duo ? 'Together, ' : '') + s.n + ' ' + u[s.n === 1 ? 0 : 1] + ': ';
+        return head + (v === 'world' ? `${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.` : v === 'us' ? `${s.pct}% of the 50.` + (s.extra.length ? ` Also ${s.extra.join(', ')}.` : '') : `${s.pct}% of the 34.`);
+      },
+      start: (A, B, duo, def) => duo ? (def ? 'Tap the places you have been: once for me, twice for my partner, three times for both of us.' : `Tap the places you have been: once for ${A}, twice for ${B}, three times for both.`) : 'Tap the places you have been; tap again to undo.',
+      pickHint: (A, B, duo) => duo ? `Each tap: ${A} → ${B} → Both → Not yet` : 'Tap to mark, tap again to clear',
+      viewHint: 'Tap a place to see who has been',
+      none: 'Not yet', both: 'Both',
+      one: 'One person', two: 'Two people', peopleLabel: 'How many people', nameA: 'First name', nameB: 'Second name',
+      find: 'Find a place', findLabel: 'Find a place in the list', noMatch: 'No place by that name.',
+      copy: 'Copy link', copied: 'Copied', image: 'Save image', post: 'Post to X', make: 'Make your own', remix: 'Edit this one',
+      remixed: 'This is now your map to edit.', restore: 'Bring back mine', clear: 'Start over', clearSure: 'Tap again to clear',
+      back: 'Back to the original map', dev: 'Write code? Copy this template on GitHub',
+      privacy: 'This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.',
+      unitWord: { world: ['country', 'countries'], us: ['state', 'states'], cn: ['Chinese province', 'Chinese provinces'] },
+      post1: (v, n, both, duo, unit) => duo ? `Between the two of us we've been to ${n} ${unit}` + (both ? `, ${both} of them both of us` : '') + '. Make a map for the two of you:' : `I've been to ${n} ${unit}. Make your own travel map:`,
+      file: 'travel-map.png',
+      coverTitle: 'Make a map for the two of you',
+      aboutHtml: (A, B, duo) => `
+<h2>How it works</h2>
+<ul>
+<li>Tap a place on the map: ${duo ? `once for ${A}, twice for ${B}, three times for both, once more to clear it` : 'once to mark it, again to clear it'}. Small places are easier to find in the list.</li>
+<li>${duo ? `Pink is where both have been, blue only ${A}, yellow only ${B}.` : 'The places you have been are blue.'} Marking a state or a province marks the United States or China on the world map too.</li>
+<li><b>World</b> counts countries; the percentage is out of the 193 UN member states. Hong Kong, Macao and Taiwan count as part of China; Puerto Rico and the US Virgin Islands as part of the United States. <b>US</b> counts the 50 states, <b>China</b> its 34 province-level divisions.</li>
+<li>This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.</li>
+</ul>
+<p>Base maps: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>. Flags: <a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>.</p>`,
+    },
     about: 'About', share: 'Copy link', copied: 'Copied', lang: '中文', themeLabel: 'Light / dark',
     kicker: 'Travel map',
     tabs: { world: 'World', us: 'USA', cn: 'China' }, tabsLabel: 'Choose a map',

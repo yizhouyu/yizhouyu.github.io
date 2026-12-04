@@ -192,6 +192,49 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
 #aboutx{position:sticky;float:right;top:0;margin:-14px -18px 0 0;width:40px;height:40px;font-size:22px;color:var(--muted)}
 #aboutx:hover{color:var(--ink)}
 
+/* ---------- a visitor's own map: making one (body.mk) and looking at a shared one (body.mv) ---------- */
+#mk{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px 22px 14px 28px;border-bottom:1px solid var(--line)}
+.nms{display:flex;gap:12px;width:100%}
+.segs{display:inline-flex;flex:none;border:1px solid var(--ink)}
+.segs button{min-height:36px;padding:0 14px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.segs button+button{border-left:1px solid var(--ink)}
+.segs button.on{background:var(--ink);color:var(--bg)}
+.segs button:not(.on):hover{background:var(--bg-2)}
+.nm{display:flex;align-items:center;gap:7px;flex:1 1 0;min-width:0}
+.nm input,#findq{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:0;background:var(--bg);font-size:14px;color:var(--ink)}
+.nm input{width:100%;min-width:0}
+.nm input::placeholder,#findq::placeholder{color:var(--muted);opacity:1}
+body.mine #sub{min-height:4.65em}
+body.mk .lg b{display:inline-block;min-width:2ch}
+.lw{display:inline-block;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+body.mine #side{padding-bottom:0}
+#find{padding:10px 22px 10px 28px;border-bottom:1px solid var(--line)}
+#findq{width:100%}
+.mrow{display:flex;align-items:center;gap:10px;height:50px;padding:0 22px 0 28px;border-bottom:1px solid var(--line)}
+.mn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700}
+:lang(zh-Hans) .mn{font-weight:600}
+.pk{display:inline-flex;flex:none;border:1px solid var(--line);background:var(--bg)}
+.pk button{min-width:38px;max-width:6.2em;height:34px;padding:0 8px;font-size:13px;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk button+button{border-left:1px solid var(--line)}
+.pk button:hover{background:var(--bg-2);color:var(--ink)}
+.pk button.on{color:var(--label)}
+.pk button.on.k0{background:var(--bg-2);color:var(--ink)}
+.pk button.on.k1{background:var(--w-me)}.pk button.on.k2{background:var(--w-wife)}.pk button.on.k3{background:var(--w-both)}
+#pick .pk{margin-left:auto}
+#pick .go{flex:none;min-height:32px}
+#mkfoot{padding:16px 22px 18px 28px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#mkfoot .priv{line-height:1.55}
+#mkfoot a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#mkfoot a:hover{color:var(--ink);text-decoration-color:var(--accent)}
+#mkfoot .go{font-weight:600;color:var(--ink-2);font-size:13px}
+#acts,#cta{display:flex;gap:8px;padding:12px 22px 12px 28px;background:var(--bg)}
+#acts{position:sticky;bottom:0;z-index:1;border-top:1px solid var(--line)}
+#cta{border-bottom:1px solid var(--line)}
+#acts button,#cta button{flex:1 1 0;min-height:40px;padding:0 8px;border:1px solid var(--ink);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+#acts button:hover,#cta button:hover{background:var(--bg-2)}
+#acts .pri,#cta .pri{background:var(--ink);color:var(--bg)}
+#acts .pri:hover,#cta .pri:hover{background:var(--ink-2)}
+
 @media (max-width:760px),(max-height:559px){
   /* the page scrolls as a whole; the map stays in a strip under the top bar */
   html,body{height:auto}
@@ -242,6 +285,24 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
   #src{padding:6px 16px 4px}
   #src a{display:inline-flex;align-items:center;min-height:40px}
   dialog{padding:24px 20px 20px}
+  /* a visitor's own map on a phone: bigger targets, 16px inputs (no zoom on focus), the actions in a bar at the bottom */
+  #mk{padding:12px 16px}
+  body.mine #sub{min-height:3.1em}
+  .lw{max-width:4.6em}
+  body.mk #num{display:inline-block;min-width:2ch;text-align:right} /* the count can grow a digit without the title beside it rewrapping */
+  .segs button{min-height:44px}
+  .nm input{min-height:44px;font-size:16px}
+  #find{padding:8px 16px}
+  #findq{min-height:44px;font-size:16px}
+  .mrow{padding:0 10px 0 16px;height:54px}
+  .pk button{height:42px;min-width:42px;max-width:5.2em}
+  #acts{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  #acts button,#cta button{min-height:44px}
+  body.mk #side{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  #mkfoot{padding:14px 16px 18px}
+  #mkfoot a,#mkfoot .go{display:inline-flex;align-items:center;min-height:40px}
+  #cta{padding:12px 16px}
+  #pick .pk button{height:36px}
 }
 /* a small phone held upright (iPhone SE, or 664 high inside an in-app browser): the head is made smaller so that the map keeps
    a third of the screen and the first rows of the list show */

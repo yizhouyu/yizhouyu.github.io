@@ -402,8 +402,9 @@ export function createMap(canvas, opt) {
     else return;
     e.preventDefault();
   });
-  new ResizeObserver(() => { dpr = Math.min(window.devicePixelRatio || 1, 2); resize(); }).observe(canvas);
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const ratio = () => opt.dpr || Math.min(window.devicePixelRatio || 1, 2); // opt.dpr: a fixed pixel ratio (the picture to save)
+  new ResizeObserver(() => { dpr = ratio(); resize(); }).observe(canvas);
+  dpr = ratio();
 
   return {
     setScene(s) {

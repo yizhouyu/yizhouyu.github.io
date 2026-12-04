@@ -1,0 +1,184 @@
+// "Make your own map": a visitor's own map of where they (and one other person) have been.
+// The whole map lives in the address, after the # (so it never reaches a server or the analytics), and a draft in this
+// browser's storage. Nothing is uploaded. No dependencies.
+//
+//   share link   <this page>/make/#m=1.<world>.<US>.<China>&a=<name>&b=<name>[&p=1]
+//                1 is the version; p=1 means one person; a and b are the two names (left out when they are the defaults)
+//   each map     its places in the frozen order below, two bits each (0 not been, 1 the first person, 2 the second,
+//                3 both), three places to a base64url character, trailing A's (empty places) dropped
+
+// Version 1 of the address: the order of the places, frozen. Never reorder or edit these three lists; a new place
+// goes into a new version (V2 = V1 plus the new codes at the end), so that every link made before still opens the same map.
+const V1 = {
+  w: `
+    ABW AFG AGO AIA ALA ALB AND ARE ARG ARM ASM ATG AUS AUT AZE BDI BEL BEN BES BFA
+    BGD BGR BHR BHS BIH BLM BLR BLZ BMU BOL BRA BRB BRN BTN BWA CAF CAN CCK CHE CHL
+    CHN CIV CMR COD COG COK COL COM CPV CRI CUB CUW CXR CYM CYP CZE DEU DJI DMA DNK
+    DOM DZA ECU EGY ERI ESH ESP EST ETH FIN FJI FLK FRA FRO FSM GAB GBR GEO GGY GHA
+    GIB GIN GLP GMB GNB GNQ GRC GRD GRL GTM GUF GUM GUY HND HRV HTI HUN IDN IMN IND
+    IOT IRL IRN IRQ ISL ISR ITA JAM JEY JOR JPN KAZ KEN KGZ KHM KIR KNA KOR KWT LAO
+    LBN LBR LBY LCA LIE LKA LSO LTU LUX LVA MAF MAR MCO MDA MDG MDV MEX MHL MKD MLI
+    MLT MMR MNE MNG MNP MOZ MRT MSR MTQ MUS MWI MYS MYT NAM NCL NER NFK NGA NIC NIU
+    NLD NOR NPL NRU NZL OMN PAK PAN PCN PER PHL PLW PNG POL PRK PRT PRY PSE PYF QAT
+    REU ROU RUS RWA SAU SDN SEN SGP SHN SJM SLB SLE SLV SMR SOM SPM SRB SSD STP SUR
+    SVK SVN SWE SWZ SXM SYC SYR TCA TCD TGO THA TJK TKL TKM TLS TON TTO TUN TUR TUV
+    TZA UGA UKR URY USA UZB VAT VCT VEN VGB VNM VUT WLF WSM XKX YEM ZAF ZMB ZWE`,
+  u: `
+    PRI US-AK US-AL US-AR US-AZ US-CA US-CO US-CT US-DC US-DE US-FL US-GA US-HI US-IA US-ID US-IL US-IN US-KS US-KY US-LA
+    US-MA US-MD US-ME US-MI US-MN US-MO US-MS US-MT US-NC US-ND US-NE US-NH US-NJ US-NM US-NV US-NY US-OH US-OK US-OR US-PA
+    US-RI US-SC US-SD US-TN US-TX US-UT US-VA US-VT US-WA US-WI US-WV US-WY VIR`,
+  c: `
+    CN-AH CN-BJ CN-CQ CN-FJ CN-GD CN-GS CN-GX CN-GZ CN-HA CN-HB CN-HE CN-HI CN-HK CN-HL CN-HN CN-JL CN-JS CN-JX CN-LN CN-MO
+    CN-NM CN-NX CN-QH CN-SC CN-SD CN-SH CN-SN CN-SX CN-TJ CN-TW CN-XJ CN-XZ CN-YN CN-ZJ`,
+};
+export const LISTS = { 1: Object.fromEntries(Object.entries(V1).map(([k, s]) => [k, s.trim().split(/\s+/)])) };
+export const VERSION = 1;
+export const NAME_MAX = 12;
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+export function pack(list, marks, mask = 3) {
+  let s = '';
+  for (let i = 0; i < list.length; i += 3) {
+    let v = 0;
+    for (let j = 0; j < 3; j++) v = v << 2 | ((marks.get(list[i + j]) || 0) & mask);
+    s += B64[v];
+  }
+  return s.replace(/A+$/, '');
+}
+export function unpack(list, s, marks) {
+  for (let i = 0; i < s.length && i * 3 < list.length; i++) {
+    const v = B64.indexOf(s[i]);
+    if (v < 0) continue;
+    for (let j = 0; j < 3; j++) { const id = list[i * 3 + j], b = v >> (4 - 2 * j) & 3; if (id && b) marks.set(id, b); }
+  }
+  return marks;
+}
+
+// A name is plain text: no control or invisible formatting characters (which could reverse the text around it),
+// one line, at most NAME_MAX characters. It is only ever put on the page as text, never as markup.
+export function clean(s) {
+  s = String(s == null ? '' : s).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
+  return Array.from(s).slice(0, NAME_MAX).join('').trim();
+}
+
+export const blank = () => ({ duo: true, a: '', b: '', marks: new Map() });
+
+export function encode(st) {
+  const L = LISTS[VERSION], mask = st.duo ? 3 : 1;
+  const m = [VERSION, pack(L.w, st.marks, mask), pack(L.u, st.marks, mask), pack(L.c, st.marks, mask)].join('.').replace(/\.+$/, '');
+  let h = 'm=' + m;
+  if (!st.duo) h += '&p=1';
+  if (st.a) h += '&a=' + encodeURIComponent(st.a);
+  if (st.b && st.duo) h += '&b=' + encodeURIComponent(st.b);
+  return h;
+}
+// the part of an address after # -> a map, or null when it holds none
+export function decode(hash) {
+  let q;
+  try { q = new URLSearchParams(String(hash || '').replace(/^#/, '')); } catch (e) { return null; }
+  const m = q.get('m');
+  if (m == null) return null;
+  const st = blank(), [ver, ...parts] = m.split('.'), L = LISTS[ver];
+  if (L) ['w', 'u', 'c'].forEach((k, i) => unpack(L[k], parts[i] || '', st.marks));
+  st.duo = q.get('p') !== '1';
+  if (!st.duo) for (const [id, b] of st.marks) if (b & 1) st.marks.set(id, 1); else st.marks.delete(id);
+  st.a = clean(q.get('a'));
+  st.b = st.duo ? clean(q.get('b')) : '';
+  return st;
+}
+
+/* ---------- the draft in this browser ---------- */
+const KEY = 'been.mine', PREV = 'been.mine.prev';
+const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } };
+function parse(s) {
+  try {
+    const o = JSON.parse(s), st = blank();
+    if (!o || typeof o !== 'object') return null;
+    st.duo = o.duo !== false; st.a = clean(o.a); st.b = clean(o.b);
+    for (const [id, b] of Object.entries(o.marks || {})) if (/^[A-Z]{3}$|^(US|CN)-[A-Z]{2}$/.test(id) && [1, 2, 3].includes(b)) st.marks.set(id, b);
+    return st;
+  } catch (e) { return null; }
+}
+const json = st => JSON.stringify({ duo: st.duo, a: st.a, b: st.b, marks: Object.fromEntries(st.marks) });
+export const loadDraft = () => parse(get(KEY)) || blank();
+export const saveDraft = st => set(KEY, json(st));
+export const hasPrev = () => !!get(PREV);
+// "Edit this one": the shared map becomes the draft; the draft it replaces is kept once, to be put back with one tap
+export function adopt(st) {
+  const old = get(KEY), o = parse(old);
+  if (o && o.marks.size && json(o) !== json(st)) set(PREV, old); else set(PREV, null);
+  saveDraft(st);
+}
+export function restorePrev() { const p = get(PREV); if (p) { set(KEY, p); set(PREV, null); } return loadDraft(); }
+export const dropPrev = () => set(PREV, null);
+
+// The link to share: the small page at make/ carries a link preview of its own, then opens this page with the map.
+export const shareUrl = st => location.origin + location.pathname.replace(/[^/]*$/, '') + 'make/#' + encode(st);
+
+// One place to hear about what visitors do with this feature (the action's name only: never a place or a name).
+// Whoever counts visits listens for this event; with nobody listening it does nothing.
+export function track(name) {
+  try { window.dispatchEvent(new CustomEvent('been:track', { detail: { name } })); } catch (e) { }
+}
+
+/* ---------- the picture to post ---------- */
+// 1200 x 630 (drawn at twice that): the map on the left, on the right the title, the number, the key and the address.
+function wrap(ctx, text, w, max) {
+  if (text.includes('\n')) return text.split('\n').flatMap(p => wrap(ctx, p, w, max)).slice(0, max); // (only lines of our own carry a break: a name is one line)
+  const out = []; let line = '';
+  const words = text.split(/([㐀-鿿　-〿＀-￯]|\s+)/).filter(Boolean); // a Chinese character or a whole word at a time
+  for (const c of words) {
+    if (line && ctx.measureText(line + c).width > w) { out.push(line.trim()); line = c.trimStart(); } else line += c;
+  }
+  if (line.trim()) out.push(line.trim());
+  if (out.length > max) { out.length = max; let l = out[max - 1]; while (l && ctx.measureText(l + '…').width > w) l = Array.from(l).slice(0, -1).join(''); out[max - 1] = l + '…'; }
+  return out;
+}
+// o: { map (a canvas of the map, 760 x 630 at scale 2), th (colours), font, disp, kicker, title, sub, num, unit, key: [{ col, text }], url }
+export function picture(o) {
+  const S = 2, W = 1200, H = 630, c = document.createElement('canvas');
+  c.width = W * S; c.height = H * S;
+  const x = c.getContext('2d');
+  x.scale(S, S);
+  x.fillStyle = o.th.bg; x.fillRect(0, 0, W, H);
+  x.drawImage(o.map, 0, 0, 760, H);
+  x.fillStyle = o.th.line; x.fillRect(760, 0, 1, H);
+  const L = 800, w = 360, disp = (wt, px) => { x.font = `${wt} ${px}px ${o.disp}`; if ('fontStretch' in x) x.fontStretch = 'expanded'; };
+  const sys = (wt, px) => { x.font = `${wt} ${px}px ${o.font}`; if ('fontStretch' in x) x.fontStretch = 'normal'; };
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  // measure the block first, so that it sits in the middle of the panel
+  const blocks = [];
+  if (o.kicker) blocks.push({ h: 34, draw: y => { disp(700, 20); x.fillStyle = o.th.muted; x.fillText(o.kicker, L, y + 20); } });
+  sys(600, 40); const tl = wrap(x, o.title, w, 3);
+  blocks.push({ h: tl.length * 50 + 6, draw: y => { sys(600, 40); x.fillStyle = o.th.ink; tl.forEach((l, i) => x.fillText(l, L, y + 40 + i * 50)); } });
+  if (o.sub) { disp(900, 26); const sl = wrap(x, o.sub, w, 2); blocks.push({ h: sl.length * 32 + 4, draw: y => { disp(900, 26); x.fillStyle = o.th.ink; sl.forEach((l, i) => x.fillText(l, L, y + 26 + i * 32)); } }); }
+  if (o.num != null) {
+    disp(900, 120); const nw = x.measureText(String(o.num)).width; sys(700, 22);
+    const beside = nw + 12 + x.measureText(o.unit).width <= w;
+    blocks.push({ h: 24 + 104 + (beside ? 0 : 32), draw: y => {
+      disp(900, 120); x.fillStyle = o.th.accent; x.fillText(String(o.num), L - 4, y + 24 + 100);
+      sys(700, 22); x.fillStyle = o.th.ink; if (beside) x.fillText(o.unit, L + nw + 8, y + 24 + 100); else x.fillText(o.unit, L, y + 24 + 132);
+    } });
+  }
+  if (o.key.length) blocks.push({ h: 24 + o.key.length * 38, draw: y => {
+    sys(400, 22);
+    o.key.forEach((k, i) => {
+      const yy = y + 24 + i * 38;
+      x.fillStyle = k.col; x.beginPath(); x.roundRect ? x.roundRect(L, yy + 2, 22, 22, 3) : x.rect(L, yy + 2, 22, 22); x.fill();
+      x.fillStyle = o.th.ink; x.fillText(wrap(x, k.text, w - 34, 1)[0], L + 34, yy + 21);
+    });
+  } });
+  const total = blocks.reduce((a, b) => a + b.h, 0), top = Math.max(40, (H - 70 - total) / 2 + 10);
+  let y = top;
+  for (const b of blocks) { b.draw(y); y += b.h; }
+  if (o.url) { sys(500, 20); x.fillStyle = o.th.muted; x.fillText(o.url, L, H - 40); }
+  return c;
+}
+export function download(canvas, name) {
+  return new Promise(res => canvas.toBlob(b => {
+    const a = document.createElement('a'), u = URL.createObjectURL(b);
+    a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000); res();
+  }, 'image/png'));
+}
