@@ -1,5 +1,6 @@
-import { T } from './i18n.js?v=9dd4607b';
-import { createMap, project, W as MW, H as MH } from './map.js?v=9dd4607b';
+import { T } from './i18n.js?v=2e7c48ee';
+import { createMap, project, W as MW, H as MH } from './map.js?v=2e7c48ee';
+import { track, visit } from './track.js?v=2e7c48ee';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -26,6 +27,11 @@ const S = {
   q: '',
 };
 if (S.cmp === S.id) S.cmp = null;
+const SITE_URL = 'https://yizhouyu.dev/demo/visa/', ISSUES = 'https://github.com/yizhouyu/yizhouyu.github.io', X_HANDLE = 'yizhou_yu';
+// how the visitor came in, counted once (before sync() rewrites the address): a shared link carries state, a plain one does not
+visit({ lang: S.lang, entry: ['id', 'y', 'cmp', 'r', 'c', 'sel'].some(k => qs.has(k)) ? 'state' : 'plain' });
+const idKey = (id = S.id) => id === 'gc' ? 'gc_' + (S.y >= 3 ? '3plus' : 'under3') : id; // which identity, with the green-card years where they matter
+const ctx = () => ({ identity: S.id, gc_years: S.id === 'gc' || S.cmp === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '', compare: S.cmp || 'none' });
 let t = T[S.lang], DATA = null, map = null, byId = new Map(), byFeat = new Map(), points = [], theme = {};
 const touch = matchMedia('(pointer: coarse)').matches;
 
@@ -122,16 +128,26 @@ function setText() {
   $('#zi').title = t.zoomIn; $('#zo').title = t.zoomOut; $('#zh').title = t.zoomHome;
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#q').placeholder = t.search; $('#q').setAttribute('aria-label', t.search);
+  $('#sharex').textContent = t.shareX; $('#lgt').textContent = $('#stage').classList.contains('lgopen') ? t.lgClose : t.lgOpen; $('#credit').replaceChildren(...credit().childNodes);
   for (const b of document.querySelectorAll('.act-share')) b.textContent = t.share; for (const b of document.querySelectorAll('.act-save')) b.textContent = t.save;
   const sm = narrow820() && t.yrsS; $('#yl').textContent = sm ? t.yrsS : t.yrs; $('#y0').textContent = sm ? t.y0S : t.y0; $('#y3').textContent = sm ? t.y3S : t.y3; 
 }
+function chooseId(id) { // a new identity (or the compared one becoming the main one): count it, and the pair when comparing
+  const changed = id !== S.id || S.cmp === id;
+  if (S.cmp === id) S.cmp = null;
+  S.id = id; S.cat = null;
+  if (!changed) return;
+  track('pick_identity', { identity: id, gc_years: id === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '' }, [idKey(id)]);
+  if (S.cmp) noteCompare();
+}
+function noteCompare() { track('compare', { from: S.cmp, to: S.id, gc_years: S.id === 'gc' || S.cmp === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '' }, [S.cmp, idKey(S.id)]); }
 function renderControls() {
   const ids = $('#ids'); ids.textContent = '';
   for (const id of IDS) {
     const b = el('button', 'id' + (S.id === id ? ' on' : '') + (S.cmp === id ? ' from' : ''), narrow820() && t.idsS ? t.idsS[id] : t.ids[id]);
     if (S.cmp && (S.cmp === id || S.id === id)) b.append(el('em', 'ft', S.cmp === id ? t.from : t.to));
     b.dataset.id = id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.id === id);
-    b.onclick = () => { clearSearch(true); if (S.cmp === id) S.cmp = null; S.id = id; S.cat = null; update(); };
+    b.onclick = () => { clearSearch(true); chooseId(id); update(); };
     ids.append(b);
   }
   $('#yrs').hidden = !(S.id === 'gc' || S.cmp === 'gc');
@@ -146,13 +162,13 @@ function renderControls() {
   for (const id of IDS) if (id !== S.id) {
     const btn = el('button', 'preset' + (S.cmp === id ? ' on' : ''), t.idTiny[id]);
     btn.dataset.k = id; btn.title = t.cmpFrom(t.idShort[id]); btn.setAttribute('aria-pressed', S.cmp === id);
-    btn.onclick = () => { clearSearch(true); S.cmp = S.cmp === id ? null : id; S.cat = null; update(); };
+    btn.onclick = () => { clearSearch(true); S.cmp = S.cmp === id ? null : id; S.cat = null; if (S.cmp) noteCompare(); update(); };
     pr.append(btn);
   }
 }
 function renderLegend() {
   const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = '';
-  const toggle = key => () => { clearSearch(); S.cat = S.cat === key ? null : key; update(); };
+  const toggle = key => () => { clearSearch(); S.cat = S.cat === key ? null : key; if (S.cat) track('use_filter', { filter: S.cat, compare: S.cmp ? 'yes' : 'no' }, [S.cat]); update(); };
   const row = (key, color, label, count, hatch) => {
     const b = el('button', 'lg' + (S.cat === key ? ' on' : ''));
     const sw = el('i', 'sw' + (hatch ? ' hatch' + (S.cmp ? ' cmp' : '') : '')); sw.style.setProperty('--c', color);
@@ -199,7 +215,7 @@ function renderRegions() {
   for (const k of REGS) {
     const b = el('button', 'chip' + (S.reg === k ? ' on' : ''), t.regions[k]);
     b.dataset.r = k; b.setAttribute('aria-pressed', S.reg === k);
-    b.onclick = () => { clearSearch(); S.reg = k; update(); flyRegion(); };
+    b.onclick = () => { clearSearch(); if (S.reg !== k) track('pick_region', { region: k }, [k]); S.reg = k; update(); flyRegion(); };
     r.append(b);
   }
 }
@@ -208,7 +224,9 @@ function place() {
   if (phone && lg.parentNode.id !== 'browse') { $('#h').after(lg); lg.after(w); }
   if (!phone && lg.parentNode.id !== 'stage') { $('#zoom').before(lg); $('#stage').append(w); }
 }
+let searching = false, missed = false, missTimer = 0; // one search = from the first letter until a result is opened or the box is emptied
 function clearSearch(goHome) { // a leftover search term makes the next click look broken
+  searching = missed = false;
   if (!S.q) return;
   S.q = ''; $('#q').value = ''; S.fromSearch = false; document.documentElement.classList.remove('searching');
   if (goHome) { if (S.reg === 'all') map.home(); else flyRegion(); }
@@ -321,11 +339,14 @@ function coverage(doc) { // per-region table for the About layer, counted from t
   }
   wrap.append(tb); return wrap;
 }
-async function copyLink(btn, label) {
-  try { await navigator.clipboard.writeText(location.href); } catch (e) { const i = el('input'); i.value = location.href; document.body.append(i); i.select(); try { document.execCommand('copy'); } catch (x) { } i.remove(); }
+async function copyLink(btn, label, scope) {
+  track('copy_link', Object.assign({ scope }, ctx()), [scope]);
+  const href = shareUrl(scope === 'place' ? 'place_link' : 'link');
+  try { await navigator.clipboard.writeText(href); } catch (e) { const i = el('input'); i.value = href; document.body.append(i); i.select(); try { document.execCommand('copy'); } catch (x) { } i.remove(); }
   btn.textContent = t.copied; setTimeout(() => { btn.textContent = label; }, 1400);
 }
 function saveImage() { // the map with a title, who it is for, the legend with numbers, and the address
+  track('save_image', ctx());
   map.redraw();
   const src = $('#map'), W = 1600, pad = 56, cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
   // crop to the map itself: the stage is taller than the world and its bottom is covered by the notice
@@ -364,8 +385,8 @@ function saveImage() { // the map with a title, who it is for, the legend with n
     if (it.hatch) { g.strokeStyle = v('--bg'); g.lineWidth = 3; for (let k = -24; k < 24; k += 9) { g.beginPath(); g.moveTo(x + Math.max(0, k), y + Math.max(0, -k)); g.lineTo(x + Math.min(24, k + 24), y + Math.min(24, 24 - k)); g.stroke(); } }
     g.fillStyle = v('--ink'); g.font = '400 26px ' + font; g.fillText(it.text, x + 38, y + 21);
   }
-  g.fillStyle = v('--ink2'); g.font = '400 24px ' + font; g.fillText(t.warnTop, pad, H - 62, W - 2 * pad - 360);
-  g.textAlign = 'right'; g.fillStyle = v('--ink'); g.font = '600 26px ' + font; g.fillText('yizhouyu.dev/demo/visa', W - pad, H - 62);
+  g.fillStyle = v('--ink2'); g.font = '400 24px ' + font; g.fillText(t.warnTop, pad, H - 62, W - 2 * pad - 590);
+  g.textAlign = 'right'; g.fillStyle = v('--ink'); g.font = '600 26px ' + font; g.fillText('yizhouyu.dev/demo/visa  ·  @' + X_HANDLE, W - pad, H - 62);
   c.toBlob(async b => {
     if (!b) return;
     const fname = 'visa-map-' + S.id + (S.cmp ? '-vs-' + S.cmp : '') + '.png';
@@ -375,7 +396,7 @@ function saveImage() { // the map with a title, who it is for, the legend with n
       const file = new File([b], fname, { type: 'image/png' });
       if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
         say(t.sharing, 60000); // the sheet is the system's; the button says what happened instead of looking dead
-        await navigator.share({ files: [file] }); say(t.saved, 1600); return;
+        await navigator.share({ files: [file] }); say(t.shared, 1600); return;
       }
     } catch (e) { if (e && e.name === 'AbortError') { say(t.save, 0); return; } }
     say(t.saved, 1600);
@@ -401,8 +422,10 @@ function renderDetail() {
   d.textContent = '';
   const s = st(p, S.id);
   const back = el('button', 'back', t.back); back.id = 'back'; back.onclick = () => { const fs = S.fromSearch; S.fromSearchBack = fs; select(null); S.fromSearchBack = false; if (fs) { clearSearch(true); renderList(); } };
-  const cp = el('button', 'back copy', t.copyPlace); cp.id = 'copyplace'; cp.onclick = () => copyLink(cp, t.copyPlace);
-  const bar = el('div', 'dbar'); bar.append(back, cp); d.append(bar);
+  const cp = el('button', 'back copy', t.copyPlace); cp.id = 'copyplace'; cp.onclick = () => copyLink(cp, t.copyPlace, 'place');
+  const px = el('a', 'back copy actx', t.shareX); px.id = 'sharexp'; px.target = '_blank'; px.rel = 'noopener noreferrer'; px.href = xHref(p.id);
+  const grp = el('div', 'dgrp'); grp.append(cp, px);
+  const bar = el('div', 'dbar'); bar.append(back, grp); d.append(bar);
   const pn = el('h2', 'pn');
   if (p.a2 && !NOFLAG[p.id]) { const fl = el('img', 'flag'); fl.src = 'flags/' + p.a2 + '.svg'; fl.alt = ''; fl.width = 28; fl.height = 21; fl.loading = 'lazy'; fl.onerror = () => fl.remove(); pn.append(fl); }
   pn.append(document.createTextNode(name(p)));
@@ -482,15 +505,40 @@ function renderDetail() {
     if (q.maybe) sw4.style.setProperty('--c2', `var(--${q.s})`);
     b.dataset.id = id;
     b.append(sw4, el('span', 'nm', t.idShort[id]), el('span', 'mt', lab(q, true) + (q.d ? ' · ' + dur(q.d) : '') + (q.maybe ? ' ?' : '')));
-    b.onclick = () => { if (S.cmp === id) S.cmp = null; S.id = id; S.cat = null; update(); };
+    b.onclick = () => { chooseId(id); update(); };
     four.append(b);
   }
   d.append(four, el('p', 'warn2', t.warnTop));
+  const rp = el('p', 'report'), ra = el('a', '', t.report); ra.href = reportUrl(p, s); ra.target = '_blank'; ra.rel = 'noopener noreferrer'; rp.append(ra); d.append(rp, credit());
 }
+// a pre-filled GitHub issue (no server of ours): the place, the identity, what the card says and its sources, then room for what the reporter knows
+function reportUrl(p, s) {
+  const d = $('#detail'), L = [], idl = t.ids[S.id] + (S.id === 'gc' ? t.paren(S.y >= 3 ? t.y3 : t.y0) : '');
+  const title = t.reportTitle(name(p), idl);
+  const shown = [];
+  const c = d.querySelector('.concl'); if (c) shown.push('> ' + c.textContent.trim());
+  for (const sec of d.querySelectorAll('section.gc, section.base')) {
+    const h = sec.querySelector('h3'); if (h) shown.push('', '**' + h.textContent.trim() + '**');
+    for (const li of sec.querySelectorAll('ul.cond li')) shown.push('- ' + li.textContent.trim());
+    for (const a of sec.querySelectorAll('.srcl a')) shown.push('- ' + a.textContent.trim() + ': ' + a.href);
+    const k = sec.querySelector('.srcl + p.fine'); if (k) shown.push(k.textContent.trim());
+  }
+  const head = t.reportHead(name(p), p.id, idl, lab(s), SITE_URL + '?' + stateQuery(true)), tail = t.reportTail;
+  // GitHub takes about 8 KB of address; Chinese costs 9 bytes a character, so drop lines from the end of the quoted part until it fits
+  const make = () => 'https://github.com/yizhouyu/yizhouyu.github.io/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(head + '\n' + shown.join('\n') + '\n' + tail);
+  let u = make(); while (u.length > 7000 && shown.length > 3) { shown.pop(); u = make(); }
+  return u;
+}
+function credit() { const q = el('p', 'credit'); q.append(document.createTextNode(t.madeBy + ' ')); const a = el('a', '', '@' + X_HANDLE); a.href = 'https://x.com/' + X_HANDLE; a.target = '_blank'; a.rel = 'noopener noreferrer'; q.append(a); return q; }
 function select(id, fromList) {
+  const prev = S.sel;
   S.sel = id && byId.has(id) ? id : null;
   document.documentElement.classList.remove('searching');
   S.fromSearch = !!(S.sel && fromList && S.q.trim());
+  if (S.sel && S.sel !== prev) {
+    track('open_place', { code: S.sel, identity: S.id, gc_years: S.id === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '', via: S.fromSearch ? 'search' : fromList ? 'list' : 'map' }, [S.sel, idKey()]);
+    if (S.fromSearch) { track('search_pick', { code: S.sel }, [S.sel]); searching = missed = false; clearTimeout(missTimer); }
+  }
   renderDetail(); renderList(); map.setSel(selObj()); sync();
   if (S.sel) $('#detail').scrollTop = 0;
   if (S.sel) {
@@ -504,7 +552,7 @@ function select(id, fromList) {
     if (fromList && matchMedia('(max-width: 820px)').matches) $('#back').focus({ preventScroll: true });
   }
 }
-function sync() {
+function stateQuery(pinLang) {
   const q = new URLSearchParams();
   if (S.id !== 'gc') q.set('id', S.id);
   if (S.y >= 3) q.set('y', '3');
@@ -512,9 +560,31 @@ function sync() {
   if (S.reg !== 'all') q.set('r', S.reg);
   if (S.cat) q.set('c', S.cat);
   if (S.sel) q.set('sel', S.sel);
-  if (qs.get('lang') || store.get('visa.lang')) q.set('lang', S.lang);
-  const s = q.toString();
+  if (pinLang || qs.get('lang') || store.get('visa.lang')) q.set('lang', S.lang);
+  return q;
+}
+// the address of the current view for someone else; utm_* says it came from a share (the owner's own posts use their own utm_*)
+function shareUrl(medium, toX) {
+  const q = stateQuery(toX); q.set('utm_source', 'share'); q.set('utm_medium', medium);
+  return (toX ? SITE_URL : location.origin + location.pathname) + '?' + q;
+}
+function sync() {
+  const s = stateQuery().toString();
   history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+  const x = $('#sharex'); if (x && DATA) x.href = xHref(null);
+}
+// "Post on X": the intent address opens X's own compose box with this text and link; nothing is read from the visitor
+function xMessage(pid) {
+  const reg = S.reg !== 'all' ? t.regions[S.reg] : '', idl = t.ids[S.id] + (S.id === 'gc' ? t.paren(S.y >= 3 ? t.y3 : t.y0) : '');
+  const num = c => String(c);
+  if (pid) { const p = byId.get(pid), s = st(p, S.id); return { scope: 'place', text: t.xPlace(name(p), idl, lab(s), s.d && s.s !== 'home' ? dur(s.d) : '') }; }
+  const n = tally();
+  if (S.cmp) return { scope: 'compare', text: t.xCmp(t.idShort[S.cmp], t.idShort[S.id], num(n.g.total), num(n.loss), reg) };
+  return { scope: 'view', text: t.xOne(idl, num(n.easy), num(n.free), num(n.voa), num(n.eta), reg) };
+}
+function xHref(pid) {
+  const m = xMessage(pid);
+  return 'https://x.com/intent/post?text=' + encodeURIComponent(m.text) + '&url=' + encodeURIComponent(shareUrl('x', true));
 }
 function update() {
   t = T[S.lang];
@@ -531,7 +601,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=9dd4607b').then(r => r.json()), fetch('data/world.json?v=9dd4607b').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=2e7c48ee').then(r => r.json()), fetch('data/world.json?v=2e7c48ee').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
@@ -564,12 +634,20 @@ async function boot() {
   new ResizeObserver(() => { $('#stage').style.setProperty('--warnh', $('#warn').offsetHeight + 'px'); map.refit(); }).observe($('#warn'));
   document.documentElement.classList.add('ready');
 
-  $('#y0').onclick = () => { S.y = 0; update(); };
-  $('#y3').onclick = () => { S.y = 3; update(); };
-  $('#q').oninput = e => { S.q = e.target.value; renderList(); if (document.documentElement.classList.contains('searching')) toSearch(); };
+  const setYears = y => { if (S.y !== y) track('pick_gc_years', { gc_years: y >= 3 ? '3plus' : 'under3', compare: S.cmp ? 'yes' : 'no' }, [y >= 3 ? '3plus' : 'under3']); S.y = y; update(); };
+  $('#y0').onclick = () => setYears(0); $('#y3').onclick = () => setYears(3);
+  $('#q').oninput = e => {
+    S.q = e.target.value; renderList(); if (document.documentElement.classList.contains('searching')) toSearch();
+    if (!S.q.trim()) { searching = missed = false; clearTimeout(missTimer); return; }
+    if (!searching) { searching = true; track('search_start'); } // the words typed are never sent, only that a search happened
+    clearTimeout(missTimer);
+    missTimer = setTimeout(() => { if (!missed && S.q.trim() && !listRows().length) { missed = true; track('search_no_match'); } }, 900);
+  };
+  // short landscape screens (a big phone on its side): the key is one folded bar, closed until asked for
+  $('#lgt').onclick = () => { const o = $('#stage').classList.toggle('lgopen'); $('#lgt').setAttribute('aria-expanded', o); $('#lgt').textContent = o ? t.lgClose : t.lgOpen; };
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6);
   $('#zh').onclick = () => { clearSearch(); S.reg = 'all'; S.sel = null; S.fromSearch = false; update(); map.home(); };
-  $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('visa.lang', S.lang); update(); if ($('#about').open) fillAbout(); };
+  $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('visa.lang', S.lang); track('switch_lang', { to: S.lang }, [S.lang]); update(); if ($('#about').open) fillAbout(); };
   $('#theme').onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const nx = cur === 'dark' ? 'light' : 'dark';
@@ -577,10 +655,21 @@ async function boot() {
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => restyle());
   const fillAbout = () => { $('#aboutbody').innerHTML = t.aboutHtml; for (const dc of ['gc', 'vs']) { const cv = $('#cov-' + dc); if (cv) cv.replaceWith(coverage(dc)); } $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close'); };
-  $('#aboutb').onclick = $('#warnmore').onclick = () => { fillAbout(); $('#about').showModal(); };
+  const openAbout = from => () => { track('open_about', { from }, [from]); fillAbout(); $('#about').showModal(); };
+  $('#aboutb').onclick = openAbout('nav'); $('#warnmore').onclick = openAbout('notice');
   $('#aboutx').onclick = () => $('#about').close();
+  // clicks that leave the page: a source link in a place card, the report link, the author's X page, the repository
+  const outbound = e => {
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    if (a.closest('.srcl') && S.sel) track('open_source', { code: S.sel, identity: S.id, host: host(a.href) }, [S.sel]);
+    else if (a.closest('.report')) track('report_error', Object.assign({ code: S.sel }, ctx()), [S.sel]);
+    else if (a.closest('.credit')) track('follow_x', { where: a.closest('#detail') ? 'place' : a.closest('#about') ? 'about' : 'page' });
+    else if (a.classList.contains('actx')) track('share_x', Object.assign({ scope: a.id === 'sharexp' ? 'place' : xMessage(null).scope }, ctx()), [a.id === 'sharexp' ? 'place' : xMessage(null).scope]);
+    else if (a.classList.contains('gh')) track('open_github', { where: 'about' });
+  };
+  document.addEventListener('click', outbound); document.addEventListener('auxclick', e => { if (e.button === 1) outbound(e); });
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });
-  for (const b of document.querySelectorAll('.act-share')) b.onclick = () => copyLink(b, t.share);
+  for (const b of document.querySelectorAll('.act-share')) b.onclick = () => copyLink(b, t.share, 'view');
   for (const b of document.querySelectorAll('.act-save')) b.onclick = saveImage;
   // phones: while searching, give the list the whole screen so results are not under the keyboard
   const toSearch = () => { const side = $('#side'); side.scrollTop += $('#find').getBoundingClientRect().top - side.getBoundingClientRect().top - 8; };

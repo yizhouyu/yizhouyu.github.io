@@ -89,10 +89,17 @@ export const T = {
     details: '数据细节（原表写法、来源比对、英文备注）', stricter: '两个来源说法不同，这里按更严的算。',
     copyPlace: '复制这个地方的链接',
     warnShort: '只有维基百科一个来源，出发前以使领馆为准。', legendDot: '圆点：小地方', legendDotS: '小地方', legendUnsureS: '未核实', legendOutS: '空白：筛掉的', cmpNone: '不比较', lgOpen: '图例', lgClose: '收起图例', inHand: '已有签证', saved: '已保存', keyOld: '维基百科这一行的写法（可能是旧说法，以上面的官方来源为准）',
-    sharing: '已打开分享', pageTitle: '护照、美签和绿卡能去哪儿', pageDesc: '中国护照、加美国签证、加美国绿卡、美国护照、新加坡护照：哪些地方不用提前办签证，差别在哪，每条有出处。',
+    sharing: '已打开分享', shared: '已分享', pageTitle: '护照、美签和绿卡能去哪儿', pageDesc: '中国护照、加美国签证、加美国绿卡、美国护照、新加坡护照：哪些地方不用提前办签证，差别在哪，每条有出处。',
     qEasySub: '含电子签', qWalkSub: '只算免签和落地签', legendHatchShort: '斜纹、红圈：未核实',
     gainVisa: '去不了 → 能办签证', gainVisaS: '能办签证了', laterS: '满 3 年后', lossAll: '各类合计', zero: '：0 个', from: '从', to: '到',
     cmpHead: (a, b) => `每行：${a} → ${b}`,
+    shareX: '发到 X', paren: x => `（${x}）`, madeBy: '做的人', report: '发现错误？告诉我',
+    xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? '，' + reg : ''}：不用提前跑使领馆的有 ${easy} 个（免签 ${free}、落地签 ${voa}、电子签 ${eta}）。`,
+    xCmp: (a, b, g, l, reg) => `${reg ? reg + '，' : ''}和「${a}」比，「${b}」多了 ${g} 个更方便的地方${+l ? `，也有 ${l} 个更不方便` : ''}。`,
+    xPlace: (place, id, cat, stay) => `${place}：${id}，${cat}${stay ? '，可停留 ' + stay : ''}。`,
+    reportTitle: (place, id) => `数据有误？${place} · ${id}`,
+    reportHead: (place, code, id, status, url) => `**地方**：${place}（${code}）\n**身份**：${id}\n**页面现在显示**：${status}\n**页面**：${url}\n\n页面上写的（自动带入）：\n`,
+    reportTail: `\n---\n**我知道的情况**（哪个国家、什么证件、什么时候）：\n\n\n**依据**（官方网页链接、使领馆回复、自己的入境经历都行）：\n\n`,
     saveTitle: '护照、美签和绿卡能去哪儿', saveVs: (a, b) => `${b}，对比 ${a}`,
     cov: { region: '地区', n: '地方数', official: '有优待：官方或领馆答复', secondary: '有优待：只有二手来源', unsure: '说法不一，未核实', none: '查过，没有优待', free: '护照本来就免签', unchecked: '没有单独核实', diff: '护照底表与旧数据集不同', total: '合计' },
     aboutHtml: `
@@ -132,7 +139,9 @@ export const T = {
 </ul>
 <h2>出处</h2>
 <p class="src"><a href="https://en.wikipedia.org/wiki/Visa_requirements_for_Chinese_citizens" rel="noopener">Visa requirements for Chinese citizens</a>、<a href="https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens" rel="noopener">United States citizens</a>、<a href="https://en.wikipedia.org/wiki/Visa_requirements_for_Singapore_citizens" rel="noopener">Singapore citizens</a>（维基百科，CC BY-SA 4.0，本页有改写）；<a href="https://github.com/ilyankou/passport-index-dataset" rel="noopener">Passport Index dataset</a>；地图 <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> 经 <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；地名 Unicode CLDR。各国官方页面的链接在每个国家的详情里。</p>
-<p class="src">数据核对日期：2026-12-02。</p>`
+<p class="src">数据核对日期：2026-12-02。</p>
+<p class="src">这个页面会匿名统计访问次数和点了哪些功能，不记录个人信息。</p>
+<p class="src">页面和数据都在 GitHub 上公开：<a class="gh" href="https://github.com/yizhouyu/yizhouyu.github.io/tree/master/demo/visa" target="_blank" rel="noopener noreferrer">yizhouyu/yizhouyu.github.io</a>。发现错误，在地方卡片的底部点「发现错误？告诉我」。</p>`
   },
   en: {
     title: 'Where can this passport go?',
@@ -224,10 +233,17 @@ export const T = {
     copyPlace: 'Copy a link to this place',
     warnShort: 'Only source: Wikipedia. Confirm with the embassy.', legendDot: 'Dot: a small place', legendDotS: 'Small place', legendUnsureS: 'Unverified', legendOutS: 'Filtered out', cmpNone: 'None', lgOpen: 'Key', lgClose: 'Hide key', inHand: 'Visa in hand', saved: 'Saved', keyOld: 'What the Wikipedia row says (may be the older wording; the official source above prevails)',
     yrsS: 'Held for', y0S: '< 3 yrs', y3S: '3+ yrs', idsS: { cn: 'CN passport', vs: 'CN passport + US visa', gc: 'CN passport + green card', us: 'US passport', sg: 'SG passport' },
-    sharing: 'Share sheet open', pageTitle: 'Where can this passport go?', pageDesc: 'A Chinese passport, the same with a US visa or a green card, a US passport, a Singapore passport: where each can go without arranging a visa first, and what changes between them, with sources.',
+    sharing: 'Share sheet open', shared: 'Shared', pageTitle: 'Where can this passport go?', pageDesc: 'A Chinese passport, the same with a US visa or a green card, a US passport, a Singapore passport: where each can go without arranging a visa first, and what changes between them, with sources.',
     qEasySub: 'eVisa included', qWalkSub: 'visa-free and on arrival only', legendHatchShort: 'Stripes, ring: unverified',
     gainVisa: 'no entry → visa possible', gainVisaS: 'Visa possible', laterS: 'After 3 yrs', lossAll: 'all classes', zero: ': none', from: 'from', to: 'to',
     cmpHead: (a, b) => `Each row: ${a} → ${b}`,
+    shareX: 'Post on X', paren: x => ` (${x})`, madeBy: 'Made by', report: 'Spot a mistake? Tell me',
+    xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? ' in ' + reg : ''}: ${easy} places need no consulate visit first (${free} visa-free, ${voa} on arrival, ${eta} eVisa).`,
+    xCmp: (a, b, g, l, reg) => `${reg ? reg + ': ' : ''}Compared with "${a}", "${b}" makes ${g} places easier to enter${+l ? ` and ${l} harder` : ''}.`,
+    xPlace: (place, id, cat, stay) => `${place} · ${id}: ${cat}${stay ? ', stay ' + stay : ''}.`,
+    reportTitle: (place, id) => `Data check: ${place} · ${id}`,
+    reportHead: (place, code, id, status, url) => `**Place**: ${place} (${code})\n**Identity**: ${id}\n**The page now shows**: ${status}\n**Page**: ${url}\n\nWhat the page says (filled in automatically):\n`,
+    reportTail: `\n---\n**What I know** (which country, which document, when):\n\n\n**Basis** (an official web page, an embassy reply, my own border crossing, anything):\n\n`,
     saveTitle: 'Where can this passport go?', saveVs: (a, b) => `${b}, compared with ${a}`,
     cov: { region: 'Region', n: 'Places', official: 'Helps: official or consulate reply', secondary: 'Helps: secondary only', unsure: 'Sources disagree', none: 'Checked: no concession', free: 'Already visa-free', unchecked: 'Not checked separately', diff: 'Passport row differs from 2025 dataset', total: 'Total' },
     aboutHtml: `
@@ -267,6 +283,8 @@ export const T = {
 </ul>
 <h2>Sources</h2>
 <p class="src"><a href="https://en.wikipedia.org/wiki/Visa_requirements_for_Chinese_citizens" rel="noopener">Visa requirements for Chinese citizens</a>, <a href="https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens" rel="noopener">United States citizens</a>, <a href="https://en.wikipedia.org/wiki/Visa_requirements_for_Singapore_citizens" rel="noopener">Singapore citizens</a> (Wikipedia, CC BY-SA 4.0, adapted); <a href="https://github.com/ilyankou/passport-index-dataset" rel="noopener">Passport Index dataset</a>; map <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> via <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>; place names Unicode CLDR. Links to each country's official pages are in its detail panel.</p>
-<p class="src">Data checked on 2026-12-02.</p>`
+<p class="src">Data checked on 2026-12-02.</p>
+<p class="src">This page counts visits and which features are used, anonymously. It does not record any personal information.</p>
+<p class="src">The page and its data are public on GitHub: <a class="gh" href="https://github.com/yizhouyu/yizhouyu.github.io/tree/master/demo/visa" target="_blank" rel="noopener noreferrer">yizhouyu/yizhouyu.github.io</a>. To report a mistake, use "Spot a mistake? Tell me" at the bottom of a place card.</p>`
   }
 };

@@ -296,9 +296,10 @@ export function createMap(canvas, topo, opt) {
 
   // pointer handling: drag to pan, pinch to zoom, tap to pick (moved > 6 px = drag)
   const ptr = new Map();
-  let moved = 0, down = null, pinch = 0, lastTap = 0;
+  let moved = 0, down = null, pinch = 0, lastTap = 0, ptype = 'mouse';
   const pos = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   canvas.addEventListener('pointerdown', e => {
+    ptype = e.pointerType;
     canvas.setPointerCapture(e.pointerId);
     const p = pos(e); ptr.set(e.pointerId, p);
     cancelAnimationFrame(anim);
@@ -336,7 +337,7 @@ export function createMap(canvas, topo, opt) {
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('pointerleave', () => opt.onHover && opt.onHover(null));
-  canvas.addEventListener('dblclick', e => { const p = pos(e); zoomAt(p[0], p[1], 2.2); });
+  canvas.addEventListener('dblclick', e => { if (ptype === 'touch') return; const p = pos(e); zoomAt(p[0], p[1], 2.2); }); // touch: two fingers and the buttons zoom; a double tap must not
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     const p = pos(e), dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
