@@ -10,7 +10,7 @@
 <meta property="og:image" content="https://yizhouyu.dev/demo/visa/cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@yizhou_yu"><meta name="twitter:image" content="https://yizhouyu.dev/demo/visa/cover.jpg">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1420" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=9dd4607b">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=2e7c48ee">
 <script>try{var t=(location.search.match(/[?&]theme=(dark|light)/)||[])[1]||localStorage.getItem('visa.theme');if(t)document.documentElement.dataset.theme=t;if(/[?&]pal=morandi/.test(location.search))document.documentElement.dataset.palette='morandi'}catch(e){}</script>
 </head><body>
 <nav id="top"><a id="home" href="/demo/">← 全部 demo</a><span class="sp"></span><button id="aboutb">说明</button><button id="theme" class="ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang">EN</button></nav>
@@ -18,6 +18,7 @@
   <section id="stage">
     <canvas id="map" role="img" tabindex="0" aria-label=""></canvas>
     <div id="tip" hidden></div>
+    <button id="lgt" type="button" aria-expanded="false" aria-controls="legend"></button>
     <div id="legend"></div>
     <div id="zoom"><button id="zi">+</button><button id="zo">−</button><button id="zh"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
     <p id="warn"><span id="warnt"></span> <button id="warnmore" type="button"></button></p>
@@ -28,17 +29,18 @@
       <div id="ids" role="radiogroup"></div>
       <div id="yrs" hidden><span id="yl"></span><span class="seg"><button id="y0"></button><button id="y3"></button></span></div>
       <p id="vsnote" hidden></p>
-      <div id="sumrow"><p id="sum" aria-live="polite"></p><div id="acts"><button id="share" class="act-share" type="button"></button><button id="save" class="act-save" type="button"></button></div></div>
+      <div id="sumrow"><p id="sum" aria-live="polite"></p><div id="acts"><button id="share" class="act-share" type="button"></button><button id="save" class="act-save" type="button"></button><a id="sharex" class="actx" target="_blank" rel="noopener noreferrer"></a></div></div>
       <div id="quick"></div>
       <div id="presets"></div>
       <div id="regs"></div>
       <div id="find"><input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"><div id="cntrow"><span id="cnt"></span></div></div>
       <ol id="list"></ol>
+      <p id="credit" class="credit"></p>
     </div>
   </aside>
   <article id="detail" hidden aria-live="polite"></article>
 </main>
 <dialog id="about"><button id="aboutx"></button><div id="aboutbody"></div></dialog>
 <noscript><p style="padding:2em">这页需要 JavaScript。规则会变，出发前以该国使领馆和航空公司的说法为准。This page needs JavaScript. Rules change: go by the destination's embassy and your airline.</p></noscript>
-<script type="module" src="app.js?v=9dd4607b"></script>
+<script type="module" src="app.js?v=2e7c48ee"></script>
 </body></html>
