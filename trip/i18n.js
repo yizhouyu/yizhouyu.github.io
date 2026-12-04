@@ -61,6 +61,13 @@ export const T = {
       return head + tail + (v === 'us' && s.extra.length ? `另外还有${s.extra.join('、')}。` : '');
     },
     summary: (v, b, m, w, dc) => [b ? `两人都去过 ${b} 个${v === 'us' ? '州' : '省级行政区'}` : '', m ? `只有我 ${m} 个` : '', w ? `只有太太 ${w} 个` : ''].filter(Boolean).join('，') + (dc ? '；另有华盛顿特区' : ''),
+    shareX: '发到 X', madeBy: '做的人', aboutStats: '<p>这个页面会匿名统计访问次数和点了哪些功能，不记录个人信息。</p>',
+    // the sentence that "Post on X" puts in the compose box: the numbers of the map as it is now
+    xText: (v, s, yr) => {
+      const u = { world: '个国家', us: '个州', cn: '个省级行政区' }[v], n = s.n;
+      const body = { all: `我们合起来去过 ${n} ${u}` + (s.both ? `，两人都去过 ${s.both} 个` : '') + '。', mine: `我去过 ${n} ${u}。`, hers: `太太去过 ${n} ${u}。`, both: `我们俩都去过 ${n} ${u}。`, me: `只有我去过 ${n} ${u}。`, wife: `只有太太去过 ${n} ${u}。` }[s.view];
+      return (yr ? `${yr} 年：` : '') + body;
+    },
     capital: (v, kind) => v === 'us' ? '首府' : v === 'cn' ? '省会' : kind === 'terr' ? '首府' : kind === 'seat' ? '政府所在地' : '首都',
     cityState: '城邦',
     legend: { both: '都去过', me: '只有我', wife: '只有太太', foil: '还没去过' },
@@ -152,6 +159,12 @@ export const T = {
       return head + tail + (v === 'us' && s.extra.length ? ` Also ${s.extra.join(', ')}.` : '');
     },
     summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? 'states' : 'divisions'}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
+    shareX: 'Post on X', madeBy: 'Made by', aboutStats: '<p>This page counts visits and which features are used, anonymously. It does not record any personal information.</p>',
+    xText: (v, s, yr) => {
+      const u = { world: ['country', 'countries'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v], n = k => k + ' ' + u[k === 1 ? 0 : 1];
+      const body = { all: `Between us we have been to ${n(s.n)}` + (s.both ? `; both of us have been to ${s.both}` : '') + '.', mine: `I have been to ${n(s.n)}.`, hers: `My wife has been to ${n(s.n)}.`, both: `Both of us have been to ${n(s.n)}.`, me: `Only I have been to ${n(s.n)}.`, wife: `Only my wife has been to ${n(s.n)}.` }[s.view];
+      return (yr ? `In ${yr}: ` : '') + body;
+    },
     capital: (v, kind, n) => kind === 'seat' ? 'Seat of government' : n > 1 ? 'Capitals' : 'Capital',
     cityState: 'city-state',
     legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', foil: 'Not been to yet' },

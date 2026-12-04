@@ -1,8 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=51ee97d4';
-import { T } from './i18n.js?v=51ee97d4';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=51ee97d4';
-import { createMap } from './map.js?v=51ee97d4';
-import * as M from './mine.js?v=51ee97d4';
+import { TRIPS, HOME } from './visited.js?v=6b3c3d03';
+import { T } from './i18n.js?v=6b3c3d03';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=6b3c3d03';
+import { createMap } from './map.js?v=6b3c3d03';
+import * as M from './mine.js?v=6b3c3d03';
+import { SITE } from './site.js?v=6b3c3d03';
+import { track, visit, configured } from './track.js?v=6b3c3d03';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -13,7 +15,6 @@ const qs = new URLSearchParams(location.search);
 const shared = M.decode(location.hash);
 const MODE = shared ? 'view' : /^#make$/.test(location.hash) ? 'make' : 'own';
 let MINE = MODE === 'view' ? shared : MODE === 'make' ? M.loadDraft() : null; // { duo, a, b, marks: Map(place -> 1 | 2 | 3) }
-const SITE = Object.assign({ via: '', url: '' }, window.SITE); // the site's own settings (index.html): a handle for posts, the address on pictures
 const S = {
   lang: ['zh', 'en'].includes(qs.get('lang')) ? qs.get('lang') : (store.get('been.lang') || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en')),
   view: ['us', 'cn'].includes(qs.get('v')) ? qs.get('v') : 'world',
@@ -264,7 +265,7 @@ function list() { // the rows never change size: selecting one only marks it; it
     const nm = el('span', 'rn', name(id));
     for (const g of tags(id)) nm.append(el('small', 'tag', g));
     b.append(el('i', 'sw w-' + cat(id)), nm, el('span', 'rd', second(id)));
-    b.onclick = () => { if (performance.now() - lastPick > 450) select(S.sel === id ? null : id, true); };
+    b.onclick = () => { if (performance.now() - lastPick > 450) { const open = S.sel !== id; select(open ? id : null, true); if (open) track('open_place', { code: id, view: S.view, via: 'list' }, [id]); } };
     li.append(b);
     ol.append(li);
   }
@@ -391,11 +392,11 @@ function legend() { // the key is also the numbers and a filter: tap a kind to s
     if (MODE === 'make') { const b = el('span', 'lg'); b.append(el('i', 'sw w-' + c), el('span', 'lw', words[c]), ' ', el('b', '', String(s[c]))); l1.append(b); continue; } // the key, not a filter, while making
     const b = el('button', 'lg' + (S.only === c ? ' on' : '') + (c !== 'both' && !S[c] ? ' off' : '')); b.type = 'button'; b.setAttribute('aria-pressed', S.only === c ? 'true' : 'false');
     b.append(el('i', 'sw w-' + c), MINE ? el('span', 'lw', words[c]) : words[c], ' ', el('b', '', String(s[c]))); // (a visitor's names can be long: cut short in the key)
-    b.onclick = () => { S.only = S.only === c ? '' : c; if (S.only && S.only !== 'both' && !S[S.only]) { S.me = S.wife = true; } refilter(); };
+    b.onclick = () => { S.only = S.only === c ? '' : c; if (S.only && S.only !== 'both' && !S[S.only]) { S.me = S.wife = true; } if (S.only) track('use_filter', { filter: S.only, view: S.view }, [S.only]); refilter(); };
     l1.append(b);
   }
   const foil = el('span', 'lg note'); foil.append(el('i', 'sw foil'), words.foil); l2.append(foil);
-  const r = el('button', 'replay', '↺'); r.append(el('span', '', ' ' + t.replay)); r.type = 'button'; r.setAttribute('aria-label', t.replay); r.title = t.replay; r.onclick = () => play(2400); r.hidden = reduced;
+  const r = el('button', 'replay', '↺'); r.append(el('span', '', ' ' + t.replay)); r.type = 'button'; r.setAttribute('aria-label', t.replay); r.title = t.replay; r.onclick = () => { track('replay_map', { view: S.view }, [S.view]); play(2400); }; r.hidden = reduced;
   l2.append(r);
   lg.append(l1, l2);
 }
@@ -406,7 +407,10 @@ function texts() {
   document.title = t.title; // the page's own language only (the addresses of link previews keep both, in index.html)
   const meta = (sel, v) => { const m = document.querySelector(sel); if (m) m.setAttribute('content', v); };
   meta('meta[name=description]', t.desc); meta('meta[property="og:title"]', t.title); meta('meta[property="og:description"]', t.desc);
-  $('#home').textContent = '← ' + location.hostname; $('#aboutb').textContent = t.about; $('#share').textContent = t.share; $('#srca').textContent = t.source + ' →'; $('#lang').textContent = t.lang;
+  $('#home').textContent = '← ' + location.hostname;
+  const xp = $('#xpost'); xp.hidden = !SITE.shareX || !!MINE; xp.textContent = t.shareX;
+  const cr = $('#credit'); cr.hidden = !SITE.credit; cr.textContent = '';
+  if (SITE.credit) { const a = el('a', '', '@' + SITE.credit.handle); a.href = SITE.credit.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; cr.append(t.madeBy + ' ', a); } $('#aboutb').textContent = t.about; $('#share').textContent = t.share; $('#srca').textContent = t.source + ' →'; $('#lang').textContent = t.lang;
   $('#theme').setAttribute('aria-label', t.themeLabel); $('#theme').title = t.themeLabel;
   const cover = document.body.classList.contains('cover');
   $('#kicker').textContent = cover ? location.hostname : t.kicker; $('#h').textContent = cover ? T.zh.title : t.title; $('#h2').textContent = cover ? T.en.title : '';
@@ -432,9 +436,23 @@ function url() {
   if (S.only) q.set('only', S.only);
   if (S.year) q.set('y', S.year);
   if (qs.get('lang') || store.get('been.lang')) q.set('lang', S.lang);
-  for (const k of ['theme', 'still', 'cover', 'pal']) if (qs.get(k)) q.set(k, qs.get(k));
+  for (const k of ['theme', 'still', 'cover', 'pal', 'utm_source', 'utm_medium', 'utm_campaign']) if (qs.get(k)) q.set(k, qs.get(k)); // (the campaign marks stay until GoatCounter has read them)
   const s = q.toString();
   history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + (MODE === 'make' ? '#make' : MODE === 'view' ? location.hash : ''));
+  xLink();
+}
+// The address that is passed on: the map as it is now, in the language shown, marked as a shared link (utm_source=share) so that
+// visits that come from a shared link can be told from the rest. The theme and the preview switches stay behind.
+function shareUrl(medium) {
+  const q = new URLSearchParams(location.search);
+  for (const k of ['theme', 'still', 'cover', 'pal', 'notrack', 'utm_source', 'utm_medium', 'utm_campaign']) q.delete(k);
+  q.set('lang', S.lang); q.set('utm_source', 'share'); q.set('utm_medium', medium);
+  return location.origin + location.pathname + '?' + q;
+}
+// "Post on X": X's own compose box opens with this text and link; nothing is read from the visitor and nothing leaves the page before the press
+function xLink() {
+  const a = $('#xpost'); if (!a || !map) return;
+  a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(T[S.lang].xText(S.view, stats(), S.year)) + '&url=' + encodeURIComponent(shareUrl('x'));
 }
 function play(total) {
   if (reduced) return;
@@ -445,6 +463,7 @@ function play(total) {
 }
 function setView(v) {
   if (v === S.view) return;
+  track('switch_view', { to: v, from: S.view }, [v]);
   S.view = v; S.sel = null; picked = null;
   fitStage();
   map.setScene(scenes[v]);
@@ -533,10 +552,10 @@ function copyLink(btn) {
 function postX() {
   M.track('share_x');
   const s = stats(), n = names(), u = t.mine.unitWord[S.view], unit = Array.isArray(u) ? u[s.n === 1 ? 0 : 1] : u;
-  const text = t.mine.post1(S.view, s.n, n.duo ? s.both : 0, n.duo, unit) + (SITE.via ? ' via ' + SITE.via : '');
+  const text = t.mine.post1(S.view, s.n, n.duo ? s.both : 0, n.duo, unit) + (SITE.credit ? ' via @' + SITE.credit.handle : '');
   open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(M.shareUrl(MINE)), '_blank', 'noopener');
 }
-const siteUrl = () => SITE.url || (location.host + location.pathname.replace(/\/[^/]*$/, ''));
+const siteUrl = () => (location.host + location.pathname.replace(/\/[^/]*$/, ''));
 // The picture to post: drawn in the light theme whatever the page is in, from a second map of the same scene.
 async function picture(panel) {
   try { await Promise.all(['900 120px Archivo', '700 20px Archivo'].map(f => document.fonts.load(f))); } catch (e) { }
@@ -645,7 +664,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=51ee97d4', 'data/places.json?v=51ee97d4', 'data/us-states.json?v=51ee97d4', 'data/cn-provinces.json?v=51ee97d4', 'data/capitals.json?v=51ee97d4'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=6b3c3d03', 'data/places.json?v=6b3c3d03', 'data/us-states.json?v=6b3c3d03', 'data/cn-provinces.json?v=6b3c3d03', 'data/capitals.json?v=6b3c3d03'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -659,7 +678,7 @@ async function start() {
       lastPick = performance.now(); tip.hidden = true;
       if (f && f.part) f = scenes[S.view].byPid.get(f.pid);
       if (MODE === 'make') { if (!f) select(null); else { if (editable(f.pid)) mark(f.pid, next(f.pid)); select(f.pid, false, f); } return; } // making: every tap moves the place on to its next kind
-      if (!f || f === picked) select(null); else select(f.pid, false, f);
+      if (!f || f === picked) select(null); else { select(f.pid, false, f); if (f.pid) track('open_place', { code: f.pid, view: S.view, via: 'map' }, [f.pid]); }
     },
     onHover: (f, p) => {
       map.setHover(f || null);
@@ -677,17 +696,19 @@ async function start() {
   $('#load').hidden = true;
   update();
   if (S.sel) select(S.sel, true); else play(2600);
+  visit({ lang: S.lang, entry: MODE === 'make' ? 'maker' : MODE === 'view' ? 'shared' : ['v', 'sel', 'who', 'only', 'y'].some(k => qs.get(k)) ? 'state' : 'plain' });
 
   for (const v of ['world', 'us', 'cn']) $('#t-' + v).onclick = () => setView(v);
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6); $('#zh').onclick = () => { select(null); map.home(); };
   for (const p of ['me', 'wife']) $('#p-' + p).onclick = () => { // at least one person stays on: switching off the last one switches both on
     S[p] = !S[p]; if (!S.me && !S.wife) S.me = S.wife = true;
+    track('toggle_person', { person: p, on: S[p] ? 'on' : 'off' }, [p, S[p] ? 'on' : 'off']); // the state after the press
     if (S.only && S.only !== 'both' && !S[S.only]) S.only = '';
     refilter();
   };
-  $('#year').onchange = e => { S.year = e.target.value; refilter(); };
+  $('#year').onchange = e => { S.year = e.target.value; track('pick_year', { year: S.year || 'all', view: S.view }, [S.year || 'all']); refilter(); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').open && picked) select(null); });
-  $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); update(); if ($('#about').open) about(); };
+  $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); track('switch_lang', { to: S.lang }, [S.lang]); update(); if ($('#about').open) about(); };
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
   narrow.addEventListener('change', () => { update(); map.refit(); });
@@ -696,16 +717,26 @@ async function start() {
   addEventListener('scroll', () => { if (!$('#card').hidden) placeCard(); }, { passive: true });
   const about = () => { // the names go in as text: escaped before they meet the markup of the About box
     const n = MINE && names(), esc = x => x.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-    $('#aboutbody').innerHTML = MINE ? t.mine.aboutHtml(esc(n.A), esc(n.B), n.duo) : t.aboutHtml; $('#aboutx').setAttribute('aria-label', t.close);
+    $('#aboutbody').innerHTML = (MINE ? t.mine.aboutHtml(esc(n.A), esc(n.B), n.duo) : t.aboutHtml) + (configured ? t.aboutStats : ''); $('#aboutx').setAttribute('aria-label', t.close);
   };
-  $('#aboutb').onclick = () => { about(); $('#about').showModal(); };
+  $('#aboutb').onclick = () => { track('open_about', { from: 'nav' }, ['nav']); about(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
   $('#share').onclick = () => { // the address already carries the map, the place and the switch (a visitor's map: the link to share it)
     if (MINE) return copyLink($('#share'));
-    copy(location.href, () => { $('#share').textContent = t.copied; setTimeout(() => { $('#share').textContent = t.share; }, 1600); });
+    track('copy_link', { scope: 'view' }, ['view']);
+    copy(shareUrl('link'), () => { $('#share').textContent = t.copied; setTimeout(() => { $('#share').textContent = t.share; }, 1600); });
   };
   addEventListener('hashchange', () => { if (M.decode(location.hash) || /^#make$/.test(location.hash) || MODE !== 'own') location.reload(); });
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });
+  // links that leave the page, and the buttons that pass the map on
+  const outbound = e => {
+    const a = e.target.closest && e.target.closest('a'); if (!a) return;
+    if (a.classList.contains('vl')) track('open_vlog', { code: S.sel, view: S.view }, [S.sel]);
+    else if (a.id === 'xpost') track('share_x', { scope: 'view', view: S.view }, ['view']);
+    else if (a.closest('#credit')) track('follow_x', { where: 'page' });
+    else if (a.id === 'srca') track('make_your_own');
+  };
+  document.addEventListener('click', outbound); document.addEventListener('auxclick', e => { if (e.button === 1) outbound(e); });
   document.fonts && document.fonts.ready.then(() => map.redraw());
   window.__been = { S, scenes, info, cur, stats, map, P, select, MODE, mine: () => MINE, M, coverMake }; // for tests
 }

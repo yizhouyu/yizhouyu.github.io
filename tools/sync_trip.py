@@ -13,7 +13,7 @@ import os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DST = os.path.join(ROOT, "trip")
-FILES = ["index.html", "style.css", "app.js", "map.js", "geo.js", "i18n.js", "mine.js", "visited.js", "cover.jpg", "cover-make.jpg"]
+FILES = ["index.html", "style.css", "app.js", "map.js", "geo.js", "i18n.js", "mine.js", "visited.js", "site.js", "track.js", "cover.jpg", "cover-make.jpg"]
 
 tmp = None
 if len(sys.argv) > 1:
@@ -32,6 +32,8 @@ for f in FILES:
     shutil.copyfile(os.path.join(src, f), os.path.join(DST, f))
 shutil.copytree(os.path.join(src, "data"), os.path.join(DST, "data"), ignore=shutil.ignore_patterns(".DS_Store"))
 shutil.copytree(os.path.join(src, "make"), os.path.join(DST, "make"), ignore=shutil.ignore_patterns(".DS_Store")) # /trip/make/: the address that is shared, with its own link preview
+# the settings of this site (counting visits, the credit line): the template's site.js has them all off; his are in tools/trip_site.js
+shutil.copyfile(os.path.join(ROOT, "tools", "trip_site.js"), os.path.join(DST, "site.js"))
 # the address of this copy (canonical, link-preview address and picture, twitter:site) is not in the template: it lives in tools/trip_head.html
 # (the map) and tools/trip_make_head.html (the page /trip/make/) and goes into the block that the template leaves empty.
 # The pages are public, so there is no noindex.

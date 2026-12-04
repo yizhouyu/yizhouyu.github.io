@@ -1,0 +1,8 @@
+// The settings of the author's own copy of the map (yizhouyu.dev/trip/). tools/sync_trip.py puts this file in place of the template's
+// site.js, so the public template repository carries none of it. What the settings mean: site.js in https://github.com/yizhouyu/scratch-map
+// and docs/analytics.md there.
+export const SITE = {
+  analytics: { host: 'yizhouyu.dev', goatcounter: 'https://yizhouyu.goatcounter.com/count', ga: 'G-T39LJ72QFL', cloudflare: '8502e35b873b4becad641200564f6c41' },
+  credit: { handle: 'yizhou_yu', url: 'https://x.com/yizhou_yu' },
+  shareX: true,
+};
