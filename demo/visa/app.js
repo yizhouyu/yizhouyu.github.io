@@ -1,6 +1,6 @@
-import { T } from './i18n.js?v=2e7c48ee';
-import { createMap, project, W as MW, H as MH } from './map.js?v=2e7c48ee';
-import { track, visit } from './track.js?v=2e7c48ee';
+import { T } from './i18n.js?v=2c1d90df';
+import { createMap, project, W as MW, H as MH } from './map.js?v=2c1d90df';
+import { track, visit } from './track.js?v=2c1d90df';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -114,7 +114,9 @@ function restyle() {
 function selObj() {
   const p = byId.get(S.sel); if (!p) return null;
   const pt = points.find(q => q.id === p.id);
-  return { pid: p.id, path: pt.f ? pt.f.path : null, label: name(p), lx: pt.x, ly: pt.y };
+  // the capital(s): a star each, named after the place name; a city-state has none (its own dot is the capital); Hong Kong, Macao, Taiwan have no entry
+  const cap = p.cap && p.cap.k !== 'self' ? p.cap.c.map(c => ({ at: project(c.ll[0], c.ll[1]), label: c[S.lang] + (c.r ? t.paren(c.r[S.lang]) : '') })) : [];
+  return { pid: p.id, path: pt.f ? pt.f.path : null, label: name(p), lx: pt.x, ly: pt.y, cap };
 }
 
 /* ---------- UI ---------- */
@@ -415,6 +417,11 @@ function linkList(srcs) {
   return ul;
 }
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+// "★ Capital · Warsaw". Several capitals say what each does; a city-state says that it is one; a territory says "首府".
+function capLine(p) {
+  const k = p.cap, L = S.lang;
+  return '★ ' + t.capital(k.k, k.c.length) + ' · ' + k.c.map(c => c[L] + (c.r ? t.paren(c.r[L]) : '')).join(' · ') + (k.k === 'self' ? t.paren(t.cityState) : '');
+}
 function renderDetail() {
   const d = $('#detail'), p = byId.get(S.sel);
   d.hidden = !p; $('#browse').inert = !!p; $('#browse').setAttribute('aria-hidden', p ? 'true' : 'false');
@@ -431,6 +438,7 @@ function renderDetail() {
   pn.append(document.createTextNode(name(p)));
   d.append(pn);
   if (S.lang === 'zh') d.append(el('p', 'pn2', p.en)); // the English name helps when booking; the English page shows no Chinese at all
+  if (p.cap) d.append(el('p', 'capl', capLine(p))); // "★ Capital · Warsaw"; no entry, no line (Hong Kong, Macao, Taiwan, a few territories)
   const line = el('p', 'stline');
   const chip = el('span', 'cat'); const sw = el('i', 'sw'); sw.style.setProperty('--c', `var(--${s.s})`); chip.append(sw, el('span', '', lab(s)));
   line.append(chip);
@@ -546,8 +554,9 @@ function select(id, fromList) {
     const size = pt.f ? Math.sqrt(pt.f.area) * v.k : 0;
     const off = sc[0] < 40 || sc[1] < 40 || sc[0] > v.cw - 40 || sc[1] > v.ch - 40;
     if (fromList && (off || size < 26)) {
-      const r = pt.f ? Math.max(18, Math.sqrt(pt.f.area) * 2.2) : 18;
-      map.flyTo([pt.x - r, pt.y - r, pt.x + r, pt.y + r], 30);
+      const r = pt.f ? Math.max(18, Math.sqrt(pt.f.area) * 2.2) : 18, box = [pt.x - r, pt.y - r, pt.x + r, pt.y + r];
+      for (const c of selObj().cap) if (Math.hypot(c.at[0] - pt.x, c.at[1] - pt.y) < 4 * r) { box[0] = Math.min(box[0], c.at[0] - 12); box[1] = Math.min(box[1], c.at[1] - 12); box[2] = Math.max(box[2], c.at[0] + 12); box[3] = Math.max(box[3], c.at[1] + 12); } // the capital too, when it lies off to the side (Tarawa, Funafti)
+      map.flyTo(box, 30);
     }
     if (fromList && matchMedia('(max-width: 820px)').matches) $('#back').focus({ preventScroll: true });
   }
@@ -601,7 +610,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=2e7c48ee').then(r => r.json()), fetch('data/world.json?v=2e7c48ee').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=2c1d90df').then(r => r.json()), fetch('data/world.json?v=2c1d90df').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {

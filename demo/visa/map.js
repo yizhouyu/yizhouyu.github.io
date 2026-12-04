@@ -105,6 +105,7 @@ export function createMap(canvas, topo, opt) {
   const ctx = canvas.getContext('2d');
   const feats = decode(topo), grat = graticule(30), waters = OCEANS.map(o => { const q = project(o.at[0], o.at[1]); return { zh: o.zh, en: o.en, x: q[0], y: q[1] }; });
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
+  let capStars = 0, capNames = 0; // what the last paint drew for the selected place (read by the tests)
   let style = null, sel = null, hover = null, pressed = null, dots = [], raf = 0, coarse = false, idle = 0, hatch = {};
   const KMAX = 40;
 
@@ -208,6 +209,17 @@ export function createMap(canvas, topo, opt) {
       else if (st.hatch) { ctx.beginPath(); ctx.arc(x, y, R + 2.4, 0, 6.2832); ctx.lineWidth = 1.2; ctx.setLineDash([2.5, 2]); ctx.strokeStyle = st.hatch; ctx.stroke(); ctx.setLineDash([]); }
       dots.push({ x, y, p });
     }
+    // the capital (or capitals) of the selected place: a five-pointed star each (a dot would read as a small place), named after the place names
+    const capAts = []; capStars = 0; capNames = 0;
+    for (const c of (sel && sel.cap) || []) {
+      const x = c.at[0] * k + tx, y = c.at[1] * k + ty;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6; i ? ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
+      ctx.closePath(); ctx.lineJoin = 'round';
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = th.labelOn; ctx.fill();
+      capAts.push([x, y, c]); capStars++;
+    }
     // names: the selected place, and a few big ones when zoomed in. Written straight onto their own colour.
     const labels = [];
     if (sel && sel.label) labels.push({ x: sel.lx * k + tx, y: sel.ly * k + ty, t: sel.label, on: 1 });
@@ -222,11 +234,28 @@ export function createMap(canvas, topo, opt) {
     for (const l of labels) {
       ctx.font = (l.on ? '700 13px ' : (style.lang === 'zh' ? '500' : '600') + ' 12px ') + style.font;
       const w = ctx.measureText(l.t).width / 2 + 4, hgt = 9;
-      const y = l.on ? l.y - 16 : l.y;
+      let y = l.on ? l.y - 16 : l.y;
+      for (const q of capAts) if (l.on && Math.abs(l.x - q[0]) < w + 8 && Math.abs(y - q[1]) < 16) y = q[1] + (y <= q[1] ? -18 : 18); // never on top of a capital's star
       if (placed.some(q => Math.abs(q.x - l.x) < q.w + w && Math.abs(q.y - y) < 2 * hgt)) continue;
       placed.push({ x: l.x, y, w, h: hgt });
       ctx.lineWidth = l.on ? 4 : 3; ctx.strokeStyle = l.on ? th.halo : (l.c || th.halo); ctx.strokeText(l.t, l.x, y);
       ctx.fillStyle = l.on ? th.ink : (l.c && lstar(l.c) < 60 ? th.labelInv : th.labelOn); ctx.fillText(l.t, l.x, y);
+    }
+    // a capital's name: right of its star, else left, else above, else below, else the diagonals; the first spot where the whole name lies inside the selected shape
+    // (so it crosses no border), failing that the first that is free; it gives way to the place name and to dots
+    for (const [x, y, c] of capAts) {
+      ctx.font = (style.lang === 'zh' ? '500' : '600') + ' 12px ' + style.font; ctx.textAlign = 'center';
+      const t = c.label, w = ctx.measureText(t).width;
+      const tries = [[x + 12 + w / 2, y], [x - 12 - w / 2, y], [x, y - 16], [x, y + 16], [x + 12 + w / 2, y - 15], [x + 12 + w / 2, y + 15], [x - 12 - w / 2, y - 15], [x - 12 - w / 2, y + 15]];
+      const free = q => q[0] - w / 2 > 4 && q[0] + w / 2 < cw - 4 && q[1] > 10 && q[1] < ch - 10 && !placed.some(p => Math.abs(p.x - q[0]) < p.w + w / 2 + 4 && Math.abs(p.y - q[1]) < 17) && !dots.some(p => Math.abs(p.x - q[0]) < w / 2 + 6 && Math.abs(p.y - q[1]) < 10);
+      ctx.save(); ctx.setTransform(k * d, 0, 0, k * d, tx * d, ty * d);
+      const within = q => !sel.path || [[-w / 2 - 2, -8], [w / 2 + 2, -8], [-w / 2 - 2, 8], [w / 2 + 2, 8], [0, 0]].every(o => ctx.isPointInPath(sel.path, (q[0] + o[0]) * d, (q[1] + o[1]) * d));
+      const spot = tries.find(q => free(q) && within(q)) || tries.find(free);
+      ctx.restore();
+      if (!spot) continue;
+      capNames++; placed.push({ x: spot[0], y: spot[1], w: w / 2 + 4 });
+      ctx.lineWidth = 3; ctx.strokeStyle = th.halo; ctx.lineJoin = 'round'; ctx.strokeText(t, spot[0], spot[1]);
+      ctx.fillStyle = th.ink; ctx.fillText(t, spot[0], spot[1]);
     }
     // ocean names: after the place names, and they give way to names, dots and the canvas edge
     const zh = style.lang === 'zh', size = (cw < 600 ? (zh ? 12 : 10) : 12) + (k / kMin > 2.2 ? 1 : 0), sp = size * (zh ? 0.5 : 0.2), lh = size * 1.35;
@@ -366,7 +395,7 @@ export function createMap(canvas, topo, opt) {
     redraw: () => draw(true), refit: () => resize(),
     zoom: f => zoomAt(cw / 2, ch / 2, f),
     flyTo, home,
-    state: () => ({ k, tx, ty, kMin, cw, ch }),
+    state: () => ({ k, tx, ty, kMin, cw, ch, capStars, capNames }),
     screen: (x, y) => [x * k + tx, y * k + ty],
     canvas,
   };
