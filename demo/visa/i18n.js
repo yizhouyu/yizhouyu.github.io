@@ -93,6 +93,7 @@ export const T = {
     qEasySub: '含电子签', qWalkSub: '只算免签和落地签', legendHatchShort: '斜纹、红圈：未核实',
     gainVisa: '去不了 → 能办签证', gainVisaS: '能办签证了', laterS: '满 3 年后', lossAll: '各类合计', zero: '：0 个', from: '从', to: '到',
     cmpHead: (a, b) => `每行：${a} → ${b}`,
+    capital: (kind, n) => kind === 'terr' ? '首府' : kind === 'seat' ? '政府所在地' : '首都', cityState: '城邦',
     shareX: '发到 X', paren: x => `（${x}）`, madeBy: '做的人', report: '发现错误？告诉我',
     xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? '，' + reg : ''}：不用提前跑使领馆的有 ${easy} 个（免签 ${free}、落地签 ${voa}、电子签 ${eta}）。`,
     xCmp: (a, b, g, l, reg) => `${reg ? reg + '，' : ''}和「${a}」比，「${b}」多了 ${g} 个更方便的地方${+l ? `，也有 ${l} 个更不方便` : ''}。`,
@@ -112,6 +113,7 @@ export const T = {
 <li><b>美国绿卡带来的优待</b>：不是每个国家都查过。我做的是：拿维基百科「绿卡」条目里的名单，加上中国护照签证表里所有提到美国签证或居留许可的备注，把这些国家逐个去查该国移民局、外交部或使领馆的页面。读到官方原文的标「官方来源」；读不到的标「只有二手来源」；说法不一的标「未核实」，地图上按没有优待算。其余的地方没有单独核实，按护照本身的规定算，面板里会直接写「没有单独核实」。申根区按欧盟条例一并处理。</li>
 <li><b>美国签证带来的优待</b>：做法和绿卡那一栏一样，按「贴在护照上的有效美国签证」算。各国要求不同（只认旅游签还是所有类别、是否要多次入境、是否必须用过、还剩多久有效期），每条规则都把这四项写出来，来源没写的就写「来源没写」。美洲、加勒比和东亚查得最细，其余地区多数是「没有单独核实」。</li>
 <li><b>危地马拉</b>是一个亲历的例子：使馆网页写绿卡免签，纽约总领馆 2026-10-05 书面更正为：中国护照要在美国连续合法居住满 3 年才免签。所以这页上有「不满 3 年 / 满 3 年」的开关。</li>
+<li><b>首都</b>：点开一个地方，卡片和地图上会标出它的首都。数据来自「我们去过的地方」那张地图（<a href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener noreferrer">yizhouyu/scratch-map</a> 的 data/capitals.json）：坐标来自 Natural Earth 1:10m 的城市数据（公有领域）；哪些城市算首都、中文名是手写的（MIT 许可）。一个国家的工作分在几座城市时，每座都标出来并写明职能；以色列按 Natural Earth 和多数地图册标耶路撒冷并注明「有争议」；巴勒斯坦和瑙鲁只写政府所在地；领地写「首府」。中国香港、中国澳门、中国台湾，以及没有自己首都的地方（西撒哈拉等），不显示首都。</li>
 </ul>
 <h2>各地区的把握程度</h2>
 <p>下面两张表分别统计「中国护照 + 美国绿卡」和「中国护照 + 美国签证」这两栏，数字由页面从数据里现算（共 244 个地方，含本国和居住地）。三本护照本身的规定全部只有二手来源（维基百科），最右一列是其中和 2025 年 1 月的旧数据集归类不同的个数。</p>
@@ -237,6 +239,7 @@ export const T = {
     qEasySub: 'eVisa included', qWalkSub: 'visa-free and on arrival only', legendHatchShort: 'Stripes, ring: unverified',
     gainVisa: 'no entry → visa possible', gainVisaS: 'Visa possible', laterS: 'After 3 yrs', lossAll: 'all classes', zero: ': none', from: 'from', to: 'to',
     cmpHead: (a, b) => `Each row: ${a} → ${b}`,
+    capital: (kind, n) => kind === 'seat' ? 'Seat of government' : n > 1 ? 'Capitals' : 'Capital', cityState: 'city-state',
     shareX: 'Post on X', paren: x => ` (${x})`, madeBy: 'Made by', report: 'Spot a mistake? Tell me',
     xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? ' in ' + reg : ''}: ${easy} places need no consulate visit first (${free} visa-free, ${voa} on arrival, ${eta} eVisa).`,
     xCmp: (a, b, g, l, reg) => `${reg ? reg + ': ' : ''}Compared with "${a}", "${b}" makes ${g} places easier to enter${+l ? ` and ${l} harder` : ''}.`,
@@ -256,6 +259,7 @@ export const T = {
 <li><b>What a US green card adds</b>: not every country was checked. I took the list in Wikipedia's green-card article plus every note in the Chinese-passport table that mentions a US visa or residence permit, and looked each of those up on the immigration, foreign-ministry or embassy site. "Official source" means I read the page; "secondary only" means I could not; "unverified" means sources disagree, and the map counts it as no concession. Everywhere else was not checked separately: the passport rule is shown and the panel says so. The Schengen area is handled as one, from the EU regulation.</li>
 <li><b>What a US visa adds</b>: done the same way as the green-card column, assuming a valid US visa in the passport. Countries ask for different things (tourist visas only or any class, multiple entry, prior use, validity left), so every rule spells out those four, and says "not stated" where the source is silent. The Americas, the Caribbean and East Asia were checked most closely; elsewhere most places read "not checked separately".</li>
 <li><b>Guatemala</b> is a first-hand case: the embassy's page says a green card is enough; the Consulate General in New York corrected that in writing on 2026-10-05: a Chinese passport needs 3 continuous years of legal US residence. Hence the "under / over 3 years" switch.</li>
+<li><b>Capitals</b>: open a place and its capital is named on the card and marked on the map. The data comes from the "where we have been" map (<a href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener noreferrer">yizhouyu/scratch-map</a>, data/capitals.json): coordinates are from Natural Earth 1:10m populated places (public domain); which cities count as capitals is written by hand (MIT licence). Where the work is split between cities, each is marked and its role named; Israel shows Jerusalem, as Natural Earth and most atlases do, marked "disputed"; Palestine and Nauru show only the seat of government; territories say "Capital" for their own seat. Hong Kong, Macao, Taiwan and places with no capital of their own (Western Sahara and a few others) show none.</li>
 </ul>
 <h2>How sure, region by region</h2>
 <p>The two tables count the "Chinese passport + US green card" and "Chinese passport + US visa" columns and are computed from the data by the page (244 places, home and residence included). The three passports' own rules rest on secondary sources only (Wikipedia); the last column counts those that differ in category from the January 2025 dataset.</p>
