@@ -175,7 +175,7 @@ export function createMap(canvas, topo, opt) {
       return st;
     };
     for (const f of vis) f._skip = !!fillOf(f).skip;
-    for (const f of vis) { ctx.strokeStyle = f._skip ? th.blankLine : th.border; ctx.lineWidth = (f._skip ? 0.6 : 0.75) / k; ctx.stroke(f.path); }
+    for (const f of vis) { ctx.strokeStyle = f._skip ? th.blankLine : th.border; ctx.lineWidth = (f._skip ? 0.8 : 0.75) / k; ctx.stroke(f.path); }
     ctx.strokeStyle = th.border; ctx.lineWidth = 0.75 / k;
     for (const f of vis) if (!f._skip) ctx.stroke(f.path);
     for (const f of vis) if (f === hover && (!sel || f.path !== sel.path)) { ctx.fillStyle = th.hover; ctx.fill(f.path); }

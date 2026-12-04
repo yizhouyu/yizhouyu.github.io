@@ -1,5 +1,5 @@
-import { T } from './i18n.js?v=0a40e5ef';
-import { createMap, project, W as MW, H as MH } from './map.js?v=0a40e5ef';
+import { T } from './i18n.js?v=9a390743';
+import { createMap, project, W as MW, H as MH } from './map.js?v=9a390743';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -168,12 +168,12 @@ function renderLegend() {
   };
   const head = label => lg.append(el('div', 'lg head', label));
   const narrow = narrow820(); lg.classList.toggle('cmp', !!S.cmp);
-  const dotRow = () => { const r = el('div', 'lg note'); r.append(el('i', 'dotico'), el('span', 'lgt', t.legendDot)); lg.append(r); };
+  const dotRow = () => { const r = el('div', 'lg note'); r.append(el('i', 'dotico'), el('span', 'lgt', narrow ? t.legendDotS : t.legendDot)); lg.append(r); };
   if (!S.cmp) {
     sum.innerHTML = t.sumOne(n);
     quick('easy', t.qEasy, n.easy, t.qEasySub); quick('walk', t.qWalk, n.walk, t.qWalkSub);
     for (const c of CATS) row(c, `var(--${c})`, narrow ? t.catShort[c] : t.cat[c], n[c]);
-    if (n.maybe) row('maybe', 'var(--visa)', narrow ? t.tagUnsure : t.legendHatch, n.maybe, true);
+    if (n.maybe) row('maybe', 'var(--visa)', narrow ? t.legendUnsureS : t.legendHatch, n.maybe, true);
     info('var(--home)', narrow ? t.catShort.home : t.legendHome);
     dotRow();
     if (S.cat) { const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', narrow ? t.legendOutS : t.legendOut)); lg.append(r); }
@@ -186,7 +186,7 @@ function renderLegend() {
     head(t.better(B));
     for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, c === 'visa' ? (narrow ? t.gainVisaS : t.gainVisa) : c === 'home' ? (S.id === 'vs' ? t.inHand : t.catShort.home) : t.catShort[c], n.g[c]);
     if (n.later) row('later', 'var(--free)', narrow ? t.laterS : t.later, n.later, true);
-    if (n.maybe) row('maybe', 'var(--loss)', narrow ? t.tagUnsure : t.maybe, n.maybe, true);
+    if (n.maybe) row('maybe', 'var(--loss)', narrow ? t.legendUnsureS : t.maybe, n.maybe, true);
     head(t.better(A) + (n.loss ? '' : t.zero));
     if (n.loss) row('loss', 'var(--loss)', t.lossAll, n.loss);
     const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', t.same)); lg.append(r);
@@ -380,7 +380,8 @@ function linkList(srcs) {
   const ul = el('ul', 'srcl');
   for (const s of srcs) {
     const li = el('li');
-    if (s.u) { const a = el('a', '', s.t); a.href = s.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); } else li.textContent = s.t;
+    const title = S.lang === 'zh' ? (s.tz || s.t) : (s.te || s.t); // source titles follow the page language where a version exists
+    if (s.u) { const a = el('a', '', title); a.href = s.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); } else li.textContent = title;
     ul.append(li);
   }
   return ul;
@@ -388,7 +389,7 @@ function linkList(srcs) {
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
 function renderDetail() {
   const d = $('#detail'), p = byId.get(S.sel);
-  $('#browse').hidden = !!p; d.hidden = !p;
+  d.hidden = !p; $('#browse').inert = !!p; $('#browse').setAttribute('aria-hidden', p ? 'true' : 'false');
   if (!p) { d.textContent = ''; return; }
   d.textContent = '';
   const s = st(p, S.id);
@@ -398,7 +399,8 @@ function renderDetail() {
   const pn = el('h2', 'pn');
   if (p.a2 && !NOFLAG[p.id]) { const fl = el('img', 'flag'); fl.src = 'flags/' + p.a2 + '.svg'; fl.alt = ''; fl.width = 28; fl.height = 21; fl.loading = 'lazy'; fl.onerror = () => fl.remove(); pn.append(fl); }
   pn.append(document.createTextNode(name(p)));
-  d.append(pn, el('p', 'pn2', S.lang === 'zh' ? p.en : p.zh));
+  d.append(pn);
+  if (S.lang === 'zh') d.append(el('p', 'pn2', p.en)); // the English name helps when booking; the English page shows no Chinese at all
   const line = el('p', 'stline');
   const chip = el('span', 'cat'); const sw = el('i', 'sw'); sw.style.setProperty('--c', `var(--${s.s})`); chip.append(sw, el('span', '', lab(s)));
   line.append(chip);
@@ -479,13 +481,11 @@ function renderDetail() {
   d.append(four, el('p', 'warn2', t.warnTop));
 }
 function select(id, fromList) {
-  if (id && !S.sel) S.listTop = $('#side').scrollTop;
-  const wasOpen = !!S.sel;
   S.sel = id && byId.has(id) ? id : null;
   document.documentElement.classList.remove('searching');
   S.fromSearch = !!(S.sel && fromList && S.q.trim());
   renderDetail(); renderList(); map.setSel(selObj()); sync();
-  $('#side').scrollTop = S.sel ? 0 : (wasOpen && !S.fromSearchBack ? S.listTop || 0 : 0);
+  if (S.sel) $('#detail').scrollTop = 0;
   if (S.sel) {
     const pt = points.find(q => q.id === S.sel), v = map.state(), sc = map.screen(pt.x, pt.y);
     const size = pt.f ? Math.sqrt(pt.f.area) * v.k : 0;
@@ -524,7 +524,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=0a40e5ef').then(r => r.json()), fetch('data/world.json?v=0a40e5ef').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=9a390743').then(r => r.json()), fetch('data/world.json?v=9a390743').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
@@ -581,6 +581,6 @@ async function boot() {
   $('#q').addEventListener('blur', () => setTimeout(() => { if (!S.q.trim()) { document.documentElement.classList.remove('searching'); map.refit(); } }, 250));
   matchMedia('(max-width: 820px)').addEventListener('change', () => { update(); map.refit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel && !$('#about').open) select(null); });
-  window.__visa = { S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme };
+  window.__visa = { S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; update(); } };
 }
 boot();
