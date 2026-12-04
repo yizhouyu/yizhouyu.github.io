@@ -11,17 +11,6 @@ function spaced(ctx, text, x, y, sp) {
   ctx.textAlign = al;
 }
 const spacedWidth = (ctx, text, sp) => [...text].reduce((a, c) => a + ctx.measureText(c).width, 0) + sp * ([...text].length - 1);
-// Diagonal stripes of `color` on transparent, as a canvas pattern locked to the screen.
-const pats = {};
-function stripes(ctx, color, dpr) {
-  const key = color + '|' + dpr;
-  if (pats[key]) return pats[key];
-  const n = Math.round(7 * dpr), c = document.createElement('canvas'); c.width = c.height = n;
-  const g = c.getContext('2d'); g.strokeStyle = color; g.lineWidth = 2.4 * dpr; g.lineCap = 'square';
-  g.beginPath(); g.moveTo(-1, n + 1); g.lineTo(n + 1, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(n - 1, n + 1); g.lineTo(n + 1, n - 1); g.stroke();
-  return pats[key] = ctx.createPattern(c, 'repeat');
-}
-
 export function createMap(canvas, opt) {
   const ctx = canvas.getContext('2d');
   const off = document.createElement('canvas'), octx = off.getContext('2d');
@@ -151,7 +140,7 @@ export function createMap(canvas, opt) {
     if (scene.context) { // neighbouring land on the country maps: blank, not part of the count
       ctx.strokeStyle = th.coast; ctx.lineWidth = 2.2 / k; ctx.stroke(scene.context);
       ctx.fillStyle = th.blank; ctx.fill(scene.context);
-      ctx.strokeStyle = th.blankLine; ctx.lineWidth = 0.6 / k; ctx.stroke(scene.context);
+      ctx.strokeStyle = th.blankLine; ctx.lineWidth = 0.8 / k; ctx.stroke(scene.context);
     }
     for (const fr of scene.frames) { // inset boxes on the US map: a piece of sea in a hairline frame
       const b = fr.box;
@@ -164,12 +153,7 @@ export function createMap(canvas, opt) {
       for (const l of scene.lines) { ctx.beginPath(); ctx.moveTo(l[0][0], l[0][1]); for (let i = 1; i < l.length; i++) ctx.lineTo(l[i][0], l[i][1]); ctx.stroke(); }
     }
     foil(ctx, foilPath, d, fine);
-    const paintLit = f => { // the colour says who has been; stripes on top when both of us have, on separate trips
-      ctx.fillStyle = f.col; ctx.fill(f.path);
-      if (!style.part(f)) return;
-      const p = stripes(ctx, th.stripe, d); if (p.setTransform) p.setTransform(new DOMMatrix().scale(1 / (k * d)));
-      ctx.fillStyle = p; ctx.fill(f.path);
-    };
+    const paintLit = f => { ctx.fillStyle = f.col; ctx.fill(f.path); }; // the colour says who has been: both of us, only me, only my wife
     const refill = f => { if (f.st) paintLit(f); else { const P = new Path2D(); P.addPath(f.path); foil(ctx, P, d, fine); } };
     for (const f of lit) if (seen(f)) paintLit(f);
     if (active) { // foil still on the places waiting for the coin, with the scratched part cut out
@@ -214,10 +198,8 @@ export function createMap(canvas, opt) {
       if (x < -10 || y < -10 || x > cw + 10 || y > ch + 10) continue;
       const on = f === sel, wait = active && active.some(a => a[0] === f && a[1] < 0.5);
       ctx.beginPath(); ctx.arc(x, y, on ? R + 2 : R, 0, 6.2832);
-      const ring = f.st && !wait && style.part(f); // both of us, on separate trips: stripes do not show on a dot, so it is a hollow ring
-      ctx.fillStyle = wait || !f.st ? th.foil[2] : ring ? th.bg : f.col; ctx.fill();
-      if (ring) { ctx.lineWidth = 2.5; ctx.strokeStyle = f.col; ctx.stroke(); }
-      else { ctx.lineWidth = on ? 2 : 1.5; ctx.strokeStyle = on ? th.selKey : th.border; ctx.stroke(); }
+      ctx.fillStyle = wait || !f.st ? th.foil[2] : f.col; ctx.fill();
+      ctx.lineWidth = on ? 2 : 1.5; ctx.strokeStyle = on ? th.selKey : th.border; ctx.stroke();
       if (on) { ctx.beginPath(); ctx.arc(x, y, R + 3.8, 0, 6.2832); ctx.lineWidth = 1.5; ctx.strokeStyle = th.sel; ctx.stroke(); }
       dots.push({ x, y, f });
     }
@@ -225,11 +207,13 @@ export function createMap(canvas, opt) {
     const wt = style.lang === 'zh' ? '500' : '600';
     const placed = [];
     let capAt = null; capSpot = null;
-    if (sel && sel.cap && style.cap(sel)) { // the capital of the selected state or province: a ringed dot now, its name after the place names
+    if (sel && sel.cap && style.cap(sel)) { // the capital of the selected state or province: a star now, its name after the place names
       const x = sel.cap.at[0] * k + tx, y = sel.cap.at[1] * k + ty;
-      ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = th.label; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.2832); ctx.fillStyle = th.label; ctx.fill();
+      ctx.beginPath(); // a five-pointed star (a dot would read as "been there")
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6; i ? ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
+      ctx.closePath(); ctx.lineJoin = 'round';
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = th.label; ctx.fill();
       capAt = [x, y];
     }
     const labels = [];
@@ -257,6 +241,7 @@ export function createMap(canvas, opt) {
         else if (!l.fit) continue;
       } else if (small || ctx.measureText(t).width > bwid * 0.92) { y -= (small ? 15 : Math.min(40, (f.sbox[3] - f.sbox[1]) * k / 2 + 10)); above = true; }
       const w = ctx.measureText(t).width / 2 + 4;
+      if (l.on && capAt && Math.abs(x - capAt[0]) < w + 8 && Math.abs(y - capAt[1]) < 16) y = capAt[1] + (y <= capAt[1] ? -18 : 18); // never on top of the capital's star
       if (x < w || x > cw - w || y < 10 || y > ch - 10) { if (!l.on) continue; }
       if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 17)) continue;
       placed.push({ x, y, w });
@@ -269,7 +254,7 @@ export function createMap(canvas, opt) {
       const w = ctx.measureText(t).width, [x, y] = capAt;
       // right, left, above, below: the first place where the whole name lies inside its own state or province
       // (so it never crosses a border or the selection ring); failing that, the first that is free
-      const tries = [[x + 6 + 4.5 + w / 2, y], [x - 6 - 4.5 - w / 2, y], [x, y - 15], [x, y + 15]];
+      const tries = [[x + 12 + w / 2, y], [x - 12 - w / 2, y], [x, y - 16], [x, y + 16]];
       const free = q => q[0] - w / 2 > 4 && q[0] + w / 2 < cw - 4 && q[1] > 10 && q[1] < ch - 10 && !placed.some(p => Math.abs(p.x - q[0]) < p.w + w / 2 + 4 && Math.abs(p.y - q[1]) < 17);
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       const within = q => [[-w / 2 - 2, -8], [w / 2 + 2, -8], [-w / 2 - 2, 8], [w / 2 + 2, 8], [0, 0]].every(o => ctx.isPointInPath(sel.path, (q[0] + o[0] - tx) / k, (q[1] + o[1] - ty) / k));

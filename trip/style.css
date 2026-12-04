@@ -6,7 +6,7 @@
 /* ===== macaron · light ===== */
 :root{
   /* 页面 */ --bg:#FFFFFF;--bg-2:#F4F8FB;--ink:#1B2233;--ink-2:#3C4558;--muted:#5F6B80;--line:#DCE4EC;--accent:#1E45FF;--on-accent:#FFFFFF;
-  /* 底图 */ --sea:#D6ECF8;--sea-line:#C2DFF1;--coast:#9CC6E2;--sea-label:#3F7DA8;--blank:#E4F2FA;--blank-line:#B9D6E8;--border:#FFFFFF;--halo:#FFFFFF;--label:#1B2233;--label-inv:#FFFFFF;
+  /* 底图 */ --sea:#D6ECF8;--sea-line:#C2DFF1;--coast:#9CC6E2;--sea-label:#3F7DA8;--blank:#B5D2E5;--blank-line:#86B2D0;--border:#FFFFFF;--halo:#FFFFFF;--label:#1B2233;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#1E45FF;--sel-key:#FFFFFF;--shadow:rgba(27,34,51,.30);--hover:rgba(255,255,255,.34);--press:rgba(27,34,51,.12);
   /* 去过的地方 */ --w-both:#EC82A4;--w-me:#86B4F2;--w-wife:#F2B866;--stripe:rgba(255,255,255,.62);--foil-1:#EFE3BC;--foil-2:#FAF4DF;--foil-3:#E9DAAA;--foil-4:#FCF8EA;
   /* 签证地图 */ --c-free:#0E7F68;--c-voa:#6CC7B6;--c-eta:#F7B267;--c-visa:#F0E7D8;--c-no:#5F5A6E;--c-home:#2A2F4C;--c-loss:#E4572E;--hatch:#1B2233;
@@ -15,14 +15,14 @@
 /* ===== macaron · dark ===== */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   /* 页面 */ --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
-  /* 底图 */ --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--sea-label:#6C9CC8;--blank:#173250;--blank-line:#2A527C;--border:#0F2740;--halo:#0F2740;--label:#141A28;--label-inv:#FFFFFF;
+  /* 底图 */ --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--sea-label:#6C9CC8;--blank:#254A74;--blank-line:#3F6A9A;--border:#0F2740;--halo:#0F2740;--label:#141A28;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#8AA2FF;--sel-key:#FFFFFF;--shadow:rgba(0,0,0,.55);--hover:rgba(255,255,255,.16);--press:rgba(0,0,0,.22);
   /* 去过的地方 */ --w-both:#EC82A4;--w-me:#86B4F2;--w-wife:#F2B866;--stripe:rgba(15,25,40,.30);--foil-1:#6E5827;--foil-2:#A88B45;--foil-3:#5C4A20;--foil-4:#BFA35C;
   /* 签证地图 */ --c-free:#5ED9BF;--c-voa:#2A8F80;--c-eta:#F2B56B;--c-visa:#677390;--c-no:#54464F;--c-home:#98A6E0;--c-loss:#E8553A;--hatch:#EEF2F8;
 }}
 :root[data-theme="dark"]{
   /* 页面 */ --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
-  /* 底图 */ --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--sea-label:#6C9CC8;--blank:#173250;--blank-line:#2A527C;--border:#0F2740;--halo:#0F2740;--label:#141A28;--label-inv:#FFFFFF;
+  /* 底图 */ --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--sea-label:#6C9CC8;--blank:#254A74;--blank-line:#3F6A9A;--border:#0F2740;--halo:#0F2740;--label:#141A28;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#8AA2FF;--sel-key:#FFFFFF;--shadow:rgba(0,0,0,.55);--hover:rgba(255,255,255,.16);--press:rgba(0,0,0,.22);
   /* 去过的地方 */ --w-both:#EC82A4;--w-me:#86B4F2;--w-wife:#F2B866;--stripe:rgba(15,25,40,.30);--foil-1:#6E5827;--foil-2:#A88B45;--foil-3:#5C4A20;--foil-4:#BFA35C;
   /* 签证地图 */ --c-free:#5ED9BF;--c-voa:#2A8F80;--c-eta:#F2B56B;--c-visa:#677390;--c-no:#54464F;--c-home:#98A6E0;--c-loss:#E8553A;--hatch:#EEF2F8;
@@ -31,7 +31,7 @@
 /* ===== morandi · light ===== */
 :root[data-palette="morandi"]{
   /* 页面 */ --bg:#FBFAF7;--bg-2:#F2F0EB;--ink:#2B2D33;--ink-2:#4A4D55;--muted:#63666E;--line:#DDD9D0;--accent:#3F5F8A;--on-accent:#FFFFFF;
-  /* 底图 */ --sea:#C7D8E1;--sea-line:#B8CBD6;--coast:#9DB6C4;--sea-label:#48697E;--blank:#D5E2E9;--blank-line:#AEC3CF;--border:#FBFAF7;--halo:#FBFAF7;--label:#2B2D33;--label-inv:#FFFFFF;
+  /* 底图 */ --sea:#C7D8E1;--sea-line:#B8CBD6;--coast:#9DB6C4;--sea-label:#48697E;--blank:#B4C8D3;--blank-line:#8FA9B8;--border:#FBFAF7;--halo:#FBFAF7;--label:#2B2D33;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#3F5F8A;--sel-key:#FFFFFF;--shadow:rgba(43,45,51,.30);--hover:rgba(255,255,255,.34);--press:rgba(43,45,51,.12);
   /* 去过的地方 */ --w-both:#C58F95;--w-me:#8A9FC4;--w-wife:#D0B070;--stripe:rgba(255,255,255,.62);--foil-1:#E2D8BE;--foil-2:#F1EBDB;--foil-3:#D9CDAE;--foil-4:#F5F0E3;
   /* 签证地图 */ --c-free:#4F7F6C;--c-voa:#96BBAA;--c-eta:#D6B06A;--c-visa:#EEE6D6;--c-no:#55504B;--c-home:#232932;--c-loss:#B4563F;--hatch:#2B2D33;
@@ -40,14 +40,14 @@
 /* ===== morandi · dark ===== */
 @media (prefers-color-scheme:dark){:root[data-palette="morandi"]:not([data-theme="light"]){
   /* 页面 */ --bg:#16181B;--bg-2:#1D2024;--ink:#ECEAE5;--ink-2:#C8C5BE;--muted:#96938C;--line:#30343A;--accent:#9DB6D6;--on-accent:#16181B;
-  /* 底图 */ --sea:#17262F;--sea-line:#1E303B;--coast:#2C4554;--sea-label:#7FA0B4;--blank:#213642;--blank-line:#365465;--border:#17262F;--halo:#17262F;--label:#1B1D21;--label-inv:#FFFFFF;
+  /* 底图 */ --sea:#17262F;--sea-line:#1E303B;--coast:#2C4554;--sea-label:#7FA0B4;--blank:#2C4656;--blank-line:#456577;--border:#17262F;--halo:#17262F;--label:#1B1D21;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#9DB6D6;--sel-key:#FFFFFF;--shadow:rgba(0,0,0,.55);--hover:rgba(255,255,255,.16);--press:rgba(0,0,0,.22);
   /* 去过的地方 */ --w-both:#C58F95;--w-me:#8A9FC4;--w-wife:#D0B070;--stripe:rgba(15,25,40,.30);--foil-1:#6A5C3A;--foil-2:#978558;--foil-3:#5A4E31;--foil-4:#A8966A;
   /* 签证地图 */ --c-free:#8FCBB4;--c-voa:#4F9483;--c-eta:#D9B573;--c-visa:#565D68;--c-no:#47413D;--c-home:#A9B4C8;--c-loss:#D0694F;--hatch:#ECEAE5;
 }}
 :root[data-palette="morandi"][data-theme="dark"]{
   /* 页面 */ --bg:#16181B;--bg-2:#1D2024;--ink:#ECEAE5;--ink-2:#C8C5BE;--muted:#96938C;--line:#30343A;--accent:#9DB6D6;--on-accent:#16181B;
-  /* 底图 */ --sea:#17262F;--sea-line:#1E303B;--coast:#2C4554;--sea-label:#7FA0B4;--blank:#213642;--blank-line:#365465;--border:#17262F;--halo:#17262F;--label:#1B1D21;--label-inv:#FFFFFF;
+  /* 底图 */ --sea:#17262F;--sea-line:#1E303B;--coast:#2C4554;--sea-label:#7FA0B4;--blank:#2C4656;--blank-line:#456577;--border:#17262F;--halo:#17262F;--label:#1B1D21;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#9DB6D6;--sel-key:#FFFFFF;--shadow:rgba(0,0,0,.55);--hover:rgba(255,255,255,.16);--press:rgba(0,0,0,.22);
   /* 去过的地方 */ --w-both:#C58F95;--w-me:#8A9FC4;--w-wife:#D0B070;--stripe:rgba(15,25,40,.30);--foil-1:#6A5C3A;--foil-2:#978558;--foil-3:#5A4E31;--foil-4:#A8966A;
   /* 签证地图 */ --c-free:#8FCBB4;--c-voa:#4F9483;--c-eta:#D9B573;--c-visa:#565D68;--c-no:#47413D;--c-home:#A9B4C8;--c-loss:#D0694F;--hatch:#ECEAE5;
@@ -102,9 +102,7 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 .lg b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
 .sw{width:14px;height:14px;flex:none;display:inline-block;border-radius:3px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}
 .sw.w-both{background:var(--w-both)}.sw.w-me{background:var(--w-me)}.sw.w-wife{background:var(--w-wife)}
-.sw.w-both.part{background:repeating-linear-gradient(135deg,var(--w-both) 0 3px,color-mix(in srgb,var(--w-both) 45%,var(--bg)) 3px 5px)}
 .sw.foil{background:linear-gradient(115deg,var(--foil-1),var(--foil-4) 45%,var(--foil-3) 70%,var(--foil-2))}
-.ring{width:10px;height:10px;flex:none;border-radius:50%;border:2.5px solid var(--w-both);background:var(--bg);margin-left:-3px}
 .replay{min-height:30px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:12.5px;font-weight:600;color:var(--ink-2)}
 .replay:hover{background:var(--bg-2);color:var(--ink)}
 
@@ -124,8 +122,20 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 #sub{margin-top:10px;font-size:13.5px;line-height:1.55;color:var(--ink-2);min-height:3.1em}
 
 #side{grid-area:side;border-left:1px solid var(--line);border-top:1px solid var(--line);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:20px}
-.row.open .rh{position:sticky;top:0;z-index:1}
-#pick{display:flex;align-items:center;gap:10px;padding:10px 20px 10px 28px;background:var(--bg-2);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink-2)}
+/* a bar that is always there, so nothing below it moves: a hint, or the place just tapped that we have not been to */
+#pick{display:flex;align-items:center;gap:10px;height:44px;padding:0 20px 0 28px;background:var(--bg-2);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden}
+#pick .hint{color:var(--muted)}
+#pick span{overflow:hidden;text-overflow:ellipsis}
+/* the details of the selected place lie over the list: opening or closing them moves nothing on the page */
+#card{grid-area:side;z-index:2;background:var(--bg);border-left:1px solid var(--line);border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;padding:14px 22px 24px 28px}
+.ch{display:flex;align-items:center;gap:12px}
+.cn{flex:1;min-width:0;margin:0;font-size:18px;font-weight:700;line-height:1.3}
+:lang(zh-Hans) .cn{font-weight:600}
+.ch .x,.ch .tall{flex:none;width:32px;height:32px;font-size:20px;color:var(--muted)}
+.ch .tall{display:none}
+.ch .x:hover,.ch .tall:hover{color:var(--ink)}
+#card .rd,#card .rc{margin:6px 0 0 26px;font-size:13px;color:var(--muted)}
+#card .rb{padding:10px 0 0 26px;background:none}
 #pick b{color:var(--ink);font-weight:700;flex:none;max-width:45%}
 #pick span{flex:1}
 #pick .x{width:32px;height:32px;font-size:18px;color:var(--muted);flex:none}
@@ -138,10 +148,7 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 :lang(zh-Hans) .rn{font-weight:600}
 .rc{grid-column:2;font-size:13px;color:var(--muted)}
 .rd{grid-column:2;font-size:13px;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums}
-.chev{grid-column:3;grid-row:1/3;width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px)}
-.row.open .chev{transform:rotate(-135deg) translate(-2px,-2px)}
-.row.open .rh,.row.on .rh{background:var(--bg-2)}
-.row.flat .rh{cursor:default}
+.row.on .rh{background:var(--bg-2)}
 .tag{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--line);font:600 12px/1.4 var(--font);letter-spacing:.03em;color:var(--muted);vertical-align:1px;white-space:nowrap}
 .rb{padding:2px 22px 16px 54px;background:var(--bg-2)}
 .sum{font-size:13.5px;color:var(--ink-2);padding:2px 0 10px}
@@ -218,11 +225,12 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
   #zoom button{width:44px;height:44px;border-bottom:0}
   #zo{display:none!important} /* touch: pinch to zoom out; + and "whole map" stay */
   #side{border-left:0;border-top:0;overflow:visible;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
-  .row.open .rh{top:calc(48px + env(safe-area-inset-top) + var(--strip,240px))}
-  #pick{padding:8px 8px 8px 16px;scroll-margin-top:calc(48px + env(safe-area-inset-top) + var(--strip,240px))}
-  .row{scroll-margin-top:calc(48px + env(safe-area-inset-top) + var(--strip,240px))}
+  #pick{padding:0 8px 0 16px}
+  #card{position:fixed;left:0;right:0;bottom:0;z-index:4;border-left:0;padding:12px 16px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px var(--shadow)}
+  .ch .x,.ch .tall{width:44px;height:44px}
+  .ch .tall{display:block}
+  .ch{gap:6px}
   .rh{padding:8px 14px 8px 16px;min-height:48px}
-  .rb{padding:2px 14px 14px 42px}
   .vl{display:inline-flex;align-items:center;min-height:40px;margin-top:0}
   .trips li{padding:6px 0}
   .go{min-height:40px}

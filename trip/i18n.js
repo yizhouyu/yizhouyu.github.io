@@ -25,13 +25,14 @@ export const T = {
     },
     summary: (v, b, m, w, dc) => [b ? `两人都去过 ${b} 个${v === 'us' ? '州' : '省级行政区'}` : '', m ? `只有我 ${m} 个` : '', w ? `只有太太 ${w} 个` : ''].filter(Boolean).join('，') + (dc ? '；另有华盛顿特区' : ''),
     capital: v => v === 'us' ? '首府' : '省会',
-    legend: { both: '都去过', me: '只有我', wife: '只有太太', part: '斜纹或空心：各自去的', foil: '还没去过' },
+    legend: { both: '都去过', me: '只有我', wife: '只有太太', foil: '还没去过' },
+    eachNote: '两人都去过，不是同一趟', hint: '点地图或名单里的一个地方，看去过几次、哪年哪月',
     replay: '再放一遍', zoomIn: '放大', zoomOut: '缩小', zoomHome: '看全图',
     mapLabel: { world: '世界地图：去过的国家和地区是彩色的，其余是金色。旁边有完整名单。', us: '美国地图：去过的州是彩色的，其余是金色。旁边有完整名单。', cn: '中国地图：去过的省级行政区是彩色的，其余是金色。旁边有完整名单。' },
     listLabel: '去过的地方',
     tag: { home: '老家', tog: '两人一起', each: '各自去过', both: '各自去过', me: '我去过', wife: '太太去过', terr: '美国领地' },
     notYet: '还没去过', notHere: '不在现在选的范围里（换一下上面的人或年份能看到）',
-    close: '关闭',
+    close: '关闭', expand: '展开', collapse: '收起',
     times: n => `${n} 次`,
     trips: n => `${n} 趟旅行`,
     open: { us: '看美国各州地图 →', cn: '看中国各省地图 →' },
@@ -46,11 +47,11 @@ export const T = {
 <p>整张图先是金色的，去过一个地方，那里就变成彩色。</p>
 <ul>
 <li><b>去过</b>指真的到过那里。订了没去、还在计划中、只在机场转机的，都不算。</li>
-<li><b>「我们」</b>是我和太太。粉色是两人都去过的地方，蓝色只有我去过，黄色只有太太去过；斜纹（小圆点是空心环）表示两人都去过，但不是同一趟。上面的两个人像可以分别关掉；点图例里的一项，只看那一种。点开一个地方，每一趟都标着是谁去的。</li>
+<li><b>「我们」</b>是我和太太。粉色是两人都去过的地方，蓝色只有我去过，黄色只有太太去过。上面的两个人像可以分别关掉；点图例里的一项，只看那一种。点开一个地方，每一趟都标着是谁去的。</li>
 <li>可以只看某一年：那一年去过的地方才是彩色的。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国，面积不含南极洲。波多黎各和美属维尔京群岛算在美国里，中国香港、中国澳门、中国台湾算在中国里，法国只算欧洲本土。</li>
-<li><b>美国</b>按州算，分母是 50 个州；华盛顿特区和美国领地单独列出。点一个州，地图上会标出它的首府。</li>
-<li><b>中国</b>按 34 个省级行政区算。点一个省，地图上会标出它的省会。</li>
+<li><b>美国</b>按州算，分母是 50 个州；华盛顿特区和美国领地单独列出。点一个州，地图上用星号标出它的首府。</li>
+<li><b>中国</b>按 34 个省级行政区算。点一个省，地图上用星号标出它的省会。</li>
 </ul>
 <p>底图：<a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>、<a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；国旗：<a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>。</p>`,
   },
@@ -77,14 +78,15 @@ export const T = {
     },
     summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? 'states' : 'divisions'}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
     capital: v => 'Capital',
-    legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', part: 'Striped or hollow: on separate trips', foil: 'Not been to yet' },
-    legendShort: { both: 'Both', me: 'Me only', wife: 'Wife only', part: 'Stripes or ring: separate trips', foil: 'Not yet' }, // on a phone
+    legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', foil: 'Not been to yet' },
+    legendShort: { both: 'Both', me: 'Me only', wife: 'Wife only', foil: 'Not yet' }, // on a phone
+    eachNote: 'Both been, on separate trips', hint: 'Tap a place on the map or in the list for every visit and its date',
     replay: 'Play again', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomHome: 'Whole map',
     mapLabel: { world: 'World map: countries and territories we have been to are in colour, the rest is gold. The full list is next to the map.', us: 'Map of the United States: states we have been to are in colour, the rest is gold. The full list is next to the map.', cn: 'Map of China: provinces we have been to are in colour, the rest is gold. The full list is next to the map.' },
     listLabel: 'Places we have been',
     tag: { home: 'Home', tog: 'Together', each: 'Separately', both: 'Separately', me: 'I went', wife: 'My wife went', terr: 'US territory' },
     notYet: 'Not been to yet', notHere: 'Not in the current view (change the person or the year above)',
-    close: 'Close',
+    close: 'Close', expand: 'Expand', collapse: 'Collapse',
     times: n => `${n} visits`,
     trips: n => `${n} trips`,
     open: { us: 'See the map of US states →', cn: 'See the map of Chinese provinces →' },
@@ -99,11 +101,11 @@ export const T = {
 <p>The whole map starts out gold; a place turns to colour once we have been there.</p>
 <ul>
 <li><b>Been there</b> means we really set foot in it. A booking, a plan or an airport transfer does not count.</li>
-<li><b>We</b> is my wife and me. Pink is where both of us have been, blue only me, yellow only my wife; stripes (a hollow ring on the small dots) mean both of us have been, on separate trips. The two people above can be switched off one at a time; tap an item in the key to see only that kind. Open a place and every visit says who went.</li>
+<li><b>We</b> is my wife and me. Pink is where both of us have been, blue only me, yellow only my wife. The two people above can be switched off one at a time; tap an item in the key to see only that kind. Open a place and every visit says who went.</li>
 <li>You can look at one year: only the places visited that year are in colour.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states, and the area leaves out Antarctica. Puerto Rico and the US Virgin Islands count as part of the United States; Hong Kong, Macao and Taiwan as part of China; France is the part in Europe.</li>
-<li><b>US</b> counts states out of 50; Washington DC and US territories are listed separately. Select a state and the map marks its capital.</li>
-<li><b>China</b> counts its 34 province-level divisions. Select one and the map marks its capital.</li>
+<li><b>US</b> counts states out of 50; Washington DC and US territories are listed separately. Select a state and a star marks its capital.</li>
+<li><b>China</b> counts its 34 province-level divisions. Select one and a star marks its capital.</li>
 </ul>
 <p>Base maps: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>. Flags: <a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>.</p>`,
   },

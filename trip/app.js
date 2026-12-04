@@ -1,7 +1,7 @@
-import { TRIPS } from './visited.js?v=50a2799d';
-import { T } from './i18n.js?v=50a2799d';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=50a2799d';
-import { createMap } from './map.js?v=50a2799d';
+import { TRIPS, HOME } from './visited.js?v=b5d0ee40';
+import { T } from './i18n.js?v=b5d0ee40';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=b5d0ee40';
+import { createMap } from './map.js?v=b5d0ee40';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -32,7 +32,7 @@ function readTheme() {
     sea: v('sea'), seaLine: v('sea-line'), coast: v('coast'), seaLabel: v('sea-label'), blank: v('blank'), blankLine: v('blank-line'),
     border: v('border'), halo: v('halo'), label: v('label'), ink: v('ink'), bg: v('bg'),
     sel: v('sel'), selKey: v('sel-key'), shadow: v('shadow'), hover: v('hover'), press: v('press'),
-    both: v('w-both'), me: v('w-me'), wife: v('w-wife'), stripe: v('stripe'),
+    both: v('w-both'), me: v('w-me'), wife: v('w-wife'),
     foil: [f[0], f[1], f[2], f[3], f[0], f[1], f[2]], speck: dark ? 0.09 : 0.045,
   };
 }
@@ -170,7 +170,6 @@ function mapStyle() {
     theme: th, font: FONT, touch, lang: S.lang,
     state: f => f.pid && shown(f.pid) ? 1 : 0,
     color: f => th[cat(f.pid)],
-    part: f => cur(f.pid).kind === 'each', // both of us, on separate trips: striped
     label: (f, short) => short ? (P.get(f.pid).ab || '') : fname(f),
     cap: f => f.cap ? f.cap[S.lang] : '',
   };
@@ -209,7 +208,6 @@ function lines(id) {
   return v.filter(r => r.where.includes(id) ? !bare(r) && (!parent(r.where[0]) && !scenes[S.view].byPid.get(id) ? true : scenes.world.byPid.get(id) && (id === 'USA' || id === 'CHN') ? mine(r) : true)
     : r.where.some(w => parent(w) === id && shown(w)) && !(bare(r) && r.where.filter(w => parent(w) === id && shown(w)).every(w => c.has(w))));
 }
-const expandable = id => lines(id).length > 0;
 function dateLine(id) {
   if (S.view === 'world' && (id === 'USA' || id === 'CHN')) { // a country with its own map: how much of it, not a list of dates
     const v2 = id === 'USA' ? 'us' : 'cn', st = scenes[v2].feats.filter(f => shown(f.pid) && (v2 === 'cn' || (isUs(f.pid) && f.pid !== 'US-DC'))), n = c => st.filter(f => cat(f.pid) === c).length;
@@ -221,30 +219,53 @@ function dateLine(id) {
   else for (const r of dated) bits.push(when(r) + (r.who && mixed ? (S.lang === 'zh' ? '（' + whoTag(r) + '）' : ' (' + whoTag(r) + ')') : ''));
   return bits.join(t.sep);
 }
-function list() {
+const tags = id => { // the small labels after a name: home, a place only one of us has been, a US territory
+  const o = cur(id), out = [];
+  if (o.v.some(r => r.home && !r.who)) out.push(t.tag.home); else if (o.kind === 'me' || o.kind === 'wife') out.push(t.tag[o.kind]);
+  if (S.view === 'us' && !isUs(id)) out.push(t.tag.terr);
+  return out;
+};
+const second = id => dateLine(id) || (cur(id).kind === 'each' ? t.eachNote : ''); // the line under a name
+function list() { // the rows never change size: selecting one only marks it; its details open in the card, over the list
   const ol = $('#list'); ol.textContent = '';
-  const ids = rows(), sc = scenes[S.view];
+  const ids = rows();
   ol.setAttribute('aria-label', t.listLabel);
   if (!ids.length) ol.append(el('li', 'none', t.empty));
   for (const id of ids) {
-    const o = cur(id), f = sc.byPid.get(id), can = expandable(id), open = S.sel === id && can;
-    const li = el('li', 'row' + (open ? ' open' : '') + (S.sel === id ? ' on' : '') + (can ? '' : ' flat')); li.dataset.id = id;
-    const b = el('button', 'rh'); b.type = 'button';
-    if (can) b.setAttribute('aria-expanded', open ? 'true' : 'false');
-    const sw = el('i', 'sw w-' + cat(id) + (o.kind === 'each' ? ' part' : ''));
+    const li = el('li', 'row' + (S.sel === id ? ' on' : '')); li.dataset.id = id;
+    const b = el('button', 'rh'); b.type = 'button'; b.setAttribute('aria-pressed', S.sel === id ? 'true' : 'false');
     const nm = el('span', 'rn', name(id));
-    if (open && S.view === 'world' && flag(id)) nm.prepend(flag(id)); // the flag shows on the open card only
-    if (o.v.some(r => r.home && !r.who)) nm.append(el('small', 'tag', t.tag.home));
-    else if (o.kind !== 'tog') nm.append(el('small', 'tag', t.tag[o.kind]));
-    if (S.view === 'us' && !isUs(id)) nm.append(el('small', 'tag', t.tag.terr));
-    b.append(sw, nm, el('span', 'rd', dateLine(id)));
-    if (open && f.cap) b.append(el('span', 'rc', t.capital(S.view) + ' · ' + f.cap[S.lang]));
-    if (can) b.append(el('span', 'chev'));
+    for (const g of tags(id)) nm.append(el('small', 'tag', g));
+    b.append(el('i', 'sw w-' + cat(id)), nm, el('span', 'rd', second(id)));
     b.onclick = () => { if (performance.now() - lastPick > 450) select(S.sel === id ? null : id, true); };
     li.append(b);
-    if (open) li.append(detail(id));
     ol.append(li);
   }
+}
+// The details of the selected place, laid over the list (a sheet over the lower part of the screen on a phone):
+// nothing on the page moves or scrolls when it opens or closes.
+function card() {
+  const c = $('#card'), id = S.sel;
+  if (!id || !shown(id)) { c.hidden = true; c.textContent = ''; delete c.dataset.id; return; }
+  const f = scenes[S.view].byPid.get(id), same = c.dataset.id === id, top = c.scrollTop;
+  c.textContent = ''; c.dataset.id = id;
+  const h = el('div', 'ch'), nm = el('h2', 'cn');
+  if (S.view === 'world' && flag(id)) nm.append(flag(id));
+  nm.append(name(id));
+  for (const g of tags(id)) nm.append(el('small', 'tag', g));
+  const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
+  // on a phone the sheet starts small, just under the map; this button stretches it to the top bar and back
+  const up = el('button', 'tall', tall ? '⌄' : '⌃'); up.type = 'button'; up.setAttribute('aria-label', tall ? t.collapse : t.expand); up.onclick = () => { tall = !tall; card(); };
+  h.append(el('i', 'sw w-' + cat(id)), nm, up, x); c.append(h);
+  if (second(id)) c.append(el('p', 'rd', second(id)));
+  if (f.cap) c.append(el('p', 'rc', '★ ' + t.capital(S.view) + ' · ' + f.cap[S.lang]));
+  c.append(detail(id));
+  c.hidden = false; placeCard(); c.scrollTop = same ? top : 0;
+}
+let tall = false;
+function placeCard() { // on a phone the sheet covers the key under the map and the list, wherever the page is scrolled to; the map stays in view
+  const c = $('#card'), bar = $('#top').getBoundingClientRect().bottom;
+  c.style.top = !narrow.matches ? '' : Math.round(tall ? bar : Math.max(bar, $('#stage').getBoundingClientRect().bottom - $('#legend').offsetHeight)) + 'px';
 }
 function flag(id) { // the flag of a country, from data/flags (not for states and provinces)
   const p = P.get(id);
@@ -258,7 +279,8 @@ function filters() {
   // only the years that have something to show on this map for whoever is switched on
   const keep = S.year, years = [];
   for (const y of [...new Set(trips.filter(r => r.when).flatMap(r => { const a = +r.when.slice(0, 4), b = +(r.to || r.when).slice(0, 4), o = []; for (let i = a; i <= b; i++) o.push(String(i)); return o; }))].sort().reverse()) {
-    S.year = y; if (scenes[S.view].feats.some(f => f.pid && shown(f.pid))) years.push(y);
+    // (on the world map a year counts only if we went somewhere other than the country we live in)
+    S.year = y; if (scenes[S.view].feats.some(f => f.pid && !f.part && shown(f.pid) && (S.view !== 'world' || f.pid !== HOME))) years.push(y);
   }
   S.year = years.includes(keep) ? keep : '';
   const sel = $('#year'); sel.textContent = '';
@@ -288,37 +310,33 @@ function detail(id) {
     ol.append(li);
   }
   d.append(ol);
-  if (few) { const b = el('button', 'go all', t.showAll(all.length)); b.type = 'button'; b.onclick = () => { more = true; list(); }; d.append(b); }
+  if (few) { const b = el('button', 'go all', t.showAll(all.length)); b.type = 'button'; b.onclick = () => { more = true; card(); }; d.append(b); }
   return d;
 }
-function pickNote(f) {
-  const p = $('#pick');
-  if (!f || (f.pid && shown(f.pid))) { p.hidden = true; return; }
+function pickNote(f) { // the bar above the list is always there: a hint, or the place just tapped that is not on the map
+  const p = $('#pick'); p.textContent = '';
+  if (!f || (f.pid && shown(f.pid))) { p.append(el('span', 'hint', t.hint)); return; }
   const o = f.pid ? info(f.pid) : null;
-  p.textContent = '';
   if (S.view === 'world' && f.pid && flag(f.pid)) p.append(flag(f.pid));
-  p.append(el('b', '', fname(f)), el('span', '', (o && o.st ? t.notHere : t.notYet) + (f.cap ? (S.lang === 'zh' ? '。' : '. ') + t.capital(S.view) + ' · ' + f.cap[S.lang] : '')));
+  p.append(el('b', '', fname(f)), el('span', '', (o && o.st ? t.notHere : t.notYet) + (f.cap ? (S.lang === 'zh' ? '。★ ' : '. ★ ') + t.capital(S.view) + ' · ' + f.cap[S.lang] : '')));
   const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
-  p.append(x); p.hidden = false;
+  p.append(x);
 }
 let picked = null; // the shape under the last tap (may be a place we have not been to)
-// A tap on the map scrolls the page (phone), and the click that follows the touch would then land on the list: ignore it.
+// The click that follows a touch on the map must not land on whatever is under the finger afterwards: ignore it.
 let lastPick = 0;
 let more = false; // a country's long card is showing every trip, not just the latest five
-function select(id, fly, feat, quiet) { // quiet: do not scroll the page (a link that opens on a place still starts at the title)
+function select(id, fly, feat) { // nothing scrolls and nothing changes size: the map keeps its place, the list keeps its rows
   const sc = scenes[S.view];
   more = false;
   picked = feat || (id ? sc.byPid.get(id) : null) || null;
   S.sel = picked ? (picked.pid || null) : null;
   map.setSel(picked);
-  list(); pickNote(picked); url();
+  list(); card(); pickNote(picked); url();
   if (picked && fly) {
     const b = picked.sbox, mx = Math.max((b[2] - b[0]) * 0.3, 14), my = Math.max((b[3] - b[1]) * 0.3, 14);
     map.flyTo([b[0] - mx, b[1] - my, b[2] + mx, b[3] + my]);
   }
-  if (quiet) return;
-  if (picked && S.sel && shown(S.sel)) { const li = $('#list .row.on'); if (li) li.scrollIntoView({ block: narrow.matches ? 'start' : 'nearest', behavior: reduced ? 'auto' : 'smooth' }); }
-  else if (picked) { $('#side').scrollTop = 0; if (narrow.matches) $('#pick').scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); }
 }
 function legend() { // the key is also the numbers and a filter: tap a kind to see only that kind
   const s = stats(), lg = $('#legend'), words = narrow.matches && t.legendShort ? t.legendShort : t.legend; lg.textContent = '';
@@ -330,7 +348,6 @@ function legend() { // the key is also the numbers and a filter: tap a kind to s
     b.onclick = () => { S.only = S.only === c ? '' : c; if (S.only && S.only !== 'both' && !S[S.only]) { S.me = S.wife = true; } refilter(); };
     l1.append(b);
   }
-  const part = el('span', 'lg note'); part.append(el('i', 'sw w-both part'), el('i', 'ring'), words.part); l2.append(part);
   const foil = el('span', 'lg note'); foil.append(el('i', 'sw foil'), words.foil); l2.append(foil);
   const r = el('button', 'replay', '↺'); r.append(el('span', '', ' ' + t.replay)); r.type = 'button'; r.setAttribute('aria-label', t.replay); r.title = t.replay; r.onclick = () => play(2400); r.hidden = reduced;
   l2.append(r);
@@ -350,7 +367,7 @@ function texts() {
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#map').setAttribute('aria-label', t.mapLabel[S.view]);
 }
-function update() { curCache.clear(); texts(); filters(); head(); list(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); }
+function update() { curCache.clear(); texts(); filters(); head(); list(); card(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); }
 function url() {
   const q = new URLSearchParams();
   if (S.view !== 'world') q.set('v', S.view);
@@ -385,7 +402,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=50a2799d', 'data/places.json?v=50a2799d', 'data/us-states.json?v=50a2799d', 'data/cn-provinces.json?v=50a2799d'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=b5d0ee40', 'data/places.json?v=b5d0ee40', 'data/us-states.json?v=b5d0ee40', 'data/cn-provinces.json?v=b5d0ee40'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -414,7 +431,7 @@ async function start() {
   map.setScene(scenes[S.view]);
   $('#load').hidden = true;
   update();
-  if (S.sel) select(S.sel, true, null, true); else play(2600);
+  if (S.sel) select(S.sel, true); else play(2600);
 
   for (const v of ['world', 'us', 'cn']) $('#t-' + v).onclick = () => setView(v);
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6); $('#zh').onclick = () => { select(null); map.home(); };
@@ -429,7 +446,8 @@ async function start() {
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
   narrow.addEventListener('change', () => { update(); map.refit(); });
-  addEventListener('resize', () => { if (narrow.matches) fitStage(); });
+  addEventListener('resize', () => { if (narrow.matches) fitStage(); placeCard(); });
+  addEventListener('scroll', () => { if (!$('#card').hidden) placeCard(); }, { passive: true });
   const about = () => { $('#aboutbody').innerHTML = t.aboutHtml; $('#aboutx').setAttribute('aria-label', t.close); };
   $('#aboutb').onclick = () => { about(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
