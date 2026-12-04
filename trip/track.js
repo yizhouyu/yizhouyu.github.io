@@ -9,7 +9,7 @@
 //
 // Event names: lower-case words joined by _, verb first. GoatCounter has no parameters, so each event is one path row:
 //   <map>/<event>/<value>/<value>      e.g.  trip/open_place/US-CA
-import { SITE } from './site.js?v=6b3c3d03';
+import { SITE } from './site.js?v=d63079b8';
 export const MAP = 'trip';
 const CFG = SITE.analytics;
 
@@ -31,17 +31,18 @@ function gc(v) { if (!CFG || !CFG.goatcounter) return; if (gcReady) gcSend(v); e
 
 function boot() {
   if (!live) return;
-  if (test) { gcReady = true; return; }
-  const add = (src, attrs) => { const s = document.createElement('script'); s.async = true; s.src = src; for (const k in attrs || {}) s.setAttribute(k, attrs[k]); document.head.appendChild(s); return s; };
+  if (test) gcReady = true; // a test brings its own stubs for goatcounter and gtag, and no script is added
+  const add = (src, attrs) => { const s = document.createElement('script'); s.async = true; s.src = src; for (const k in attrs || {}) s.setAttribute(k, attrs[k]); if (!test) document.head.appendChild(s); return s; };
   if (CFG.ga) {
-    window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
+    window.dataLayer = window.dataLayer || []; if (!test) window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
-    // page_location without the part after #: a visitor's own map lives there and must never reach an analytics service
-    window.gtag('config', CFG.ga, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: location.href.split('#')[0] });
+    // What Google is told about the page: the address without the part after the # (a visitor's own map lives there), and a fixed
+    // title (the title of a shared map carries the names that were typed). Nothing here is taken from the visitor.
+    window.gtag('config', CFG.ga, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: location.href.split('#')[0], page_title: MAP });
     add('https://www.googletagmanager.com/gtag/js?id=' + CFG.ga);
   }
+  // (the Cloudflare beacon may read the whole address: it is not loaded by this page when the address carries a map after the #)
   if (CFG.cloudflare && location.hash.length <= 1) add('https://static.cloudflareinsights.com/beacon.min.js', { 'data-cf-beacon': JSON.stringify({ token: CFG.cloudflare }) });
-  // (the Cloudflare beacon may read the whole address: it is not loaded on a page that carries a map after the #)
   // no_onload: the page view is sent by visit() with a clean path, so the many ?v=..&sel=.. states do not each become a page
   if (CFG.goatcounter) add('https://gc.zgo.at/count.js', { 'data-goatcounter': CFG.goatcounter, 'data-goatcounter-settings': '{"no_onload":true}' }).onload = () => { gcReady = true; gcQueue.splice(0).forEach(gcSend); };
 }
@@ -66,7 +67,7 @@ export function visit({ lang, entry }) {
   if (ref === location.hostname.replace(/^www\./, '')) ref = '';
   const coarse = matchMedia('(pointer: coarse)').matches, device = !coarse ? 'desktop' : Math.min(innerWidth, innerHeight) <= 820 ? 'mobile' : 'tablet';
   const source = g('utm_source'), medium = g('utm_medium'), campaign = g('utm_campaign');
-  if (live) gc({ path: location.pathname }); // the page view; GoatCounter reads the referrer and utm_* from the address itself
+  if (live) gc({ path: location.pathname, title: MAP }); // the page view; GoatCounter reads the referrer and utm_* from the address itself. A fixed title: the title of a shared map carries the names that were typed
   track('visit', { lang, device, entry, source, medium, campaign, ref: val(ref), has_utm: source || medium || campaign ? 'yes' : 'no' }, [lang, device, entry]);
   if (source || medium || campaign) track('campaign', { source, medium, campaign }, [source || 'none', medium || 'none', campaign || 'none']);
   if (ref) track('referrer', { ref: val(ref) }, [ref]);
