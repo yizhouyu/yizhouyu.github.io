@@ -6,8 +6,8 @@ compatibility_date = "2026-11-01"
 
 # Only https://yizhouyu.dev/api/feedback* comes here; the rest of the site stays on GitHub Pages. No workers.dev address
 # (it is blocked in mainland China, and the pages only ever call their own origin).
-# Left commented out until the owner says yes to the deploy (README, step 4).
-# routes = [{ pattern = "yizhouyu.dev/api/feedback*", zone_name = "yizhouyu.dev" }]
+# Live since 2026-12-05 (owner's OK). Set the route's "Request limit failure mode" to Fail open in the dashboard (README, step 4).
+routes = [{ pattern = "yizhouyu.dev/api/feedback*", zone_name = "yizhouyu.dev" }]
 workers_dev = false
 preview_urls = false
 
@@ -26,7 +26,7 @@ KILL = "0"   # "1" = every request gets a cheap 503 "busy" without touching D1 (
 [[d1_databases]]
 binding = "DB"
 database_name = "site-feedback"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "3011410b-7bf9-4476-ac74-ee86ca87490a"
 migrations_dir = "migrations"
 
 # Once a day: forget yesterday's rate-limit counters, delete old email addresses and old spam (src/retention.js).

@@ -53,6 +53,10 @@ The pages' side is tested in the repo root: `node --test tests/feedback.test.mjs
 
 ## Going live (each step needs the owner's OK)
 
+Done on 2026-12-05: steps 2, 3 (IP_SALT only) and 4 (route live; it answers 403 `challenge` to every message until
+`TURNSTILE_SECRET` is set). Database id `3011410b-7bf9-4476-ac74-ee86ca87490a` (region ENAM). Left: step 1 (the
+owner's widget and `npx wrangler secret put TURNSTILE_SECRET`), the route's Fail open setting, rule C2, steps 5 and 6.
+
 1. **Turnstile widget** (owner, dashboard): Cloudflare dashboard → Turnstile → Add widget → name `site-feedback`,
    hostname `yizhouyu.dev`, mode **Managed**, pre-clearance **No** → Create. Put the **site key** into
    `/assets/feedback.js` (`CFG.sitekey`, replacing `TURNSTILE_SITE_KEY`); the **secret key** goes in with
