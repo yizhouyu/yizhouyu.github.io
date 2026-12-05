@@ -1,6 +1,6 @@
-import { T } from './i18n.js?v=5d0a4306';
-import { createMap, project, W as MW, H as MH } from './map.js?v=5d0a4306';
-import { track, visit } from './track.js?v=5d0a4306';
+import { T } from './i18n.js?v=0ce406a5';
+import { createMap, project, W as MW, H as MH } from './map.js?v=0ce406a5';
+import { track, visit } from './track.js?v=0ce406a5';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -139,6 +139,7 @@ function setText() {
   $('#yinfo').title = t.yInfo; $('#yinfo').setAttribute('aria-label', t.yInfo);
   $('#cmpl').textContent = t.cmpL; $('#regl').textContent = t.regL;
   const mp = $('#maps'); mp.textContent = t.mapsLead; for (const [i, [h, l]] of [['/trip/', t.mapTrip], ['/vlogs/', t.mapVlogs]].entries()) { if (i) mp.append(' · '); const a = el('a', '', l); a.href = h; mp.append(a); }
+  { mp.append(' · '); const a = el('a', '', t.byPlace); a.href = t.byPlaceUrl; mp.append(a); } // the static page per destination (crawlable)
 }
 function chooseId(id) { // a new identity (or the compared one becoming the main one): count it, and the pair when comparing
   const changed = id !== S.id || S.cmp === id;
@@ -616,7 +617,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=5d0a4306').then(r => r.json()), fetch('data/world.json?v=5d0a4306').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=0ce406a5').then(r => r.json()), fetch('data/world.json?v=0ce406a5').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {

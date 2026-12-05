@@ -74,6 +74,10 @@ The repo is public, so private pages are encrypted locally and only ciphertext i
 - `/been/` and `/trips/` are redirect pages to `/trip/`; the copy that the scratch-map repository publishes at `/scratch-map/` also sends visitors to `/trip/`.
 - The page loads the site's analytics from a small host-gated script instead of the verbatim block (so copies of the template do not report to the owner's accounts), and uses system CJK fonts, so it is outside `tools/cjk_subset.py`.
 
+## Visa map search pages (`/demo/visa/cn/`, `/demo/visa/zh/cn/`)
+
+One static page per destination (Chinese passport, + US visa, + US green card on one page), English and Chinese with hreflang, plus three list pages per language and `demo/visa/sitemap.xml` (listed in `robots.txt`). Pilot since 2026-12-05: only the destinations where the US visa or green card was looked into by hand. Generated from the visa data by `build/pages.mjs` in the visa source folder (run by its `build_data.py`; checks in its `tests/pages.mjs`) and shipped with the rest of `demo/visa/` by `deploy.py visa`: never edit them here. They count page views through `demo/visa/pages.js`, host-gated like the maps.
+
 ## Vlog map (`/vlogs/`)
 
 Every public travel vlog of the channel (Yizhou的一周), pinned where it was filmed; a pin opens the episodes made there, a tapped state (US map) or country (world map) shows its name as /trip/ names it, and every thumbnail goes to YouTube. The list, the region buttons and the count follow the US / World switch (US = the regions filmed wholly in the US); a numbered pin zooms in a little and lists every episode of its places. Top bar as on the other maps: ← yizhouyu.dev · About · Copy link (the current view) · light/dark (localStorage `theme`) · language; the footer and About link /trip/ and /demo/visa/. Public since 2026-12-05 (the owner's call): indexed, in `sitemap.xml`, linked from the home page's Vlogs section (`home.links` in `tools/vlog_places.json`), `/vlog/` redirects to it; `python3 tools/vlogs_launch.py` reports that state.
