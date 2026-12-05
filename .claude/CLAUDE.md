@@ -28,6 +28,7 @@ weeks/                  Served by a separate app; do not touch
 trip/                   Map of where we have been, generated from yizhouyu/scratch-map; see "Trip map" below (been/, trips/ redirect to it)
 vlogs/                  Travel vlog map: every travel episode pinned where it was filmed; see "Vlog map" below
 tests/                  Browser and data checks for /vlogs/ (node --test tests/*.test.mjs)
+tools/vlog_sync.py      The video catalog: every YouTube video the site shows comes from it; see "YouTube videos" below
 ```
 
 **Cache-busting:** pages link `/assets/site.css?v=<hash>` and `/assets/site.js?v=<hash>` (GitHub Pages caches assets ~10 min). After editing either file, bump the hash in every page: `python3 -c "import hashlib;print(hashlib.md5(open('assets/site.css','rb').read()).hexdigest()[:8])"` (same for site.js), then replace the `?v=` value in index.html, blog/index.html, 404.html and every blog/posts/*/index.html (and the new-post template).
@@ -78,10 +79,19 @@ The repo is public, so private pages are encrypted locally and only ciphertext i
 Every public travel vlog of the channel (Yizhou的一周), pinned where it was filmed; a pin opens the episodes made there and every thumbnail goes to YouTube. Unlisted until the owner approves it live: `noindex`, not in `sitemap.xml`, no home link, no `/vlog/` redirect. Going public is one switch: `python3 tools/vlogs_launch.py on` (makes those four changes and refreshes the CJK subsets), committed on its own.
 
 - Data: `tools/vlog_youtube.json` (public facts from YouTube, written by `python3 tools/build_vlogs.py --pull`, read-only with the youtube-manager OAuth token; never edit by hand) and `tools/vlog_places.json` (by hand: one row per video, `at` = the places, `why` = the evidence; one row per place in `stops`). `python3 tools/build_vlogs.py` writes `vlogs/episodes.js` and stamps the `?v=` hashes of the page's own files.
-- A new episode: `python3 tools/build_vlogs.py --pull`; it stops and prints a suggested row for every public travel vlog without a place. Check the place against the video (title, description, the recording location in Studio), add the row, run it again, then `node --test tests/*.test.mjs` (`npm i --no-save playwright-core` once).
+- A new episode: `python3 tools/vlog_sync.py` (see "YouTube videos" below); it lists every public travel vlog without a place as a question. Check the place against the video (title, description, the recording location in Studio), add the row, run it again, then `node --test tests/*.test.mjs` (`npm i --no-save playwright-core` once).
 - Which videos: public, in a regional travel playlist (`REGIONAL` in `build_vlogs.py`), not in the Shorts playlist. Private, unlisted and scheduled videos are never stored.
 - The base maps come from `/trip/` at run time (`/trip/geo.js`, `/trip/data/world.json`, `/trip/data/us-states.json`), so the shapes and insets match that map. The pins use the site accent; the three "who has been" colours of `/trip/` are not used here.
 - Analytics come from `vlogs/track.js`, host-gated like `/trip/` (events `vlogs/open_place/<place>/<from>`, `vlogs/watch_youtube/<video id>/<card|list>`, `vlogs/locate_video/<id>`, `vlogs/choose_region/<region>`). Uses system CJK fonts, so it is outside `tools/cjk_subset.py`.
+
+## YouTube videos (one catalog)
+
+Every video of the channel the site shows (/vlogs/, the home Vlogs section and its counts, the vlog links on /trip/) is generated from one catalog: `tools/vlog_youtube.json` (pulled from YouTube, never by hand) + `tools/vlog_places.json` (where each episode was filmed, confirmed by him). Full guide: `tools/VLOGS.md`.
+
+- Never hand-edit a video link, thumbnail or the "N+ travel vlogs" counts; change the catalog and run `python3 tools/vlog_sync.py` (同步视频). `--check` runs in GitHub Actions on every pull request.
+- A new episode's place, and its trip when it cannot be worked out, are asked of him, never guessed.
+- /trip/ links are written into the rows of his trips in scratch-map's `visited.js` (the template's code knows nothing of the catalog), then published with `tools/sync_trip.py`.
+- The daily Orca automation 「YouTube 发布后跟进」 runs `--plan` and asks him about new episodes; its step is in `tools/VLOGS.md`.
 
 ## Chinese fonts (CJK subsets)
 
