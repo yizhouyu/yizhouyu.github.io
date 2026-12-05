@@ -1,6 +1,6 @@
-import { T } from './i18n.js?v=437cd696';
-import { createMap, project, W as MW, H as MH } from './map.js?v=437cd696';
-import { track, visit } from './track.js?v=437cd696';
+import { T } from './i18n.js?v=fb9392ce';
+import { createMap, project, W as MW, H as MH } from './map.js?v=fb9392ce';
+import { track, visit } from './track.js?v=fb9392ce';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -135,7 +135,10 @@ function setText() {
   $('#q').placeholder = t.search; $('#q').setAttribute('aria-label', t.search);
   const sx = $('#sharex'); if (sx) sx.textContent = t.shareX; $('#lgt').textContent = $('#stage').classList.contains('lgopen') ? t.lgClose : t.lgOpen; $('#credit').replaceChildren(...credit().childNodes);
   for (const b of document.querySelectorAll('.act-share')) b.textContent = t.share; for (const b of document.querySelectorAll('.act-save')) b.textContent = t.save;
-  const sm = narrow820() && t.yrsS; $('#yl').textContent = sm ? t.yrsS : t.yrs; $('#y0').textContent = sm ? t.y0S : t.y0; $('#y3').textContent = sm ? t.y3S : t.y3; 
+  $('#yl').textContent = narrow820() && t.yrsS ? t.yrsS : t.yrs; $('#y0').textContent = t.y0S || t.y0; $('#y3').textContent = t.y3S || t.y3;
+  $('#yinfo').title = t.yInfo; $('#yinfo').setAttribute('aria-label', t.yInfo);
+  $('#cmpl').textContent = t.cmpL; $('#regl').textContent = t.regL;
+  const mp = $('#maps'); mp.textContent = t.mapsLead; for (const [i, [h, l]] of [['/trip/', t.mapTrip], ['/vlogs/', t.mapVlogs]].entries()) { if (i) mp.append(' · '); const a = el('a', '', l); a.href = h; mp.append(a); }
 }
 function chooseId(id) { // a new identity (or the compared one becoming the main one): count it, and the pair when comparing
   const changed = id !== S.id || S.cmp === id;
@@ -149,8 +152,8 @@ function noteCompare() { track('compare', { from: S.cmp, to: S.id, gc_years: S.i
 function renderControls() {
   const ids = $('#ids'); ids.textContent = '';
   for (const id of IDS) {
-    const b = el('button', 'id' + (S.id === id ? ' on' : '') + (S.cmp === id ? ' from' : ''), narrow820() && t.idsS ? t.idsS[id] : t.ids[id]);
-    if (S.cmp && (S.cmp === id || S.id === id)) b.append(el('em', 'ft', S.cmp === id ? t.from : t.to));
+    const b = el('button', 'id' + (S.id === id ? ' on' : '') + (S.cmp === id ? ' from' : ''), t.idsS ? t.idsS[id] : t.ids[id]);
+    b.title = t.ids[id];
     b.dataset.id = id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.id === id);
     b.onclick = () => { clearSearch(true); chooseId(id); update(); };
     ids.append(b);
@@ -159,19 +162,19 @@ function renderControls() {
   $('#y0').classList.toggle('on', S.y < 3); $('#y3').classList.toggle('on', S.y >= 3);
   $('#y0').setAttribute('aria-pressed', S.y < 3); $('#y3').setAttribute('aria-pressed', S.y >= 3);
   const yn = DATA ? DATA.places.filter(p => p.gc && p.gc.minYears && p.gc.conf !== 'unsure').map(p => ({ name: name(p), years: p.gc.minYears, cat: t.catShort[p.gc.s] })) : []; // the places that depend on the years held, from the data
-  $('#ynote').hidden = $('#yrs').hidden || !yn.length; $('#ynote').textContent = yn.length ? t.yNote(yn) : '';
+  $('#yinfo').hidden = !yn.length; $('#ynote').textContent = yn.length ? t.yNote(yn) : ''; // the sentence opens from the (i) next to the switch, over the panel
+  if ($('#yrs').hidden || !yn.length) yInfo(false);
   $('#vsnote').hidden = !(S.id === 'vs' || S.cmp === 'vs'); $('#vsnote').textContent = t.vsNote;
-  const pr = $('#presets'); pr.textContent = '';
-  pr.append(el('span', 'prl', t.cmp));
-  const none = el('button', 'preset' + (S.cmp ? '' : ' on'), t.cmpNone); none.dataset.k = 'none'; none.setAttribute('aria-pressed', !S.cmp);
-  none.onclick = () => { if (!S.cmp) return; clearSearch(true); S.cmp = null; S.cat = null; update(); };
-  pr.append(none);
-  for (const id of IDS) if (id !== S.id) {
-    const btn = el('button', 'preset' + (S.cmp === id ? ' on' : ''), t.idTiny[id]);
-    btn.dataset.k = id; btn.title = t.cmpFrom(t.idShort[id]); btn.setAttribute('aria-pressed', S.cmp === id);
-    btn.onclick = () => { clearSearch(true); S.cmp = S.cmp === id ? null : id; S.cat = null; if (S.cmp) noteCompare(); update(); };
-    pr.append(btn);
-  }
+  const cs = $('#cmpsel'); cs.textContent = '';
+  cs.append(Object.assign(el('option', '', t.cmpNone), { value: 'none' }));
+  for (const id of IDS) if (id !== S.id) cs.append(Object.assign(el('option', '', t.idShort[id]), { value: id }));
+  cs.value = S.cmp || 'none';
+  cs.classList.toggle('set', !!S.cmp);
+}
+function yInfo(open) { const n = $('#ynote'); n.hidden = !open; $('#yinfo').setAttribute('aria-expanded', open); $('#yinfo').classList.toggle('on', open); }
+function setCompare(id) { // from the 'compare with' list
+  const v = id === 'none' ? null : id; if (v === S.cmp) return;
+  clearSearch(true); S.cmp = v; S.cat = null; if (S.cmp) noteCompare(); update();
 }
 function renderLegend() {
   const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = '';
@@ -218,14 +221,12 @@ function renderLegend() {
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function renderRegions() {
-  const r = $('#regs'); r.textContent = '';
-  for (const k of REGS) {
-    const b = el('button', 'chip' + (S.reg === k ? ' on' : ''), t.regions[k]);
-    b.dataset.r = k; b.setAttribute('aria-pressed', S.reg === k);
-    b.onclick = () => { clearSearch(); if (S.reg !== k) track('pick_region', { region: k }, [k]); S.reg = k; update(); flyRegion(); };
-    r.append(b);
-  }
+  const r = $('#regsel'); r.textContent = '';
+  for (const k of REGS) r.append(Object.assign(el('option', '', t.regions[k]), { value: k }));
+  r.value = S.reg;
+  r.classList.toggle('set', S.reg !== 'all');
 }
+function setRegion(k) { clearSearch(); if (S.reg !== k) track('pick_region', { region: k }, [k]); S.reg = k; update(); flyRegion(); }
 function place() {
   const lg = $('#legend'), w = $('#warn'), phone = narrow820();
   if (phone && lg.parentNode.id !== 'browse') { $('#h').after(lg); lg.after(w); }
@@ -434,8 +435,7 @@ function renderDetail() {
   d.textContent = '';
   const s = st(p, S.id);
   const back = el('button', 'back', t.back); back.id = 'back'; back.onclick = () => { const fs = S.fromSearch; S.fromSearchBack = fs; select(null); S.fromSearchBack = false; if (fs) { clearSearch(true); renderList(); } };
-  const cp = el('button', 'back copy', t.copyPlace); cp.id = 'copyplace'; cp.onclick = () => copyLink(cp, t.copyPlace, 'place');
-  const grp = el('div', 'dgrp'); grp.append(cp);
+  const grp = el('div', 'dgrp');
   if (SHARE_X) { const px = el('a', 'back copy actx', t.shareX); px.id = 'sharexp'; px.target = '_blank'; px.rel = 'noopener noreferrer'; px.href = xHref(p.id); grp.append(px); }
   const bar = el('div', 'dbar'); bar.append(back, grp); d.append(bar);
   const pn = el('h2', 'pn');
@@ -616,7 +616,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=437cd696').then(r => r.json()), fetch('data/world.json?v=437cd696').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=fb9392ce').then(r => r.json()), fetch('data/world.json?v=fb9392ce').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
@@ -666,7 +666,7 @@ async function boot() {
   $('#theme').onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const nx = cur === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = nx; store.set('visa.theme', nx); restyle();
+    document.documentElement.dataset.theme = nx; store.set('theme', nx); try { localStorage.removeItem('visa.theme'); } catch (e) { } restyle();
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => restyle());
   const fillAbout = () => { $('#aboutbody').innerHTML = t.aboutHtml; for (const dc of ['gc', 'vs']) { const cv = $('#cov-' + dc); if (cv) cv.replaceWith(coverage(dc)); } $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close'); };
@@ -684,14 +684,18 @@ async function boot() {
   };
   document.addEventListener('click', outbound); document.addEventListener('auxclick', e => { if (e.button === 1) outbound(e); });
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });
-  for (const b of document.querySelectorAll('.act-share')) b.onclick = () => copyLink(b, t.share, 'view');
+  $('#share').onclick = () => copyLink($('#share'), t.share, S.sel ? 'place' : 'view'); // one 'copy link' per screen: in the top bar, for the view or the open place
+  $('#cmpsel').onchange = e => setCompare(e.target.value);
+  $('#regsel').onchange = e => setRegion(e.target.value);
+  $('#yinfo').onclick = e => { e.stopPropagation(); yInfo($('#ynote').hidden); };
+  document.addEventListener('click', e => { if (!$('#ynote').hidden && !e.target.closest('#ynote')) yInfo(false); });
   for (const b of document.querySelectorAll('.act-save')) b.onclick = saveImage;
   // phones: while searching, give the list the whole screen so results are not under the keyboard
   const toSearch = () => { const side = $('#side'); side.scrollTop += $('#find').getBoundingClientRect().top - side.getBoundingClientRect().top - 8; };
   $('#q').addEventListener('focus', () => { if (narrow820()) { document.documentElement.classList.add('searching'); requestAnimationFrame(toSearch); setTimeout(toSearch, 120); } });
   $('#q').addEventListener('blur', () => setTimeout(() => { if (!S.q.trim()) { document.documentElement.classList.remove('searching'); map.refit(); } }, 250));
   matchMedia('(max-width: 820px)').addEventListener('change', () => { update(); map.refit(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel && !$('#about').open) { const fs = S.fromSearch; select(null); if (fs) { clearSearch(true); renderList(); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ynote').hidden) { yInfo(false); $('#yinfo').focus(); return; } if (e.key === 'Escape' && S.sel && !$('#about').open) { const fs = S.fromSearch; select(null); if (fs) { clearSearch(true); renderList(); } } });
   window.__visa = { shareX: SHARE_X, S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; update(); } };
 }
 boot();
