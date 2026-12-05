@@ -6,5 +6,6 @@ export const SITE = {
   credit: { handle: 'yizhou_yu', url: 'https://x.com/yizhou_yu' },
   shareX: false, // no "Post on X" in the top bar (his call, 2026-12-05); the template keeps true
   shortLinks: { endpoint: '/m' }, // "Get short link" in the maker: workers/trip-links (yizhouyu.dev/m/*); takes effect at the next sync, after the route is live
+  feedback: { module: '/assets/feedback.js' }, // "Feedback / 反馈": the shared dialog, sent to workers/site-feedback (yizhouyu.dev/api/feedback*)
   moreMaps: [{ en: 'Visa map', zh: '护照地图', href: '/demo/visa/' }, { en: 'Vlog map', zh: '旅行视频地图', href: '/vlogs/' }], // end of About and the line under the list
 };

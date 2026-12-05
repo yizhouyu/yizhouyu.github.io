@@ -80,7 +80,12 @@ ol,ul{list-style:none}
 #top .sp{flex:1;pointer-events:none}
 #top a,#top button{min-height:40px;display:inline-flex;align-items:center;text-decoration:none;color:var(--muted);white-space:nowrap;font-weight:500}
 #top a:hover,#top button:hover{color:var(--ink)}
-#top .ic{width:44px;margin:0 -8px;justify-content:center} /* a 44px tap range that does not reach over its neighbours (the bar has gaps of 8px and more) */
+#top .ic{width:44px;margin:0 -8px;justify-content:center}
+/* Feedback (site.js feedback): in the bar only from 900 px, a text button like About; below that, the last line of About */
+#top #fbb{display:none}
+@media (min-width:900px){#top #fbb:not([hidden]){display:inline-flex}}
+.fbl{margin-top:14px}
+.fbl button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px} /* a 44px tap range that does not reach over its neighbours (the bar has gaps of 8px and more) */
 #home{position:relative}
 #home::before{content:"";position:absolute;inset:6px -10px;z-index:-1;background:color-mix(in srgb,var(--bg) 88%,transparent);border-radius:6px}
 
