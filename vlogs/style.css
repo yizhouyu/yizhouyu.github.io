@@ -87,9 +87,8 @@ ol,ul{list-style:none}
 #sub{margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
 
 #side{grid-area:side;border-left:1px solid var(--line);border-top:1px solid var(--line);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;min-height:0}
-/* the regions: one row that scrolls sideways, always the same height, so choosing one moves nothing */
-#regions{position:sticky;top:0;z-index:1;display:flex;gap:8px;height:56px;align-items:center;padding:0 28px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:var(--bg);border-bottom:1px solid var(--line)}
-#regions::-webkit-scrollbar{display:none}
+/* the regions: on a desktop they wrap into rows, every one in sight, and scroll away with the list; the set only changes with US / World, so choosing one moves nothing */
+#regions{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 28px;background:var(--bg);border-bottom:1px solid var(--line)}
 .chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;font-size:13.5px;font-weight:600;color:var(--ink-2);background:var(--bg);white-space:nowrap}
 .chip b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
 .chip:hover{background:var(--bg-2)}
@@ -196,7 +195,9 @@ dialog .more a{white-space:nowrap}
   #zoom button{width:44px;height:44px;background:none}
   #zo{display:none!important} /* touch: pinch to zoom out; + and "whole map" stay */
   #side{border-left:0;border-top:0;overflow:visible;padding-bottom:env(safe-area-inset-bottom)}
-  #regions{top:calc(var(--topbar) + var(--map-h) + env(safe-area-inset-top));height:56px;padding:0 max(16px,env(safe-area-inset-left));z-index:3}
+  /* phone: one row that scrolls sideways, always the same height */
+  #regions{position:sticky;top:calc(var(--topbar) + var(--map-h) + env(safe-area-inset-top));flex-wrap:nowrap;height:56px;padding:0 max(16px,env(safe-area-inset-left));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;z-index:3}
+  #regions::-webkit-scrollbar{display:none}
   .chip{height:40px;padding:0 14px;font-size:14px}
   .gh{padding:14px 16px 4px}
   .row{padding:8px 16px 8px}

@@ -133,6 +133,19 @@ const visibleText = (page, sel) => page.evaluate(sel => [...document.querySelect
 
 for (const [name, opts] of [['desktop', DESKTOP], ['laptop', LAPTOP], ['phone', PHONE], ['short phone 390x664', SHORT]]) {
   const touch = !!opts.hasTouch;
+  test(`${name}: every region button is in sight (desktop wraps into rows, phone scrolls one row)`, { skip }, async () => {
+    for (const lang of ['zh', 'en']) for (const view of ['us', 'world']) {
+      const { page, ctx, errors } = await open(opts, `lang=${lang}&theme=light${view === 'world' ? '&v=world' : ''}`);
+      const r = await page.evaluate(() => { const b = document.querySelector('#regions'), br = b.getBoundingClientRect();
+        const chips = [...b.querySelectorAll('.chip')].map(c => c.getBoundingClientRect());
+        return { sw: b.scrollWidth, cw: b.clientWidth, n: chips.length, in: chips.every(c => c.left >= br.left - 0.5 && c.right <= br.right + 0.5), rows: new Set(chips.map(c => Math.round(c.top))).size, one: chips.every(c => c.height < 48) }; });
+      assert.ok(r.n > 3 && r.one, `${lang} ${view}: chips`);
+      if (touch) assert.equal(r.rows, 1, `${lang} ${view}: the phone keeps one row`);
+      else { assert.ok(r.sw <= r.cw && r.in, `${lang} ${view}: a region button is cut off or needs sideways scrolling`); assert.ok(r.rows >= 1); }
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+  });
   test(`${name}: opening and closing a place moves nothing on the page`, { skip }, async () => {
     for (const lang of ['zh', 'en']) {
       const { page, ctx, errors } = await open(opts, 'lang=' + lang + '&theme=light');
