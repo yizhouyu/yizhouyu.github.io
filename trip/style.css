@@ -120,6 +120,8 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 :lang(zh-Hans) #tabs button{font-weight:600;letter-spacing:0}
 #mkcta{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1.5px solid var(--accent);border-radius:18px;font:600 13px/1 var(--font);color:var(--accent);text-decoration:none;white-space:nowrap}
 #mkcta:hover{background:var(--accent);color:var(--on-accent)}
+#mkcta .ls,#mkcta.short .lf{display:none}
+#mkcta.short .ls{display:inline}
 #stat{display:flex;align-items:baseline;gap:10px;margin-top:18px}
 #num{font:900 76px/.9 var(--disp);font-stretch:112%;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent)}
 #unit{font:700 14px/1.2 var(--disp);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
@@ -222,6 +224,16 @@ dialog b{color:var(--ink)}
 dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 #aboutx{position:sticky;float:right;top:0;margin:-14px -18px 0 0;width:40px;height:40px;font-size:22px;color:var(--muted)}
 #aboutx:hover{color:var(--ink)}
+/* Post to X on a computer: the box before X opens (the picture, what happened to it, one button) */
+#xbox{width:min(468px,calc(100vw - 32px));padding:22px 24px 24px}
+#xbox .x{position:absolute;right:8px;top:8px;width:40px;height:40px;font-size:22px;color:var(--muted)}
+#xbox .x:hover{color:var(--ink)}
+#xbox h2{margin:0 40px 14px 0}
+#xbox img{display:block;width:100%;height:auto;aspect-ratio:1200/630;border:1px solid var(--line);background:var(--bg-2)}
+#xbox p{margin:14px 0 18px;font-size:15px;line-height:1.5;color:var(--ink)}
+#xbox .pri{display:flex;align-items:center;justify-content:center;min-height:44px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:600;text-decoration:none}
+#xbox .pri:hover{background:var(--ink-2)}
+#xbox .pri:focus-visible,#xbox .x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* ---------- a visitor's own map: making one (body.mk) and looking at a shared one (body.mv) ---------- */
 /* the head of the panel: the first question, then (in the same box, the same height) the switch, "Start over" and the names */
@@ -246,21 +258,22 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
 .nm input::placeholder,#findq::placeholder{color:var(--muted);opacity:1}
 body.mine #sub{min-height:4.65em}
 body.mk .lg b{display:inline-block;min-width:2ch}
-.lw{display:inline-block;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.lw{white-space:nowrap} /* a visitor's name in the key: never cut short (the key wraps instead) */
+/* a visitor's map: the title keeps typed names as they were typed (no capitals, the type of the page), and no line is left with one word */
+body.mine #h{text-wrap:balance}
+body.mine #h:lang(zh-Hans){text-transform:none}
+#h.plain{font-family:var(--font);font-weight:800;font-stretch:normal;text-transform:none;letter-spacing:-.01em;line-height:1.12}
 body.mine #side{padding-bottom:0}
 #find{padding:10px 22px 10px 28px;border-bottom:1px solid var(--line)}
 #findq{width:100%}
 .mrow{display:flex;align-items:center;gap:10px;height:50px;padding:0 22px 0 28px;border-bottom:1px solid var(--line)}
 .mn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700}
 :lang(zh-Hans) .mn{font-weight:600}
-.pk{display:inline-flex;flex:none;border:1px solid var(--line);background:var(--bg)}
-.pk button{min-width:38px;max-width:6.2em;height:34px;padding:0 8px;font-size:13px;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pk button+button{border-left:1px solid var(--line)}
-.pk button:hover{background:var(--bg-2);color:var(--ink)}
-.pk button.on{color:var(--label)}
-.pk button.on.k0{background:var(--bg-2);color:var(--ink)}
-.pk button.on.k1{background:var(--w-me)}.pk button.on.k2{background:var(--w-wife)}.pk button.on.k3{background:var(--w-both)}
-#pick .pk{margin-left:auto}
+/* who has been to one place in the list: one small button, in the words of the key; it opens the card */
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.chip.on{color:var(--ink)}
+.chip:hover{background:var(--bg-2);color:var(--ink)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #pick .go{flex:none;min-height:32px}
 #mkfoot{padding:16px 22px 18px 28px;font-size:13px;color:var(--muted)}
 #mkfoot a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
@@ -274,7 +287,7 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
 #pop .ph,#pop .pcap,#pop .pnote,#pop .pq{width:0;min-width:100%} /* (they take the width the choices give, and add none) */
 #pop .pn{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #pop .pn .flag{margin:0 8px 0 0;height:16px;vertical-align:-2px}
-#pop .pclr{flex:none;min-height:28px;padding:0 4px;font-size:13px;font-weight:600;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#pop .pclr{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 4px;font-size:13px;font-weight:600;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;white-space:nowrap}
 #pop .pclr:hover{color:var(--ink)}
 #pop .pcap{margin-top:2px;font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pop .pnote,#pop .pq{margin-top:8px;font-size:13.5px;color:var(--muted)}
@@ -285,8 +298,9 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
 #pop .po.on{background:var(--ink);color:var(--bg)}
 #pop .po:focus-visible,#pop .pclr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #pop .po .sw{flex:none}
-#pop .pl{min-width:0;white-space:nowrap}
-#pop .nw{white-space:nowrap}
+#pop .pl{white-space:nowrap}
+#pop .prow.col{flex-direction:column} /* the choices did not fit side by side: one under the other, each on one line */
+#pop .prow.col .po{flex:none;justify-content:flex-start;padding:4px 14px}
 #pop .parr{position:absolute;left:var(--ax,50%);width:12px;height:12px;margin-left:-6px;background:var(--bg);border:1px solid var(--ink);transform:rotate(45deg)}
 #pop[data-dir="up"] .parr{bottom:-7px;border-top:0;border-left:0}
 #pop[data-dir="down"] .parr{top:-7px;border-bottom:0;border-right:0}
@@ -309,6 +323,8 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
 #toast .x{flex:none;width:32px;height:32px;font-size:20px;line-height:1;color:var(--bg);opacity:.75}
 #toast .x:hover{opacity:1}
 #acts button[aria-busy="true"]{cursor:progress}
+#acts button:disabled{opacity:.4;cursor:default;background:none}
+#acts .pri:disabled{background:none;color:var(--ink)}
 #acts .priv{flex:1 0 100%;margin:-2px 0 0;font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acts .priv.wrap{white-space:normal} /* with short links the line says what is stored where: it may take two lines, never cut */
 /* the short link under the buttons (site.js shortLinks): its address, its state, "Delete": words on one line, not buttons */
@@ -362,6 +378,11 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
      row 2 (32px) the two notes and, at the right edge, replay */
   #legend{left:0;right:0;bottom:0;max-width:none;display:block;height:84px;padding:4px 8px;font-size:12px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg)}
   .l1{display:flex;align-items:center;gap:12px;height:44px;padding-right:92px}
+  /* a shared map: the names have the whole first row; + and the whole-map button go to the second, beside "Not yet" and replay */
+  body.mv #legend{height:96px}
+  body.mv .l1{padding-right:0}
+  body.mv .l2{height:44px;padding-right:92px}
+  body.mv #zoom{bottom:2px}
   .l2{display:flex;align-items:center;gap:10px;height:32px}
   button.lg{min-height:44px;padding:0}
   .lg.note{min-height:28px;padding:0}
@@ -391,21 +412,24 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
   #mk{padding:12px 16px}
   #mkq .q,.qa button,.mkrow,.segs button,#mkclear,.nms,.nm input{height:44px}
   #mkq .q{line-height:44px}
-  /* a phone: a fixed width, three equal choices; a label breaks only between its parts ("My +1 / has been"), every choice the same height */
+  /* a phone: a fixed width, three equal choices on one line each (one under the other when they do not fit), every choice the same height */
   #pop{width:340px;min-width:0;max-width:calc(100vw - 16px);padding:10px 10px 10px 12px}
-  #pop .po{flex:1 1 0}
-  #pop .pl{white-space:normal;overflow-wrap:anywhere}
+  #pop .po{flex:1 1 0;min-width:0}
   #pop .pclr{min-height:44px;margin:-8px -4px -8px 0;padding:0 8px}
   #pop .po{min-height:52px}
   body.mine #sub{min-height:3.1em}
-  .lw{max-width:4.6em}
+  body.mk .lg b{display:inline-block;min-width:3ch} /* room for three digits: a count never changes how the key is laid out */
+  body.mine #legend.two{height:auto}
+  #legend.two .l1{flex-wrap:wrap;height:auto;row-gap:0}
+  body.mv #legend.two button.lg{min-height:40px}
   body.mk #num{display:inline-block;min-width:2ch;text-align:right} /* the count can grow a digit without the title beside it rewrapping */
   .nm input{font-size:16px}
   #find{padding:8px 16px}
   #findq{min-height:44px;font-size:16px}
   .mrow{padding:0 10px 0 16px;height:54px}
-  .pk button{height:42px;min-width:42px;max-width:5.2em}
-  #acts{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .chip{height:42px;padding:0 12px}
+  #acts{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:transform .25s,visibility .25s}
+  #acts.empty{transform:translateY(100%);visibility:hidden} /* nothing to share yet: out of the way of the first question */
   #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
   #acts button,#cta button{min-height:44px}
   body.mk #side{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -413,12 +437,11 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
   #mkfoot a{display:inline-flex;align-items:center;min-height:40px}
   /* making: the key in one row, the whole-map button beside it (pinch to zoom: no + here) */
   body.mk #legend{height:48px;padding:2px 8px}
-  body.mk .l1{gap:8px;padding-right:44px}
+  body.mk .l1{gap:8px;padding-right:56px} /* 8px clear of the whole-map button */
   body.mk .lg{padding:0;gap:5px}
   body.mk #zoom{bottom:2px}
   body.mk #zi{display:none}
   #cta{padding:12px 16px}
-  #pick .pk button{height:36px}
 }
 /* a small phone held upright (iPhone SE, or 664 high inside an in-app browser): the head is made smaller so that the map keeps
    a third of the screen and the first rows of the list show */

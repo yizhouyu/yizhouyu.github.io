@@ -9,12 +9,18 @@ export const T = {
     desc: '我们去过的国家、美国各州和中国各省，每个地方是哪年哪月去的。',
     // "Make your own map": a visitor's own map. A and B are the two names (A alone for one person); `def` = no names given.
     mine: {
-      kickerMake: '做一张自己的', kickerView: '旅行地图',
+      kickerMake: '做一张自己的', kickerView: '别人分享的地图',
       me: '我', other: 'Ta',
-      title: (A, B, duo, def) => def ? (duo ? '我们去过的地方' : '我去过的地方') : duo ? `${A}和${B}去过的地方` : `${A}去过的地方`,
-      legend: { both: () => '都去过', me: A => `只有${A}`, wife: (B, def) => def ? '只有 Ta' : `只有${B}`, solo: '去过' },
-      short: { both: () => '都去过', me: A => A, wife: B => B, solo: '去过' },
-      status: { both: def => def ? '我们都去过' : '两人都去过', me: A => `只有${A}去过`, wife: (B, def) => def ? '只有 Ta 去过' : `只有${B}去过`, solo: '去过', none: '还没去过' },
+      // a shared map is read by somebody else: no "我" there. One name typed: the other is Ta; no names at all: 甲 and 乙
+      viewOther: 'Ta', viewA: '甲', viewB: '乙',
+      // before the first question is answered: the map has nobody's name yet
+      untitled: '做一张自己的地图',
+      // the title. o: { A, B (the names as they show), a, b (typed?), duo, view (a shared map) }
+      title: o => !o.duo ? (o.a ? `${o.A}去过的地方` : o.view ? 'Ta去过的地方' : '我去过的地方')
+        : o.a || o.b ? `${o.A}和${o.B}去过的地方` : o.view ? '两个人去过的地方' : '我们去过的地方',
+      // ONE set of words for who has been, the same in the card, the list, the key, the note after a choice and the picture:
+      // the two names (我 / Ta, or what was typed), 都去过, 去过 (one person), 还没去过
+      word: { both: '都去过', solo: '去过', none: '还没去过' },
       sub: (v, s, duo) => {
         const head = (duo ? '合起来去过 ' : '去过 ') + s.n + ' ' + { world: '个国家和地区', us: '个州', cn: '个省级行政区' }[v] + '，';
         return head + (v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，${s.land === '<1' ? '不到全球陆地面积的 1%' : `约占全球陆地面积的 ${s.land}%`}。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` + (s.extra.length ? `另外还有${s.extra.join('、')}。` : '') : `占 34 个省级行政区的 ${s.pct}%。`);
@@ -22,14 +28,14 @@ export const T = {
       start: duo => duo ? '点地图上的地方，标上谁去过。' : '点地图上去过的地方，标上。',
       // the first question (in the panel, and in the card over the map until it is answered); the same two words are the switch after it
       ask: '就你一个，还是两个人？', solo1: '就我一个', duo2: '我们两个',
-      // the card over the map: who has been to this place (A, B: the names as they show; a Latin name gets a space before 去过)
-      // (each label is its parts: a line may break only between them, e.g. "Kate / 去过", "My +1 / has been")
-      has: N => /[A-Za-z0-9+]$/.test(N) ? [N, '去过'] : [N + '去过'], bothHave: ['都去过'], clearOne: '清除', cant: '这个地方不能单独标。', popLabel: n => n + '：谁去过',
+      // the card over the map: its question, then the choices (the words above)
+      who: '谁去过？', cant: '这个地方不能单独标。', popLabel: n => n + '：谁去过',
       viewHint: '点一个地方，看谁去过',
-      none: '还没去过', both: '都',
       peopleLabel: '几个人', nameA: '你的名字（可不填）', nameB: 'Ta 的名字（可不填）',
       find: '找一个地方', findLabel: '在名单里找一个地方', noMatch: '没有找到这个地方。',
       copy: '复制链接', copied: '已复制', image: '存图', post: '发到 X', make: '做一张自己的', remix: '在这张基础上改',
+      // the share buttons before anything is marked (they are switched off until then)
+      empty: '先在地图上标一个地方，再分享。',
       remixed: '已换成刚才那张图。', restore: '恢复我原来的', clear: '清空重来', clearSure: '再点一次就清空',
       back: '原来的地图', dev: '会写代码？在 GitHub 上复制这个模板', template: 'GitHub 模板',
       privacy: '不上传，链接就是整张图。',
@@ -39,15 +45,16 @@ export const T = {
       shortSaving: '正在保存…', shortRetry: '没保存上，重试', shortDelete: '删除', shortDeleteSure: '再点一次就删除',
       shortDeleted: '短链接已删除。', shortGone: '这个短链接已经不在了。', editOwn: '编辑这张图',
       shortBad: '没能生成：名字不能像网址，也不能有特殊字符。', shortLimit: '生成得太频繁了，过一会儿再试。', shortFail: '没能生成短链接，过一会儿再试。',
-      // "发到 X": one short line before the address of the maker (the picture shows the map), and what the page says after it
-      xLine: duo => duo ? '我做了一张地图，标出我们俩去过的地方。你也做一张：' : '我做了一张地图，标出我去过的地方。你也做一张：',
-      xCopied: key => `图片已复制，在 X 里粘贴（${key}）`, xSaved: '图片已下载，发帖时把它添加进去', xOpen: '打开 X', xShare: '分享图片', xReady: '图片已准备好',
+      // "发到 X": one short line, a blank line and "你也做一张：" before the address of the maker (the picture shows the map);
+      // on a computer, the box on the page before X opens: the picture copied (or downloaded) and how to put it in the post
+      xLine: duo => (duo ? '我做了一张地图，标出我们俩去过的地方。' : '我做了一张地图，标出我去过的地方。') + '\n\n你也做一张：',
+      xCopied: key => `图片已复制，到 X 里按 ${key} 粘贴进帖子`, xSaved: '图片已下载，到 X 里添加图片', xTitle: '发到 X', xOpen: '打开 X', xShare: '分享图片', xReady: '图片已准备好',
       file: '旅行地图.png',
       coverTitle: '做一张你们俩的\n旅行地图',
       aboutHtml: (A, B, duo, short) => `
 <h2>这张图怎么用</h2>
 <ul>
-<li>点地图上的一个地方，再选${duo ? `谁去过（${A}、${B}或都去过）` : '「去过」'}；点外面就关掉，什么都不标。再选一次同一项就取消。小地方点不准，用名单找。</li>
+<li>点地图上的一个地方，再选${duo ? `谁去过（${A}、${B}或「都去过」）` : '「去过」'}；点外面就关掉，什么都不标。再选一次同一项，或者点「还没去过」，就取消。小地方点不准，用名单找。</li>
 <li>${duo ? `${HUE.zh.both}是两人都去过，${HUE.zh.me}只有${A}，${HUE.zh.wife}只有${B}。` : `去过的地方是${HUE.zh.me}的。`}标了一个州或省，世界图上的美国或中国也会一起标上。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国。中国香港、中国澳门、中国台湾算在中国里；波多黎各和美属维尔京群岛算在美国里。<b>美国</b>按 50 个州算，<b>中国</b>按 34 个省级行政区算。</li>
 <li>这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。${short ? '只有按了“生成短链接”，这张图才会存到本站服务器上；之后只有你这个浏览器能改它、删它。' : ''}</li>
@@ -61,7 +68,7 @@ export const T = {
     unit: { world: '个国家和地区', us: '/ 50 个州', cn: '/ 34 个省级行政区' },
     person: { me: '我', wife: '太太' }, whoLabel: '看谁去过的地方',
     allTime: '所有时间', yearLabel: '看哪一年', inYear: y => `${y} 年：`,
-    source: '做一张自己的',
+    source: '做一张自己的', sourceGoOn: '接着做你的图',
     sub: (v, s, yr, short) => { // short: a phone with a short screen (the head must fit in two lines)
       const u = { world: '个国家', us: '个州', cn: '个省级行政区' }[v], noun = u.slice(1);
       const head = {
@@ -88,7 +95,7 @@ export const T = {
     eachNote: '两人都去过，不是同一趟', hint: '点一个地方，看去过几次、哪年哪月',
     // the search box over the map: it finds the places of the map that is showing (countries, states or provinces)
     search: { ph: { world: '搜国家或地区', us: '搜州', cn: '搜省级行政区' }, open: '搜索', clear: '清除', none: '没有找到这个地方。', outside: '当前筛选之外' },
-    makeCta: '做一张自己的',
+    makeCta: '做一张自己的', makeGoOn: n => '接着做你的图' + (n ? ' · ' + n : ''), makeGoOnShort: n => '你的图' + (n ? ' · ' + n : ''), // a map started in this browser (n places marked); short: a phone, beside the tabs
     replay: '再放一遍', zoomIn: '放大', zoomOut: '缩小', zoomHome: '看全图',
     mapLabel: { world: '世界地图：去过的国家和地区是彩色的，其余是金色。旁边有完整名单。', us: '美国地图：去过的州是彩色的，其余是金色。旁边有完整名单。', cn: '中国地图：去过的省级行政区是彩色的，其余是金色。旁边有完整名单。' },
     listLabel: '去过的地方',
@@ -121,12 +128,16 @@ export const T = {
     title: "Where we've been", other: '我们去过的地方',
     desc: 'A map of the countries, US states and Chinese provinces we have been to, with the month of every visit.',
     mine: {
-      kickerMake: 'Make your own', kickerView: 'Travel map',
+      kickerMake: 'Make your own', kickerView: 'A shared map',
       me: 'Me', other: 'My +1',
-      title: (A, B, duo, def) => def ? (duo ? "Where we've been" : "Where I've been") : duo ? `Where ${A} & ${B} have been` : `Where ${A} has been`,
-      legend: { both: () => 'Both', me: (A, def) => def ? 'Only me' : `Only ${A}`, wife: (B, def) => def ? 'Only my +1' : `Only ${B}`, solo: 'Been' },
-      short: { both: () => 'Both', me: A => A, wife: B => B, solo: 'Been' },
-      status: { both: def => def ? 'Both of us have been' : 'Both have been', me: (A, def) => def ? 'Only I have been' : `Only ${A} has been`, wife: (B, def) => def ? 'Only my +1 has been' : `Only ${B} has been`, solo: 'Been', none: 'Not been to yet' },
+      // a shared map is read by somebody else: no "me" or "my" there. One name typed: the other is "their +1"; no names: Person A and B
+      viewOther: 'Their +1', viewA: 'Person A', viewB: 'Person B',
+      untitled: 'Make your own map',
+      // (\u00A0: "+1" never starts a line of its own)
+      title: o => !o.duo ? (o.a ? `Where ${o.A} has been` : o.view ? "Where they've been" : "Where I've been")
+        : o.a && o.b ? `Where ${o.A} & ${o.B} have been` : o.a ? `Where ${o.A} & ${o.view ? 'their' : 'my'}\u00A0+1 have been` : o.b ? (o.view ? `Where ${o.B} & their\u00A0+1 have been` : `Where ${o.B} & I have been`) : o.view ? 'Where two people have been' : "Where we've been",
+      // ONE set of words for who has been (see zh): the two names (Me / My +1, or what was typed), Both, Been (one person), Not yet
+      word: { both: 'Both', solo: 'Been', none: 'Not yet' },
       sub: (v, s, duo) => {
         const u = { world: ['country or territory', 'countries and territories'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v];
         const head = (duo ? 'Together, ' : '') + s.n + ' ' + u[s.n === 1 ? 0 : 1] + ': ';
@@ -134,13 +145,12 @@ export const T = {
       },
       start: duo => duo ? "Tap a place on the map to mark who's been." : 'Tap a place on the map to mark it.',
       ask: 'Is it just you, or two of you?', solo1: 'Just me', duo2: 'Two of us',
-      // the card over the map: who has been to this place (`me`: the first person with no name typed)
-      has: (N, me) => me ? ["I've been"] : [N, 'has been'], bothHave: ['Both', 'have been'], clearOne: 'Clear', cant: "This one can't be marked on its own.", popLabel: n => n + ': who has been',
+      who: 'Who has been?', cant: "This one can't be marked on its own.", popLabel: n => n + ': who has been',
       viewHint: 'Tap a place to see who has been',
-      none: 'Not yet', both: 'Both',
       peopleLabel: 'How many people', nameA: 'Your name (optional)', nameB: 'Their name (optional)',
       find: 'Find a place', findLabel: 'Find a place in the list', noMatch: 'No place by that name.',
       copy: 'Copy link', copied: 'Copied', image: 'Save image', post: 'Post to X', make: 'Make your own', remix: 'Edit this one',
+      empty: 'Mark a place on the map first, then share it.',
       remixed: 'This is now your map to edit.', restore: 'Bring back mine', clear: 'Start over', clearSure: 'Tap again to clear',
       back: 'Original map', dev: 'Write code? Copy this template on GitHub', template: 'Template on GitHub',
       privacy: 'Nothing is uploaded: the link is the whole map.',
@@ -150,14 +160,14 @@ export const T = {
       shortSaving: 'Saving…', shortRetry: 'Not saved. Retry', shortDelete: 'Delete', shortDeleteSure: 'Tap again to delete',
       shortDeleted: 'The short link was deleted.', shortGone: 'That short link no longer exists.', editOwn: 'Edit this map',
       shortBad: "Couldn't make it: a name can't look like a web address or have unusual characters.", shortLimit: 'Too many new links just now. Try again later.', shortFail: "Couldn't make a short link. Try again later.",
-      xLine: duo => duo ? 'I made a map of the places the two of us have been. Make yours:' : "I made a map of the places I've been. Make yours:",
-      xCopied: key => `Image copied: paste it into your post (${key})`, xSaved: 'Image downloaded: attach it to your post', xOpen: 'Open X', xShare: 'Share image', xReady: 'Image ready',
+      xLine: duo => (duo ? 'I made a map of the places the two of us have been.' : "I made a map of the places I've been.") + '\n\nMake yours:',
+      xCopied: key => `Picture copied — in X, press ${key} to paste it into your post`, xSaved: 'Picture downloaded — attach it in X', xTitle: 'Post to X', xOpen: 'Open X', xShare: 'Share picture', xReady: 'Picture ready',
       file: 'travel-map.png',
       coverTitle: 'Make a map for the two of you',
       aboutHtml: (A, B, duo, short) => `
 <h2>How it works</h2>
 <ul>
-<li>Tap a place on the map, then choose ${duo ? `who has been (${A}, ${B} or both)` : '“I’ve been”'}; tap outside to close it without marking anything. Choose the same again to undo. Small places are easier to find in the list.</li>
+<li>Tap a place on the map, then choose ${duo ? `who has been (${A}, ${B} or Both)` : '“Been”'}; tap outside to close it without marking anything. Choose the same again, or “Not yet”, to undo. Small places are easier to find in the list.</li>
 <li>${duo ? `${HUE.en.both} is where both have been, ${HUE.en.me} only ${A}, ${HUE.en.wife} only ${B}.` : `The places you have been are ${HUE.en.me}.`} Marking a state or a province marks the United States or China on the world map too.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states. Hong Kong, Macao and Taiwan count as part of China; Puerto Rico and the US Virgin Islands as part of the United States. <b>US</b> counts the 50 states, <b>China</b> its 34 province-level divisions.</li>
 <li>This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.${short ? ' Only “Get short link” stores the map on this site’s server; after that, only your browser can change or delete it.' : ''}</li>
@@ -171,7 +181,7 @@ export const T = {
     unit: { world: 'countries & territories', us: '/ 50 states', cn: '/ 34 provinces' },
     person: { me: 'Me', wife: 'My wife' }, whoLabel: 'Whose places to show',
     allTime: 'All time', yearLabel: 'Year', inYear: y => `In ${y}: `,
-    source: 'Make your own map',
+    source: 'Make your own map', sourceGoOn: 'Continue your map',
     sub: (v, s, yr, short) => {
       const u = { world: ['country', 'countries'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v], n = k => k + ' ' + u[k === 1 ? 0 : 1];
       const head = {
@@ -197,7 +207,7 @@ export const T = {
     legendShort: { both: 'Both', me: 'Me only', wife: 'Wife only', foil: 'Not yet' }, // on a phone
     eachNote: 'Both been, on separate trips', hint: 'Tap a place to see when we went',
     search: { ph: { world: 'Search countries and territories', us: 'Search states', cn: 'Search provinces' }, open: 'Search', clear: 'Clear', none: 'No place by that name.', outside: 'Outside the current filter' },
-    makeCta: 'Make your own',
+    makeCta: 'Make your own', makeGoOn: n => 'Continue your map' + (n ? ' · ' + n : ''), makeGoOnShort: n => 'Your map' + (n ? ' · ' + n : ''),
     replay: 'Play again', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomHome: 'Whole map',
     mapLabel: { world: 'World map: countries and territories we have been to are in colour, the rest is gold. The full list is next to the map.', us: 'Map of the United States: states we have been to are in colour, the rest is gold. The full list is next to the map.', cn: 'Map of China: provinces we have been to are in colour, the rest is gold. The full list is next to the map.' },
     listLabel: 'Places we have been',
