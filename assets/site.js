@@ -7,7 +7,7 @@
   var me = document.currentScript && document.currentScript.src, ver = me ? (me.match(/[?&]v=([0-9a-f]+)/) || [])[1] || '' : '';
   b.forEach(function (btn) {
     btn.addEventListener('click', function () {
-      import('/assets/feedback.js?v=92651c8e').then(function (m) {
+      import('/assets/feedback.js?v=a2dde0aa').then(function (m) {
         m.openFeedback({ page: 'home', lang: 'en', ver: ver, view: null, where: 'Home page' });
       });
     });

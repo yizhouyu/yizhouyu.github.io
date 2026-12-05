@@ -66,7 +66,7 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
   </div>
   <!-- footer.foot: copy verbatim -->
 </div>
-<script src="/assets/site.js?v=b5a34238"></script>
+<script src="/assets/site.js?v=862bc5be"></script>
 </body>
 </html>
 ```

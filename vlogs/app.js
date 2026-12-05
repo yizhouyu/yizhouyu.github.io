@@ -494,7 +494,7 @@ function feedback() {
   const view = { map: S.view }, where = [t.fbWhere, t[S.view]];
   if (S.sel) { view.place = S.sel; where.push(name(S.sel)); }
   if (S.region >= 0) view.region = S.region;
-  import('/assets/feedback.js?v=92651c8e').then(m => m.openFeedback({
+  import('/assets/feedback.js?v=a2dde0aa').then(m => m.openFeedback({
     page: 'vlogs', lang: S.lang, ver, view, where: where.join(' · '),
     track: (n, p) => track(n, p, [p.kind]),
   }));

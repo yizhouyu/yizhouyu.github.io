@@ -10,7 +10,7 @@ One runbook for every Worker of this site. `trip-links` (short links, `/m/*`) wr
 - **Worker 自己的限制：** 每个访客每小时、所有人每天都有上限；被拒的请求不写数据库；数据库到 400 MB 就不再新建。洪水写不满 D1。
 - **紧急开关（从快到彻底）：** ① `npx wrangler deploy --var KILL:1`（`/m/*` 全部回「暂停」，不碰数据库，但仍算请求）；② 在 Dashboard 删掉 `yizhouyu.dev/m/*` 路由（Worker 不再被调用，`/m/*` 变成 GitHub Pages 的 404，不算额度）；③ Under Attack 模式（整站都会先过一个浏览器检查，最后手段）。
 - **事后：** `node tools/admin.mjs newest` 看最新的、`remove <id>` 删、下面有批量删的 SQL；恢复就是反过来做。
-- **反馈（site-feedback，`/api/feedback`）：** 同一条限流规则 R1 已经包含它；另加一条自定义规则 C2：不是本站页面发来的 POST 一律挡掉。Worker 里：Turnstile 人机验证通过之前**一行数据库都不碰**（垃圾请求只花 Worker 请求数，不花 D1 读写）；每人每小时 5 条、每天 20 条；全站每天 200 条之后先存成「待看」，500 条封顶，之后回 503「暂时关闭」。紧急开关同上：`cd workers/site-feedback && npx wrangler deploy --var KILL:1`，或删掉 `yizhouyu.dev/api/feedback*` 路由（反馈框会显示「没发出去」，网站其他部分照常）。事后：`node tools/fb.mjs spam-between <开始> <结束>` 批量标成垃圾，30 天后自动删除。
+- **反馈（site-feedback，`/api/feedback`）：** 同一条限流规则 R1 已经包含它；另有一条自定义规则 C2（已生效）：不是本站页面发来的 POST 一律挡掉。Worker 里：Turnstile 人机验证通过之前**一行数据库都不碰**（垃圾请求只花 Worker 请求数，不花 D1 读写）；每人每小时 5 条、每天 20 条；全站每天 200 条之后先存成「待看」，500 条封顶，之后回 503「暂时关闭」。紧急开关同上：`cd workers/site-feedback && npx wrangler deploy --var KILL:1`，或删掉 `yizhouyu.dev/api/feedback*` 路由（反馈框会显示「没发出去」，网站其他部分照常）。事后：`node tools/fb.mjs spam-between <开始> <结束>` 批量标成垃圾，30 天后自动删除。
 
 ---
 
@@ -22,7 +22,7 @@ Checked read-only with the wrangler OAuth token (account `e2b6fce42fbe38f52e35b2
 | --- | --- | --- |
 | Zone plan of yizhouyu.dev | **Free Website** | `GET /zones?name=yizhouyu.dev` → `plan.name = "Free Website"` |
 | Workers plan (Free or Paid) | **Not readable with this token** (needs billing scope). R2 has never been turned on, which needs a payment method. That points to Free but doesn't prove it. | `GET /accounts/…/subscriptions` → authentication error |
-| Workers on the account | `private-pages` (private.yizhouyu.dev), `weeks-proxy` (route `yizhouyu.dev/weeks*`), `trip-links` (`yizhouyu.dev/m/*`); `site-feedback` (`yizhouyu.dev/api/feedback*`) once deployed. D1: `trip-links`, `site-stats`, `music-review`; `site-feedback` once created (rechecked by site-feedback, 2026-12-05) | `GET /accounts/…/workers/scripts`, `GET /zones/…/workers/routes` |
+| Workers on the account | `private-pages` (private.yizhouyu.dev), `weeks-proxy` (route `yizhouyu.dev/weeks*`), `trip-links` (`yizhouyu.dev/m/*`); `site-feedback` (`yizhouyu.dev/api/feedback*`, deployed 2026-12-05). D1: `trip-links`, `site-stats`, `music-review`, `site-feedback` (rechecked by site-feedback, 2026-12-05) | `GET /accounts/…/workers/scripts`, `GET /zones/…/workers/routes` |
 
 **Workers plan: Free**, read in the dashboard on 2026-12-05 ("Current plan" is Free). To recheck: Dashboard → Workers & Pages → Plans ("Current plan" sits under Free or Paid). Or: Manage Account → Billing → Subscriptions (no "Workers Paid" line = Free).
 
