@@ -1,0 +1,105 @@
+# The video catalog: one place for every YouTube video the site shows
+
+Every page that shows a video of the channel 「Yizhou的一周」 is generated from one catalog, so a new episode (or one made
+private) reaches all of them with one command.
+
+## The catalog (tools/)
+
+| File | What | Who writes it |
+|---|---|---|
+| `vlog_youtube.json` | Public facts pulled from YouTube: every public video (Chinese and English title, published, filmed, length, Studio location) and every public playlist with its videos in order. Private, unlisted and scheduled videos are never in it. | `build_vlogs.py --pull`, read-only, with youtube-manager's sign-in on this Mac. Never by hand. |
+| `vlog_places.json` | What only he can confirm: `stops` (places with coordinates) and, per episode, `videos[id]` = `{at: [stops], why: evidence, en?: English title, when?: 'YYYY-MM', trip?: 'YYYY-MM CODE'}`; `home.cards` = the four playlists shown as cards on the home page, each with the video whose thumbnail it uses. | By hand, from his answers. |
+
+`build_vlogs.py` also holds `REGIONAL`: the travel playlists, their order and their short Chinese and English names (used by
+/vlogs/ and the home page). A new regional playlist is added there.
+
+A travel episode = a public video in a `REGIONAL` playlist and not in the Shorts playlist.
+
+## What is generated
+
+| Where | From | How |
+|---|---|---|
+| /vlogs/ (`vlogs/episodes.js`) | every travel episode with a place | `build_vlogs.py` |
+| Home page, Vlogs section (`index.html`) | `home.cards` + every other regional playlist as a chip; "N+ travel vlogs" (twice) = travel episodes rounded down to tens | between `<!-- vlogs:home -->` markers and in `data-vlogs-count` |
+| /trip/ vlog links | each episode's trip | written into the rows of his trips in scratch-map's `visited.js`, then published with `tools/sync_trip.py` as usual. The template's code knows nothing of the catalog. |
+
+Not connected (nothing there goes stale): Life in Weeks (only the channel link), the blog (one video embedded in
+`claude-code-edits-my-vlogs`, checked like every page), Bilibili.
+
+### Which trip an episode belongs to
+
+1. `trip` in its row, when set: `"2026-11 GTM"` = the row of `visited.js` with that `when` and that place code (for a row that
+   gives each place its own words, the place whose link is meant). `""` = not a trip (e.g. a weekend in New York, where we live).
+2. Otherwise, the trip whose row already links to that very episode (`yt('…')` or `from('…', …)`): he chose it.
+3. Otherwise, the one trip whose places include the state or country of one of the episode's stops and whose months
+   (`when` to `to`) include the month it was filmed (YouTube's recording date, or `when` in its row).
+
+No trip or more than one: it is a question for him, never a guess.
+
+### The /trip/ link a trip gets
+
+A link that works is his choice and stays as it is. A missing link is filled, a broken one (the video or playlist is no longer
+public) is replaced, or removed when the trip has no public episode left:
+one episode → `yt('id')`; several in one regional playlist → `from(first, PL.region)` (the playlist, opened at the first of
+them); otherwise the first episode. A new regional playlist gets its entry in `const PL`.
+
+## The command
+
+```bash
+python3 tools/vlog_sync.py            # 同步视频: pull, regenerate everything, write the /trip/ links, check
+python3 tools/vlog_sync.py --offline  # the same from the committed pull
+python3 tools/vlog_sync.py --plan     # read-only: pull into a temp file, print JSON: new / gone / changed videos, questions, what is out of date
+python3 tools/vlog_sync.py --check    # read-only, offline: exit 1 on an error (GitHub Actions runs it on every pull request)
+```
+
+`--scratch-map PATH` writes the /trip/ links into another checkout (default `~/Desktop/scratch-map`; it must be clean and not
+behind `origin/main`). After `visited.js` changes there: commit it there (branch + pull request), then here
+`python3 tools/sync_trip.py ~/Desktop/scratch-map`; once that pull request is merged, run `python3 tools/sync_trip.py` again so
+`trip/SOURCE.txt` names the merged commit.
+
+### A new episode, by hand
+
+1. `python3 tools/vlog_sync.py --plan` lists it under `questions` (`kind: place`) with hints: YouTube Studio's location, the
+   youtube-manager project (`episode`), its playlists.
+2. Ask him where it was filmed and, if the question is `kind: trip`, which trip it belongs to. Do not guess.
+3. Add his answer to `vlog_places.json`: a stop if the place is new (`{zh, en, ll: [lat, lng], in: 'US-CA' | 'MEX' | …}`),
+   and the row `"<id>": {"at": ["<stop>"], "why": "<evidence>"}` (plus `en` when YouTube has no English title, `trip` when asked).
+4. `python3 tools/vlog_sync.py`, then commit `tools/ vlogs/ index.html trip/` and open a pull request (and the scratch-map one).
+
+## The check
+
+Errors (exit 1, block the pull request):
+- a page (`index.html`, `404.html`, `blog/**/index.html`, `trip/visited.js`, `vlogs/episodes.js`) shows a video or playlist
+  that is not public on the channel;
+- `vlogs/episodes.js` or the home Vlogs section differs from what the catalog generates;
+- a /trip/ link points to a video or playlist that is not public.
+
+Warnings (exit 0; the daily run turns them into questions): a travel episode with no place, an episode whose trip is unknown
+or ambiguous, a trip that has episodes but no link on /trip/ yet (scratch-map not synced).
+
+## When something goes wrong
+
+- **YouTube cannot be reached** (quota, sign-in, network): the pull stops before writing anything; the old catalog stays. The
+  daily run only reports it.
+- **No place for a new episode:** it stays off /vlogs/ and /trip/ until he answers; everything else still updates.
+- **A video made private, deleted, or still scheduled:** the next pull leaves it out, so it disappears from /vlogs/, the
+  counts and the playlists' chips; a /trip/ link to it is replaced or removed; the check fails until that is done.
+
+## The daily run (step for 「YouTube 发布后跟进」)
+
+The Orca automation 「YouTube 发布后跟进」 runs this after its own steps (its prompt holds the same text):
+
+> 7. Videos on yizhouyu.dev. `cd ~/Desktop/yizhouyu.github.io && git fetch -q && python3 tools/vlog_sync.py --plan`
+>    (read-only: it pulls into a temporary file and changes no file).
+>    - If it fails (quota, sign-in, network): say so in the summary and change nothing.
+>    - If `new` has no travel episode and `questions`, `gone` and `to_update` are all empty: nothing to do, don't mention it.
+>    - Questions come only from new public episodes. Ask him each one in the summary as a one-line question he can answer with
+>      a word: episode and title, the place suggested by `youtube_location` / `episode` / `playlists`, and for `kind: trip` the
+>      candidate trips (e.g. 「132 集《…》：拍摄地点 阿卡特南戈火山（危地马拉），算 2026-11 危地马拉那趟？回 是 / 改成 …」).
+>      Never guess. Write no file until he has answered.
+>    - Once he has answered (or straight away when there is no question but `gone` or `to_update` is not empty): in
+>      `~/Desktop/scratch-map` `git checkout -b vlogs-<date> origin/main`; make a worktree of yizhouyu.github.io from
+>      `origin/master` on branch `yizhouyu/vlogs-<date>`; there add his answers to `tools/vlog_places.json` as tools/VLOGS.md
+>      says and run `python3 tools/vlog_sync.py`. If it changed `visited.js`: commit and push in scratch-map and open a pull
+>      request, then in the worktree `python3 tools/sync_trip.py ~/Desktop/scratch-map`. Then `python3 tools/vlog_sync.py
+>      --check` must exit 0; commit, push, open a pull request. Never merge or deploy: give him the links (scratch-map first).

@@ -27,3 +27,4 @@ _private/
 
 # test tools (npm i --no-save playwright-core)
 node_modules/
+__pycache__/

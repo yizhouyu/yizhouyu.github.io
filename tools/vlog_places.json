@@ -1,5 +1,5 @@
 {
-  "about": "Where each travel vlog was filmed: the only hand-kept data behind /vlogs/. Read by tools/build_vlogs.py. stops: one row per place a pin stands for (city or national park), ll = [lat, lon] of the place, in = the state, territory or country it is in (US-XX, PRI, VIR, MEX, CN-XX). videos: one row per video id; at = the stops it shows (first = main one), why = the evidence (title, YouTube recording location, description), en = an English title written here when YouTube has none, when = 'YYYY-MM' only when YouTube has no recording date.",
+  "about": "Where each travel vlog was filmed: the only hand-kept data behind /vlogs/. Read by tools/build_vlogs.py. stops: one row per place a pin stands for (city or national park), ll = [lat, lon] of the place, in = the state, territory or country it is in (US-XX, PRI, VIR, MEX, CN-XX). videos: one row per video id; at = the stops it shows (first = main one), why = the evidence (title, YouTube recording location, description), en = an English title written here when YouTube has none, when = 'YYYY-MM' only when YouTube has no recording date, trip = the trip of /trip/ it belongs to ('YYYY-MM CODE': the row's when and a place code; '' = not a trip) only when it cannot be worked out (tools/VLOGS.md). home.cards: the four playlists shown as cards in the home page's Vlogs section, each with the video whose thumbnail it uses; every other travel playlist is a chip there.",
   "stops": {
     "nyc": { "zh": "纽约市", "en": "New York City", "ll": [40.758, -73.9855], "in": "US-NY" },
     "belleayre": { "zh": "Belleayre 雪场", "en": "Belleayre Mountain", "ll": [42.1334, -74.5085], "in": "US-NY" },
@@ -107,8 +107,8 @@
   },
   "videos": {
     "4eufAVqVWKE": { "at": ["belleayre"], "why": "标题 Belleayre Mountain；简介：纽约州 Belleayre 雪场", "en": "Snowboarding at Belleayre Mountain, New York: Gear List, Pros and Cons" },
-    "ckWMOLN1ERw": { "at": ["nyc"], "why": "标题 中央公园旁 Benoit；YouTube 拍摄地点 Benoit New York", "en": "Benoit, a Michelin French Restaurant by Central Park, New York" },
-    "1AyggjelxIs": { "at": ["nyc"], "why": "标题 Olio e Più、Little Island、Chelsea Market（曼哈顿）；YouTube 拍摄地点 New York", "en": "A Weekend in New York: Olio e Più, Little Island and Chelsea Market" },
+    "ckWMOLN1ERw": { "at": ["nyc"], "why": "标题 中央公园旁 Benoit；YouTube 拍摄地点 Benoit New York", "en": "Benoit, a Michelin French Restaurant by Central Park, New York", "trip": "" },
+    "1AyggjelxIs": { "at": ["nyc"], "why": "标题 Olio e Più、Little Island、Chelsea Market（曼哈顿）；YouTube 拍摄地点 New York", "en": "A Weekend in New York: Olio e Più, Little Island and Chelsea Market", "trip": "" },
     "pXDhKdXyaj8": { "at": ["boston"], "why": "标题 波士顿自由之路；YouTube 拍摄地点 Boston" },
     "LsEwmFbx-ak": { "at": ["miami"], "why": "标题 纽约到迈阿密 28 小时火车；在佛罗里达播放列表，是迈阿密之行的去程（只放终点迈阿密）" },
     "aH8flhy_Xjw": { "at": ["miami"], "why": "标题 Wynwood Walls、Design District；YouTube 拍摄地点 Miami", "en": "Miami: Wynwood Walls Street Art and the Design District" },
@@ -119,10 +119,10 @@
     "Ax4byIR9-NI": { "at": ["miami"], "why": "标题 迈阿密 Cvi.che 餐厅、海滩；YouTube 拍摄地点 Miami Beach（并入迈阿密）", "en": "Miami: Cvi.che 105 and Photos on the Beach" },
     "aWYfldx7ioI": { "at": ["stowe"], "why": "标题 Stowe 雪场 佛蒙特州；YouTube 拍摄地点 Stowe Mountain Resort", "en": "Snowboarding at Stowe, Vermont" },
     "v2IbGqD9ZxQ": { "at": ["killington"], "why": "标题 Killington 雪场；YouTube 拍摄地点 Killington Ski Area", "en": "New Year's Snowboarding at Killington, Vermont" },
-    "Mu2IMPPVmb8": { "at": ["nyc"], "why": "标题 纽约 Museum of Sex；YouTube 拍摄地点 Museum of Sex", "en": "New York: A Visit to the Museum of Sex" },
+    "Mu2IMPPVmb8": { "at": ["nyc"], "why": "标题 纽约 Museum of Sex；YouTube 拍摄地点 Museum of Sex", "en": "New York: A Visit to the Museum of Sex", "trip": "" },
     "GtAuBE_en90": { "at": ["nyc"], "why": "标题 Spyscape 间谍博物馆、Chelsea 日料；YouTube 拍摄地点 Spyscape", "en": "New York: Spyscape Spy Museum and Ootoya in Chelsea" },
     "0Jnd890paRQ": { "at": ["beacon"], "why": "标题 纽约 Beacon 小镇 Dia 美术馆；YouTube 拍摄地点 Beacon", "en": "A Day in Beacon, New York: Dia Beacon and Main Street" },
-    "mtHX8jqKl0A": { "at": ["nyc"], "why": "标题 布鲁克林 Brooklyn Museum、植物园；YouTube 拍摄地点 Brooklyn", "en": "A Day in Brooklyn: Thierry Mugler at the Brooklyn Museum, the Botanic Garden and Yemeni Food" },
+    "mtHX8jqKl0A": { "at": ["nyc"], "why": "标题 布鲁克林 Brooklyn Museum、植物园；YouTube 拍摄地点 Brooklyn", "en": "A Day in Brooklyn: Thierry Mugler at the Brooklyn Museum, the Botanic Garden and Yemeni Food", "trip": "" },
     "iZZLKs8CVtY": { "at": ["charleston"], "why": "标题 Charleston 彩虹街；YouTube 拍摄地点 Charleston", "en": "Charleston, South Carolina: Rainbow Row and Seafood" },
     "7l3UWCtYRQk": { "at": ["charleston"], "why": "标题 Charleston Magnolia 庄园；YouTube 拍摄地点 Charleston", "en": "Charleston: Magnolia Plantation and Rodney Scott's BBQ" },
     "Qb1phR891Zc": { "at": ["savannah"], "why": "标题 萨凡纳；YouTube 拍摄地点 Savannah", "en": "A Day in Savannah, Georgia" },
@@ -211,9 +211,9 @@
     "U6Pjop-YoBE": { "at": ["pearl-harbor", "honolulu"], "why": "标题 珍珠港、钻石头山（在檀香山）" },
     "Pj0tscwDwD0": { "at": ["north-shore"], "why": "标题 欧胡岛；简介：都乐菠萝园、哈雷瓦、北岸海滩" },
     "Fl9JNqZG5ho": { "at": ["sf"], "why": "标题 恶魔岛、旧金山渔人码头" },
-    "aC3B40XBMdo": { "at": ["cat-haven", "brentwood"], "why": "标题 Cat Haven；YouTube 拍摄地点 Dunlap；简介：先在 Brentwood 的 McKinney Farms 摘桃（弗雷斯诺只吃了一顿饭，不单列）" },
+    "aC3B40XBMdo": { "at": ["cat-haven", "brentwood"], "why": "标题 Cat Haven；YouTube 拍摄地点 Dunlap；简介：先在 Brentwood 的 McKinney Farms 摘桃（弗雷斯诺只吃了一顿饭，不单列）", "trip": "2026-07 US-CA" },
     "FykPeJM-hCA": { "at": ["sequoia"], "why": "标题 红杉国家公园 谢尔曼将军树；YouTube 拍摄地点 Three Rivers（公园门口的小镇）" },
-    "QWdbnBmRf1Q": { "at": ["kings-canyon"], "why": "标题 国王峡谷；YouTube 拍摄地点 Kings Canyon National Park" },
+    "QWdbnBmRf1Q": { "at": ["kings-canyon"], "why": "标题 国王峡谷；YouTube 拍摄地点 Kings Canyon National Park", "trip": "2026-07 US-CA" },
     "IY2jiy3MTCY": { "at": ["st-croix", "st-thomas"], "why": "标题 圣克罗伊、圣托马斯；月份取同一趟（visited.js 2026-03）", "when": "2026-03" },
     "D1F0JLFY708": { "at": ["st-john"], "why": "标题 圣约翰岛 St. John；月份取同一趟（visited.js 2026-03）", "when": "2026-03" },
     "ZeDEhD4IWhY": { "at": ["mexico-city"], "why": "标题 墨西哥城 宪法广场；YouTube 拍摄地点 Zócalo" },
@@ -225,5 +225,13 @@
     "T3kvUaB5mac": { "at": ["hangzhou"], "why": "标题 杭州 西湖 武林夜市" },
     "yy3prb_pvKU": { "at": ["shanghai"], "why": "标题 上海新天地" },
     "G9Fvxd1D06A": { "at": ["shanghai"], "why": "标题 上海 Costco 浦东" }
+  },
+  "home": {
+    "cards": [
+      { "playlist": "PLRiAfpSsHcGg", "cover": "T60tq9GbsSQ" },
+      { "playlist": "PLDGc-ufziWLg", "cover": "FykPeJM-hCA" },
+      { "playlist": "PLeM_dltYVHw8", "cover": "mSgvJEV_Um4" },
+      { "playlist": "PLQ2mgRpDUmrY", "cover": "6axgAbD-ihA" }
+    ]
   }
 }
