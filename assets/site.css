@@ -105,6 +105,7 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
 .foot .yzy { font: 900 40px/1 var(--font); font-stretch: 112%; }
 .foot p { color: var(--muted); font-size: 15px; }
 .foot p b { color: var(--ink); font-weight: 600; }
+.foot .fbk { font: 600 15px/1.6 var(--font); background: none; border: 0; padding: 8px 0; cursor: pointer; justify-self: end; }
 
 @media (max-width: 1100px) {
   :root { --rail: 240px; }
@@ -134,6 +135,7 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
   .proof .v { font-size: 38px; }
   .now { margin: 0; padding: 14px var(--gut); }
   .foot { grid-template-columns: 1fr; gap: 10px; }
+  .foot .fbk { justify-self: start; }
   .contact-form { grid-template-columns: 1fr; }
   .btn { padding: 0 14px; font-size: 12.5px; }
   .field:nth-of-type(1) { border-right: 0; }

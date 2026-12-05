@@ -1,0 +1,24 @@
+# The Worker behind the Feedback dialog (workers/site-feedback): its tests, run locally in workerd with a throwaway database.
+# Needs no Cloudflare account and deploys nothing.
+name: site-feedback
+on:
+  pull_request:
+    paths: ["workers/site-feedback/**", ".github/workflows/site-feedback.yml"]
+  push:
+    branches: [master]
+    paths: ["workers/site-feedback/**", ".github/workflows/site-feedback.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/site-feedback
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test

@@ -29,9 +29,11 @@ trip/                   Map of where we have been, generated from yizhouyu/scrat
 vlogs/                  Travel vlog map: every travel episode pinned where it was filmed; see "Vlog map" below
 tests/                  Browser and data checks for /vlogs/ (node --test tests/*.test.mjs)
 tools/vlog_sync.py      The video catalog: every YouTube video the site shows comes from it; see "YouTube videos" below
+assets/feedback.js      The Feedback dialog of every page; see "Feedback" below (workers/site-feedback is its Worker)
+tools/stamp_assets.py   Cache-busting for site.css, site.js, feedback.js
 ```
 
-**Cache-busting:** pages link `/assets/site.css?v=<hash>` and `/assets/site.js?v=<hash>` (GitHub Pages caches assets ~10 min). After editing either file, bump the hash in every page: `python3 -c "import hashlib;print(hashlib.md5(open('assets/site.css','rb').read()).hexdigest()[:8])"` (same for site.js), then replace the `?v=` value in index.html, blog/index.html, 404.html and every blog/posts/*/index.html (and the new-post template).
+**Cache-busting:** pages link `/assets/site.css?v=<hash>` and `/assets/site.js?v=<hash>` (GitHub Pages caches assets ~10 min); `site.js` and `vlogs/app.js` import `/assets/feedback.js?v=<hash>`. After editing any of the three, run `python3 tools/stamp_assets.py` (stamps every page and the blog template; `--check` only reports), then `python3 tools/build_vlogs.py` if `vlogs/app.js` changed.
 
 Pages use root-absolute paths (`/assets/site.css`, `/blog/posts/...`), so test with a local server from the repo root: `python3 -m http.server 8791 --bind 127.0.0.1`.
 
@@ -96,6 +98,15 @@ Every public travel vlog of the channel (Yizhou的一周), pinned where it was f
 - The client is scratch-map's `shortLinks` setting (off in the template); `tools/trip_site.js` turns it on at the next `tools/sync_trip.py`. Sync only once the route is live.
 - Tests: `cd workers/trip-links && npm ci && npm test` (GitHub Actions `trip-links.yml` runs them when the Worker, `trip/mine.js` or `trip/index.html` change: the Worker decodes maps with `trip/mine.js` and serves `trip/index.html`).
 - Never log tokens, names or maps; no IPs stored (hashed with a daily-changing secret). Production steps (D1, deploy, route) only with the owner's OK.
+
+## Feedback (`/api/feedback`, Worker `workers/site-feedback`)
+
+"Feedback / 反馈" on the home page (footer), /trip/, /vlogs/ and /demo/visa/ (About's last line on every width, plus a top-bar text button from 900 px, sized like About); on the visa map each place card's "This rule changed? / 这条规则变了？" opens the rule report for that passport × place. One dialog for all: `assets/feedback.js` (both languages, overlay, nothing moves; Turnstile loaded only when it opens). Messages go to the Worker + D1 `site-feedback`, routed at `yizhouyu.dev/api/feedback*` only. Design: `/Users/yzy/Desktop/main/feedback/design-2026-12-05.md`; deploy, reading (`node tools/fb.mjs`), phase 2: `workers/site-feedback/README.md`; attacks and kill switches: `workers/RUNBOOK.md`.
+
+- Sent: the page, short view codes (map, place, identity), language, asset version, device class, the typed text and the optional email. Never the address or its `#` part, names from make mode, the user-agent or the IP. Analytics count only `feedback_open` / `feedback_sent` by kind, never the text.
+- /trip/ gets it from scratch-map's `feedback` setting (off in the template; `tools/trip_site.js` sets `{ module: '/assets/feedback.js' }`).
+- Visa reports change the data only after a source was read; approved names go to the visa About's thanks line (`node tools/fb.mjs thanks > …/visa/build/thanks.json`).
+- Tests: `node --test tests/feedback.test.mjs` (pages), `cd workers/site-feedback && npm ci && npm test` (Worker; GitHub Actions `site-feedback.yml`). Production steps (Turnstile widget, D1, deploy, route) only with the owner's OK.
 
 ## YouTube videos (one catalog)
 
