@@ -4,5 +4,5 @@
 export const SITE = {
   analytics: { host: 'yizhouyu.dev', goatcounter: 'https://yizhouyu.goatcounter.com/count', ga: 'G-T39LJ72QFL', cloudflare: '8502e35b873b4becad641200564f6c41' },
   credit: { handle: 'yizhou_yu', url: 'https://x.com/yizhou_yu' },
-  shareX: true,
+  shareX: false, // no "Post on X" in the top bar (his call, 2026-12-05); the template keeps true
 };
