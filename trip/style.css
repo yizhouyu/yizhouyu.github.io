@@ -271,6 +271,10 @@ body.mine #side{padding-bottom:0}
   body{overflow:auto}
   #top{height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));gap:16px;background:var(--bg);border-bottom:1px solid var(--line)}
   #top a,#top button{min-height:44px}
+  /* the buttons keep their size; the address on the left gives way (it is cut short with an ellipsis) when the row is too wide, so that nothing is pushed off the screen */
+  #top{gap:12px}
+  #top button{flex:none}
+  #top #home{display:block;flex:0 1 auto;min-width:1.8em;min-height:0;line-height:44px;overflow:hidden;text-overflow:ellipsis}
   #home::before{display:none}
   #app{position:static;display:block}
   #head{padding:calc(58px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border-left:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:end}
@@ -360,6 +364,7 @@ body.mine #side{padding-bottom:0}
   #sub{font-size:12px;line-height:1.4;margin-top:6px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   #filters{margin-top:0}
 }
+@media (max-width:340px){ #top{gap:8px;font-size:13px} #top #home{min-width:1.4em} }
 @media (max-width:380px){
   #filters{gap:6px}
   #who{gap:6px}
