@@ -9,7 +9,7 @@
 //
 // Event names: lower-case words joined by _, verb first. GoatCounter has no parameters, so each event is one path row:
 //   <map>/<event>/<value>/<value>      e.g.  trip/open_place/US-CA
-import { SITE } from './site.js?v=b780ac5b';
+import { SITE } from './site.js?v=483dd561';
 export const MAP = 'trip';
 const CFG = SITE.analytics;
 
@@ -17,6 +17,9 @@ const test = typeof window.__trackTest === 'object' && window.__trackTest; // se
 const dnt = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
 // the owner's own browser: open the page once with ?notrack=1 to stop counting there, ?notrack=0 to count again
 let optout = false; try { const m = location.search.match(/[?&]notrack=([01])/); if (m) localStorage.setItem('trip.notrack', m[1]); optout = localStorage.getItem('trip.notrack') === '1'; } catch (e) { }
+// A short link's page (<site>/m/<id>, see mine.js) is counted as one page, <site>/m/: never which map was opened
+const LINKED = !!document.querySelector('meta[name="trip-map"]');
+const PATH = LINKED ? location.pathname.replace(/[^/]*$/, '') : location.pathname;
 const robot = navigator.webdriver || /HeadlessChrome|Lighthouse/i.test(navigator.userAgent);
 export const configured = !!CFG;
 export const live = !!(test && test.live && CFG) || !!(CFG && location.hostname === CFG.host && !robot && !dnt && !optout);
@@ -38,11 +41,11 @@ function boot() {
     window.gtag('js', new Date());
     // What Google is told about the page: the address without the part after the # (a visitor's own map lives there), and a fixed
     // title (the title of a shared map carries the names that were typed). Nothing here is taken from the visitor.
-    window.gtag('config', CFG.ga, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: location.href.split('#')[0], page_title: MAP });
+    window.gtag('config', CFG.ga, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: LINKED ? location.origin + PATH : location.href.split('#')[0], page_title: MAP });
     add('https://www.googletagmanager.com/gtag/js?id=' + CFG.ga);
   }
-  // (the Cloudflare beacon may read the whole address: it is not loaded by this page when the address carries a map after the #)
-  if (CFG.cloudflare && location.hash.length <= 1) add('https://static.cloudflareinsights.com/beacon.min.js', { 'data-cf-beacon': JSON.stringify({ token: CFG.cloudflare }) });
+  // (the Cloudflare beacon may read the whole address: it is not loaded by this page when the address carries a map after the #, or is a short link)
+  if (CFG.cloudflare && location.hash.length <= 1 && !LINKED) add('https://static.cloudflareinsights.com/beacon.min.js', { 'data-cf-beacon': JSON.stringify({ token: CFG.cloudflare }) });
   // no_onload: the page view is sent by visit() with a clean path, so the many ?v=..&sel=.. states do not each become a page
   if (CFG.goatcounter) add('https://gc.zgo.at/count.js', { 'data-goatcounter': CFG.goatcounter, 'data-goatcounter-settings': '{"no_onload":true}' }).onload = () => { gcReady = true; gcQueue.splice(0).forEach(gcSend); };
 }
@@ -67,13 +70,14 @@ export function visit({ lang, entry }) {
   if (ref === location.hostname.replace(/^www\./, '')) ref = '';
   const coarse = matchMedia('(pointer: coarse)').matches, device = !coarse ? 'desktop' : Math.min(innerWidth, innerHeight) <= 820 ? 'mobile' : 'tablet';
   const source = g('utm_source'), medium = g('utm_medium'), campaign = g('utm_campaign');
-  if (live) gc({ path: location.pathname, title: MAP }); // the page view; GoatCounter reads the referrer and utm_* from the address itself. A fixed title: the title of a shared map carries the names that were typed
+  if (live) gc({ path: PATH, title: MAP }); // the page view; GoatCounter reads the referrer and utm_* from the address itself. A fixed title: the title of a shared map carries the names that were typed
   track('visit', { lang, device, entry, source, medium, campaign, ref: val(ref), has_utm: source || medium || campaign ? 'yes' : 'no' }, [lang, device, entry]);
   if (source || medium || campaign) track('campaign', { source, medium, campaign }, [source || 'none', medium || 'none', campaign || 'none']);
   if (ref) track('referrer', { ref: val(ref) }, [ref]);
 }
 
 // The maker's own actions (mine.js only dispatches the name of the action, never a place or a name): counted under the shared names.
-const MAKER = { make_open: ['open_maker'], view_shared: ['open_shared'], remix: ['remix_map'], share_copy: ['copy_link', 'make'], share_image: ['save_image', 'make'], share_x: ['share_x', 'make'] };
+const MAKER = { make_open: ['open_maker'], view_shared: ['open_shared'], view_short: ['open_shared', 'short'], remix: ['remix_map'], share_copy: ['copy_link', 'make'], share_image: ['save_image', 'make'], share_x: ['share_x', 'make'],
+  short_create: ['make_short_link'], short_copy: ['copy_link', 'short'], short_delete: ['delete_short_link'] };
 addEventListener('been:track', e => { const m = MAKER[e.detail && e.detail.name]; if (m) track(m[0], m[1] ? { scope: m[1] } : {}, m[1] ? [m[1]] : []); });
 boot();

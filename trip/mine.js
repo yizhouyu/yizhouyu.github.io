@@ -1,6 +1,7 @@
 // "Make your own map": a visitor's own map of where they (and one other person) have been.
 // The whole map lives in the address, after the # (so it never reaches a server or the analytics), and a draft in this
-// browser's storage. Nothing is uploaded. No dependencies.
+// browser's storage. Nothing is uploaded, unless the site has short links (site.js shortLinks) and the visitor asks for one:
+// see "short links" at the end of this file. No dependencies.
 //
 //   share link   <this page>/make/#m=1.<world>.<US>.<China>&a=<name>&b=<name>[&p=1]
 //                1 is the version; p=1 means one person; a and b are the two names (left out when they are the defaults)
@@ -242,3 +243,44 @@ export function download(pic, name) {
     if (pic instanceof Blob) save(pic); else pic.toBlob(save, 'image/png');
   });
 }
+
+/* ---------- short links (only when site.js has shortLinks: { endpoint }) ---------- */
+// A short link (<site>/m/<id>) is the one thing that sends a map to a server, and only when the visitor presses "Get short link".
+// The server (in the author's site: workers/trip-links of his homepage repository) answers with the address and a secret token.
+// The token stays in this browser: with it, later changes update the same link, and "Delete" removes it. One link per draft.
+//   POST   <endpoint>/       form: state (the same text as the long link), view, lang, image (the 1200 x 630 PNG)
+//                            (with the slash: a server route like <site>/m/* does not match <site>/m itself)
+//   PUT    <endpoint>/<id>   the same form, with  Authorization: Bearer <token>
+//   DELETE <endpoint>/<id>   with  Authorization: Bearer <token>
+const LINK = 'been.link';
+export function loadLink() {
+  try {
+    const o = JSON.parse(get(LINK));
+    return o && /^[0-9A-Za-z]{8}$/.test(o.id) && typeof o.token === 'string' && /^https?:\/\//.test(o.url) ? { id: o.id, token: o.token, url: o.url } : null;
+  } catch (e) { return null; }
+}
+export const saveLink = l => set(LINK, l ? JSON.stringify({ id: l.id, token: l.token, url: l.url }) : null);
+
+// The page of a short link: the server puts the map into it as <meta name="trip-map" content="m=…" data-id="…" data-view="…">
+export function linkedMap(doc = document) {
+  const m = doc.querySelector('meta[name="trip-map"]');
+  const st = m && decode('#' + m.getAttribute('content'));
+  return st ? { st, id: m.dataset.id || '', view: m.dataset.view || '' } : null;
+}
+
+// Make (no link yet) or update (link given) the short link of a map -> { ok, status, data: the server's answer }
+export async function sendLink(endpoint, link, { st, view, lang, png }) {
+  const f = new FormData();
+  f.set('state', encode(st)); f.set('view', view); f.set('lang', lang);
+  if (png) f.set('image', png, 'map.png');
+  const res = await fetch(link ? endpoint + '/' + link.id : endpoint + '/', { method: link ? 'PUT' : 'POST', body: f, headers: link ? { Authorization: 'Bearer ' + link.token } : {} });
+  let data = null; try { data = await res.json(); } catch (e) { }
+  return { ok: res.ok, status: res.status, data };
+}
+// Remove it -> true once it is gone (also when it was gone already)
+export async function dropLink(endpoint, link) {
+  const res = await fetch(endpoint + '/' + link.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + link.token } });
+  return res.ok || res.status === 404 || res.status === 410;
+}
+// The answers that mean this browser can no longer change the link (removed, or the token is not right any more)
+export const linkGone = status => [401, 403, 404, 410].includes(status);
