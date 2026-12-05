@@ -105,6 +105,7 @@ Every public travel vlog of the channel (Yizhou的一周), pinned where it was f
 
 - Sent: the page, short view codes (map, place, identity), language, asset version, device class, the typed text and the optional email. Never the address or its `#` part, names from make mode, the user-agent or the IP. Analytics count only `feedback_open` / `feedback_sent` by kind, never the text.
 - /trip/ gets it from scratch-map's `feedback` setting (off in the template; `tools/trip_site.js` sets `{ module: '/assets/feedback.js' }`).
+- The daily Orca automation 「反馈每日摘要」 reads new messages (`node tools/fb.mjs new --mark-read`), checks visa reports against their sources and asks him in Chinese; it skips days with nothing new. Its step is in `workers/site-feedback/README.md`.
 - Visa reports change the data only after a source was read; approved names go to the visa About's thanks line (`node tools/fb.mjs thanks > …/visa/build/thanks.json`).
 - Tests: `node --test tests/feedback.test.mjs` (pages), `cd workers/site-feedback && npm ci && npm test` (Worker; GitHub Actions `site-feedback.yml`). Production steps (Turnstile widget, D1, deploy, route) only with the owner's OK.
 

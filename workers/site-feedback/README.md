@@ -78,6 +78,10 @@ owner's widget and `npx wrangler secret put TURNSTILE_SECRET`), the route's Fail
 
 ## Reading feedback (the daily Orca automation)
 
+The Orca automation 「反馈每日摘要」 (id `82f8526d-b5e8-41e3-b620-7459b5381809`, daily 9:15 AM) runs in its own worktree
+`/Users/yzy/orca/workspaces/yizhouyu.github.io/feedback-digest` (detached at origin/master, refreshed each run). Its precheck
+`node tools/fb.mjs new | grep -q '"id"'` skips the day when nothing is new or held. Change it with `orca automations edit`.
+
 ```bash
 node tools/fb.mjs new --mark-read     # JSON of everything new or held; emails are not printed, only has_email
 node tools/fb.mjs show <id>           # one message with its email, to draft a reply
