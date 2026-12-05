@@ -10,16 +10,16 @@ export const T = {
     // "Make your own map": a visitor's own map. A and B are the two names (A alone for one person); `def` = no names given.
     mine: {
       kickerMake: '做一张自己的', kickerView: '旅行地图',
-      me: '我', other: '另一半',
+      me: '我', other: 'Ta',
       title: (A, B, duo, def) => def ? (duo ? '我们去过的地方' : '我去过的地方') : duo ? `${A}和${B}去过的地方` : `${A}去过的地方`,
-      legend: { both: () => '都去过', me: A => `只有${A}`, wife: B => `只有${B}`, solo: '去过' },
+      legend: { both: () => '都去过', me: A => `只有${A}`, wife: (B, def) => def ? '只有 Ta' : `只有${B}`, solo: '去过' },
       short: { both: () => '都去过', me: A => A, wife: B => B, solo: '去过' },
-      status: { both: () => '两人都去过', me: A => `只有${A}去过`, wife: B => `只有${B}去过`, solo: '去过', none: '还没去过' },
+      status: { both: def => def ? '我们都去过' : '两人都去过', me: A => `只有${A}去过`, wife: (B, def) => def ? '只有 Ta 去过' : `只有${B}去过`, solo: '去过', none: '还没去过' },
       sub: (v, s, duo) => {
         const head = (duo ? '合起来去过 ' : '去过 ') + s.n + ' ' + { world: '个国家和地区', us: '个州', cn: '个省级行政区' }[v] + '，';
         return head + (v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` + (s.extra.length ? `另外还有${s.extra.join('、')}。` : '') : `占 34 个省级行政区的 ${s.pct}%。`);
       },
-      start: (A, B, duo) => duo ? `点地图上去过的地方：点一下是${A}，两下是${B}，三下是两人都去过。` : '点地图上去过的地方，再点一下取消。',
+      start: (A, B, duo, def) => duo ? (def ? '点地图上去过的地方：点一下是我，两下是 Ta，三下是我们俩。' : `点地图上去过的地方：点一下是${A}，两下是${B}，三下是两人都去过。`) : '点地图上去过的地方，再点一下取消。',
       pickHint: (A, B, duo) => duo ? `点一下换一种：${A} → ${B} → 都去过 → 没去过` : '点一下标上，再点一下取消',
       viewHint: '点一个地方，看谁去过',
       none: '还没去过', both: '都',
@@ -110,17 +110,17 @@ export const T = {
     desc: 'A map of the countries, US states and Chinese provinces we have been to, with the month of every visit.',
     mine: {
       kickerMake: 'Make your own', kickerView: 'Travel map',
-      me: 'Me', other: 'Partner',
+      me: 'Me', other: 'My +1',
       title: (A, B, duo, def) => def ? (duo ? "Where we've been" : "Where I've been") : duo ? `Where ${A} & ${B} have been` : `Where ${A} has been`,
-      legend: { both: () => 'Both', me: (A, def) => def ? 'Only me' : `Only ${A}`, wife: (B, def) => def ? 'Only my partner' : `Only ${B}`, solo: 'Been' },
+      legend: { both: () => 'Both', me: (A, def) => def ? 'Only me' : `Only ${A}`, wife: (B, def) => def ? 'Only my +1' : `Only ${B}`, solo: 'Been' },
       short: { both: () => 'Both', me: A => A, wife: B => B, solo: 'Been' },
-      status: { both: def => def ? 'Both of us have been' : 'Both have been', me: (A, def) => def ? 'Only I have been' : `Only ${A} has been`, wife: (B, def) => def ? 'Only my partner has been' : `Only ${B} has been`, solo: 'Been', none: 'Not been to yet' },
+      status: { both: def => def ? 'Both of us have been' : 'Both have been', me: (A, def) => def ? 'Only I have been' : `Only ${A} has been`, wife: (B, def) => def ? 'Only my +1 has been' : `Only ${B} has been`, solo: 'Been', none: 'Not been to yet' },
       sub: (v, s, duo) => {
         const u = { world: ['country or territory', 'countries and territories'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v];
         const head = (duo ? 'Together, ' : '') + s.n + ' ' + u[s.n === 1 ? 0 : 1] + ': ';
         return head + (v === 'world' ? `${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.` : v === 'us' ? `${s.pct}% of the 50.` + (s.extra.length ? ` Also ${s.extra.join(', ')}.` : '') : `${s.pct}% of the 34.`);
       },
-      start: (A, B, duo, def) => duo ? (def ? 'Tap the places you have been: once for me, twice for my partner, three times for both of us.' : `Tap the places you have been: once for ${A}, twice for ${B}, three times for both.`) : 'Tap the places you have been; tap again to undo.',
+      start: (A, B, duo, def) => duo ? (def ? 'Tap the places you have been: once for me, twice for my +1, three times for both of us.' : `Tap the places you have been: once for ${A}, twice for ${B}, three times for both.`) : 'Tap the places you have been; tap again to undo.',
       pickHint: (A, B, duo) => duo ? `Each tap: ${A} → ${B} → Both → Not yet` : 'Tap to mark, tap again to clear',
       viewHint: 'Tap a place to see who has been',
       none: 'Not yet', both: 'Both',

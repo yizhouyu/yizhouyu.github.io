@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=44e1f5ed';
-import { T } from './i18n.js?v=44e1f5ed';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=44e1f5ed';
-import { createMap } from './map.js?v=44e1f5ed';
-import * as M from './mine.js?v=44e1f5ed';
-import { SITE } from './site.js?v=44e1f5ed';
-import { track, visit, configured } from './track.js?v=44e1f5ed';
+import { TRIPS, HOME } from './visited.js?v=47682d7a';
+import { T } from './i18n.js?v=47682d7a';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=47682d7a';
+import { createMap } from './map.js?v=47682d7a';
+import * as M from './mine.js?v=47682d7a';
+import { SITE } from './site.js?v=47682d7a';
+import { track, visit, configured } from './track.js?v=47682d7a';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -325,6 +325,7 @@ function flag(id) { // the flag of a country, from data/flags (not for states an
 function filters() {
   if (MINE) { // no years on a visitor's map; the two people are filters only on a shared map of two
     const n = names(); $('#p-me span').textContent = n.A; $('#p-wife span').textContent = n.B;
+    $('#p-wife svg').innerHTML = $('#p-me svg').innerHTML; // the same plain figure for both people: the second icon (with hair) is for the author's own map only
     for (const p of ['me', 'wife']) { const b = $('#p-' + p); b.classList.toggle('on', S[p]); b.setAttribute('aria-pressed', S[p] ? 'true' : 'false'); }
     $('#who').setAttribute('aria-label', t.whoLabel); $('#year').hidden = true;
     $('#filters').hidden = MODE === 'make'; $('#who').hidden = !n.duo; $('#filters').classList.toggle('alone', !n.duo); $('#mk').hidden = MODE !== 'make';
@@ -688,7 +689,7 @@ async function coverMake(url) {
   const z = T.zh, e = T.en;
   const pic = await picture(th => ({
     kicker: url || siteUrl(), url: '', title: z.mine.coverTitle, sub: e.mine.coverTitle.toUpperCase(),
-    key: [['both', z.mine.legend.both() + ' · ' + e.mine.legend.both()], ['me', '只有我 · Only me'], ['wife', '只有另一半 · Only my partner']].map(k => ({ col: th[k[0]], text: k[1] })),
+    key: [['both', z.mine.legend.both() + ' · ' + e.mine.legend.both()], ['me', '只有我 · Only me'], ['wife', '只有 Ta · Only my +1']].map(k => ({ col: th[k[0]], text: k[1] })),
   }));
   MINE = keep; if (map) map.setStyle(mapStyle());
   return pic.toDataURL('image/jpeg', 0.9);
@@ -761,7 +762,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=44e1f5ed', 'data/places.json?v=44e1f5ed', 'data/us-states.json?v=44e1f5ed', 'data/cn-provinces.json?v=44e1f5ed', 'data/capitals.json?v=44e1f5ed', 'data/aliases.json?v=44e1f5ed'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=47682d7a', 'data/places.json?v=47682d7a', 'data/us-states.json?v=47682d7a', 'data/cn-provinces.json?v=47682d7a', 'data/capitals.json?v=47682d7a', 'data/aliases.json?v=47682d7a'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
