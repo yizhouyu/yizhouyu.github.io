@@ -103,6 +103,9 @@ function parse(s) {
 const json = st => JSON.stringify({ duo: st.duo, a: st.a, b: st.b, marks: Object.fromEntries(st.marks) });
 export const loadDraft = () => parse(get(KEY)) || blank();
 export const saveDraft = st => set(KEY, json(st));
+// No draft in this browser yet: the maker opens with its first question (one person or two). Starting over forgets the draft.
+export const hasDraft = () => get(KEY) != null;
+export const dropDraft = () => set(KEY, null);
 export const hasPrev = () => !!get(PREV);
 // "Edit this one": the shared map becomes the draft; the draft it replaces is kept once, to be put back with one tap
 export function adopt(st) {

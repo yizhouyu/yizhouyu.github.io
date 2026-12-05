@@ -337,7 +337,7 @@ export function createMap(canvas, opt) {
   function zoomAt(px, py, f) {
     const k2 = Math.max(kMin * 0.9, Math.min(KMAX * kMin, k * f));
     tx = px - (px - tx) * (k2 / k); ty = py - (py - ty) * (k2 / k); k = k2;
-    view.touched = true; clamp(); draw();
+    view.touched = true; clamp(); draw(); opt.onMove && opt.onMove();
   }
   let anim = 0;
   function flyTo(box, margin) { // box in map units; lands in the middle of the padded area
@@ -381,7 +381,7 @@ export function createMap(canvas, opt) {
     const q = ptr.get(e.pointerId); ptr.set(e.pointerId, p);
     if (ptr.size === 1) {
       moved += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
-      if (moved > 6) { press = null; tx += p[0] - q[0]; ty += p[1] - q[1]; view.touched = true; clamp(); draw(); canvas.classList.add('drag'); opt.onHover && opt.onHover(null); }
+      if (moved > 6) { press = null; tx += p[0] - q[0]; ty += p[1] - q[1]; view.touched = true; clamp(); draw(); canvas.classList.add('drag'); opt.onHover && opt.onHover(null); opt.onMove && opt.onMove(); }
     } else if (ptr.size === 2) {
       const a = [...ptr.values()], dist = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
       if (pinch > 0) zoomAt((a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2, dist / pinch);
@@ -394,7 +394,7 @@ export function createMap(canvas, opt) {
     canvas.classList.remove('drag');
     if (press) { press = null; draw(true); }
     if (ptr.size === 0 && moved <= 6 && e.type === 'pointerup') {
-      opt.onPick && opt.onPick(hit(p[0], p[1])); // touch: no double-tap zoom (pinch and the + button do that), a tap always picks
+      opt.onPick && opt.onPick(hit(p[0], p[1]), p); // (p: where, in canvas pixels) touch: no double-tap zoom (pinch and the + button do that), a tap always picks
     }
     if (ptr.size < 2) pinch = 0;
   };
@@ -416,7 +416,7 @@ export function createMap(canvas, opt) {
     else if (e.key === 'ArrowUp') { ty += s; view.touched = true; clamp(); draw(); }
     else if (e.key === 'ArrowDown') { ty -= s; view.touched = true; clamp(); draw(); }
     else return;
-    e.preventDefault();
+    e.preventDefault(); opt.onMove && opt.onMove();
   });
   const ratio = () => opt.dpr || Math.min(window.devicePixelRatio || 1, 2); // opt.dpr: a fixed pixel ratio (the picture to save)
   new ResizeObserver(() => { dpr = ratio(); resize(); }).observe(canvas);

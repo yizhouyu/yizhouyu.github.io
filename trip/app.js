@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=0b7b006f';
-import { T } from './i18n.js?v=0b7b006f';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=0b7b006f';
-import { createMap } from './map.js?v=0b7b006f';
-import * as M from './mine.js?v=0b7b006f';
-import { SITE } from './site.js?v=0b7b006f';
-import { track, visit, configured } from './track.js?v=0b7b006f';
+import { TRIPS, HOME } from './visited.js?v=b780ac5b';
+import { T } from './i18n.js?v=b780ac5b';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=b780ac5b';
+import { createMap } from './map.js?v=b780ac5b';
+import * as M from './mine.js?v=b780ac5b';
+import { SITE } from './site.js?v=b780ac5b';
+import { track, visit, configured } from './track.js?v=b780ac5b';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -192,7 +192,7 @@ function stats() {
   // (a person who is switched off has no places on the map: that kind counts 0)
   for (const c of ['both', 'me', 'wife']) o[c] = c === 'both' || S[c] ? all.filter(f => unit(f) && cat(f.pid) === c).length : 0;
   o.shownBoth = counted.filter(f => cat(f.pid) === 'both').length;
-  if (S.view === 'world') { const un = counted.filter(f => P.get(f.pid).un).length; o.pct = (un / 193 * 100).toFixed(1); o.land = Math.round(lit.reduce((a, f) => a + f.km2, 0) / landAll * 100); }
+  if (S.view === 'world') { const un = counted.filter(f => P.get(f.pid).un).length; o.pct = (un / 193 * 100).toFixed(1); const land = lit.reduce((a, f) => a + f.km2, 0) / landAll * 100; o.land = land < 1 ? '<1' : Math.round(land); } // ('<1': "under 1%", never "about 0%")
   else if (S.view === 'cn') o.pct = Math.round(o.n / 34 * 100);
   else { o.pct = Math.round(o.n / 50 * 100); o.extra = lit.filter(f => !f.part && !unit(f)).sort((a, b) => info(a.pid).first < info(b.pid).first ? -1 : 1).map(f => name(f.pid)); }
   o.view = S.only || (S.me && S.wife ? 'all' : S.me ? 'mine' : 'hers');
@@ -218,7 +218,15 @@ function head(count) {
   const s = stats();
   $('#num').textContent = count == null ? s.n : count;
   $('#unit').textContent = t.unit[S.view] + (S.year ? ' · ' + S.year : '');
-  if (MINE) { const n = names(); $('#sub').textContent = s.n ? t.mine.sub(S.view, s, n.duo) : MODE === 'make' ? t.mine.start(n.A, n.B, n.duo, n.def) : ''; return; }
+  if (MINE) {
+    const n = names(), sub = $('#sub');
+    if (MODE === 'make' && remixNote && M.hasPrev()) { // after "Edit this one": the map they had before can come back, until the first mark
+      sub.textContent = ''; sub.append(t.mine.remixed + ' ');
+      const r = el('button', 'go', t.mine.restore); r.type = 'button'; r.id = 'restore'; r.onclick = () => { MINE = M.restorePrev(); remixNote = false; mkKey = ''; update(); }; sub.append(r);
+      return;
+    }
+    sub.textContent = s.n ? t.mine.sub(S.view, s, n.duo) : MODE === 'make' ? t.mine.start(n.duo) : ''; return;
+  }
   $('#sub').textContent = (S.year ? t.inYear(S.year) : '') + t.sub(S.view, s, !!S.year, short.matches);
   if (document.body.classList.contains('cover')) { // the link-preview picture: the key in three lines instead of the sentence
     const p = $('#sub'); p.textContent = '';
@@ -417,7 +425,9 @@ function legend() { // the key is also the numbers and a filter: tap a kind to s
     b.onclick = () => { S.only = S.only === c ? '' : c; if (S.only && S.only !== 'both' && !S[S.only]) { S.me = S.wife = true; } if (S.only) track('use_filter', { filter: S.only, view: S.view }, [S.only]); refilter(); };
     l1.append(b);
   }
-  const foil = el('span', 'lg note'); foil.append(el('i', 'sw foil'), words.foil); l2.append(foil);
+  const foil = el('span', 'lg note'); foil.append(el('i', 'sw foil'), words.foil);
+  if (MODE === 'make') { l1.append(foil); lg.append(l1); return; } // making: one row, the key only (nothing to play again on a map being made)
+  l2.append(foil);
   const r = el('button', 'replay', '↺'); r.append(el('span', '', ' ' + t.replay)); r.type = 'button'; r.setAttribute('aria-label', t.replay); r.title = t.replay; r.onclick = () => { track('replay_map', { view: S.view }, [S.view]); play(2400); }; r.hidden = reduced;
   l2.append(r);
   lg.append(l1, l2);
@@ -429,7 +439,10 @@ function texts() {
   document.title = t.title; // the page's own language only (the addresses of link previews keep both, in index.html)
   const meta = (sel, v) => { const m = document.querySelector(sel); if (m) m.setAttribute('content', v); };
   meta('meta[name=description]', t.desc); meta('meta[property="og:title"]', t.title); meta('meta[property="og:description"]', t.desc);
-  $('#home').textContent = '← ' + location.hostname;
+  const home = $('#home'); home.textContent = '← ' + (MODE === 'make' ? t.mine.back : location.hostname); // making: the way back is the map of this page
+  if (MODE === 'make') home.href = location.pathname;
+  const more = $('#more'); more.textContent = ''; // links to the site's other maps (site.js moreMaps), after "Make your own map"
+  for (const x of moreMaps()) { const a = el('a', '', x[S.lang] || x.en); a.href = x.href; more.append(' · ', a); }
   const xp = $('#xpost'); xp.hidden = !SITE.shareX || !!MINE; xp.textContent = t.shareX;
   const cr = $('#credit'); cr.hidden = !SITE.credit; cr.textContent = '';
   if (SITE.credit) { const a = el('a', '', '@' + SITE.credit.handle); a.href = SITE.credit.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; cr.append(t.madeBy + ' ', a); } $('#aboutb').textContent = t.about; $('#share').textContent = t.share; $('#srca').textContent = t.source + ' →'; $('#lang').textContent = t.lang;
@@ -449,11 +462,12 @@ function texts() {
     const n = names(), m = t.mine;
     $('#kicker').textContent = MODE === 'make' ? m.kickerMake : m.kickerView; $('#h').textContent = m.title(n.A, n.B, n.duo, n.def);
     document.title = m.title(n.A, n.B, n.duo, n.def); $('#share').textContent = m.copy; $('#src').hidden = true;
+    $('#share').hidden = MODE === 'make'; // making: "Copy link" is only in the bar at the bottom
     mineTexts();
-    if (MODE === 'make') brushBar();
   }
 }
-function update() { curCache.clear(); texts(); filters(); head(); list(); card(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); }
+function update() { curCache.clear(); texts(); filters(); head(); list(); card(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); if (pop) renderPop(); }
+const moreMaps = () => (Array.isArray(SITE.moreMaps) ? SITE.moreMaps : []).filter(x => x && x.href && (x.en || x.zh));
 function url() {
   const q = new URLSearchParams();
   if (S.view !== 'world') q.set('v', S.view);
@@ -490,6 +504,7 @@ function play(total) {
 function setView(v) {
   if (v === S.view) return;
   track('switch_view', { to: v, from: S.view }, [v]);
+  closePop(true);
   S.view = v; S.sel = null; picked = null;
   fitStage();
   map.setScene(scenes[v]);
@@ -575,7 +590,7 @@ function searchUi() {
 function names() { const m = t.mine; return { A: MINE.a || m.me, B: MINE.b || m.other, duo: MINE.duo, def: !MINE.a && !MINE.b, defA: !MINE.a, defB: !MINE.b }; }
 function mineWords() {
   const n = names(), w = narrow.matches ? t.mine.short : t.mine.legend;
-  return { both: w.both(n.def), me: n.duo ? w.me(n.A, n.defA) : w.solo, wife: w.wife(n.B, n.defB), foil: t.legend.foil };
+  return { both: w.both(n.def), me: n.duo ? w.me(n.A, n.defA) : w.solo, wife: w.wife(n.B, n.defB), foil: (narrow.matches && t.legendShort || t.legend).foil };
 }
 function status(id) { // who has been to one place, in words
   const n = names(), b = bits(id), st = t.mine.status;
@@ -583,13 +598,10 @@ function status(id) { // who has been to one place, in words
 }
 const LIST = { world: 'w', us: 'u', cn: 'c' };
 const editable = id => !!id && M.LISTS[M.VERSION][LIST[S.view]].includes(id);
-// What a tap on the map does while making, chosen in the bar above the map: 0 only shows the place (the default, so that
-// looking around marks nothing), 1 the first person, 2 the second, 3 both. A person's tap adds that person to the place, or
-// takes them off it when they are already there (the other person stays); "both" sets both, or clears a place both have been to.
-// (One person: only the first bit is shown; the second is kept, for when the map goes back to two.)
-let brush = 0;
-const brushes = () => MINE.duo ? [0, 1, 2, 3] : [0, 1]; // in the order of the two names and of the buttons in the list
-const paint = (id, br) => { const b = MINE.marks.get(id) || 0; return br === 3 ? (b === 3 ? 0 : 3) : b ^ br; };
+// Making: a tap on a place opens a small card over the map, right above the place (#pop), with the choices of who has been.
+// Choosing marks the place and closes the card; a tap outside it, Esc, a scroll or moving the map close it and mark nothing.
+// `asked`: the first question (one person or two) has an answer; until then the card asks it too. A draft in this browser means yes.
+let asked = true, pop = null; // pop: { f: the shape, pt: [x, y] where it was tapped, in the window }
 function mark(id, b) { // set one place; a state or a province marks its country on the world map too (never takes it off)
   if (b) MINE.marks.set(id, b); else MINE.marks.delete(id);
   const par = parent(id);
@@ -630,27 +642,12 @@ function mkList() { // every place on this map, in the order of their names, eac
     ol.append(li);
   }
 }
-function minePick(f) { // the bar above the list: a hint, or the place just tapped (with its buttons while making)
+function minePick(f) { // a shared map: the bar above the list says the place just tapped and who has been (making: the card over the map does)
   const p = $('#pick'); p.textContent = '';
-  if (!f) {
-    if (remixNote && M.hasPrev()) {
-      p.append(el('span', 'hint', t.mine.remixed));
-      const r = el('button', 'go', t.mine.restore); r.type = 'button'; r.onclick = () => { MINE = M.restorePrev(); remixNote = false; mkKey = ''; update(); }; p.append(r);
-      return;
-    }
-    p.append(el('span', 'hint', MODE === 'make' ? t.mine.pickHint(brush, names().A, names().B, MINE.duo, names().defA, names().defB) : t.mine.viewHint)); return;
-  }
-  if (MODE === 'make') { // the place, who has been, and its capital under it, in the one bar whose height never changes (as on the owner's map); no buttons
-    const msg = el('span', 'pmsg'), l1 = el('span', 'pline'), st = f.pid ? status(f.pid) : t.notYet;
-    if (S.view === 'world' && f.pid && flag(f.pid)) l1.append(flag(f.pid));
-    l1.append(el('b', '', fname(f)), ' ', el('span', 'pst', st)); msg.append(l1);
-    if (f.cap) msg.append(el('span', 'pcap', capLine(f, true)));
-    msg.title = fname(f) + ' · ' + st + (f.cap ? '\n' + capLine(f, true) : '');
-    p.append(msg);
-  } else {
-    if (S.view === 'world' && f.pid && flag(f.pid)) p.append(flag(f.pid));
-    p.append(el('b', '', fname(f)), el('span', '', f.pid ? status(f.pid) : t.notYet));
-  }
+  if (MODE === 'make') return;
+  if (!f) { p.append(el('span', 'hint', t.mine.viewHint)); return; }
+  if (S.view === 'world' && f.pid && flag(f.pid)) p.append(flag(f.pid));
+  p.append(el('b', '', fname(f)), el('span', '', f.pid ? status(f.pid) : t.notYet));
   const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
   p.append(x);
 }
@@ -777,14 +774,27 @@ function setupMine() {
     return;
   }
   try { if (!sessionStorage.getItem('been.mo')) { sessionStorage.setItem('been.mo', '1'); M.track('make_open'); } remixNote = sessionStorage.getItem('been.remixed') === '1'; sessionStorage.removeItem('been.remixed'); } catch (e) { M.track('make_open'); }
-  // the head: one person or two, and their names
-  const mk = $('#mk'), seg = el('span', 'segs'); seg.setAttribute('role', 'radiogroup');
+  asked = M.hasDraft();
+  // the head of the panel: the first question (one person or two?), and once it is answered, in the same box of the same
+  // height, the switch between the two with "Start over" beside it, and the names
+  const mk = $('#mk'), q = el('div'), done = el('div');
+  q.id = 'mkq'; done.id = 'mkset';
+  const qa = el('div', 'qa'); q.append(el('p', 'q'), qa);
+  for (const d of [false, true]) { const x = el('button'); x.type = 'button'; x.dataset.duo = d ? '1' : ''; x.onclick = () => answer(d); qa.append(x); }
+  const row = el('div', 'mkrow'), seg = el('span', 'segs'); seg.setAttribute('role', 'radiogroup');
   for (const d of [false, true]) {
     const x = el('button'); x.type = 'button'; x.dataset.duo = d ? '1' : ''; x.setAttribute('role', 'radio');
-    x.onclick = () => { if (MINE.duo === d) return; MINE.duo = d; if (!brushes().includes(brush)) brush = 0; M.saveDraft(MINE); mkKey = ''; update(); };
+    x.onclick = () => { if (MINE.duo === d) return; MINE.duo = d; M.saveDraft(MINE); mkKey = ''; update(); };
     seg.append(x);
   }
-  const nms = el('div', 'nms'); mk.append(seg, nms);
+  const clear = el('button', 'go'); clear.type = 'button'; clear.id = 'mkclear';
+  let sure = 0; clear.onclick = () => { // two taps: the marks, the names and the answer go; the first question comes back
+    if (!sure) { sure = setTimeout(() => { sure = 0; clear.textContent = '↺ ' + t.mine.clear; }, 3000); clear.textContent = t.mine.clearSure; return; }
+    clearTimeout(sure); sure = 0; clear.textContent = '↺ ' + t.mine.clear;
+    closePop(true); MINE = M.blank(); M.dropDraft(); M.dropPrev(); remixNote = false; asked = false; select(null); mkKey = ''; update();
+  };
+  row.append(seg, clear);
+  const nms = el('div', 'nms'); done.append(row, nms); mk.append(q, done);
   for (const k of ['a', 'b']) {
     const w = el('label', 'nm'); w.id = 'nm-' + k;
     const i = el('input'); i.id = 'name-' + k; i.type = 'text'; i.maxLength = M.NAME_MAX * 2; i.autocomplete = 'off'; i.spellcheck = false; i.value = MINE[k];
@@ -792,79 +802,123 @@ function setupMine() {
     i.onchange = () => { i.value = MINE[k]; };
     w.append(el('i', 'sw w-' + (k === 'a' ? 'me' : 'wife')), i); nms.append(w);
   }
-  // the side: a search box over the list, the actions at the bottom, a few plain words
+  // the side: a search box over the list; at the end of the list the template and the credit; the actions at the bottom, and one line on privacy
   const find = el('div'); find.id = 'find';
   const fq = el('input'); fq.id = 'findq'; fq.type = 'search'; fq.autocomplete = 'off'; fq.oninput = () => mkList();
-  find.append(fq); $('#list').before(find); // (under the bar over the list on a computer; on a phone that bar is up by the map)
-  const foot = el('div'); foot.id = 'mkfoot';
-  const clear = el('button', 'go'); clear.type = 'button'; clear.id = 'mkclear';
-  let sure = 0; clear.onclick = () => {
-    if (!sure) { sure = setTimeout(() => { sure = 0; clear.textContent = t.mine.clear; }, 3000); clear.textContent = t.mine.clearSure; return; }
-    clearTimeout(sure); sure = 0; MINE.marks.clear(); M.saveDraft(MINE); select(null); mkKey = ''; update();
-  };
-  const back = el('a'); back.id = 'mkback'; back.href = location.pathname;
+  find.append(fq); $('#list').before(find);
+  const foot = el('p'); foot.id = 'mkfoot';
   const dev = el('a'); dev.id = 'mkdev'; dev.href = 'https://github.com/yizhouyu/scratch-map'; dev.target = '_blank'; dev.rel = 'noopener';
-  foot.append(el('p', 'priv'), clear, back, dev);
+  foot.append(dev);
+  if (SITE.credit) { const c = el('span'); c.id = 'mkcredit'; const a = el('a', '', '@' + SITE.credit.handle); a.href = SITE.credit.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; c.append(' · ', el('span', 'by'), ' ', a); foot.append(c); }
   const acts = el('div'); acts.id = 'acts';
   for (const [id, fn] of [['actcopy', b => copyLink(b)], ['actimg', () => saveImage()], ['actx', b => postX(b)]]) {
     const b = el('button', id === 'actcopy' ? 'pri' : ''); b.type = 'button'; b.id = id; b.onclick = () => fn(b); acts.append(b);
     if (id === 'actx') b.onpointerdown = () => { minePng().catch(() => { }); }; // the picture is started as the finger or the button goes down, so that it is ready by the press
   }
+  acts.append(el('p', 'priv'));
   side.append(foot, acts);
+  // the card over the map
+  const pp = el('div'); pp.id = 'pop'; pp.hidden = true; pp.setAttribute('role', 'dialog');
+  pp.addEventListener('keydown', e => { // Tab stays in the card; Esc closes it (the handler on the window)
+    if (e.key !== 'Tab') return;
+    const bs = [...pp.querySelectorAll('button')]; if (!bs.length) return;
+    const k = bs.indexOf(document.activeElement), n = e.shiftKey ? (k <= 0 ? bs.length - 1 : k - 1) : (k + 1) % bs.length;
+    e.preventDefault(); bs[n].focus({ preventScroll: true });
+  });
+  document.body.append(pp);
+  document.addEventListener('pointerdown', e => { if (pop && !pp.contains(e.target) && e.target !== $('#map')) closePop(); }, true); // (a tap on the map is the map's own: another place moves the card there)
+  addEventListener('scroll', () => { if (pop) closePop(); }, { passive: true });
 }
-// The bar above the map while making: what a tap does. Built before the map loads, so that nothing moves when it does.
-function brushBar() {
-  const bar = $('#brush'), m = t.mine.brush, n = names(), opts = brushes();
-  bar.hidden = false; bar.setAttribute('aria-label', m.label);
-  if (bar.children.length !== opts.length) {
-    bar.textContent = '';
-    for (const b of opts) {
-      const x = el('button'); x.type = 'button'; x.setAttribute('role', 'radio'); x.dataset.b = b;
-      if (b) x.append(el('i', 'sw w-' + KIND_CAT[b]));
-      x.append(el('span'));
-      x.onclick = () => setBrush(b);
-      bar.append(x);
+// the answer to the first question, in the panel or in the card over the map
+function answer(duo) {
+  MINE.duo = duo; asked = true; M.saveDraft(MINE); mkKey = ''; update();
+}
+function openPop(f, pt) { pop = { f, pt }; renderPop(); }
+function closePop(keepSel) {
+  if (!pop) return;
+  const p = $('#pop'), had = p.contains(document.activeElement);
+  pop = null; p.hidden = true; p.textContent = '';
+  if (had) $('#map').focus({ preventScroll: true });
+  if (!keepSel) select(null);
+}
+// The card: the place (its flag on the world map), its capital on a line of its own, then one row: who has been
+function renderPop() {
+  const p = $('#pop'), f = pop.f, id = f.pid, n = names(), m = t.mine, can = !!id && editable(id), b = can ? bits(id) : 0;
+  const focused = p.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  p.textContent = ''; p.setAttribute('aria-label', m.popLabel(fname(f)));
+  const h = el('div', 'ph'), nm = el('b', 'pn');
+  if (S.view === 'world' && id && flag(id)) nm.append(flag(id));
+  nm.append(fname(f)); nm.title = fname(f); h.append(nm);
+  if (can && asked && b) { const c = el('button', 'pclr', m.clearOne); c.type = 'button'; c.dataset.k = 'clear'; c.onclick = () => choose(id, 0); h.append(c); }
+  p.append(h);
+  if (f.cap) p.append(el('p', 'pcap', capLine(f, true)));
+  const row = el('div', 'prow');
+  const label = parts => { const l = el('span', 'pl'); parts.forEach((x, i) => { if (i) l.append(' '); l.append(el('span', 'nw', x)); }); return l; };
+  if (!can) p.append(el('p', 'pnote', m.cant));
+  else if (!asked) { // the first question, here too: the answer goes to the panel as well, and the choices for this place follow
+    p.append(el('p', 'pq', m.ask));
+    for (const d of [false, true]) { const x = el('button', 'po'); x.type = 'button'; x.dataset.k = 'q' + (+d); x.append(label([d ? m.duo2 : m.solo1])); x.onclick = () => answer(d); row.append(x); }
+    p.append(row);
+  } else {
+    const opts = n.duo ? [[1, 'me', m.has(n.A, n.defA)], [2, 'wife', m.has(n.B)], [3, 'both', m.bothHave]] : [[1, 'me', m.has(n.A, n.defA)]];
+    for (const [k, c, words] of opts) {
+      const x = el('button', 'po k' + k + (b === k ? ' on' : '')); x.type = 'button'; x.dataset.k = k; x.setAttribute('aria-pressed', b === k ? 'true' : 'false');
+      x.append(el('i', 'sw w-' + c), label(words)); x.onclick = () => choose(id, k);
+      row.append(x);
     }
+    p.append(row);
   }
-  for (const x of bar.children) {
-    const b = +x.dataset.b, w = !b ? m.look : !n.duo ? m.solo : b === 3 ? m.both : b === 1 ? n.A : n.B;
-    x.lastChild.textContent = w; x.title = w;
-    x.classList.toggle('on', b === brush); x.setAttribute('aria-checked', b === brush ? 'true' : 'false');
-  }
-  document.body.classList.toggle('brushing', !!brush);
+  p.append(el('i', 'parr'));
+  p.hidden = false; placePop();
+  const fb = (focused && p.querySelector(`button[data-k="${focused}"]`)) || p.querySelector('button[aria-pressed="true"]') || p.querySelector('.po');
+  if (fb) fb.focus({ preventScroll: true });
 }
-const KIND_CAT = [null, 'me', 'wife', 'both'];
-function setBrush(b) {
-  if (b === brush) return;
-  brush = b; brushBar(); if (!picked) pickNote(null);
+// The card sits above the place, with an arrow to it; when there is no room above, under it; when neither fits, as close as it can.
+// Always inside the window: under the top bar, above the bar at the bottom (phone), 8px from the sides, never over the panel (computer).
+function placePop() {
+  const p = $('#pop'); if (!pop || p.hidden) return;
+  const w = p.offsetWidth, h = p.offsetHeight, st = $('#stage').getBoundingClientRect(), A = 12;
+  const top = $('#top').getBoundingClientRect().bottom + 8, acts = $('#acts'), floor = narrow.matches && acts ? acts.getBoundingClientRect().top : innerHeight, bottom = Math.min(innerHeight, floor) - 8;
+  const L = Math.max(8, st.left + 8), R = Math.min(innerWidth, st.right) - 8, [px, py] = pop.pt;
+  let y, dir = 'up';
+  if (py - A - h >= top) y = py - A - h;
+  else if (py + A + h <= bottom) { y = py + A; dir = 'down'; }
+  else { y = Math.max(top, Math.min(bottom - h, py - h / 2)); dir = ''; }
+  const x = Math.max(L, Math.min(R - w, px - w / 2));
+  p.style.left = Math.round(x) + 'px'; p.style.top = Math.round(y) + 'px'; p.dataset.dir = dir;
+  p.style.setProperty('--ax', Math.round(Math.max(16, Math.min(w - 16, px - x))) + 'px');
 }
-// Making, on a phone: the bar that names the place just tapped sits between the choice and the map, in the part that stays
-// on the screen, so the place shows without scrolling and is never under the buttons at the bottom. On a computer it stays over the list.
-function placePick() {
-  const p = $('#pick');
-  if (MODE === 'make' && narrow.matches) { if (p.parentElement !== $('#app')) $('#brush').after(p); }
-  else if (p.parentElement !== $('#side')) $('#mk').after(p);
+// a choice in the card: that is who has been now (the same choice again: nobody); the card closes and a note over the map says it
+function choose(id, k) {
+  mark(id, k && bits(id) === k ? 0 : k);
+  closePop(); toast(id);
 }
-// a small note over the map after a tap that marked something: the place and who has been to it now; it fades by itself
+// a small note over the map after a choice: the place and who has been to it now; it fades by itself
 let toastT = 0;
 function toast(id) {
   const n = $('#mktoast'), c = cat(id);
   n.textContent = ''; n.append(el('i', 'sw ' + (c ? 'w-' + c : 'foil')), el('span', '', name(id) + ' · ' + status(id)));
   n.hidden = false; n.classList.remove('out');
-  const p = $('#pick'); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); // (the bar that names the place lights up once)
   clearTimeout(toastT); toastT = setTimeout(() => n.classList.add('out'), 1800);
 }
 function mineTexts() { // the words of the parts above, in the language of the page
   const m = t.mine, set = (s, v) => { const e = $(s); if (e) e.textContent = v; };
   set('#ctamake', m.make); set('#ctaremix', m.remix);
-  const seg = $('#mk .segs');
-  if (MODE !== 'make' || !seg) return; // (not built yet: the first words go up before the map has loaded) seg.setAttribute('aria-label', m.peopleLabel);
-  for (const x of seg.children) { const d = !!x.dataset.duo; x.textContent = d ? m.two : m.one; x.classList.toggle('on', d === MINE.duo); x.setAttribute('aria-checked', d === MINE.duo ? 'true' : 'false'); }
+  if (MODE !== 'make' || !$('#mkq')) return; // (not built yet: the first words go up before the map has loaded)
+  $('#mkq').hidden = asked; $('#mkset').hidden = !asked;
+  set('#mkq .q', m.ask);
+  for (const x of $('#mkq .qa').children) x.textContent = x.dataset.duo ? m.duo2 : m.solo1;
+  const seg = $('#mk .segs'); seg.setAttribute('aria-label', m.peopleLabel);
+  for (const x of seg.children) { const d = !!x.dataset.duo; x.textContent = d ? m.duo2 : m.solo1; x.classList.toggle('on', d === MINE.duo); x.setAttribute('aria-checked', d === MINE.duo ? 'true' : 'false'); }
+  if ($('#mkclear').textContent !== m.clearSure) set('#mkclear', '↺ ' + m.clear);
   $('#nm-b').hidden = !MINE.duo;
-  for (const k of ['a', 'b']) { const i = $('#name-' + k); i.placeholder = k === 'a' ? m.me : m.other; i.setAttribute('aria-label', k === 'a' ? m.nameA : m.nameB); }
+  for (const k of ['a', 'b']) {
+    const i = $('#name-' + k); i.placeholder = k === 'a' ? m.me : m.other; i.setAttribute('aria-label', k === 'a' ? m.nameA : m.nameB);
+    if (document.activeElement !== i) i.value = MINE[k]; // (after "Start over" or "Bring back mine")
+  }
   $('#findq').placeholder = m.find; $('#findq').setAttribute('aria-label', m.findLabel);
-  set('#mkfoot .priv', m.privacy); if (!$('#mkclear').textContent || $('#mkclear').textContent !== m.clearSure) set('#mkclear', m.clear);
-  set('#mkback', m.back); set('#mkdev', m.dev + ' ↗');
+  set('#mkdev', m.template + ' ↗'); set('#mkcredit .by', t.madeBy);
+  set('#acts .priv', m.privacy);
   set('#actcopy', m.copy); set('#actimg', m.image); set('#actx', m.post);
 }
 
@@ -872,12 +926,11 @@ function mineTexts() { // the words of the parts above, in the language of the p
 async function start() {
   if (qs.get('cover') === '1') document.body.classList.add('cover'); // the picture for link previews
   if (MINE) document.body.classList.add('mine', MODE === 'make' ? 'mk' : 'mv'); // (before the map loads: the bar above it is in place from the start)
-  placePick();
   texts();
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=0b7b006f', 'data/places.json?v=0b7b006f', 'data/us-states.json?v=0b7b006f', 'data/cn-provinces.json?v=0b7b006f', 'data/capitals.json?v=0b7b006f', 'data/aliases.json?v=0b7b006f'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=b780ac5b', 'data/places.json?v=b780ac5b', 'data/us-states.json?v=b780ac5b', 'data/cn-provinces.json?v=b780ac5b', 'data/capitals.json?v=b780ac5b', 'data/aliases.json?v=b780ac5b'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -887,26 +940,27 @@ async function start() {
   map = createMap($('#map'), {
     reduced,
     pad: () => narrow.matches ? { t: 8, r: 8, b: $('#legend').offsetHeight + 6, l: 8 } : { t: 72, r: 30, b: 76, l: 30 },
-    onPick: f => { // a tap on the selected place, or on the sea, takes the selection off
+    onPick: (f, at) => { // a tap on the selected place, or on the sea, takes the selection off
       lastPick = performance.now(); tip.hidden = true;
       if (f && f.part) f = scenes[S.view].byPid.get(f.pid);
-      if (MODE === 'make') { // making: "just looking" shows the place and marks nothing; with someone chosen above, a tap marks (or unmarks) it for them
-        if (!f) select(null);
-        else if (brush && editable(f.pid)) { mark(f.pid, paint(f.pid, brush)); select(f.pid, false, f); toast(f.pid); }
-        else if (f === picked) select(null); else select(f.pid, false, f);
+      if (MODE === 'make') { // making: a tap opens the card over the map for that place; nothing is marked until a choice in it
+        if (!f || (pop && pop.f === f)) { closePop(); select(null); return; }
+        const r = $('#map').getBoundingClientRect();
+        select(f.pid, false, f); openPop(f, [r.left + at[0], r.top + at[1]]);
         return;
       }
       if (!f || f === picked) select(null); else { select(f.pid, false, f); if (f.pid) track('open_place', { code: f.pid, view: S.view, via: 'map' }, [f.pid]); }
     },
     onHover: (f, p) => {
       map.setHover(f || null);
-      if (!f || !p) { tip.hidden = true; return; }
+      if (!f || !p || pop) { tip.hidden = true; return; } // (no name under the pointer while the card is open)
       const ok = f.pid && shown(f.pid);
       tip.textContent = fname(f) + (MINE && f.pid ? ' · ' + status(f.pid) : ok ? '' : ' · ' + t.notYet);
       tip.hidden = false;
       const w = tip.offsetWidth, st = map.state();
       tip.style.left = Math.max(6, Math.min(st.cw - w - 6, p[0] + 14)) + 'px'; tip.style.top = Math.max(6, p[1] - 30) + 'px';
     },
+    onMove: () => { if (pop) closePop(); }, // dragging or zooming the map closes the card (the place moves away from it)
     onIntro: (done, total) => head(done < 0 ? null : Math.round(stats().n * done / total)),
   });
   fitStage();
@@ -926,17 +980,18 @@ async function start() {
     refilter();
   };
   $('#year').onchange = e => { S.year = e.target.value; track('pick_year', { year: S.year || 'all', view: S.view }, [S.year || 'all']); refilter(); };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').open && picked) select(null); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').open) { if (pop) closePop(); else if (picked) select(null); } });
   $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); track('switch_lang', { to: S.lang }, [S.lang]); update(); if ($('#about').open) about(); };
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
-  narrow.addEventListener('change', () => { placePick(); update(); map.refit(); });
+  narrow.addEventListener('change', () => { closePop(); update(); map.refit(); });
   short.addEventListener('change', () => { update(); map.refit(); });
-  addEventListener('resize', () => { if (narrow.matches) fitStage(); placeCard(); });
+  addEventListener('resize', () => { if (narrow.matches) fitStage(); placeCard(); if (pop) closePop(); });
   addEventListener('scroll', () => { if (!$('#card').hidden) placeCard(); }, { passive: true });
   const about = () => { // the names go in as text: escaped before they meet the markup of the About box
-    const n = MINE && names(), esc = x => x.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-    $('#aboutbody').innerHTML = (MINE ? t.mine.aboutHtml(esc(n.A), esc(n.B), n.duo) : t.aboutHtml) + (configured ? t.aboutStats : ''); $('#aboutx').setAttribute('aria-label', t.close);
+    const n = MINE && names(), esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    const mm = moreMaps().map(x => `<a href="${esc(x.href)}">${esc(x[S.lang] || x.en)}</a>`).join(' · ');
+    $('#aboutbody').innerHTML = (MINE ? t.mine.aboutHtml(esc(n.A), esc(n.B), n.duo) : t.aboutHtml) + (mm ? `<p>${t.moreMaps}${S.lang === 'zh' ? '：' : ': '}${mm}</p>` : '') + (configured ? t.aboutStats : ''); $('#aboutx').setAttribute('aria-label', t.close);
   };
   $('#aboutb').onclick = () => { track('open_about', { from: 'nav' }, ['nav']); about(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
@@ -952,7 +1007,7 @@ async function start() {
     const a = e.target.closest && e.target.closest('a'); if (!a) return;
     if (a.classList.contains('vl')) track('open_vlog', { code: S.sel, view: S.view }, [S.sel]);
     else if (a.id === 'xpost') track('share_x', { scope: 'view', view: S.view }, ['view']);
-    else if (a.closest('#credit')) track('follow_x', { where: 'page' });
+    else if (a.closest('#credit, #mkcredit')) track('follow_x', { where: 'page' });
     else if (a.id === 'srca') track('make_your_own');
     else if (a.id === 'mkcta') track('make_your_own', { from: 'top' }, ['top']);
   };
