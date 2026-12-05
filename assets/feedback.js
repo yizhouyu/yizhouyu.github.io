@@ -26,7 +26,7 @@ const CFG = {
   endpoint: (LOCAL && qs.get('fbapi')) || '/api/feedback',
   // the public site key of the Turnstile widget "site-feedback" (hostname yizhouyu.dev); locally, Cloudflare's test key
   // that always passes (or ?fbts=3x00000000000000000000FF to see the interactive challenge)
-  sitekey: LOCAL ? (qs.get('fbts') || '1x00000000000000000000AA') : 'TURNSTILE_SITE_KEY',
+  sitekey: LOCAL ? (qs.get('fbts') || '1x00000000000000000000AA') : '0x4AAAAAAGhpcyskNK87z7MH',
 };
 const TEST = typeof window.__fbTest === 'object' && window.__fbTest; // set only by the automated tests: no Turnstile, token from the test
 
