@@ -17,7 +17,7 @@ export function createMap(canvas, opt) {
   let scene = null, feats = [];
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
   let style = null, sel = null, hover = null, press = null, dots = [], raf = 0, coarse = false, idle = 0;
-  let foilPath = null, lit = [], noise = {}, capSpot = [];
+  let foilPath = null, lit = [], noise = {}, capSpot = [], waterSpot = [];
   let intro = null, introSeen = -1;
   const KMAX = 40;
   const view = { touched: false };
@@ -206,7 +206,7 @@ export function createMap(canvas, opt) {
     if (active) { raf = requestAnimationFrame(paint); return; }
     const wt = style.lang === 'zh' ? '500' : '600';
     const placed = [];
-    let capAts = []; capSpot = [];
+    let capAts = []; capSpot = []; waterSpot = [];
     const caps = sel && sel.cap && !sel.cap.self ? sel.cap.list : []; // a city-state has no extra mark: its own dot is the capital
     for (const c of caps) { // the capital (or capitals) of the selected place: a star now, the names after the place names
       const x = c.at[0] * k + tx, y = c.at[1] * k + ty;
@@ -278,17 +278,33 @@ export function createMap(canvas, opt) {
       }
     }
     for (const l of labels) if (!l.on) putLabel(l);
-    if (scene.waters) { // names of the oceans and seas: decoration, drawn last, dropped when they touch a place name, a dot or the edge
+    if (scene.waters) { // names of the oceans and seas: decoration, drawn last, dropped when they touch a place name, a dot, land, an inset, the edge or something over the map
       const zh = style.lang === 'zh', size = (cw < 600 ? (zh ? 12 : 10) : 12) + (k / kMin > 2.2 ? 1 : 0), sp = size * (zh ? 0.5 : 0.2), lh = size * 1.35;
       ctx.font = `500 ${size}px ${style.font}`; ctx.fillStyle = th.seaLabel; ctx.textAlign = 'center';
-      for (const it of scene.waters) {
+      const covers = style.covers ? style.covers() : []; // boxes of what floats over the canvas (the key, the zoom buttons), in canvas pixels
+      const land = (x0, y0, x1, y1) => { // does any of a grid of points in the box fall on land (a place, a neighbour) or inside an inset frame?
+        ctx.setTransform(k * d, 0, 0, k * d, tx * d, ty * d);
+        let hit = false;
+        for (let i = 0; i <= 6 && !hit; i++) for (let j = 0; j <= 3 && !hit; j++) {
+          const px = x0 + (x1 - x0) * i / 6, py = y0 + (y1 - y0) * j / 3, mx = (px - tx) / k, my = (py - ty) / k;
+          const inBox = b => mx >= b[0] && mx <= b[2] && my >= b[1] && my <= b[3];
+          hit = scene.frames.some(fr => inBox(fr.box)) || (!!scene.context && ctx.isPointInPath(scene.context, px * d, py * d)) ||
+            feats.some(f => inBox(f.box) && ctx.isPointInPath(f.path, px * d, py * d));
+        }
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+        return hit;
+      };
+      for (const group of scene.waters) for (const it of [].concat(group)) { // a list: the first of these places that fits
         const x = it.x * k + tx, y = it.y * k + ty, lines = zh ? [it.zh] : it.en;
         const w = Math.max(...lines.map(l => spacedWidth(ctx, l, sp))) / 2 + 6, h = lines.length * lh / 2 + 3;
         if (x < w - 4 || x > cw - w + 4 || y < h || y > ch - h - (style.bottom || 0)) continue;
         if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < (q.h || 9) + h)) continue;
         if (dots.some(q => Math.abs(q.x - x) < w + 6 && Math.abs(q.y - y) < h + 6)) continue;
-        placed.push({ x, y, w, h });
+        if (covers.some(c => x + w > c[0] && x - w < c[2] && y + h > c[1] && y - h < c[3])) continue;
+        if (scene.watersOffLand && land(x - w + 4, y - h + 2, x + w - 4, y + h - 2)) continue; // (the US map only: the world and China maps keep their names as they were placed)
+        placed.push({ x, y, w, h }); waterSpot.push({ x, y, w, h, text: lines.join(' ') });
         lines.forEach((l, i) => spaced(ctx, l, x, y + (i - (lines.length - 1) / 2) * lh, sp));
+        break;
       }
     }
   }
@@ -429,7 +445,7 @@ export function createMap(canvas, opt) {
     redraw: () => draw(true),
     zoom: f => zoomAt(cw / 2, ch / 2, f),
     flyTo, home,
-    state: () => ({ k, tx, ty, kMin, cw, ch, capSpot }),
+    state: () => ({ k, tx, ty, kMin, cw, ch, capSpot, waterSpot }),
     screen: (x, y) => [x * k + tx, y * k + ty],
     canvas,
   };

@@ -1,4 +1,6 @@
 // All interface text, Chinese and English. Place names come from data/places.json and data/us-states.json.
+// The words for the three colours that say who has been (--w-both, --w-me and --w-wife in style.css): change them with the colours.
+const HUE = { zh: { both: '绿色', me: '紫色', wife: '橙色' }, en: { both: 'Green', me: 'purple', wife: 'orange' } };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const T = {
@@ -35,7 +37,7 @@ export const T = {
 <h2>这张图怎么用</h2>
 <ul>
 <li>点地图上的一个地方，${duo ? `点一下是${A}去过，两下是${B}去过，三下是两人都去过，再点一下回到没去过` : '点一下标上去过，再点一下取消'}。小地方点不准，用旁边的名单找。</li>
-<li>${duo ? `粉色是两人都去过，蓝色只有${A}，黄色只有${B}。` : '去过的地方是蓝色的。'}标了一个州或省，世界图上的美国或中国也会一起标上。</li>
+<li>${duo ? `${HUE.zh.both}是两人都去过，${HUE.zh.me}只有${A}，${HUE.zh.wife}只有${B}。` : `去过的地方是${HUE.zh.me}的。`}标了一个州或省，世界图上的美国或中国也会一起标上。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国。中国香港、中国澳门、中国台湾算在中国里；波多黎各和美属维尔京群岛算在美国里。<b>美国</b>按 50 个州算，<b>中国</b>按 34 个省级行政区算。</li>
 <li>这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。</li>
 </ul>
@@ -92,7 +94,7 @@ export const T = {
 <p>整张图先是金色的，去过一个地方，那里就变成彩色。</p>
 <ul>
 <li><b>去过</b>指真的到过那里。订了没去、还在计划中、只在机场转机的，都不算。</li>
-<li><b>「我们」</b>是我和太太。粉色是两人都去过的地方，蓝色只有我去过，黄色只有太太去过。上面的两个人像可以分别关掉；点图例里的一项，只看那一种。点开一个地方，每一趟都标着是谁去的。</li>
+<li><b>「我们」</b>是我和太太。${HUE.zh.both}是两人都去过的地方，${HUE.zh.me}只有我去过，${HUE.zh.wife}只有太太去过。上面的两个人像可以分别关掉；点图例里的一项，只看那一种。点开一个地方，每一趟都标着是谁去的。</li>
 <li>可以只看某一年：那一年去过的地方才是彩色的。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国，面积不含南极洲。波多黎各和美属维尔京群岛算在美国里，中国香港、中国澳门、中国台湾算在中国里，法国只算欧洲本土。点一个国家，地图上用星号标出它的首都；有的国家不止一个首都，就分别标出。</li>
 <li><b>美国</b>按州算，分母是 50 个州；华盛顿特区和美国领地单独列出。点一个州，地图上用星号标出它的首府。</li>
@@ -133,7 +135,7 @@ export const T = {
 <h2>How it works</h2>
 <ul>
 <li>Tap a place on the map: ${duo ? `once for ${A}, twice for ${B}, three times for both, once more to clear it` : 'once to mark it, again to clear it'}. Small places are easier to find in the list.</li>
-<li>${duo ? `Pink is where both have been, blue only ${A}, yellow only ${B}.` : 'The places you have been are blue.'} Marking a state or a province marks the United States or China on the world map too.</li>
+<li>${duo ? `${HUE.en.both} is where both have been, ${HUE.en.me} only ${A}, ${HUE.en.wife} only ${B}.` : `The places you have been are ${HUE.en.me}.`} Marking a state or a province marks the United States or China on the world map too.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states. Hong Kong, Macao and Taiwan count as part of China; Puerto Rico and the US Virgin Islands as part of the United States. <b>US</b> counts the 50 states, <b>China</b> its 34 province-level divisions.</li>
 <li>This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.</li>
 </ul>
@@ -190,7 +192,7 @@ export const T = {
 <p>The whole map starts out gold; a place turns to colour once we have been there.</p>
 <ul>
 <li><b>Been there</b> means we really set foot in it. A booking, a plan or an airport transfer does not count.</li>
-<li><b>We</b> is my wife and me. Pink is where both of us have been, blue only me, yellow only my wife. The two people above can be switched off one at a time; tap an item in the key to see only that kind. Open a place and every visit says who went.</li>
+<li><b>We</b> is my wife and me. ${HUE.en.both} is where both of us have been, ${HUE.en.me} only me, ${HUE.en.wife} only my wife. The two people above can be switched off one at a time; tap an item in the key to see only that kind. Open a place and every visit says who went.</li>
 <li>You can look at one year: only the places visited that year are in colour.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states, and the area leaves out Antarctica. Puerto Rico and the US Virgin Islands count as part of the United States; Hong Kong, Macao and Taiwan as part of China; France is the part in Europe. Select a country and a star marks its capital; a country with more than one gets a star for each.</li>
 <li><b>US</b> counts states out of 50; Washington DC and US territories are listed separately. Select a state and a star marks its capital.</li>

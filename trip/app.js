@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=b933d39c';
-import { T } from './i18n.js?v=b933d39c';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=b933d39c';
-import { createMap } from './map.js?v=b933d39c';
-import * as M from './mine.js?v=b933d39c';
-import { SITE } from './site.js?v=b933d39c';
-import { track, visit, configured } from './track.js?v=b933d39c';
+import { TRIPS, HOME } from './visited.js?v=c1bf357b';
+import { T } from './i18n.js?v=c1bf357b';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=c1bf357b';
+import { createMap } from './map.js?v=c1bf357b';
+import * as M from './mine.js?v=c1bf357b';
+import { SITE } from './site.js?v=c1bf357b';
+import { track, visit, configured } from './track.js?v=c1bf357b';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -164,7 +164,15 @@ function build(world, places, states, china, capitals) {
   w.waters = [[-128, 6, '太平洋', 'PACIFIC'], [166, 31, '太平洋', 'PACIFIC'], [-40, 30, '大西洋', 'ATLANTIC'], [80, -27, '印度洋', 'INDIAN'], [-152, 77.5, '北冰洋', 'ARCTIC'], [22, -60, '南冰洋', 'SOUTHERN']].map(o => pt(w, o[0], o[1], o[2], [o[3], 'OCEAN']));
   const near = (lon0, lon1, lat0, lat1) => (g, ring) => ring.some(p => p[0] > lon0 && p[0] < lon1 && p[1] > lat0 && p[1] < lat1);
   u.context = contextPath(wg.filter(g => ['Canada', 'Mexico', 'Cuba', 'Bahamas', 'Guatemala', 'Belize', 'Haiti', 'Dominican Rep.', 'Jamaica'].includes(g.name)), u.project, near(-140, -50, 14, 62));
-  u.waters = [pt(u, -126.5, 31.5, '太平洋', ['PACIFIC', 'OCEAN']), pt(u, -71.5, 31.5, '大西洋', ['ATLANTIC', 'OCEAN'])];
+  // the US map: the main map fills the width, so the Pacific has room off California only when the screen is wide and short;
+  // otherwise it goes in the open sea under the Alaska and Hawaii insets (a list: the first that fits is drawn, see map.js)
+  const fr = Object.fromEntries(u.frames.map(f => [f.id, f.box]));
+  u.waters = [
+    [pt(u, -126.3, 37.5, '太平洋', ['PACIFIC', 'OCEAN']), pt(u, -123.2, 32.6, '太平洋', ['PACIFIC', 'OCEAN']), { zh: '太平洋', en: ['PACIFIC', 'OCEAN'], x: (fr.ak[0] + fr.hi[2]) / 2, y: fr.hi[3] + 34 }],
+    [pt(u, -71.5, 31.5, '大西洋', ['ATLANTIC', 'OCEAN']), pt(u, -75, 30.5, '大西洋', ['ATLANTIC', 'OCEAN'])],
+    pt(u, -89.5, 26.2, '美国湾', ['GULF OF', 'AMERICA']),
+  ];
+  u.watersOffLand = true; // a sea name on the US map is dropped when it would cover any land, a state or a neighbour
   c.context = contextPath(wg.filter(g => !['China', 'Taiwan', 'Hong Kong', 'Macao'].includes(g.name)), c.project, near(60, 150, 0, 60));
   c.waters = [pt(c, 123.4, 35.3, '黄海', ['YELLOW', 'SEA']), pt(c, 125.3, 29.2, '东海', ['EAST CHINA', 'SEA']), pt(c, 114.6, 16.8, '南海', ['SOUTH CHINA', 'SEA']), pt(c, 131.5, 23.5, '太平洋', ['PACIFIC', 'OCEAN'])];
   u.dotsAll = c.dotsAll = true;
@@ -194,6 +202,10 @@ function mapStyle() {
   return {
     theme: th, font: FONT, touch, lang: S.lang,
     bottom: narrow.matches ? $('#legend').offsetHeight : 0, // on a phone the key covers the lower edge of the canvas: that part is not the map
+    covers: () => { // what floats over the map (the key, the zoom buttons, the way back), in canvas pixels: a sea name never goes under it
+      const m = $('#map').getBoundingClientRect();
+      return ['#legend', '#zoom', '#home'].map(s => $(s)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]);
+    },
     state: f => f.pid && shown(f.pid) ? 1 : 0,
     color: f => th[cat(f.pid)],
     label: (f, short) => short ? (P.get(f.pid).ab || '') : fname(f),
@@ -664,7 +676,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=b933d39c', 'data/places.json?v=b933d39c', 'data/us-states.json?v=b933d39c', 'data/cn-provinces.json?v=b933d39c', 'data/capitals.json?v=b933d39c'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=c1bf357b', 'data/places.json?v=c1bf357b', 'data/us-states.json?v=c1bf357b', 'data/cn-provinces.json?v=c1bf357b', 'data/capitals.json?v=c1bf357b'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
