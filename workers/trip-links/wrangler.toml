@@ -4,9 +4,9 @@ name = "trip-links"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
-# Only https://yizhouyu.dev/m/* comes here; the rest of the site stays on GitHub Pages.
-# Left commented out until the owner says yes to adding the route (README, step 3).
-# routes = [{ pattern = "yizhouyu.dev/m/*", zone_name = "yizhouyu.dev" }]
+# Only https://yizhouyu.dev/m/* comes here; the rest of the site stays on GitHub Pages (route added 2026-12-05, README step 3).
+# Its failure mode (fail open) is set in the dashboard: ../RUNBOOK.md, section 4.
+routes = [{ pattern = "yizhouyu.dev/m/*", zone_name = "yizhouyu.dev" }]
 
 # Workers Logs would keep every request (with its address) for days: off. `npx wrangler tail` still shows errors live.
 [observability]
