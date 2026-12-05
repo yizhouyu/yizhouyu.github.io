@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=483dd561';
-import { T } from './i18n.js?v=483dd561';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=483dd561';
-import { createMap } from './map.js?v=483dd561';
-import * as M from './mine.js?v=483dd561';
-import { SITE } from './site.js?v=483dd561';
-import { track, visit, configured } from './track.js?v=483dd561';
+import { TRIPS, HOME } from './visited.js?v=0846a3d9';
+import { T } from './i18n.js?v=0846a3d9';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=0846a3d9';
+import { createMap } from './map.js?v=0846a3d9';
+import * as M from './mine.js?v=0846a3d9';
+import { SITE } from './site.js?v=0846a3d9';
+import { track, visit, configured } from './track.js?v=0846a3d9';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -418,22 +418,33 @@ function select(id, fly, feat) { // nothing scrolls and nothing changes size: th
   }
 }
 function legend() { // the key is also the numbers and a filter: tap a kind to see only that kind
-  const s = stats(), lg = $('#legend'), words = MINE ? mineWords() : narrow.matches && t.legendShort ? t.legendShort : t.legend; lg.textContent = '';
+  const s = stats(), lg = $('#legend'), words = MINE ? mineWords() : narrow.matches && t.legendShort ? t.legendShort : t.legend; lg.textContent = ''; lg.classList.remove('two');
   // two rows on a phone (kinds and the zoom buttons; notes and replay), one line on a desktop
   const l1 = el('div', 'l1'), l2 = el('div', 'l2');
-  for (const c of MINE && !MINE.duo ? ['me'] : ['both', 'me', 'wife']) {
+  for (const c of MODE === 'make' && !asked ? [] : MINE && !MINE.duo ? ['me'] : ['both', 'me', 'wife']) { // (making, before the first answer: nobody yet, only "Not yet")
     if (MODE === 'make') { const b = el('span', 'lg'); b.append(el('i', 'sw w-' + c), el('span', 'lw', words[c]), ' ', el('b', '', String(s[c]))); l1.append(b); continue; } // the key, not a filter, while making
     const b = el('button', 'lg' + (S.only === c ? ' on' : '') + (c !== 'both' && !S[c] ? ' off' : '')); b.type = 'button'; b.setAttribute('aria-pressed', S.only === c ? 'true' : 'false');
-    b.append(el('i', 'sw w-' + c), MINE ? el('span', 'lw', words[c]) : words[c], ' ', el('b', '', String(s[c]))); // (a visitor's names can be long: cut short in the key)
+    b.append(el('i', 'sw w-' + c), MINE ? el('span', 'lw', words[c]) : words[c], ' ', el('b', '', String(s[c])));
     b.onclick = () => { S.only = S.only === c ? '' : c; if (S.only && S.only !== 'both' && !S[S.only]) { S.me = S.wife = true; } if (S.only) track('use_filter', { filter: S.only, view: S.view }, [S.only]); refilter(); };
     l1.append(b);
   }
   const foil = el('span', 'lg note'); foil.append(el('i', 'sw foil'), words.foil);
-  if (MODE === 'make') { l1.append(foil); lg.append(l1); return; } // making: one row, the key only (nothing to play again on a map being made)
+  if (MODE === 'make') { l1.append(foil); lg.append(l1); fitKey(lg, l1, foil); return; } // making: one row, the key only (nothing to play again on a map being made)
   l2.append(foil);
   const r = el('button', 'replay', '↺'); r.append(el('span', '', ' ' + t.replay)); r.type = 'button'; r.setAttribute('aria-label', t.replay); r.title = t.replay; r.onclick = () => { track('replay_map', { view: S.view }, [S.view]); play(2400); }; r.hidden = reduced;
   l2.append(r);
   lg.append(l1, l2);
+  if (MINE) fitKey(lg, l1, null);
+}
+// A visitor's key on a phone: the names are never cut short. One row if it fits; making, the same row without "Not yet" (the gold of
+// the map says it); else the kinds in two rows. It depends on the names and the language only (a count has room for three digits),
+// so marking a place never changes it.
+function fitKey(lg, l1, foil) {
+  if (!narrow.matches) return;
+  const over = () => { const r = l1.getBoundingClientRect(), end = r.right - parseFloat(getComputedStyle(l1).paddingRight); return [...l1.children].some(c => c.getBoundingClientRect().right > end + 0.5); };
+  if (!over()) return;
+  if (foil) { foil.remove(); if (!over()) return; l1.append(foil); }
+  lg.classList.add('two');
 }
 function refilter() { if (S.sel && !shown(S.sel)) { S.sel = null; picked = null; map.setSel(null); } update(); }
 function texts() {
@@ -453,7 +464,13 @@ function texts() {
   const cover = document.body.classList.contains('cover');
   $('#kicker').textContent = cover ? location.hostname : t.kicker; $('#h').textContent = cover ? T.zh.title : t.title; $('#h2').textContent = cover ? T.en.title : '';
   $('#tabs').setAttribute('aria-label', t.tabsLabel);
-  const mc = $('#mkcta'); mc.textContent = t.makeCta; mc.hidden = MODE !== 'own' || cover; // the way in to "make your own", on the first screen (the maker and a shared map have their own)
+  // the way in to "make your own", on the first screen (the maker and a shared map have their own); a map already started in this
+  // browser: "Continue your map · 2" (how many places it has marked)
+  const draft = MODE === 'own' && M.hasDraft() ? M.loadDraft() : null;
+  const mc = $('#mkcta'); mc.hidden = MODE !== 'own' || cover; mc.textContent = draft ? '' : t.makeCta; mc.removeAttribute('aria-label');
+  if (draft) { const n = draft.marks.size; mc.append(el('span', 'lf', t.makeGoOn(n)), el('span', 'ls', t.makeGoOnShort(n))); mc.setAttribute('aria-label', t.makeGoOn(n)); }
+  fitCta();
+  if (draft) $('#srca').textContent = t.sourceGoOn + ' →';
   $('#sq').placeholder = t.search.ph[S.view]; $('#sq').setAttribute('aria-label', t.search.ph[S.view]);
   $('#srchgo').setAttribute('aria-label', t.search.open); $('#srchgo').title = t.search.open; $('#sx').setAttribute('aria-label', t.search.clear);
   const has = v => !MINE || MODE === 'make' || v === 'world' || M.LISTS[M.VERSION][LIST[v]].some(id => bits(id)); // a shared map: only the maps with something on them
@@ -462,12 +479,21 @@ function texts() {
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#map').setAttribute('aria-label', t.mapLabel[S.view]);
   if (MINE) {
-    const n = names(), m = t.mine;
-    $('#kicker').textContent = MODE === 'make' ? m.kickerMake : m.kickerView; $('#h').textContent = m.title(n.A, n.B, n.duo, n.def);
-    document.title = m.title(n.A, n.B, n.duo, n.def); $('#share').textContent = m.copy; $('#src').hidden = true;
+    const n = names(), m = t.mine, h = mineTitle();
+    // (before the first answer the map has nobody on it: "Make your own map"; a shared map says that it is somebody else's)
+    $('#kicker').textContent = MODE === 'view' ? m.kickerView : asked ? m.kickerMake : t.kicker; $('#h').textContent = h;
+    $('#h').classList.toggle('plain', n.a || n.b); // typed names stay as they were typed: not in capitals, in the type of the page
+    document.title = h; $('#share').textContent = m.copy; $('#src').hidden = true; fitTitle();
     $('#share').hidden = MODE === 'make'; // making: "Copy link" is only in the bar at the bottom
     mineTexts();
   }
+}
+// "Continue your map · 2" stays beside the tabs: where it would go under them (a phone, the narrow panel of a computer), the short words
+function fitCta() {
+  const mc = $('#mkcta'); mc.classList.remove('short');
+  if (mc.hidden || !mc.querySelector('.ls')) return;
+  const mid = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+  if (Math.abs(mid(mc) - mid($('#tabs'))) > 2) mc.classList.add('short');
 }
 function update() { curCache.clear(); texts(); filters(); head(); list(); card(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); if (pop) renderPop(); if (SL.link) shortSoon(); }
 const moreMaps = () => (Array.isArray(SITE.moreMaps) ? SITE.moreMaps : []).filter(x => x && x.href && (x.en || x.zh));
@@ -590,15 +616,28 @@ function searchUi() {
 
 /* ---------- a visitor's own map ---------- */
 // the two names as they show: what was typed, or the defaults in the language of the page
-function names() { const m = t.mine; return { A: MINE.a || m.me, B: MINE.b || m.other, duo: MINE.duo, def: !MINE.a && !MINE.b, defA: !MINE.a, defB: !MINE.b }; }
+// (a, b: typed). Making, the defaults are the maker's own words (Me, My +1); a shared map is read by somebody else, so there they
+// never say "me": "Ann & their +1", or Person A and Person B when no name was typed.
+function names() {
+  const m = t.mine, a = !!MINE.a, b = !!MINE.b, view = MODE === 'view';
+  return { A: MINE.a || (view ? (b ? m.viewOther : m.viewA) : m.me), B: MINE.b || (view ? (a ? m.viewOther : m.viewB) : m.other), a, b, duo: MINE.duo, view, def: !a && !b };
+}
+const mineTitle = () => MODE === 'make' && !asked ? t.mine.untitled : t.mine.title(names());
+// Making: the title keeps the height of the tallest one it can turn into with a tap (before the first answer, one person, two), so that
+// answering the question or switching between one and two never moves the page (typing a name may)
+function fitTitle() {
+  const hh = $('#h'); if (MODE !== 'make' || !MINE) return;
+  const now = hh.textContent, n = names(); let mx = 0;
+  hh.style.minHeight = '';
+  for (const s of [t.mine.untitled, t.mine.title(Object.assign({}, n, { duo: true })), t.mine.title(Object.assign({}, n, { duo: false }))]) { hh.textContent = s; mx = Math.max(mx, hh.getBoundingClientRect().height); }
+  hh.textContent = now; hh.style.minHeight = mx + 'px';
+}
+// The one set of words for who has been, everywhere: the card, the list, the key, the note after a choice, the picture, the tooltip
 function mineWords() {
-  const n = names(), w = narrow.matches ? t.mine.short : t.mine.legend;
-  return { both: w.both(n.def), me: n.duo ? w.me(n.A, n.defA) : w.solo, wife: w.wife(n.B, n.defB), foil: (narrow.matches && t.legendShort || t.legend).foil };
+  const n = names(), w = t.mine.word;
+  return { both: w.both, me: n.duo ? n.A : w.solo, wife: n.B, foil: w.none };
 }
-function status(id) { // who has been to one place, in words
-  const n = names(), b = bits(id), st = t.mine.status;
-  return !b ? st.none : !n.duo ? st.solo : b === 3 ? st.both(n.def) : b === 1 ? st.me(n.A, n.defA) : st.wife(n.B, n.defB);
-}
+function status(id) { const b = bits(id), w = mineWords(); return !b ? w.foil : !MINE.duo ? w.me : w[KIND[b] === 'tog' ? 'both' : KIND[b]]; }
 const LIST = { world: 'w', us: 'u', cn: 'c' };
 const editable = id => !!id && M.LISTS[M.VERSION][LIST[S.view]].includes(id);
 // Making: a tap on a place opens a small card over the map, right above the place (#pop), with the choices of who has been.
@@ -610,26 +649,21 @@ function mark(id, b) { // set one place; a state or a province marks its country
   const par = parent(id);
   if (par && b) MINE.marks.set(par, (MINE.marks.get(par) || 0) | b);
   M.saveDraft(MINE); M.dropPrev(); remixNote = false; if (SL.link) shortSoon();
-  head(); legend(); map.setStyle(mapStyle()); mkSync(id);
+  head(); legend(); map.setStyle(mapStyle()); mkSync(id); actsState();
   if (picked && picked.pid === id) pickNote(picked);
 }
-// four buttons for one place (two for one person): not been, the first person, the second, both
-function kinds(id, label) {
-  const n = names(), g = el('span', 'pk'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', label); g.dataset.mk = id;
-  const opts = n.duo ? [[0, '—', t.mine.status.none], [1, n.A], [2, n.B], [3, t.mine.both, t.mine.status.both(n.def)]] : [[0, '—', t.mine.status.none], [1, t.mine.legend.solo]];
-  for (const [b, txt, aria] of opts) {
-    const x = el('button', 'k' + b, txt); x.type = 'button'; x.setAttribute('role', 'radio'); x.dataset.b = b;
-    if (aria) x.setAttribute('aria-label', aria); x.title = aria || txt;
-    x.onclick = () => mark(id, b);
-    g.append(x);
-  }
-  sync(g);
-  return g;
+// One place in the list: who has been, as one small button. It opens the same card as a tap on the map (marking has one way, one look).
+let shut = -1e9; // when a tap on a place's button closed its own card: the click that follows must not open it again
+function chip(id) {
+  const x = el('button', 'chip'); x.type = 'button'; x.dataset.mk = id; x.setAttribute('aria-haspopup', 'dialog');
+  x.onclick = () => { if (performance.now() - shut < 600) return; const f = scenes[S.view].byPid.get(id); if (!f) return; select(id, false, f); openPop(f, null, x); };
+  paint(x);
+  return x;
 }
-function sync(g) { const b = bits(g.dataset.mk); for (const x of g.children) { const on = +x.dataset.b === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); } }
-const mkSync = id => { for (const g of document.querySelectorAll('.pk')) if (!id || g.dataset.mk === id) sync(g); };
+function paint(x) { const id = x.dataset.mk, c = cat(id); x.textContent = ''; x.append(el('i', 'sw ' + (c ? 'w-' + c : 'foil')), el('span', 'cw', status(id))); x.classList.toggle('on', !!c); x.setAttribute('aria-label', name(id) + ' · ' + status(id)); }
+const mkSync = id => { for (const x of document.querySelectorAll('#list .chip')) if (!id || x.dataset.mk === id) paint(x); };
 let mkKey = '', remixNote = false;
-function mkList() { // every place on this map, in the order of their names, each with its buttons; marking one never moves a row
+function mkList() { // every place on this map, in the order of their names, each with who has been; marking one never moves a row
   const n = names(), q = ($('#findq') && $('#findq').value || '').trim().toLowerCase(), key = [S.view, S.lang, n.duo, n.A, n.B, q].join('|');
   if (key === mkKey) return mkSync();
   mkKey = key;
@@ -641,7 +675,7 @@ function mkList() { // every place on this map, in the order of their names, eac
   for (const id of ids) {
     const li = el('li', 'mrow'); li.dataset.id = id;
     const nm = el('span', 'mn', name(id)); nm.title = name(id);
-    li.append(nm, kinds(id, name(id)));
+    li.append(nm, chip(id));
     ol.append(li);
   }
 }
@@ -684,10 +718,10 @@ async function picture(panel) {
 }
 // The picture of the map as it is now: the map, the names, the number, the key and the address of the site (the same for "Save image" and "Post on X")
 function minePicture() {
-  const s = stats(), n = names(), w = t.mine.legend;
+  const s = stats(), n = names(), w = mineWords();
   return picture(th => ({
-    kicker: t.tabs[S.view], title: t.mine.title(n.A, n.B, n.duo, n.def), num: s.n, unit: t.unit[S.view],
-    key: (n.duo ? [['both', w.both(n.def)], ['me', w.me(n.A, n.defA)], ['wife', w.wife(n.B, n.defB)]] : [['me', w.solo]]).filter(k => s[k[0]]).map(k => ({ col: th[k[0]], text: k[1] + '  ' + s[k[0]] })),
+    kicker: t.tabs[S.view], title: mineTitle(), num: s.n, unit: t.unit[S.view],
+    key: (n.duo ? ['both', 'me', 'wife'] : ['me']).filter(k => s[k]).map(k => ({ col: th[k], text: w[k] + '  ' + s[k] })),
   }));
 }
 // the same picture as a PNG, made once for each look of the map (a second press, or the press after the finger went down, waits for nothing)
@@ -786,7 +820,8 @@ function postNote(msg, act) {
 const phone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 // "Post on X": a picture of the map, one short line, and the address of the maker (never the long link of this map: "Copy link" has that).
 // On a phone the share sheet sends the picture and the words together (X is one of its apps). On a computer X's compose box cannot
-// take a picture, so the picture goes on the clipboard to be pasted in (or into Downloads where that is not allowed), then X opens.
+// take a picture, so the picture goes on the clipboard to be pasted in (or into Downloads where that is not allowed), and a box on the
+// page says so, with the button that opens X (so the note is read before the new tab hides this one).
 let posting = false;
 async function postX(btn) {
   if (posting) return;
@@ -813,14 +848,29 @@ async function postX(btn) {
     } catch (e) { copied = Promise.resolve(false); }
     const ok = await copied;
     if (!ok) await M.download(await png, m.file);
-    const w = open(p.intent, '_blank');
-    if (w) { try { w.opener = null; } catch (e) { } }
-    const key = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘V' : 'Ctrl+V', msg = ok ? m.xCopied(key) : m.xSaved;
-    let a = null;
-    if (!w) { a = el('a', 'go', m.xOpen + ' ↗'); a.href = p.intent; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.onclick = () => { $('#toast').hidden = true; }; } // the browser stopped the new tab: one more press opens it
-    postNote(msg, a);
+    xBox(await png, ok, p.intent); // nothing has left the page yet: X opens from the box, where the note is seen
   } catch (e) { console.error(e); }
   finally { posting = false; btn.removeAttribute('aria-busy'); }
+}
+// On a computer: a small box over the page before X opens. The picture (small), what happened to it (copied: paste it with ⌘V or
+// Ctrl+V; or downloaded: attach it), and one button that opens X's compose box in a new tab. Esc or × closes it; nothing moves.
+function xBox(png, copied, intent) {
+  let d = $('#xbox');
+  if (!d) {
+    d = el('dialog'); d.id = 'xbox';
+    const x = el('button', 'x', '×'); x.type = 'button'; x.onclick = () => d.close();
+    const a = el('a', 'pri'); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.onclick = () => d.close();
+    d.append(x, el('h2'), el('img'), el('p'), a); document.body.append(d);
+    d.addEventListener('click', e => { if (e.target === d) d.close(); }); // (a click outside the box)
+    d.addEventListener('close', () => { const i = d.querySelector('img'); if (i.src) URL.revokeObjectURL(i.src); i.removeAttribute('src'); });
+  }
+  const m = t.mine, key = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘V' : 'Ctrl+V', img = d.querySelector('img');
+  d.querySelector('.x').setAttribute('aria-label', t.close); d.querySelector('h2').textContent = m.xTitle;
+  img.src = URL.createObjectURL(png); img.alt = ''; img.width = 400; img.height = 210;
+  d.querySelector('p').textContent = copied ? m.xCopied(key) : m.xSaved;
+  const a = d.querySelector('a'); a.href = intent; a.textContent = m.xOpen;
+  if (!d.open) d.showModal();
+  a.focus();
 }
 // the link-preview picture of make/ (tools only: __been.coverMake() in a 1200x630 window)
 async function coverMake(url) {
@@ -830,7 +880,7 @@ async function coverMake(url) {
   const z = T.zh, e = T.en;
   const pic = await picture(th => ({
     kicker: url || siteUrl(), url: '', title: z.mine.coverTitle, sub: e.mine.coverTitle.toUpperCase(),
-    key: [['both', z.mine.legend.both() + ' · ' + e.mine.legend.both()], ['me', '只有我 · Only me'], ['wife', '只有 Ta · Only my +1']].map(k => ({ col: th[k[0]], text: k[1] })),
+    key: [['both', z.mine.word.both + ' · ' + e.mine.word.both], ['me', '我 · Me'], ['wife', 'Ta · My +1']].map(k => ({ col: th[k[0]], text: k[1] })),
   }));
   MINE = keep; if (map) map.setStyle(mapStyle());
   return pic.toDataURL('image/jpeg', 0.9);
@@ -904,64 +954,81 @@ function setupMine() {
     e.preventDefault(); bs[n].focus({ preventScroll: true });
   });
   document.body.append(pp);
-  document.addEventListener('pointerdown', e => { if (pop && !pp.contains(e.target) && e.target !== $('#map')) closePop(); }, true); // (a tap on the map is the map's own: another place moves the card there)
+  pp.addEventListener('pointerdown', () => { if (pop) pop.down = true; });
+  document.addEventListener('pointerdown', e => { // (a tap on the map is the map's own: another place moves the card there)
+    if (!pop || pp.contains(e.target) || e.target === $('#map')) return;
+    if (pop.from && pop.from.contains(e.target)) shut = performance.now(); // the button that opened it: a second tap closes it
+    closePop();
+  }, true);
   addEventListener('scroll', () => { if (pop) closePop(); }, { passive: true });
+  side.addEventListener('scroll', () => { if (pop) closePop(); }, { passive: true }); // (a computer: the list scrolls in the panel)
 }
 // the answer to the first question, in the panel or in the card over the map
 function answer(duo) {
   MINE.duo = duo; asked = true; M.saveDraft(MINE); mkKey = ''; update();
 }
-function openPop(f, pt) { pop = { f, pt }; renderPop(); }
+// pt: where the map was tapped (in the window); from: the button in the list that opened it (the card sits over that button instead)
+function openPop(f, pt, from) { pop = { f, pt, from: from || null }; renderPop(); }
 function closePop(keepSel) {
   if (!pop) return;
-  const p = $('#pop'), had = p.contains(document.activeElement);
+  const p = $('#pop'), had = p.contains(document.activeElement), from = pop.from;
   pop = null; p.hidden = true; p.textContent = '';
-  if (had) $('#map').focus({ preventScroll: true });
+  if (had) (from && from.isConnected ? from : $('#map')).focus({ preventScroll: true });
   if (!keepSel) select(null);
 }
-// The card: the place (its flag on the world map), its capital on a line of its own, then one row: who has been
+// The card: the place (its flag on the world map), its capital on a line of its own, then "Who has been?" and one row of choices,
+// in the words of the key and the list (Me · My +1 · Both, or the names). A choice is one line, never broken or cut: when the
+// row has no room for them (long names on a phone), the choices go one under the other.
 function renderPop() {
-  const p = $('#pop'), f = pop.f, id = f.pid, n = names(), m = t.mine, can = !!id && editable(id), b = can ? bits(id) : 0;
+  const p = $('#pop'), f = pop.f, id = f.pid, n = names(), m = t.mine, w = mineWords(), can = !!id && editable(id), b = can ? bits(id) : 0;
   const focused = p.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   p.textContent = ''; p.setAttribute('aria-label', m.popLabel(fname(f)));
+  // a press that began outside the card (the click that follows a tap on the map, when the card had to open over that spot) is not a choice
+  const act = fn => e => { if (e.detail && pop && !pop.down) return; fn(); };
   const h = el('div', 'ph'), nm = el('b', 'pn');
   if (S.view === 'world' && id && flag(id)) nm.append(flag(id));
   nm.append(fname(f)); nm.title = fname(f); h.append(nm);
-  if (can && asked && b) { const c = el('button', 'pclr', m.clearOne); c.type = 'button'; c.dataset.k = 'clear'; c.onclick = () => choose(id, 0); h.append(c); }
+  if (can && asked && b) { const c = el('button', 'pclr'); c.append(el('i', 'sw foil'), w.foil); c.type = 'button'; c.dataset.k = 'clear'; c.onclick = act(() => choose(id, 0)); h.append(c); } // "Not yet": takes it off
   p.append(h);
   if (f.cap) p.append(el('p', 'pcap', capLine(f, true)));
   const row = el('div', 'prow');
-  const label = parts => { const l = el('span', 'pl'); parts.forEach((x, i) => { if (i) l.append(' '); l.append(el('span', 'nw', x)); }); return l; };
+  const label = x => el('span', 'pl', x);
   if (!can) p.append(el('p', 'pnote', m.cant));
   else if (!asked) { // the first question, here too: the answer goes to the panel as well, and the choices for this place follow
     p.append(el('p', 'pq', m.ask));
-    for (const d of [false, true]) { const x = el('button', 'po'); x.type = 'button'; x.dataset.k = 'q' + (+d); x.append(label([d ? m.duo2 : m.solo1])); x.onclick = () => answer(d); row.append(x); }
+    for (const d of [false, true]) { const x = el('button', 'po'); x.type = 'button'; x.dataset.k = 'q' + (+d); x.append(label(d ? m.duo2 : m.solo1)); x.onclick = act(() => answer(d)); row.append(x); }
     p.append(row);
   } else {
-    const opts = n.duo ? [[1, 'me', m.has(n.A, n.defA)], [2, 'wife', m.has(n.B)], [3, 'both', m.bothHave]] : [[1, 'me', m.has(n.A, n.defA)]];
+    if (n.duo) p.append(el('p', 'pq', m.who)); // (one person: one choice, "Been", which needs no question)
+    const opts = n.duo ? [[1, 'me', w.me], [2, 'wife', w.wife], [3, 'both', w.both]] : [[1, 'me', w.me]];
     for (const [k, c, words] of opts) {
       const x = el('button', 'po k' + k + (b === k ? ' on' : '')); x.type = 'button'; x.dataset.k = k; x.setAttribute('aria-pressed', b === k ? 'true' : 'false');
-      x.append(el('i', 'sw w-' + c), label(words)); x.onclick = () => choose(id, k);
+      x.append(el('i', 'sw w-' + c), label(words)); x.onclick = act(() => choose(id, k));
       row.append(x);
     }
     p.append(row);
   }
   p.append(el('i', 'parr'));
-  p.hidden = false; placePop();
+  p.hidden = false;
+  if ([...row.children].some(x => { const l = x.querySelector('.pl'); return l && l.getBoundingClientRect().right > x.getBoundingClientRect().right - 8; })) row.classList.add('col'); // (8px: the label keeps clear of the border)
+  placePop();
   const fb = (focused && p.querySelector(`button[data-k="${focused}"]`)) || p.querySelector('button[aria-pressed="true"]') || p.querySelector('.po');
   if (fb) fb.focus({ preventScroll: true });
 }
 // The card sits above the place, with an arrow to it; when there is no room above, under it; when neither fits, as close as it can.
 // Always inside the window: under the top bar, above the bar at the bottom (phone), 8px from the sides, never over the panel (computer).
+// Opened from the list: over the button in the list, inside the panel (computer) or the window (phone).
 function placePop() {
   const p = $('#pop'); if (!pop || p.hidden) return;
-  const w = p.offsetWidth, h = p.offsetHeight, st = $('#stage').getBoundingClientRect(), A = 12;
-  const top = $('#top').getBoundingClientRect().bottom + 8, acts = $('#acts'), floor = narrow.matches && acts ? acts.getBoundingClientRect().top : innerHeight, bottom = Math.min(innerHeight, floor) - 8;
-  const L = Math.max(8, st.left + 8), R = Math.min(innerWidth, st.right) - 8, [px, py] = pop.pt;
+  const w = p.offsetWidth, h = p.offsetHeight, A = 12, a = pop.from && pop.from.getBoundingClientRect();
+  const zone = a ? (narrow.matches ? { left: 0, right: innerWidth } : $('#side').getBoundingClientRect()) : $('#stage').getBoundingClientRect();
+  const acts = $('#acts'), floor = narrow.matches && acts && !acts.classList.contains('empty') ? acts.getBoundingClientRect().top : innerHeight;
+  const top = $('#top').getBoundingClientRect().bottom + 8, bottom = Math.min(innerHeight, floor) - 8;
+  const L = Math.max(8, zone.left + 8), R = Math.min(innerWidth, zone.right) - 8, px = a ? a.left + a.width / 2 : pop.pt[0], y0 = a ? a.top : pop.pt[1], y1 = a ? a.bottom : pop.pt[1];
   let y, dir = 'up';
-  if (py - A - h >= top) y = py - A - h;
-  else if (py + A + h <= bottom) { y = py + A; dir = 'down'; }
-  else { y = Math.max(top, Math.min(bottom - h, py - h / 2)); dir = ''; }
+  if (y0 - A - h >= top) y = y0 - A - h;
+  else if (y1 + A + h <= bottom) { y = y1 + A; dir = 'down'; }
+  else { y = Math.max(top, Math.min(bottom - h, y0 - h / 2)); dir = ''; }
   const x = Math.max(L, Math.min(R - w, px - w / 2));
   p.style.left = Math.round(x) + 'px'; p.style.top = Math.round(y) + 'px'; p.dataset.dir = dir;
   p.style.setProperty('--ax', Math.round(Math.max(16, Math.min(w - 16, px - x))) + 'px');
@@ -996,8 +1063,16 @@ function mineTexts() { // the words of the parts above, in the language of the p
   }
   $('#findq').placeholder = m.find; $('#findq').setAttribute('aria-label', m.findLabel);
   set('#mkdev', m.template + ' ↗'); set('#mkcredit .by', t.madeBy);
-  set('#acts .priv', SITE.shortLinks ? m.privacyShort : m.privacy);
   set('#actcopy', m.copy); set('#actimg', m.image); set('#actx', m.post); shortRender();
+  actsState();
+}
+// Nothing marked yet (or the first question not answered): nothing to share. The three buttons are off and the line under them says
+// why; on a phone the bar is not shown at all (it would cover the first question), and slides up over the page at the first mark.
+function actsState() {
+  const a = $('#acts'); if (!a) return;
+  const empty = !asked || (!MINE.marks.size && !SL.link); // (a short link already made keeps its bar: it can still be deleted)
+  for (const b of a.querySelectorAll('#actcopy, #actimg, #actx, #actshort')) b.disabled = empty;
+  a.classList.toggle('empty', empty); a.querySelector('.priv').textContent = empty ? t.mine.empty : SITE.shortLinks ? t.mine.privacyShort : t.mine.privacy;
 }
 
 /* ---------- start ---------- */
@@ -1008,7 +1083,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=483dd561', 'data/places.json?v=483dd561', 'data/us-states.json?v=483dd561', 'data/cn-provinces.json?v=483dd561', 'data/capitals.json?v=483dd561', 'data/aliases.json?v=483dd561'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=0846a3d9', 'data/places.json?v=0846a3d9', 'data/us-states.json?v=0846a3d9', 'data/cn-provinces.json?v=0846a3d9', 'data/capitals.json?v=0846a3d9', 'data/aliases.json?v=0846a3d9'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -1064,7 +1139,7 @@ async function start() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
   narrow.addEventListener('change', () => { closePop(); update(); map.refit(); });
   short.addEventListener('change', () => { update(); map.refit(); });
-  addEventListener('resize', () => { if (narrow.matches) fitStage(); placeCard(); if (pop) closePop(); });
+  addEventListener('resize', () => { fitCta(); fitTitle(); if (narrow.matches) fitStage(); placeCard(); if (pop) closePop(); });
   addEventListener('scroll', () => { if (!$('#card').hidden) placeCard(); }, { passive: true });
   const about = () => { // the names go in as text: escaped before they meet the markup of the About box
     const n = MINE && names(), esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -1090,7 +1165,7 @@ async function start() {
     else if (a.id === 'mkcta') track('make_your_own', { from: 'top' }, ['top']);
   };
   document.addEventListener('click', outbound); document.addEventListener('auxclick', e => { if (e.button === 1) outbound(e); });
-  document.fonts && document.fonts.ready.then(() => map.redraw());
+  document.fonts && document.fonts.ready.then(() => { map.redraw(); fitCta(); fitTitle(); });
   window.__been = { S, scenes, info, cur, stats, map, P, select, MODE, mine: () => MINE, M, coverMake }; // for tests
 }
 start();

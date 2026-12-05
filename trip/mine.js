@@ -122,17 +122,14 @@ export const shareUrl = st => location.origin + location.pathname.replace(/[^/]*
 // The page where anybody starts a map of their own: the same address for everyone, with nobody's map in it.
 export const makeUrl = (loc = location) => loc.origin + loc.pathname.replace(/[^/]*$/, '') + 'make/';
 
-// What "Post on X" puts in the post: one short line and the address to start a map (never the map itself: that link is far too long
-// to click, and the picture shows the map). `line` is the line in the language of the page; `handle` the site's own X account, or none.
-//   intent  X's compose box (it cannot take a picture: on a computer the picture is pasted in)
+// What "Post on X" puts in the post: one short line, a blank line, "Make yours:" and the address to start a map (never the map itself:
+// that link is far too long to click, and the picture shows the map), then "by @handle" when the site has its own X account.
+// `line` is the line in the language of the page, with its blank line (i18n.js xLine); `handle` the site's own X account, or none.
+//   intent  X's compose box, all of it in the text (no via=: the credit is "by @handle", after the address, written here)
 //   share   the same words for a phone's share sheet, which sends them with the picture
 export function xPost(line, url, handle) {
-  const via = handle ? String(handle).replace(/^@/, '') : '';
-  return {
-    text: line, url,
-    intent: 'https://x.com/intent/post?text=' + encodeURIComponent(line) + '&url=' + encodeURIComponent(url) + (via ? '&via=' + encodeURIComponent(via) : ''),
-    share: line + ' ' + url + (via ? ' via @' + via : ''),
-  };
+  const by = handle ? String(handle).replace(/^@/, '') : '', text = line + ' ' + url + (by ? ' by @' + by : '');
+  return { text, url, intent: 'https://x.com/intent/post?text=' + encodeURIComponent(text), share: text };
 }
 
 // One place to hear about what visitors do with this feature (the action's name only: never a place or a name).
@@ -189,6 +186,9 @@ function wrap(ctx, text, w, max) {
     if (line && ctx.measureText(line + c).width > w) { out.push(line.trim()); line = c.trimStart(); } else line += c;
   }
   if (line.trim()) out.push(line.trim());
+  if (out.length > 1 && out.length <= max && /^[㐀-鿿]$/.test(out[out.length - 1])) { // never one Chinese character alone on the last line
+    const prev = Array.from(out[out.length - 2]); out[out.length - 1] = prev.pop() + out[out.length - 1]; out[out.length - 2] = prev.join('');
+  }
   if (out.length > max) { out.length = max; let l = out[max - 1]; while (l && ctx.measureText(l + '…').width > w) l = Array.from(l).slice(0, -1).join(''); out[max - 1] = l + '…'; }
   return out;
 }
