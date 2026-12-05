@@ -18,11 +18,11 @@ PAGE_PATH = "/trip/"                   # the map page that /m/<id> serves, with 
 ALLOWED_ORIGINS = "https://yizhouyu.dev"  # pages allowed to create, change or delete a link (space-separated)
 KILL = "0"                             # "1" = every /m/* address answers "paused" and the database is not touched (../RUNBOOK.md)
 
-# The database. `database_id` is filled in by `npx wrangler d1 create trip-links` (README, step 1).
+# The database (created with `npx wrangler d1 create trip-links` on 2026-12-05; README, step 1).
 [[d1_databases]]
 binding = "DB"
 database_name = "trip-links"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "bcd268e3-8e3b-48e5-86e2-3daa0e51c432"
 migrations_dir = "migrations"
 
 # Once a day: forget yesterday's rate-limit counters (they hold hashed addresses).

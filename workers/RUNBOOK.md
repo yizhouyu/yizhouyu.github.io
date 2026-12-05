@@ -131,7 +131,7 @@ npx wrangler d1 execute trip-links --remote --command "UPDATE maps SET state = N
 npx wrangler d1 execute trip-links --remote --command "DELETE FROM images WHERE id IN (SELECT id FROM maps WHERE deleted_at IS NOT NULL)"
 ```
 
-A removed picture can stay in Cloudflare's cache for up to an hour in the data centres that already served it.
+A removed picture can stay in Cloudflare's cache for up to 10 minutes in the data centres that already served it.
 
 ## 6. Restoring
 

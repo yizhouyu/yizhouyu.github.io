@@ -206,6 +206,18 @@ describe('changing and removing a link', () => {
     const data = await (await call(`/m/${r.id}.json`)).json();
     expect(data).toMatchObject({ state: 'm=1.AAAAAAAAAAAAAE&p=1&a=Ann', lang: 'zh', image: u.image });
   });
+  it('a cached picture is gone once the map is removed, and an old one once it is replaced', async () => {
+    const r = await make();
+    const path = new URL(r.image).pathname + new URL(r.image).search;
+    expect((await call(path)).status).toBe(200);          // now in the cache
+    expect((await call(path)).status).toBe(200);
+    const u = await (await call(`/m/${r.id}`, { method: 'PUT', token: r.token, body: form({ image: png(1200, 630, 10) }) })).json();
+    expect(new Uint8Array(await (await call(path)).arrayBuffer())).toEqual(png(1200, 630, 10)); // the old address: the new picture, not the cached old one
+    const now = new URL(u.image).pathname + new URL(u.image).search;
+    expect((await call(now)).status).toBe(200);
+    expect((await call(`/m/${r.id}`, { method: 'DELETE', token: r.token })).status).toBe(204);
+    expect((await call(now)).status).toBe(404);
+  });
   it('a change without a picture keeps the old one', async () => {
     const r = await make();
     const u = await (await call(`/m/${r.id}`, { method: 'PUT', token: r.token, body: form({ image: null }) })).json();

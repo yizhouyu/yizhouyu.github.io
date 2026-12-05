@@ -38,7 +38,7 @@ if (cmd === 'newest') {
   if (row.deleted_at) { console.log(`${arg} was already removed on ${when(row.deleted_at)}.`); process.exit(0); }
   const now = Date.now();
   sql(`UPDATE maps SET state = NULL, deleted_at = ${now}, updated_at = ${now} WHERE id = '${arg}' AND deleted_at IS NULL; DELETE FROM images WHERE id = '${arg}';`);
-  console.log(`${SITE}/m/${arg} now says "removed". A copy of its picture can stay in Cloudflare's cache for up to an hour.`);
+  console.log(`${SITE}/m/${arg} now says "removed". A copy of its picture can stay in Cloudflare's cache for up to 10 minutes.`);
 } else if (cmd === 'stats') {
   const days = Math.min(Math.max(parseInt(arg || '14', 10) || 14, 1), 366);
   const since = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);

@@ -108,8 +108,11 @@ async function data(env, id) {
   return json(200, { id, state: row.state, view: row.view, lang: row.lang, updated: row.updated_at, image: v ? imageUrl(env, id, v) : null });
 }
 
-// The picture is kept in Cloudflare's cache of the data centre that served it, for an hour, under its address with ?v=<version>.
+// The picture is kept in Cloudflare's cache of the data centre that served it, for 10 minutes, under its address with ?v=<version>.
 // A changed map has a new version, so its new address is never in the cache yet: that is how an old picture is never shown.
+// The cache key is the address the request came to (yizhouyu.dev, or workers.dev while testing), so a change or a removal
+// deletes it under that same address (cacheKey).
+const cacheKey = (request, id, version) => `${new URL(request.url).origin}/m/${id}.png?v=${version.toString(36)}`;
 async function image(request, env, ctx, id) {
   const cache = caches.default;
   const hit = await cache.match(request);
@@ -118,7 +121,7 @@ async function image(request, env, ctx, id) {
   if (!pic) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   const res = new Response(pic.png, { headers: {
     'Content-Type': 'image/png',
-    'Cache-Control': 'public, max-age=3600',
+    'Cache-Control': 'public, max-age=600',
     'X-Content-Type-Options': 'nosniff',            // a browser must treat it as a picture, whatever is inside
     'Content-Security-Policy': "default-src 'none'",
   } });
@@ -156,7 +159,7 @@ async function update(request, env, ctx, id) {
   if (!(await allow(env, request, 'write'))) return json(429, { error: 'Too many changes from here. Try again in an hour.' });
   const old = await imageVersion(env.DB, id);
   const { updated_at } = await updateMap(env.DB, id, { ...form.map, png: form.png });
-  if (form.png && old) ctx.waitUntil(caches.default.delete(imageUrl(env, id, old)));
+  if (form.png && old) await caches.default.delete(cacheKey(request, id, old)); // (an old address then serves the new picture)
   ctx.waitUntil(count(env.DB, 'update'));
   const v = form.png ? updated_at : old;
   return json(200, { id, url: shortUrl(env, id), updated: updated_at, image: v ? imageUrl(env, id, v) : null });
@@ -171,8 +174,8 @@ async function remove(request, env, ctx, id) {
   if (!(await allow(env, request, 'write'))) return json(429, { error: 'Too many changes from here. Try again in an hour.' });
   const old = await imageVersion(env.DB, id);
   await removeMap(env.DB, id);
-  // the cached picture of this data centre goes at once; elsewhere it runs out within the hour
-  if (old) ctx.waitUntil(caches.default.delete(imageUrl(env, id, old)));
+  // the cached picture of this data centre goes at once; elsewhere it runs out within 10 minutes
+  if (old) await caches.default.delete(cacheKey(request, id, old));
   ctx.waitUntil(count(env.DB, 'delete'));
   return new Response(null, { status: 204 });
 }
