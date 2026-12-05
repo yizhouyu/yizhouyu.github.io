@@ -32,3 +32,6 @@ __pycache__/
 # Vercel CLI link
 .vercel/
 .vercel
+
+# wrangler (Cloudflare Workers CLI) local state
+.wrangler/

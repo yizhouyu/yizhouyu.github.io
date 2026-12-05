@@ -89,6 +89,14 @@ Every public travel vlog of the channel (Yizhou的一周), pinned where it was f
 - The base maps come from `/trip/` at run time (`/trip/geo.js`, `/trip/data/world.json`, `/trip/data/us-states.json`), so the shapes and insets match that map. The pins use the site accent; the three "who has been" colours of `/trip/` are not used here.
 - Analytics come from `vlogs/track.js`, host-gated like `/trip/` (events `vlogs/open_place/<place>/<from>`, `vlogs/open_group/<us|world>` (a numbered pin), `vlogs/watch_youtube/<video id>/<card|list|area|group>`, `vlogs/locate_video/<id>`, `vlogs/choose_region/<region>`, `vlogs/open_about`, `vlogs/share_copy/<us|world>`). Uses system CJK fonts, so it is outside `tools/cjk_subset.py`.
 
+## Short links (`/m/*`, Worker `workers/trip-links`)
+
+"Get short link" in the maker of /trip/ stores one map on a Cloudflare Worker + D1 and gives `https://yizhouyu.dev/m/<id>`; only `yizhouyu.dev/m/*` is routed to it, the rest of the site stays on GitHub Pages. Design, deploy, reading the data, cost: `workers/trip-links/README.md` (中文 + English). Attacks, limits, billing, kill switches: `workers/RUNBOOK.md`.
+
+- The client is scratch-map's `shortLinks` setting (off in the template); `tools/trip_site.js` turns it on at the next `tools/sync_trip.py`. Sync only once the route is live.
+- Tests: `cd workers/trip-links && npm ci && npm test` (GitHub Actions `trip-links.yml` runs them when the Worker, `trip/mine.js` or `trip/index.html` change: the Worker decodes maps with `trip/mine.js` and serves `trip/index.html`).
+- Never log tokens, names or maps; no IPs stored (hashed with a daily-changing secret). Production steps (D1, deploy, route) only with the owner's OK.
+
 ## YouTube videos (one catalog)
 
 Every video of the channel the site shows (/vlogs/, the home Vlogs section and its counts, the vlog links on /trip/) is generated from one catalog: `tools/vlog_youtube.json` (pulled from YouTube, never by hand) + `tools/vlog_places.json` (where each episode was filmed, confirmed by him). Full guide: `tools/VLOGS.md`.

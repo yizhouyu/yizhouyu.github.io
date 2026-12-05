@@ -1,0 +1,30 @@
+# The Worker behind the short links of "Make your own map": https://yizhouyu.dev/m/<id>
+# What every part does, how to deploy it and how to read the data: README.md in this folder.
+name = "trip-links"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Only https://yizhouyu.dev/m/* comes here; the rest of the site stays on GitHub Pages.
+# Left commented out until the owner says yes to adding the route (README, step 3).
+# routes = [{ pattern = "yizhouyu.dev/m/*", zone_name = "yizhouyu.dev" }]
+
+# Workers Logs would keep every request (with its address) for days: off. `npx wrangler tail` still shows errors live.
+[observability]
+enabled = false
+
+[vars]
+SITE_ORIGIN = "https://yizhouyu.dev"   # where the map page lives (GitHub Pages) and where short links point
+PAGE_PATH = "/trip/"                   # the map page that /m/<id> serves, with its own title and preview
+ALLOWED_ORIGINS = "https://yizhouyu.dev"  # pages allowed to create, change or delete a link (space-separated)
+KILL = "0"                             # "1" = every /m/* address answers "paused" and the database is not touched (../RUNBOOK.md)
+
+# The database (created with `npx wrangler d1 create trip-links` on 2026-12-05; README, step 1).
+[[d1_databases]]
+binding = "DB"
+database_name = "trip-links"
+database_id = "bcd268e3-8e3b-48e5-86e2-3daa0e51c432"
+migrations_dir = "migrations"
+
+# Once a day: forget yesterday's rate-limit counters (they hold hashed addresses).
+[triggers]
+crons = ["17 3 * * *"]
