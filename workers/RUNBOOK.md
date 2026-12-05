@@ -4,9 +4,9 @@ One runbook for every Worker of this site. `trip-links` (short links, `/m/*`) wr
 
 ## 中文摘要
 
-- **不会被偷偷扣钱。** 这个账号是免费版（网站 zone 已确认是 Free；Workers 套餐这把钥匙读不到，请在 Dashboard 看一眼，见下文）。免费版超了每天的额度，请求就**报错到第二天 UTC 0 点**（美西下午 4/5 点），不会自动转成付费。要扣钱，必须有人绑卡并主动升级到 Workers Paid。
+- **不会被偷偷扣钱。** 这个账号是免费版（网站 zone 是 Free；Workers 套餐 2026-12-05 在 Dashboard 里确认也是 Free）。免费版超了每天的额度，请求就**报错到第二天 UTC 0 点**（美西下午 4/5 点），不会自动转成付费。要扣钱，必须有人绑卡并主动升级到 Workers Paid。
 - **最大的风险不是钱，是额度。** 整个账号每天 10 万次 Worker 请求，`/m/*`、`/api/feedback*`、`private.yizhouyu.dev`（private-pages）和 `/weeks*`（weeks-proxy）**共用**。有人狂刷 `/m/*`，最坏情况是当天剩下时间这几个 Worker 都打不开。**静态网站（GitHub Pages）不受影响。**
-- **挡在 Worker 前面的（不算额度）：** Cloudflare 自动的 DDoS 防护（一直开着）；加一条 WAF 限流规则（免费版只能有 1 条，两个 Worker 共用，见下文规则 R1）；加一条自定义规则挡掉没有本站 Origin 的写请求（规则 C1）。这把 wrangler 钥匙没有改 WAF 的权限，所以规则还没加，下面写了 Dashboard 里点哪里。
+- **挡在 Worker 前面的（不算额度）：** Cloudflare 自动的 DDoS 防护（一直开着）；加一条 WAF 限流规则（免费版只能有 1 条，两个 Worker 共用，见下文规则 R1）；加一条自定义规则挡掉没有本站 Origin 的写请求（规则 C1）。2026-12-05 已在 Dashboard 加好并生效：R1、C1、C2（C2 管反馈），`/m/*` 和 `/api/feedback*` 两条路由设成 Fail open，HTTP DDoS 攻击提醒发邮件。清单见 2.1 的「In place」。
 - **Worker 自己的限制：** 每个访客每小时、所有人每天都有上限；被拒的请求不写数据库；数据库到 400 MB 就不再新建。洪水写不满 D1。
 - **紧急开关（从快到彻底）：** ① `npx wrangler deploy --var KILL:1`（`/m/*` 全部回「暂停」，不碰数据库，但仍算请求）；② 在 Dashboard 删掉 `yizhouyu.dev/m/*` 路由（Worker 不再被调用，`/m/*` 变成 GitHub Pages 的 404，不算额度）；③ Under Attack 模式（整站都会先过一个浏览器检查，最后手段）。
 - **事后：** `node tools/admin.mjs newest` 看最新的、`remove <id>` 删、下面有批量删的 SQL；恢复就是反过来做。
@@ -23,7 +23,7 @@ Checked read-only with the wrangler OAuth token (account `e2b6fce42fbe38f52e35b2
 | Workers plan (Free or Paid) | **Not readable with this token** (needs billing scope). R2 has never been turned on, which needs a payment method. That points to Free but doesn't prove it. | `GET /accounts/…/subscriptions` → authentication error |
 | Workers on the account | `private-pages` (private.yizhouyu.dev), `weeks-proxy` (route `yizhouyu.dev/weeks*`); `trip-links` once deployed | `GET /accounts/…/workers/scripts`, `GET /zones/…/workers/routes` |
 
-**The owner should confirm the Workers plan once:** Dashboard → Workers & Pages → Plans (it says "Free" or "Paid"). Or: Manage Account → Billing → Subscriptions (no "Workers Paid" line = Free).
+**Workers plan: Free**, read in the dashboard on 2026-12-05 ("Current plan" is Free). To recheck: Dashboard → Workers & Pages → Plans ("Current plan" sits under Free or Paid). Or: Manage Account → Billing → Subscriptions (no "Workers Paid" line = Free).
 
 What happens at a limit, per the docs (`developers.cloudflare.com`: workers/platform/limits, d1/platform/pricing, workers-ai/platform/pricing):
 
@@ -40,16 +40,29 @@ What happens at a limit, per the docs (`developers.cloudflare.com`: workers/plat
 
 ```
 visitor ─▶ Cloudflare edge: automatic DDoS protection ─▶ WAF custom rules (C1) ─▶ WAF rate limiting (R1) ─▶ Worker (counts against 100k/day) ─▶ D1
-                     (always on, free)                    (proposed)                  (proposed)               in-Worker limits (below)
+                     (always on, free)                    (active)                    (active)                 in-Worker limits (below)
 ```
 
 Anything stopped before the Worker doesn't count against the 100,000 daily requests.
 
-### 2.1 Rules to add before the Worker (not added yet: the token has no WAF permission)
+### 2.1 Rules before the Worker (in place since 2026-12-05)
 
-The wrangler OAuth token has `zone (read)` and `workers_routes (write)` only. Reading or editing WAF rulesets is refused (`GET /zones/…/rulesets` → authentication error), so no rule was added and nothing on the zone was changed. Add them in the dashboard as follows.
+**In place** (added in the dashboard on 2026-12-05, at the owner's request):
 
-**Free plan limits (docs, waf/rate-limiting-rules and waf):** **one** rate-limiting rule per zone. It can match on the path only, counts per IP, has a 10-second window and blocks for 10 seconds. Custom rules: a handful (the dashboard shows how many are left). **Bot Fight Mode is zone-wide and cannot be limited to a path or skipped by any rule**, so it would also challenge the static site and the `fetch` calls of the maps. It is **not** recommended here.
+| What | Name / setting | State |
+| --- | --- | --- |
+| Rate limiting rule R1 | `Workers paths: 10 requests per 10 s per IP` (`/m`, `/m/*`, `/api/feedback*`; 10 per 10 s per IP, Block 10 s) | Active |
+| Custom rule C1 | `trip-links: writes need the site's Origin` | Active |
+| Custom rule C2 | `site-feedback: only POST from the site` (its expression is in the site-feedback section, PR #25) | Active |
+| Route failure mode | `yizhouyu.dev/m/*` (trip-links) and `yizhouyu.dev/api/feedback*` (site-feedback): **Fail open**. `yizhouyu.dev/weeks*` left as it was (Fail closed). | Set |
+| Notification | HTTP DDoS Attack Alert → email to the account's address | Enabled |
+| Turnstile | Widget `site-feedback` (hostname yizhouyu.dev, Managed, no pre-clearance); secret key in the Worker as `TURNSTILE_SECRET` | Created |
+
+Not turned on: Bot Fight Mode, Under Attack mode (see below). Checked afterwards: `GET /api/feedback` and a `POST` without `Origin` get Cloudflare's 403 (C2); `POST /m/` without `Origin` gets 403 (C1); a short link made from /trip/ opened (200) and was deleted (204, then 410); a feedback sent with a real Turnstile token got 201 (then marked `spam`).
+
+The rules were added by hand because the wrangler OAuth token has `zone (read)` and `workers_routes (write)` only: reading or editing WAF rulesets is refused (`GET /zones/…/rulesets` → authentication error). The steps below are how each was made; use them to recreate a rule.
+
+**Free plan limits (docs, waf/rate-limiting-rules and waf):** **one** rate-limiting rule per zone. It can match on the path only, counts per IP, has a 10-second window and blocks for 10 seconds. Custom rules: 5. **Bot Fight Mode is zone-wide and cannot be limited to a path or skipped by any rule**, so it would also challenge the static site and the `fetch` calls of the maps. It is **not** recommended here.
 
 **R1: the one rate-limiting rule, shared by every Worker path**
 
@@ -113,7 +126,7 @@ Every check reads before it writes, so a refused request costs D1 reads only (5 
 | K2 | **Remove the route** | Dashboard → Workers & Pages → trip-links → Settings → Domains & Routes → `yizhouyu.dev/m/*` → Remove (or: yizhouyu.dev → Workers Routes → Edit → Remove) | The Worker is no longer called. `/m/*` becomes GitHub Pages' 404 and **no Worker requests are used**. The map page's "Get short link" fails politely. | Add the route back: same place → Add route `yizhouyu.dev/m/*`, Worker `trip-links`. Or `npx wrangler deploy` with the `routes` line of `wrangler.toml`. |
 | K3 | **Under Attack mode** (emergency only, whole zone) | Dashboard → yizhouyu.dev → Overview → Quick Actions → Under Attack Mode: On | Every visitor of the whole site first passes a browser check. Stops most floods; also slows every real visitor, and breaks link previews in chat apps while on. | Same switch: Off |
 
-When creating the route, set its failure mode to **Fail open** (Dashboard → the route → Request limit failure mode). If the account runs out of daily Worker requests, `/m/*` then bypasses the Worker instead of showing error 1027.
+When creating the route, set its failure mode to **Fail open** (Dashboard → yizhouyu.dev → Workers Routes → the route → Edit → Request limit failure mode; done for `/m/*` and `/api/feedback*` on 2026-12-05). If the account runs out of daily Worker requests, `/m/*` then bypasses the Worker instead of showing error 1027.
 
 ## 5. Cleaning up afterwards
 
