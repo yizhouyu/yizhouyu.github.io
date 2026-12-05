@@ -1,9 +1,12 @@
-import { T } from './i18n.js?v=2c1d90df';
-import { createMap, project, W as MW, H as MH } from './map.js?v=2c1d90df';
-import { track, visit } from './track.js?v=2c1d90df';
+import { T } from './i18n.js?v=77aa4cd0';
+import { createMap, project, W as MW, H as MH } from './map.js?v=77aa4cd0';
+import { track, visit } from './track.js?v=77aa4cd0';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// "Post on X" (next to the result and in every place card). Off since 2026-12-05 at the owner's request; set to true to bring it back:
+// the buttons, their links and the share_x event all come with it (the sentences are in i18n.js: shareX, xOne, xCmp, xPlace).
+const SHARE_X = false;
 const RANK = { home: -1, free: 0, voa: 1, eta: 2, visa: 3, no: 4 };
 const IDS = ['cn', 'vs', 'gc', 'us', 'sg'], CATS = ['free', 'voa', 'eta', 'visa', 'no'];
 const REGS = ['all', 'na', 'carib', 'sa', 'eu', 'as', 'me', 'af', 'oc'];
@@ -130,7 +133,7 @@ function setText() {
   $('#zi').title = t.zoomIn; $('#zo').title = t.zoomOut; $('#zh').title = t.zoomHome;
   $('#zi').setAttribute('aria-label', t.zoomIn); $('#zo').setAttribute('aria-label', t.zoomOut); $('#zh').setAttribute('aria-label', t.zoomHome);
   $('#q').placeholder = t.search; $('#q').setAttribute('aria-label', t.search);
-  $('#sharex').textContent = t.shareX; $('#lgt').textContent = $('#stage').classList.contains('lgopen') ? t.lgClose : t.lgOpen; $('#credit').replaceChildren(...credit().childNodes);
+  const sx = $('#sharex'); if (sx) sx.textContent = t.shareX; $('#lgt').textContent = $('#stage').classList.contains('lgopen') ? t.lgClose : t.lgOpen; $('#credit').replaceChildren(...credit().childNodes);
   for (const b of document.querySelectorAll('.act-share')) b.textContent = t.share; for (const b of document.querySelectorAll('.act-save')) b.textContent = t.save;
   const sm = narrow820() && t.yrsS; $('#yl').textContent = sm ? t.yrsS : t.yrs; $('#y0').textContent = sm ? t.y0S : t.y0; $('#y3').textContent = sm ? t.y3S : t.y3; 
 }
@@ -430,8 +433,8 @@ function renderDetail() {
   const s = st(p, S.id);
   const back = el('button', 'back', t.back); back.id = 'back'; back.onclick = () => { const fs = S.fromSearch; S.fromSearchBack = fs; select(null); S.fromSearchBack = false; if (fs) { clearSearch(true); renderList(); } };
   const cp = el('button', 'back copy', t.copyPlace); cp.id = 'copyplace'; cp.onclick = () => copyLink(cp, t.copyPlace, 'place');
-  const px = el('a', 'back copy actx', t.shareX); px.id = 'sharexp'; px.target = '_blank'; px.rel = 'noopener noreferrer'; px.href = xHref(p.id);
-  const grp = el('div', 'dgrp'); grp.append(cp, px);
+  const grp = el('div', 'dgrp'); grp.append(cp);
+  if (SHARE_X) { const px = el('a', 'back copy actx', t.shareX); px.id = 'sharexp'; px.target = '_blank'; px.rel = 'noopener noreferrer'; px.href = xHref(p.id); grp.append(px); }
   const bar = el('div', 'dbar'); bar.append(back, grp); d.append(bar);
   const pn = el('h2', 'pn');
   if (p.a2 && !NOFLAG[p.id]) { const fl = el('img', 'flag'); fl.src = 'flags/' + p.a2 + '.svg'; fl.alt = ''; fl.width = 28; fl.height = 21; fl.loading = 'lazy'; fl.onerror = () => fl.remove(); pn.append(fl); }
@@ -606,11 +609,12 @@ const narrow820 = () => matchMedia('(max-width: 820px)').matches;
 
 /* ---------- boot ---------- */
 async function boot() {
+  if (SHARE_X) { const a = el('a', 'actx'); a.id = 'sharex'; a.target = '_blank'; a.rel = 'noopener noreferrer'; $('#acts').append(a); }
   setText();
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=2c1d90df').then(r => r.json()), fetch('data/world.json?v=2c1d90df').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=77aa4cd0').then(r => r.json()), fetch('data/world.json?v=77aa4cd0').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
@@ -686,6 +690,6 @@ async function boot() {
   $('#q').addEventListener('blur', () => setTimeout(() => { if (!S.q.trim()) { document.documentElement.classList.remove('searching'); map.refit(); } }, 250));
   matchMedia('(max-width: 820px)').addEventListener('change', () => { update(); map.refit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel && !$('#about').open) { const fs = S.fromSearch; select(null); if (fs) { clearSearch(true); renderList(); } } });
-  window.__visa = { S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; update(); } };
+  window.__visa = { shareX: SHARE_X, S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; update(); } };
 }
 boot();
