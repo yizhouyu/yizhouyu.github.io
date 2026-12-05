@@ -115,6 +115,21 @@ export const dropPrev = () => set(PREV, null);
 
 // The link to share: the small page at make/ carries a link preview of its own, then opens this page with the map.
 export const shareUrl = st => location.origin + location.pathname.replace(/[^/]*$/, '') + 'make/#' + encode(st);
+// The page where anybody starts a map of their own: the same address for everyone, with nobody's map in it.
+export const makeUrl = (loc = location) => loc.origin + loc.pathname.replace(/[^/]*$/, '') + 'make/';
+
+// What "Post on X" puts in the post: one short line and the address to start a map (never the map itself: that link is far too long
+// to click, and the picture shows the map). `line` is the line in the language of the page; `handle` the site's own X account, or none.
+//   intent  X's compose box (it cannot take a picture: on a computer the picture is pasted in)
+//   share   the same words for a phone's share sheet, which sends them with the picture
+export function xPost(line, url, handle) {
+  const via = handle ? String(handle).replace(/^@/, '') : '';
+  return {
+    text: line, url,
+    intent: 'https://x.com/intent/post?text=' + encodeURIComponent(line) + '&url=' + encodeURIComponent(url) + (via ? '&via=' + encodeURIComponent(via) : ''),
+    share: line + ' ' + url + (via ? ' via @' + via : ''),
+  };
+}
 
 // One place to hear about what visitors do with this feature (the action's name only: never a place or a name).
 // Whoever counts visits listens for this event; with nobody listening it does nothing.
@@ -213,10 +228,14 @@ export function picture(o) {
   if (o.url) { sys(500, 20); x.fillStyle = o.th.muted; x.fillText(o.url, L, H - 40); }
   return c;
 }
-export function download(canvas, name) {
-  return new Promise(res => canvas.toBlob(b => {
-    const a = document.createElement('a'), u = URL.createObjectURL(b);
-    a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 4000); res();
-  }, 'image/png'));
+// a picture (a canvas, or a PNG already made) saved as a file
+export function download(pic, name) {
+  return new Promise(res => {
+    const save = b => {
+      const a = document.createElement('a'), u = URL.createObjectURL(b);
+      a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000); res();
+    };
+    if (pic instanceof Blob) save(pic); else pic.toBlob(save, 'image/png');
+  });
 }
