@@ -31,8 +31,9 @@ export const T = {
       remixed: '已换成刚才那张图。', restore: '恢复我原来的', clear: '清空重来', clearSure: '再点一次就清空',
       back: '回到原来的地图', dev: '会写代码？在 GitHub 上复制这个模板',
       privacy: '这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。',
-      unitWord: { world: '个国家和地区', us: '个州', cn: '个省级行政区' },
-      post1: (v, n, both, duo, unit) => duo ? `我们俩去过 ${n} ${unit}` + (both ? `，其中 ${both} 个两个人都去过` : '') + '。做一张你们俩的旅行地图：' : `我去过 ${n} ${unit}。做一张你自己的旅行地图：`,
+      // "发到 X": one short line before the address of the maker (the picture shows the map), and what the page says after it
+      xLine: duo => duo ? '我做了一张地图，标出我们俩去过的地方。你也做一张：' : '我做了一张地图，标出我去过的地方。你也做一张：',
+      xCopied: key => `图片已复制，在 X 里粘贴（${key}）`, xSaved: '图片已下载，发帖时把它添加进去', xOpen: '打开 X', xShare: '分享图片', xReady: '图片已准备好',
       file: '旅行地图.png',
       coverTitle: '做一张你们俩的\n旅行地图',
       aboutHtml: (A, B, duo) => `
@@ -134,8 +135,8 @@ export const T = {
       remixed: 'This is now your map to edit.', restore: 'Bring back mine', clear: 'Start over', clearSure: 'Tap again to clear',
       back: 'Back to the original map', dev: 'Write code? Copy this template on GitHub',
       privacy: 'This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.',
-      unitWord: { world: ['country', 'countries'], us: ['state', 'states'], cn: ['Chinese province', 'Chinese provinces'] },
-      post1: (v, n, both, duo, unit) => duo ? `Between the two of us we've been to ${n} ${unit}` + (both ? `, ${both} of them both of us` : '') + '. Make a map for the two of you:' : `I've been to ${n} ${unit}. Make your own travel map:`,
+      xLine: duo => duo ? 'I made a map of the places the two of us have been. Make yours:' : "I made a map of the places I've been. Make yours:",
+      xCopied: key => `Image copied: paste it into your post (${key})`, xSaved: 'Image downloaded: attach it to your post', xOpen: 'Open X', xShare: 'Share image', xReady: 'Image ready',
       file: 'travel-map.png',
       coverTitle: 'Make a map for the two of you',
       aboutHtml: (A, B, duo) => `

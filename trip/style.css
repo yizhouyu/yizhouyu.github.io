@@ -282,6 +282,13 @@ body.mk #pick .hint{white-space:normal;line-height:1.3;display:-webkit-box;-webk
 #acts button:hover,#cta button:hover{background:var(--bg-2)}
 #acts .pri,#cta .pri{background:var(--ink);color:var(--bg)}
 #acts .pri:hover,#cta .pri:hover{background:var(--ink-2)}
+/* the note after "Post on X": over the page, at its foot, moving nothing */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:6px 14px;width:max-content;max-width:calc(100vw - 32px);padding:8px 6px 8px 16px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.4;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#toast[hidden]{display:none}
+#toast .go{flex:none;font-weight:700;color:var(--bg);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;padding:4px 2px}
+#toast .x{flex:none;width:32px;height:32px;font-size:20px;line-height:1;color:var(--bg);opacity:.75}
+#toast .x:hover{opacity:1}
+#acts button[aria-busy="true"]{cursor:progress}
 
 @media (max-width:760px),(max-height:559px){
   /* the page scrolls as a whole; the map stays in a strip under the top bar */
@@ -361,6 +368,7 @@ body.mk #pick .hint{white-space:normal;line-height:1.3;display:-webkit-box;-webk
   .mrow{padding:0 10px 0 16px;height:54px}
   .pk button{height:42px;min-width:42px;max-width:5.2em}
   #acts{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
   #acts button,#cta button{min-height:44px}
   body.mk #side{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   #mkfoot{padding:14px 16px 18px}

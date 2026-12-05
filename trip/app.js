@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=7fd98a17';
-import { T } from './i18n.js?v=7fd98a17';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=7fd98a17';
-import { createMap } from './map.js?v=7fd98a17';
-import * as M from './mine.js?v=7fd98a17';
-import { SITE } from './site.js?v=7fd98a17';
-import { track, visit, configured } from './track.js?v=7fd98a17';
+import { TRIPS, HOME } from './visited.js?v=0b7b006f';
+import { T } from './i18n.js?v=0b7b006f';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=0b7b006f';
+import { createMap } from './map.js?v=0b7b006f';
+import * as M from './mine.js?v=0b7b006f';
+import { SITE } from './site.js?v=0b7b006f';
+import { track, visit, configured } from './track.js?v=0b7b006f';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -662,12 +662,6 @@ function copyLink(btn) {
   M.track('share_copy');
   copy(M.shareUrl(MINE), () => { const w = btn.textContent; btn.textContent = t.mine.copied; setTimeout(() => { btn.textContent = w === t.mine.copied ? t.mine.copy : w; }, 1600); });
 }
-function postX() {
-  M.track('share_x');
-  const s = stats(), n = names(), u = t.mine.unitWord[S.view], unit = Array.isArray(u) ? u[s.n === 1 ? 0 : 1] : u;
-  const text = t.mine.post1(S.view, s.n, n.duo ? s.both : 0, n.duo, unit) + (SITE.credit ? ' via @' + SITE.credit.handle : '');
-  open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(M.shareUrl(MINE)), '_blank', 'noopener');
-}
 const siteUrl = () => (location.host + location.pathname.replace(/\/[^/]*$/, ''));
 // The picture to post: drawn in the light theme whatever the page is in, from a second map of the same scene.
 async function picture(panel) {
@@ -687,14 +681,75 @@ async function picture(panel) {
   }
   return pic;
 }
-async function saveImage() {
-  M.track('share_image');
+// The picture of the map as it is now: the map, the names, the number, the key and the address of the site (the same for "Save image" and "Post on X")
+function minePicture() {
   const s = stats(), n = names(), w = t.mine.legend;
-  const pic = await picture(th => ({
+  return picture(th => ({
     kicker: t.tabs[S.view], title: t.mine.title(n.A, n.B, n.duo, n.def), num: s.n, unit: t.unit[S.view],
     key: (n.duo ? [['both', w.both(n.def)], ['me', w.me(n.A, n.defA)], ['wife', w.wife(n.B, n.defB)]] : [['me', w.solo]]).filter(k => s[k[0]]).map(k => ({ col: th[k[0]], text: k[1] + '  ' + s[k[0]] })),
   }));
-  await M.download(pic, t.mine.file);
+}
+// the same picture as a PNG, made once for each look of the map (a second press, or the press after the finger went down, waits for nothing)
+let pngKey = '', pngP = null;
+function minePng() {
+  const key = JSON.stringify([S.view, S.lang, MINE.duo, MINE.a, MINE.b, [...MINE.marks]]);
+  if (key !== pngKey || !pngP) { pngKey = key; pngP = minePicture().then(c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no picture')), 'image/png'))); pngP.catch(() => { pngKey = ''; }); }
+  return pngP;
+}
+async function saveImage() {
+  M.track('share_image');
+  await M.download(await minePicture(), t.mine.file);
+}
+// A note at the foot of the screen, over everything (it moves nothing): a few words, and a link or a button when there is something to do
+function postNote(msg, act) {
+  let b = $('#toast');
+  if (!b) { b = el('div'); b.id = 'toast'; b.setAttribute('role', 'status'); document.body.append(b); }
+  clearTimeout(postNote.t); b.textContent = ''; b.append(el('span', '', msg));
+  if (act) b.append(act);
+  const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => { b.hidden = true; }; b.append(x);
+  b.hidden = false;
+  // it stays until it has been seen for a while (X opens in another tab: the note waits for the reader to come back)
+  const wait = () => { postNote.t = setTimeout(() => { if (document.hidden) return wait(); b.hidden = true; }, 7000); };
+  if (document.hidden) addEventListener('visibilitychange', function v() { if (!document.hidden) { removeEventListener('visibilitychange', v); wait(); } }); else wait();
+}
+const phone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
+// "Post on X": a picture of the map, one short line, and the address of the maker (never the long link of this map: "Copy link" has that).
+// On a phone the share sheet sends the picture and the words together (X is one of its apps). On a computer X's compose box cannot
+// take a picture, so the picture goes on the clipboard to be pasted in (or into Downloads where that is not allowed), then X opens.
+let posting = false;
+async function postX(btn) {
+  if (posting) return;
+  posting = true; btn.setAttribute('aria-busy', 'true');
+  M.track('share_x');
+  const m = t.mine, p = M.xPost(m.xLine(MINE.duo), M.makeUrl(), SITE.credit && SITE.credit.handle), png = minePng();
+  try {
+    if (phone() && navigator.canShare && window.File) {
+      const blob = await png, file = new File([blob], m.file, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        const send = () => navigator.share({ files: [file], text: p.share });
+        try { await send(); } catch (e) {
+          // the picture took longer than the browser lets a press count: the next press shares at once
+          if (e && e.name === 'NotAllowedError') { const go = el('button', 'go', m.xShare); go.type = 'button'; go.onclick = () => { $('#toast').hidden = true; send().catch(() => { }); }; postNote(m.xReady, go); }
+        }
+        return;
+      }
+    }
+    // the clipboard is asked for at once, while the press still counts, and handed the picture when it is ready
+    let copied;
+    try {
+      if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write || (ClipboardItem.supports && !ClipboardItem.supports('image/png'))) throw new Error('no image clipboard');
+      copied = navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]).then(() => true, () => false);
+    } catch (e) { copied = Promise.resolve(false); }
+    const ok = await copied;
+    if (!ok) await M.download(await png, m.file);
+    const w = open(p.intent, '_blank');
+    if (w) { try { w.opener = null; } catch (e) { } }
+    const key = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘V' : 'Ctrl+V', msg = ok ? m.xCopied(key) : m.xSaved;
+    let a = null;
+    if (!w) { a = el('a', 'go', m.xOpen + ' ↗'); a.href = p.intent; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.onclick = () => { $('#toast').hidden = true; }; } // the browser stopped the new tab: one more press opens it
+    postNote(msg, a);
+  } catch (e) { console.error(e); }
+  finally { posting = false; btn.removeAttribute('aria-busy'); }
 }
 // the link-preview picture of make/ (tools only: __been.coverMake() in a 1200x630 window)
 async function coverMake(url) {
@@ -751,8 +806,9 @@ function setupMine() {
   const dev = el('a'); dev.id = 'mkdev'; dev.href = 'https://github.com/yizhouyu/scratch-map'; dev.target = '_blank'; dev.rel = 'noopener';
   foot.append(el('p', 'priv'), clear, back, dev);
   const acts = el('div'); acts.id = 'acts';
-  for (const [id, fn] of [['actcopy', b => copyLink(b)], ['actimg', () => saveImage()], ['actx', () => postX()]]) {
+  for (const [id, fn] of [['actcopy', b => copyLink(b)], ['actimg', () => saveImage()], ['actx', b => postX(b)]]) {
     const b = el('button', id === 'actcopy' ? 'pri' : ''); b.type = 'button'; b.id = id; b.onclick = () => fn(b); acts.append(b);
+    if (id === 'actx') b.onpointerdown = () => { minePng().catch(() => { }); }; // the picture is started as the finger or the button goes down, so that it is ready by the press
   }
   side.append(foot, acts);
 }
@@ -821,7 +877,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=7fd98a17', 'data/places.json?v=7fd98a17', 'data/us-states.json?v=7fd98a17', 'data/cn-provinces.json?v=7fd98a17', 'data/capitals.json?v=7fd98a17', 'data/aliases.json?v=7fd98a17'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=0b7b006f', 'data/places.json?v=0b7b006f', 'data/us-states.json?v=0b7b006f', 'data/cn-provinces.json?v=0b7b006f', 'data/capitals.json?v=0b7b006f', 'data/aliases.json?v=0b7b006f'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
