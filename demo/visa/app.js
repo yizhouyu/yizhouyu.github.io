@@ -1,6 +1,6 @@
-import { T } from './i18n.js?v=0ce406a5';
-import { createMap, project, W as MW, H as MH } from './map.js?v=0ce406a5';
-import { track, visit } from './track.js?v=0ce406a5';
+import { T } from './i18n.js?v=3625fb19';
+import { createMap, project, W as MW, H as MH } from './map.js?v=3625fb19';
+import { track, visit } from './track.js?v=3625fb19';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -127,7 +127,7 @@ function setText() {
   document.documentElement.lang = S.lang === 'zh' ? 'zh-Hans' : 'en';
   document.title = t.pageTitle;
   for (const [sel, val] of [['meta[name="description"]', t.pageDesc], ['meta[property="og:title"]', t.pageTitle], ['meta[property="og:description"]', t.pageDesc]]) { const m = document.querySelector(sel); if (m) m.setAttribute('content', val); }
-  $('#home').textContent = t.home; $('#aboutb').textContent = t.about; $('#lang').textContent = t.lang;
+  $('#home').textContent = t.home; $('#aboutb').textContent = t.about; $('#fbb').textContent = t.feedback; $('#lang').textContent = t.lang;
   $('#theme').title = t.theme; $('#theme').setAttribute('aria-label', t.theme);
   $('#h').textContent = t.h; $('#warnt').textContent = narrow820() ? t.warnShort : t.warnTop; $('#warnmore').textContent = t.warnMore; $('#map').setAttribute('aria-label', t.mapLabel);
   $('#zi').title = t.zoomIn; $('#zo').title = t.zoomOut; $('#zh').title = t.zoomHome;
@@ -523,7 +523,32 @@ function renderDetail() {
     four.append(b);
   }
   d.append(four, el('p', 'warn2', t.warnTop));
-  const rp = el('p', 'report'), ra = el('a', '', t.report); ra.href = reportUrl(p, s); ra.target = '_blank'; ra.rel = 'noopener noreferrer'; rp.append(ra); d.append(rp, credit());
+  // "This rule changed?": the feedback dialog for this passport x place (the GitHub issue stays as a link inside it)
+  const rp = el('p', 'report'), rb = el('button', '', t.report); rb.type = 'button';
+  rb.onclick = () => { track('report_error', Object.assign({ code: p.id }, ctx()), [p.id]); feedback(p, s); };
+  rp.append(rb); d.append(rp, credit());
+}
+// The feedback dialog (/assets/feedback.js, shared with the other pages, loaded on the first click). With a place it is
+// the rule report: identity, years, place and what the card says go with it, never the address or anything typed elsewhere.
+function feedback(p, s) {
+  const ver = new URL(import.meta.url).searchParams.get('v') || '';
+  const idl = t.ids[S.id] + (S.id === 'gc' ? t.paren(S.y >= 3 ? t.y3 : t.y0) : '');
+  const view = { identity: S.id, years: S.y >= 3 ? 3 : 0, region: S.reg };
+  if (S.cmp) view.compare = S.cmp;
+  if (S.sel) view.place = S.sel;
+  const o = { page: 'visa', lang: S.lang, ver, view, where: [t.fbWhere, idl, S.sel ? name(byId.get(S.sel)) : ''].filter(Boolean).join(' · '),
+    track: (n, q) => track(n, Object.assign(q, ctx()), [q.kind]) };
+  if (p) {
+    let chk = s.chk || (s.g && s.g.chk) || (s.cc && s.cc.chk) || DATA.meta.checked; if (!/^\d{4}-\d{2}-\d{2}$/.test(chk || '')) chk = '';
+    Object.assign(o, {
+      rule: { identity: S.id, years: S.id === 'gc' ? (S.y >= 3 ? 3 : 0) : null, country: p.id, shown: { s: s.s, d: String(s.d || '').slice(0, 40), chk } },
+      context: [idl + ' → ' + name(p), t.fbSays + lab(s) + (s.d && s.s !== 'home' ? ' · ' + dur(s.d) : '') + (chk ? t.fbChk(chk) : '')],
+      choices: ['free', 'voa', 'eta', 'visa', 'no'].map(k => [k, t.catShort[k]]).concat([['unsure', t.fbUnsure]]),
+      issueUrl: reportUrl(p, s),
+    });
+  }
+  // if the shared dialog is not there (a local test server, or the site not yet updated), the rule report falls back to the GitHub issue
+  import('/assets/feedback.js').then(m => m.openFeedback(o), () => { if (o.issueUrl) window.open(o.issueUrl, '_blank', 'noopener'); });
 }
 // a pre-filled GitHub issue (no server of ours): the place, the identity, what the card says and its sources, then room for what the reporter knows
 function reportUrl(p, s) {
@@ -617,7 +642,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=0ce406a5').then(r => r.json()), fetch('data/world.json?v=0ce406a5').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=3625fb19').then(r => r.json()), fetch('data/world.json?v=3625fb19').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
@@ -670,7 +695,15 @@ async function boot() {
     document.documentElement.dataset.theme = nx; store.set('theme', nx); try { localStorage.removeItem('visa.theme'); } catch (e) { } restyle();
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => restyle());
-  const fillAbout = () => { $('#aboutbody').innerHTML = t.aboutHtml; for (const dc of ['gc', 'vs']) { const cv = $('#cov-' + dc); if (cv) cv.replaceWith(coverage(dc)); } $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close'); };
+  const fillAbout = () => {
+    $('#aboutbody').innerHTML = t.aboutHtml; for (const dc of ['gc', 'vs']) { const cv = $('#cov-' + dc); if (cv) cv.replaceWith(coverage(dc)); } $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close');
+    // the readers thanked for a reported change (names as text, only those the owner approved)
+    if (DATA.meta.thanks && DATA.meta.thanks.length) $('#aboutbody').append(el('p', 'src', t.thanksLine(DATA.meta.thanks)));
+    // the last line of About: feedback (every width; the top-bar button is there only from 900 px)
+    const f = el('p', 'fbl'), b = el('button', '', t.feedback); b.type = 'button'; b.onclick = () => { $('#about').close(); feedback(); };
+    f.append(t.fbLine + (S.lang === 'zh' ? '' : ' '), b); $('#aboutbody').append(f);
+  };
+  $('#fbb').onclick = () => feedback();
   const openAbout = from => () => { track('open_about', { from }, [from]); fillAbout(); $('#about').showModal(); };
   $('#aboutb').onclick = openAbout('nav'); $('#warnmore').onclick = openAbout('notice');
   $('#aboutx').onclick = () => $('#about').close();
@@ -678,7 +711,6 @@ async function boot() {
   const outbound = e => {
     const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
     if (a.closest('.srcl') && S.sel) track('open_source', { code: S.sel, identity: S.id, host: host(a.href) }, [S.sel]);
-    else if (a.closest('.report')) track('report_error', Object.assign({ code: S.sel }, ctx()), [S.sel]);
     else if (a.closest('.credit')) track('follow_x', { where: a.closest('#detail') ? 'place' : a.closest('#about') ? 'about' : 'page' });
     else if (a.classList.contains('actx')) track('share_x', Object.assign({ scope: a.id === 'sharexp' ? 'place' : xMessage(null).scope }, ctx()), [a.id === 'sharexp' ? 'place' : xMessage(null).scope]);
     else if (a.classList.contains('gh')) track('open_github', { where: 'about' });
@@ -697,6 +729,6 @@ async function boot() {
   $('#q').addEventListener('blur', () => setTimeout(() => { if (!S.q.trim()) { document.documentElement.classList.remove('searching'); map.refit(); } }, 250));
   matchMedia('(max-width: 820px)').addEventListener('change', () => { update(); map.refit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ynote').hidden) { yInfo(false); $('#yinfo').focus(); return; } if (e.key === 'Escape' && S.sel && !$('#about').open) { const fs = S.fromSearch; select(null); if (fs) { clearSearch(true); renderList(); } } });
-  window.__visa = { shareX: SHARE_X, S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; update(); } };
+  window.__visa = { shareX: SHARE_X, reportUrl: () => S.sel ? reportUrl(byId.get(S.sel), st(byId.get(S.sel), S.id)) : null, S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; update(); } };
 }
 boot();
