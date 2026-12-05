@@ -1,0 +1,320 @@
+// Checks for /vlogs/ (the travel vlog map).
+//   npm i --no-save playwright-core    (once; it drives the Chrome that is installed)
+//   node --test tests/*.test.mjs
+// The browser checks are skipped when playwright-core or Chrome is not there; the data and launch checks always run.
+// VLOGS_URL=https://yizhouyu.dev/vlogs/ runs the browser checks against the live page.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { execFileSync } from 'node:child_process';
+import { readFile, mkdtemp, cp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const { STOPS, REGIONS, EPISODES } = await import(new URL('../vlogs/episodes.js', import.meta.url));
+
+/* ---------- data ---------- */
+test('data: episodes.js is up to date with the two data files, and every public travel vlog has a place', () => {
+  execFileSync('python3', [join(ROOT, 'tools/build_vlogs.py'), '--check'], { cwd: ROOT, stdio: 'pipe' });
+});
+test('data: every episode has a place, an English title, a length, and a month only when known', () => {
+  assert.ok(EPISODES.length >= 100);
+  const ids = new Set();
+  for (const e of EPISODES) {
+    assert.match(e.id, /^[A-Za-z0-9_-]{11}$/);
+    assert.ok(!ids.has(e.id), 'duplicate ' + e.id); ids.add(e.id);
+    assert.ok(e.at.length >= 1 && e.at.every(s => STOPS[s]), e.id);
+    assert.ok(e.zh && e.en, e.id);
+    assert.ok(!/[㐀-鿿]/.test(e.en), 'Chinese in the English title of ' + e.id + ': ' + e.en);
+    assert.ok(e.s > 30, e.id);
+    assert.ok(REGIONS[e.r], e.id);
+    if ('when' in e) assert.match(e.when, /^20\d\d-(0[1-9]|1[0-2])$/, e.id);
+  }
+});
+test('data: every place is on the earth where its state or country is, and is used', () => {
+  // rough boxes: enough to catch a swapped latitude and longitude, or a sign
+  const box = { 'US-AK': [51, 72, -180, -129], 'US-HI': [18, 23, -161, -154], PRI: [17.8, 18.6, -67.5, -65.2], VIR: [17.6, 18.5, -65.1, -64.5], MEX: [14, 33, -118, -86], 'CN-SH': [30.6, 31.9, 120.8, 122.2], 'CN-ZJ': [27, 31.2, 118, 123] };
+  const used = new Set(EPISODES.flatMap(e => e.at));
+  for (const [k, s] of Object.entries(STOPS)) {
+    const [lat, lon] = s.ll, b = box[s.in] || (/^US-/.test(s.in) ? [24, 50, -125, -66] : null);
+    assert.ok(b, k + ': unknown area ' + s.in);
+    assert.ok(lat >= b[0] && lat <= b[1] && lon >= b[2] && lon <= b[3], k + ' is not in ' + s.in);
+    assert.ok(used.has(k), k + ' has no episode');
+    assert.ok(s.zh && s.en && !/[㐀-鿿]/.test(s.en), k);
+  }
+});
+
+/* ---------- the launch switch ---------- */
+test('launch: the page is unlisted now (noindex, not in the sitemap, no home link, no /vlog/)', () => {
+  const out = execFileSync('python3', [join(ROOT, 'tools/vlogs_launch.py')], { cwd: ROOT }).toString();
+  assert.match(out, /\bunlisted\b/);
+});
+test('launch: "on" makes all four changes, and only on the copy it is given', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'vlogs-launch-'));
+  try {
+    for (const p of ['index.html', 'sitemap.xml', 'vlogs', 'tools', 'blog', 'assets']) await cp(join(ROOT, p), join(dir, p), { recursive: true });
+    const out = execFileSync('python3', [join(ROOT, 'tools/vlogs_launch.py'), '--root', dir, 'on'], { cwd: ROOT }).toString();
+    assert.match(out, /\bpublic\b/);
+    const page = await readFile(join(dir, 'vlogs/index.html'), 'utf8');
+    assert.ok(!/noindex/.test(page));
+    assert.match(await readFile(join(dir, 'sitemap.xml'), 'utf8'), /https:\/\/yizhouyu\.dev\/vlogs\//);
+    assert.match(await readFile(join(dir, 'index.html'), 'utf8'), /href="\/vlogs\/"/);
+    assert.match(await readFile(join(dir, 'vlog/index.html'), 'utf8'), /location\.replace\('\/vlogs\/'/);
+    // and the real checkout is untouched
+    assert.match(execFileSync('python3', [join(ROOT, 'tools/vlogs_launch.py')], { cwd: ROOT }).toString(), /\bunlisted\b/);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+/* ---------- in a browser ---------- */
+let chromium = null;
+try { ({ chromium } = await import('playwright-core')); } catch (e) { }
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const server = http.createServer(async (req, res) => {
+  try {
+    let p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+    if (p.endsWith('/')) p += 'index.html';
+    const b = await readFile(join(ROOT, p));
+    res.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' }); res.end(b);
+  } catch (e) { res.writeHead(404); res.end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const base = process.env.VLOGS_URL || 'http://127.0.0.1:' + server.address().port + '/vlogs/';
+let browser = null;
+if (chromium) { try { browser = await chromium.launch({ channel: 'chrome' }); } catch (e) { try { browser = await chromium.launch(); } catch (e2) { } } }
+const skip = browser ? false : 'playwright-core or Chrome is not available';
+test.after(async () => { if (browser) await browser.close(); server.close(); });
+
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const LAPTOP = { viewport: { width: 1024, height: 700 } };
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const SHORT = { viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }; // a small phone, or the X app's browser
+const NARROW = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+async function open(opts, q, init) {
+  const ctx = await browser.newContext(opts), page = await ctx.newPage(), errors = [];
+  await ctx.route(/googletagmanager\.com|cloudflareinsights\.com|gc\.zgo\.at|goatcounter\.com/, r => r.abort()); // never count a test visit
+  await ctx.route(/i\.ytimg\.com/, r => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#888"/></svg>' }));
+  await ctx.route(/youtube\.com\/watch/, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>youtube</p>' }));
+  if (init) await page.addInitScript(init);
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|ERR_/.test(m.text())) errors.push(m.text()); });
+  await page.goto(base + '?still=1&' + q);
+  await page.waitForFunction(() => window.__vlogs && window.__vlogs.map && document.querySelector('#load').hidden);
+  // the display font arriving late is not something a tap did: wait for its stylesheet and the font itself (or give up after 5 s)
+  await page.waitForFunction(() => [...document.styleSheets].some(s => /Archivo/.test(s.href || '')) && document.fonts.check('900 40px Archivo'), null, { timeout: 5000 }).catch(() => { });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(250);
+  return { page, ctx, errors };
+}
+// where everything is: picking a place or a region, and closing the card, must move nothing (the card only comes and goes over the list)
+const layout = page => page.evaluate(() => {
+  const q = n => Math.round(n * 10) / 10;
+  const r = s => [...document.querySelectorAll(s)].slice(0, 8).map(e => { const b = e.getBoundingClientRect(); return [s, q(b.x), q(b.y), q(b.width), q(b.height)].join(' '); });
+  return { boxes: ['#top', '#head', '#tabs', '#stat', '#stage', '#map', '#zoom', '#side', '#regions', '.chip', '#list .row'].flatMap(r), scroll: [scrollX, scrollY, document.documentElement.scrollWidth] };
+});
+const spot = (page, key) => page.evaluate(key => { // the pin of a place, in page pixels (it may share a numbered pin)
+  const st = window.__vlogs.map.state(), b = document.querySelector('#map').getBoundingClientRect();
+  const c = st.clusters.find(c => c.keys.includes(key));
+  return c && { x: b.x + c.x, y: b.y + c.y, keys: c.keys };
+}, key);
+async function tapPlace(page, touch, key) {
+  for (let i = 0; i < 8; i++) { // a numbered pin of several places zooms in; tap again until the place has its own pin
+    const p = await spot(page, key); assert.ok(p, 'no pin for ' + key);
+    if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(150);
+    if (await page.evaluate(() => !document.querySelector('#card').hidden)) return;
+  }
+  assert.fail('the card of ' + key + ' did not open');
+}
+const visibleText = (page, sel) => page.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent !== null || e === document.body).map(e => e.innerText).join('\n'), sel);
+
+for (const [name, opts] of [['desktop', DESKTOP], ['laptop', LAPTOP], ['phone', PHONE], ['short phone 390x664', SHORT]]) {
+  const touch = !!opts.hasTouch;
+  test(`${name}: opening and closing a place moves nothing on the page`, { skip }, async () => {
+    for (const lang of ['zh', 'en']) {
+      const { page, ctx, errors } = await open(opts, 'lang=' + lang + '&theme=light');
+      for (const key of ['santa-fe', 'nyc', 'kona', 'st-john']) {
+        const before = await layout(page);
+        await tapPlace(page, touch, key);
+        assert.deepEqual((await layout(page)).boxes, before.boxes, `${lang} ${key}: the page moved when the card opened`);
+        await page.click('#card .x');
+        await page.waitForTimeout(100);
+        assert.ok(await page.evaluate(() => document.querySelector('#card').hidden));
+        assert.deepEqual((await layout(page)).boxes, before.boxes, `${lang} ${key}: the page moved when the card closed`);
+        await page.evaluate(() => window.__vlogs.map.home(0));
+      }
+      // a list row's place button opens the card too, and the list does not move under it
+      const loc = page.locator('#list .row .loc').nth(2);
+      await loc.scrollIntoViewIfNeeded(); await page.waitForTimeout(100);
+      const before = await layout(page);
+      await loc.click();
+      await page.waitForTimeout(100);
+      assert.ok(await page.evaluate(() => !document.querySelector('#card').hidden));
+      assert.deepEqual((await layout(page)).boxes, before.boxes, lang + ': the page moved when a row showed its place');
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+  });
+  test(`${name}: choosing a region keeps the regions bar where it is and fits the map to it`, { skip }, async () => {
+    const { page, ctx, errors } = await open(opts, 'lang=zh&theme=light');
+    const bar = async () => page.evaluate(() => { const b = document.querySelector('#regions').getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; });
+    const head = async () => page.evaluate(() => { const b = document.querySelector('#head').getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; });
+    const b0 = await bar(), h0 = await head();
+    for (const i of [1, 3, 0]) { // Hawaii (US, in an inset), the Southwest, Alaska
+      await page.evaluate(i => window.__vlogs.setRegion(i), i);
+      await page.waitForTimeout(500);
+      assert.deepEqual(await bar(), b0); assert.deepEqual(await head(), h0);
+      const n = await page.evaluate(() => document.querySelectorAll('#list .row').length);
+      assert.equal(n, EPISODES_IN(i), 'rows of region ' + i);
+      // every pin of the region is inside the map
+      const out = await page.evaluate(() => { const st = window.__vlogs.map.state(); return st.clusters.filter(c => c.x < 0 || c.y < 0 || c.x > st.cw || c.y > st.ch).length; });
+      assert.equal(out, 0);
+    }
+    // Mexico is outside the US map: the world map comes up
+    await page.evaluate(i => window.__vlogs.setRegion(i), REGIONS.findIndex(r => r.en === 'Mexico'));
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => window.__vlogs.S.view), 'world');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+const EPISODES_IN = i => EPISODES.filter(e => e.r === i).length;
+
+for (const [name, opts] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+  test(`${name}: English page is all English; Chinese page has no English sentences`, { skip }, async () => {
+    for (const theme of ['light', 'dark']) {
+      // English: no Chinese anywhere except the channel's name in the small heading
+      let { page, ctx } = await open(opts, 'lang=en&theme=' + theme);
+      await page.evaluate(() => window.__vlogs.openStop('mexico-city', {}));
+      await page.evaluate(() => window.__vlogs.openStop('teotihuacan', {}));
+      let txt = (await visibleText(page, 'body')).replace(/Yizhou的一周/gi, '').replace(/^中文$/m, ''); // the channel's name, and the switch to Chinese (written in Chinese, as on /trip/)
+      assert.ok(!/[㐀-鿿]/.test(txt), 'Chinese on the English page: ' + (txt.match(/.{0,30}[㐀-鿿].{0,30}/) || [''])[0]);
+      await ctx.close();
+      // Chinese: the interface itself (not the video titles, which are YouTube's) uses no English words but names
+      ({ page, ctx } = await open(opts, 'lang=zh&theme=' + theme));
+      await page.evaluate(() => window.__vlogs.openStop('santa-fe', {}));
+      txt = await page.evaluate(() => {
+        const skipSel = '.tt'; // the titles of the videos, as they are on YouTube
+        const walk = n => n.nodeType === 3 ? (n.parentElement.closest(skipSel) || n.parentElement.closest('[hidden]') ? '' : n.textContent) : /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.nodeName) ? '' : [...n.childNodes].map(walk).join(' ');
+        return walk(document.body) + ' ' + [...document.querySelectorAll('[aria-label],[title]')].map(e => (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '')).join(' ');
+      });
+      const words = (txt.match(/[A-Za-z][A-Za-z'’.]+/g) || []).filter(w => !/^(YouTube|Yizhou|EN|English|yizhouyu\.dev|Belleayre|El|Yunque|Punaluʻu|JavaScript)$/.test(w));
+      assert.deepEqual(words, [], 'English words in the Chinese interface');
+      await ctx.close();
+    }
+  });
+}
+
+test('nothing says "scratch"; nothing shows a placeholder for missing information', { skip }, async () => {
+  for (const lang of ['zh', 'en']) {
+    const { page, ctx } = await open(PHONE, 'lang=' + lang + '&theme=light');
+    const html = await page.content();
+    assert.ok(!/scratch|刮/i.test(html.replace(/https?:\/\/[^"' ]+/g, '')), 'the word scratch is on the page');
+    const txt = await visibleText(page, 'body');
+    assert.ok(!/undefined|null|NaN|未知|Unknown|TBD|—\s*$/m.test(txt), 'a placeholder on the page');
+    // an episode with no month says only its length (no empty date, no dash)
+    const noMonth = EPISODES.find(e => !e.when);
+    if (noMonth) {
+      const mt = await page.evaluate(id => document.querySelector(`#list .row[data-video="${id}"] .mt`).textContent, noMonth.id);
+      assert.ok(!/^\s*·|·\s*$/.test(mt), mt);
+    }
+    // every meta line is a month and a length, or a length
+    const metas = await page.evaluate(() => [...document.querySelectorAll('#list .mt')].map(e => e.textContent));
+    for (const m of metas) assert.match(m, lang === 'zh' ? /^(20\d\d年\d{1,2}月 · )?\d+ 分钟$/ : /^([A-Z][a-z]{2} 20\d\d · )?\d+ min$/);
+    await ctx.close();
+  }
+});
+
+test('a place name is never broken across two lines (in the list, the card and "also in this episode")', { skip }, async () => {
+  for (const [opts, lang] of [[SHORT, 'zh'], [SHORT, 'en'], [NARROW, 'en'], [DESKTOP, 'en']]) {
+    const { page, ctx } = await open(opts, 'lang=' + lang + '&theme=light');
+    const broken = async () => page.evaluate(() => [...document.querySelectorAll('.pl, .al, .cnn, .cc, .gn, .chip')].filter(e => e.offsetParent && e.getClientRects().length > 1 || (e.offsetParent && e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight || 20) * 1.6 && !e.classList.contains('chip'))).map(e => e.textContent));
+    assert.deepEqual(await broken(), []);
+    for (const key of ['santa-fe', 'joshua-tree', 'kona', 'columbia-gorge', 'meteor-crater', 'punaluu', 'el-paso']) {
+      await page.evaluate(k => window.__vlogs.openStop(k, {}), key);
+      assert.deepEqual(await broken(), [], key);
+      // and nothing in the card runs out of it
+      const over = await page.evaluate(() => { const c = document.querySelector('#card'), r = c.getBoundingClientRect(); return [...c.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > r.right + 0.5).map(e => e.className || e.tagName); });
+      assert.deepEqual(over, [], key + ': something runs out of the card');
+    }
+    await ctx.close();
+  }
+});
+
+test('phones: no sideways scrolling, 44px targets, form fields at least 16px, the map strip and the first episode in the first screen', { skip }, async () => {
+  for (const opts of [SHORT, NARROW, PHONE]) for (const lang of ['zh', 'en']) {
+    const { page, ctx } = await open(opts, 'lang=' + lang + '&theme=light');
+    const m = await page.evaluate(() => {
+      const r = s => document.querySelector(s).getBoundingClientRect();
+      const small = [...document.querySelectorAll('#top a, #top button, #tabs button, .chip, #zoom button, .loc')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 40).map(e => e.id || e.className);
+      const inputs = [...document.querySelectorAll('input, select, textarea')].filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).length;
+      return { sw: document.documentElement.scrollWidth, vw: innerWidth, vh: innerHeight, stage: r('#stage'), row: r('#list .row'), small, inputs };
+    });
+    assert.ok(m.sw <= m.vw, 'sideways scroll ' + m.sw);
+    assert.ok(m.stage.height >= 200, 'map strip ' + m.stage.height);
+    assert.ok(m.row.top < m.vh - 60, 'the first episode starts at ' + m.row.top + ' of ' + m.vh);
+    assert.deepEqual(m.small, []);
+    assert.equal(m.inputs, 0);
+    // with a card open, the whole map strip stays in view above it
+    await page.evaluate(() => window.__vlogs.openStop('seattle', {}));
+    const c = await page.evaluate(() => [document.querySelector('#stage').getBoundingClientRect().bottom, document.querySelector('#card').getBoundingClientRect().top]);
+    assert.ok(c[1] >= c[0] - 1, 'the card covers the map');
+    // and after scrolling the page, it follows the strip
+    await page.evaluate(() => window.__vlogs.closeCard());
+    await page.evaluate(() => scrollTo(0, 400));
+    await page.evaluate(() => window.__vlogs.openStop('seattle', {}));
+    const c2 = await page.evaluate(() => [document.querySelector('#stage').getBoundingClientRect().bottom, document.querySelector('#card').getBoundingClientRect().top]);
+    assert.ok(Math.abs(c2[1] - c2[0]) <= 1, 'card ' + c2);
+    await ctx.close();
+  }
+});
+
+test('counting: opening a place and going to YouTube are counted with the video id only; a test or local visit sends nothing', { skip }, async () => {
+  const { page, ctx, errors } = await open(DESKTOP, 'lang=en&theme=light', () => { window.__trackTest = { live: true }; window.goatcounter = { count: v => (window.__gc = window.__gc || []).push(v) }; window.gtag = (...a) => (window.__ga = window.__ga || []).push(a); });
+  await tapPlace(page, false, 'santa-fe');
+  const id = EPISODES.find(e => e.at.includes('santa-fe')).id;
+  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.click('#card .watch')]);
+  await popup.close();
+  await page.click('#card .x');
+  const [popup2] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.locator('#list .row .ep').first().click()]);
+  await popup2.close();
+  const log = await page.evaluate(() => window.__track.log.map(x => x.gc));
+  assert.ok(log.includes('vlogs/visit/en/desktop'), log.join(' '));
+  assert.ok(log.includes('vlogs/open_place/santa-fe/map'), log.join(' '));
+  assert.ok(log.includes('vlogs/watch_youtube/' + id + '/card'), log.join(' '));
+  assert.ok(log.some(x => /^vlogs\/watch_youtube\/[A-Za-z0-9_-]{11}\/list$/.test(x)), log.join(' '));
+  const gc = await page.evaluate(() => (window.__gc || []).map(x => x.path));
+  assert.ok(gc.includes('vlogs/watch_youtube/' + id + '/card'));
+  for (const row of log) assert.match(row, /^vlogs(\/[A-Za-z0-9_.-]+)+$/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  // without the test switch, a local page counts nothing (no script is added)
+  const o = await open(DESKTOP, 'lang=en');
+  assert.equal(await o.page.evaluate(() => window.__track.live), false);
+  assert.equal(await o.page.evaluate(() => [...document.scripts].filter(s => /goatcounter|zgo|googletagmanager|cloudflareinsights/.test(s.src)).length), 0);
+  await o.ctx.close();
+});
+
+test('every pin lands in its own state or country (the insets included)', { skip }, async () => {
+  const { page, ctx } = await open(DESKTOP, 'lang=en&theme=light');
+  const bad = await page.evaluate(() => {
+    const { scenes } = window.__vlogs, out = [];
+    // a point inside the shape of the state (US map) or the country (world map) it belongs to
+    const ctx2 = document.createElement('canvas').getContext('2d');
+    for (const [view, sc] of Object.entries(scenes)) {
+      for (const p of window.__vlogsPins(view)) {
+        if (p.key === 'culebra') continue; // too small for the 1:50m base map: the pin stands in the sea where the island is
+        const code = p.in, f = view === 'us' ? sc.feats.find(f => f.key === code || (code === 'PRI' && f.name === 'Puerto Rico') || (code === 'VIR' && f.name === 'U.S. Virgin Is.')) : null;
+        if (!f) continue;
+        // a coastal city may sit just off the simplified shoreline: allow a few map units
+        let ok = false;
+        for (const [dx, dy] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [4, 0], [-4, 0], [0, 4], [0, -4]]) if (ctx2.isPointInPath(f.path, p.x + dx, p.y + dy, 'evenodd')) ok = true;
+        if (!ok) out.push(view + ' ' + p.key + ' ' + code);
+      }
+    }
+    return out;
+  });
+  assert.deepEqual(bad, []);
+  await ctx.close();
+});

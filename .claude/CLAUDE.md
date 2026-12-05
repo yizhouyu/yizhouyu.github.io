@@ -26,6 +26,8 @@ sitemap.xml, robots.txt Add each new post to sitemap.xml
 blog/feed.xml           RSS feed, generated from blog/index.html by tools/build_feed.py (rerun after adding a post)
 weeks/                  Served by a separate app; do not touch
 trip/                   Map of where we have been, generated from yizhouyu/scratch-map; see "Trip map" below (been/, trips/ redirect to it)
+vlogs/                  Travel vlog map: every travel episode pinned where it was filmed; see "Vlog map" below
+tests/                  Browser and data checks for /vlogs/ (node --test tests/*.test.mjs)
 ```
 
 **Cache-busting:** pages link `/assets/site.css?v=<hash>` and `/assets/site.js?v=<hash>` (GitHub Pages caches assets ~10 min). After editing either file, bump the hash in every page: `python3 -c "import hashlib;print(hashlib.md5(open('assets/site.css','rb').read()).hexdigest()[:8])"` (same for site.js), then replace the `?v=` value in index.html, blog/index.html, 404.html and every blog/posts/*/index.html (and the new-post template).
@@ -70,6 +72,16 @@ The repo is public, so private pages are encrypted locally and only ciphertext i
 - Rules for the data, from the owner: only places actually visited (no bookings, plans or airport transfers); a place's card names only sights inside that place (check which side of Lake Tahoe, the Columbia River Gorge, Death Valley); a trip that covered several places gives each its own words; no placeholder text for a missing date or place, leave it out; who went is recorded as together / both of us (not on the same trip) / I went / my wife went, and the public files never name her; the interface never says "scratch" ("Not been to yet"). His Notion database "What we've done together" (rows tagged Travel) is the authority for trips they took together.
 - `/been/` and `/trips/` are redirect pages to `/trip/`; the copy that the scratch-map repository publishes at `/scratch-map/` also sends visitors to `/trip/`.
 - The page loads the site's analytics from a small host-gated script instead of the verbatim block (so copies of the template do not report to the owner's accounts), and uses system CJK fonts, so it is outside `tools/cjk_subset.py`.
+
+## Vlog map (`/vlogs/`)
+
+Every public travel vlog of the channel (Yizhou的一周), pinned where it was filmed; a pin opens the episodes made there and every thumbnail goes to YouTube. Unlisted until the owner approves it live: `noindex`, not in `sitemap.xml`, no home link, no `/vlog/` redirect. Going public is one switch: `python3 tools/vlogs_launch.py on` (makes those four changes and refreshes the CJK subsets), committed on its own.
+
+- Data: `tools/vlog_youtube.json` (public facts from YouTube, written by `python3 tools/build_vlogs.py --pull`, read-only with the youtube-manager OAuth token; never edit by hand) and `tools/vlog_places.json` (by hand: one row per video, `at` = the places, `why` = the evidence; one row per place in `stops`). `python3 tools/build_vlogs.py` writes `vlogs/episodes.js` and stamps the `?v=` hashes of the page's own files.
+- A new episode: `python3 tools/build_vlogs.py --pull`; it stops and prints a suggested row for every public travel vlog without a place. Check the place against the video (title, description, the recording location in Studio), add the row, run it again, then `node --test tests/*.test.mjs` (`npm i --no-save playwright-core` once).
+- Which videos: public, in a regional travel playlist (`REGIONAL` in `build_vlogs.py`), not in the Shorts playlist. Private, unlisted and scheduled videos are never stored.
+- The base maps come from `/trip/` at run time (`/trip/geo.js`, `/trip/data/world.json`, `/trip/data/us-states.json`), so the shapes and insets match that map. The pins use the site accent; the three "who has been" colours of `/trip/` are not used here.
+- Analytics come from `vlogs/track.js`, host-gated like `/trip/` (events `vlogs/open_place/<place>/<from>`, `vlogs/watch_youtube/<video id>/<card|list>`, `vlogs/locate_video/<id>`, `vlogs/choose_region/<region>`). Uses system CJK fonts, so it is outside `tools/cjk_subset.py`.
 
 ## Chinese fonts (CJK subsets)
 

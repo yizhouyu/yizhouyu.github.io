@@ -1,0 +1,201 @@
+/* /vlogs/: the travel vlog map. Same tokens and type as /trip/ (macaron, design_spec.md); every colour is a variable below.
+   Added for this page: --land / --land-line (all land is the same: nothing here says who has been where), and the pin
+   colours, which are the site's accent. The three "who has been" colours of /trip/ are not used here. */
+:root{
+  --bg:#FFFFFF;--bg-2:#F4F8FB;--ink:#1B2233;--ink-2:#3C4558;--muted:#5F6B80;--line:#DCE4EC;--accent:#1E45FF;--on-accent:#FFFFFF;
+  --sea:#D6ECF8;--sea-line:#C2DFF1;--coast:#9CC6E2;--blank:#B5D2E5;--blank-line:#86B2D0;--halo:#FFFFFF;
+  --sel:#1E45FF;--shadow:rgba(27,34,51,.30);
+  --land:#FFFFFF;--land-line:#C9D8E6;
+  --pin:#1E45FF;--pin-ring:#FFFFFF;--on-pin:#FFFFFF;--pin-shadow:rgba(30,69,255,.20);
+  --r-s:3px;--r-m:6px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
+  --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--blank:#254A74;--blank-line:#3F6A9A;--halo:#0F2740;
+  --sel:#8AA2FF;--shadow:rgba(0,0,0,.55);
+  --land:#1C2638;--land-line:#2E3D57;
+  --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
+  --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--blank:#254A74;--blank-line:#3F6A9A;--halo:#0F2740;
+  --sel:#8AA2FF;--shadow:rgba(0,0,0,.55);
+  --land:#1C2638;--land-line:#2E3D57;
+  --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);
+}
+:root{
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --disp:"Archivo",var(--font);
+  --topbar:56px;--map-h:240px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
+:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+p,h1,h2,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cap{font:700 12px/1.3 var(--disp);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+:lang(zh-Hans) .cap{font-weight:600;letter-spacing:.08em;text-transform:none}
+.d{font-family:var(--disp);font-weight:900;font-stretch:112%;text-transform:uppercase;letter-spacing:-.015em;line-height:.95}
+
+/* top bar: the geometry of /trip/ */
+#top{position:fixed;inset:0 0 auto 0;height:var(--topbar);display:flex;align-items:center;gap:20px;padding:0 28px;z-index:5;font-size:14px;color:var(--muted);pointer-events:none}
+#top>*{pointer-events:auto}
+#top .sp{flex:1;pointer-events:none}
+#top a,#top button{min-height:40px;display:inline-flex;align-items:center;text-decoration:none;color:var(--muted);white-space:nowrap;font-weight:500}
+#top a:hover,#top button:hover{color:var(--ink)}
+#top .ic{width:20px;justify-content:center}
+#home{position:relative}
+#home::before{content:"";position:absolute;inset:6px -10px;z-index:-1;background:color-mix(in srgb,var(--bg) 88%,transparent);border-radius:6px}
+#lang{min-width:2.6em;justify-content:center}
+
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"stage head" "stage side"}
+#stage{grid-area:stage;position:relative;min-width:0;min-height:0;background:var(--sea)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-3px}
+#map.drag{cursor:grabbing}
+#load{position:absolute;inset:0;display:grid;place-items:center;padding:0 24px;text-align:center;color:var(--ink-2);pointer-events:none}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:4px;white-space:nowrap;z-index:2}
+#zoom{position:absolute;right:28px;bottom:24px;display:flex;flex-direction:column;border:1px solid var(--line);background:var(--bg);border-radius:var(--r-m);overflow:hidden}
+#zoom button{width:36px;height:36px;display:grid;place-items:center;font-size:18px;color:var(--ink-2);border-bottom:1px solid var(--line)}
+#zoom button:last-child{border-bottom:0}
+#zoom button:hover{background:var(--bg-2);color:var(--ink)}
+
+#head{grid-area:head;padding:68px 28px 16px;border-left:1px solid var(--line);background:var(--bg)}
+#h{font-size:34px;margin-top:8px}
+:lang(zh-Hans) #h{font-family:var(--font);font-weight:700;letter-spacing:.02em;font-size:30px;line-height:1.15;text-transform:none}
+#tabs{display:inline-flex;margin-top:16px;border:1px solid var(--ink)}
+#tabs button{min-height:36px;padding:0 16px;font:700 13px/1 var(--disp);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+#tabs button+button{border-left:1px solid var(--ink)}
+#tabs button.on{background:var(--ink);color:var(--bg)}
+#tabs button:not(.on):hover{background:var(--bg-2)}
+:lang(zh-Hans) #tabs button{font-family:var(--font);font-weight:600;letter-spacing:0}
+#stat{display:flex;align-items:baseline;gap:10px;margin-top:16px}
+#num{font:900 64px/.9 var(--disp);font-stretch:112%;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent);min-width:2ch}
+#unit{font:700 14px/1.2 var(--disp);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+:lang(zh-Hans) #unit{font-family:var(--font);text-transform:none;letter-spacing:0;font-size:15px}
+#sub{margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+
+#side{grid-area:side;border-left:1px solid var(--line);border-top:1px solid var(--line);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;min-height:0}
+/* the regions: one row that scrolls sideways, always the same height, so choosing one moves nothing */
+#regions{position:sticky;top:0;z-index:1;display:flex;gap:8px;height:56px;align-items:center;padding:0 28px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:var(--bg);border-bottom:1px solid var(--line)}
+#regions::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;font-size:13.5px;font-weight:600;color:var(--ink-2);background:var(--bg);white-space:nowrap}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+.chip:hover{background:var(--bg-2)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip.on b{color:var(--bg)}
+
+.grp{border-bottom:1px solid var(--line)}
+.gh{display:flex;align-items:baseline;gap:10px;padding:16px 22px 6px 28px;font-size:15px;font-weight:700}
+:lang(zh-Hans) .gh{font-weight:600}
+.gn{font-size:13px;font-weight:500;color:var(--muted)}
+.row{position:relative;padding:8px 22px 10px 28px}
+.row.on{background:var(--bg-2)}
+.ep{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;align-items:start;text-decoration:none;color:inherit}
+.th{position:relative;display:block;aspect-ratio:16/9;border-radius:var(--r-s);overflow:hidden;background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line)}
+.th img{display:block;width:100%;height:100%;object-fit:cover}
+.play{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,#000 55%,transparent)}
+.play::after{content:"";position:absolute;left:8.5px;top:6px;border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent #fff}
+.tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tt{font-size:14.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.ep:hover .tt{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.mt{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.loc{display:flex;align-items:center;gap:5px;margin:2px 0 0 140px;min-height:32px;max-width:calc(100% - 140px);font-size:12.5px;color:var(--ink-2);text-align:left}
+.loc:hover{color:var(--accent)}
+.pi{flex:none;color:var(--accent)}
+.places{min-width:0}
+.pl{white-space:nowrap}
+.dot{color:var(--muted)}
+
+#foot{display:flex;flex-wrap:wrap;gap:6px 22px;padding:16px 28px 24px;font-size:13.5px}
+#foot a{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:32px;display:inline-flex;align-items:center}
+#foot a:hover{color:var(--ink);text-decoration-color:var(--accent)}
+
+/* the card of one place lies over the list: opening or closing it moves nothing on the page */
+#card{grid-area:side;z-index:2;background:var(--bg);border-left:1px solid var(--line);border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;padding:0 22px 24px 28px}
+.ch{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:1;background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line)}
+.cn{flex:1;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;font-size:19px;font-weight:700;line-height:1.3}
+:lang(zh-Hans) .cn{font-weight:600}
+.cnn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cc{font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.ch .x{flex:none;width:36px;height:36px;font-size:22px;color:var(--muted)}
+.ch .x:hover{color:var(--ink)}
+.ceps li{padding:14px 0;border-bottom:1px solid var(--line)}
+.ceps li:last-child{border-bottom:0}
+.ceps li.hit{background:linear-gradient(var(--bg-2),var(--bg-2)) no-repeat -28px 0/calc(100% + 50px) 100%}
+.ep.big{grid-template-columns:144px minmax(0,1fr)}
+.ep.big .tt{-webkit-line-clamp:unset;display:block} /* the card shows the whole title */
+.also{margin:8px 0 0 156px;font-size:12.5px;color:var(--muted)}
+.al{white-space:nowrap}
+.watch{display:inline-flex;align-items:center;min-height:32px;margin:4px 0 0 156px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
+.watch:hover{color:var(--accent)}
+
+@media (max-width:760px),(max-height:559px){
+  /* the page scrolls as a whole; the map stays in a strip under the top bar, the regions under the map */
+  :root{--topbar:48px}
+  html,body{height:auto}
+  body{overflow:auto}
+  #top{height:calc(var(--topbar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));gap:16px;background:var(--bg);border-bottom:1px solid var(--line)}
+  #top a,#top button{min-height:44px}
+  #top .ic{width:44px}
+  #home::before{display:none}
+  #app{position:static;display:block}
+  #head{padding:calc(var(--topbar) + 12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border-left:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:end}
+  #kicker{grid-column:1/3}
+  #h{grid-column:1;font-size:26px;margin-top:4px}
+  :lang(zh-Hans) #h{font-size:24px}
+  #stat{grid-column:2;grid-row:2;margin:0;gap:6px;justify-content:flex-end}
+  #num{font-size:40px;text-align:right}
+  #unit{font-size:12px;max-width:6.5em;line-height:1.15}
+  :lang(zh-Hans) #unit{font-size:13px}
+  #tabs{grid-column:1/3;justify-self:start;margin-top:12px}
+  #tabs button{min-height:44px;padding:0 16px}
+  #sub{grid-column:1/3;font-size:12.5px;margin-top:8px}
+  #stage{position:sticky;top:calc(var(--topbar) + env(safe-area-inset-top));z-index:3;height:var(--map-h);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  /* + and "whole map" stand at the right edge, half way down: the map keeps a strip free for them (see pad() in app.js),
+     which is the Atlantic on the US map, so they never cover a pin there */
+  #zoom{right:4px;top:50%;bottom:auto;transform:translateY(-50%);border-radius:var(--r-m);background:color-mix(in srgb,var(--bg) 88%,transparent)}
+  #zoom button{width:44px;height:44px;background:none}
+  #zo{display:none!important} /* touch: pinch to zoom out; + and "whole map" stay */
+  #side{border-left:0;border-top:0;overflow:visible;padding-bottom:env(safe-area-inset-bottom)}
+  #regions{top:calc(var(--topbar) + var(--map-h) + env(safe-area-inset-top));height:56px;padding:0 max(16px,env(safe-area-inset-left));z-index:3}
+  .chip{height:40px;padding:0 14px;font-size:14px}
+  .gh{padding:14px 16px 4px}
+  .row{padding:8px 16px 8px}
+  .ep{grid-template-columns:112px minmax(0,1fr);gap:10px}
+  .tt{font-size:14px;-webkit-line-clamp:3}
+  .loc{margin:-2px 0 0 122px;max-width:calc(100% - 122px);min-height:40px}
+  #foot{padding:14px 16px 24px}
+  #foot a{min-height:44px}
+  /* the card: from under the map to the bottom of the screen, over the list; the map above stays in view */
+  #card{position:fixed;left:0;right:0;top:calc(var(--topbar) + var(--map-h) + env(safe-area-inset-top));bottom:0;z-index:4;border-left:0;padding:0 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 16px var(--shadow)}
+  .ch{padding:6px 0 6px}
+  .ch .x{width:44px;height:44px;margin-right:-8px}
+  .ceps li{padding:12px 0}
+  .ep.big{grid-template-columns:128px minmax(0,1fr)}
+  .also{margin-left:138px}
+  .watch{margin-left:138px;min-height:44px}
+}
+/* a small phone held upright (iPhone SE, or 664 high inside an in-app browser): the head gets smaller, the map keeps a
+   third of the screen and the first rows of the list show */
+@media (max-width:760px) and (max-height:700px){
+  :root{--map-h:210px}
+  #head{padding-top:calc(var(--topbar) + 8px + env(safe-area-inset-top));padding-bottom:8px}
+  #kicker{display:none}
+  #h{font-size:22px;margin-top:0;line-height:1.05}
+  :lang(zh-Hans) #h{font-size:21px}
+  #stat{grid-row:1;align-self:center}
+  #num{font-size:32px}
+  #tabs{margin-top:8px}
+  #tabs button{min-height:40px}
+  #sub{display:none}
+}
+/* a phone on its side: one screen high, the map beside nothing; keep it short */
+@media (max-height:559px) and (min-width:761px){:root{--map-h:200px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
