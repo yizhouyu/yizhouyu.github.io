@@ -207,13 +207,32 @@ export function createPinMap(canvas, opt) {
     }
     return best;
   }
-  // a pin with one place opens it; a numbered pin of several places zooms in until they come apart; land away from a pin
-  // opens the state or country there
+  // a pin with one place opens it; a numbered pin of several places zooms in just far enough for them to start coming apart
+  // (never so far that only the state lines are left) and hands its places to the page, which lists their episodes; land away
+  // from a pin opens the state or country there
   function pick(c, p) {
     if (!c) { const f = p && land(p[0], p[1]); if (f && opt.onLand) opt.onLand(f); else opt.onPick && opt.onPick(null); return; }
     if (c.key) { opt.onPick && opt.onPick(c.key); return; }
-    if (k >= KMAX * kMin * 0.999) { opt.onPick && opt.onPick(c.keys[0]); return; }
-    focus(c.keys, 12);
+    spread(c.keys);
+    opt.onGroup ? opt.onGroup(c.keys) : opt.onPick && opt.onPick(c.keys[0]);
+  }
+  // how many groups these pins make at zoom kk (the same merging as cluster(), on these pins only)
+  function groupsAt(keys, kk) {
+    const ps = pins.filter(p => keys.includes(p.key)).sort((a, b) => b.n - a.n || (a.key < b.key ? -1 : 1)), out = [];
+    for (const p of ps) { const x = p.x * kk, y = p.y * kk; if (!out.some(c => Math.hypot(c[0] - x, c[1] - y) < MERGE)) out.push([x, y]); }
+    return out.length;
+  }
+  // zoom in on a numbered pin: the smallest step at which it comes apart, and a little more so the parts read as separate pins;
+  // at most 4 times closer in one go and never closer than its places' box needs. The centre is the middle of its places.
+  function spread(keys, ms) {
+    const b = boxOf(keys); if (!b) return;
+    const { p, aw, ah } = area(), room = 56, w = b[2] - b[0], h = b[3] - b[1];
+    const fitK = w === 0 && h === 0 ? KMAX * kMin : Math.min((aw - 2 * room) / Math.max(w, 1e-6), (ah - 2 * room) / Math.max(h, 1e-6));
+    const cap = Math.max(k, Math.min(KMAX * kMin, fitK, k * 4));
+    let kk = cap;
+    for (let z = k * 1.15; z < cap; z *= 1.1) if (groupsAt(keys, z) > 1) { kk = Math.min(cap, z * 1.35); break; }
+    view.touched = true;
+    go({ k: kk, tx: p.l + aw / 2 - (b[0] + b[2]) / 2 * kk, ty: p.t + ah / 2 - (b[1] + b[3]) / 2 * kk }, ms == null ? 420 : ms);
   }
   function boxOf(keys) {
     const b = [1e9, 1e9, -1e9, -1e9];
@@ -253,7 +272,7 @@ export function createPinMap(canvas, opt) {
     select(key) { sel = key; if (key) selLand = null; redraw(); },
     selectLand(f) { selLand = f; if (f) sel = null; redraw(); },
     land,
-    focus, reveal,
+    focus, reveal, spread,
     home(ms) { if (!scene) return; const b = scene.frame || [0, 0, scene.W, scene.H]; const f = fitBox(b, 1); view.touched = false; go(f, ms == null ? 360 : ms); },
     zoomBy(f) { const { p, aw, ah } = area(); zoomAt(f, p.l + aw / 2, p.t + ah / 2); },
     redraw,

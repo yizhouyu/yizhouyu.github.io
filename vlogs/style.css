@@ -54,6 +54,11 @@ ol,ul{list-style:none}
 #home{position:relative}
 #home::before{content:"";position:absolute;inset:6px -10px;z-index:-1;background:color-mix(in srgb,var(--bg) 88%,transparent);border-radius:6px}
 #lang{min-width:2.6em;justify-content:center}
+/* Copy link: both words sit in the same cell, so the button is as wide as the longer one and "Copied" moves nothing */
+#top #share{display:inline-grid;align-items:center}
+#share>span{grid-area:1/1;text-align:center}
+#share .b,#share.done .a{visibility:hidden}
+#share.done .b{visibility:visible;color:var(--ink)}
 
 #app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"stage head" "stage side"}
 #stage{grid-area:stage;position:relative;min-width:0;min-height:0;background:var(--sea)}
@@ -113,9 +118,11 @@ ol,ul{list-style:none}
 .pl{white-space:nowrap}
 .dot{color:var(--muted)}
 
-#foot{display:flex;flex-wrap:wrap;gap:6px 22px;padding:16px 28px 24px;font-size:13.5px}
-#foot a{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:32px;display:inline-flex;align-items:center}
-#foot a:hover{color:var(--ink);text-decoration-color:var(--accent)}
+#foot{display:flex;flex-wrap:wrap;gap:6px 22px;padding:16px 28px 0;font-size:13.5px}
+#more{padding:2px 28px 24px;font-size:13.5px;color:var(--muted)}
+#more a{white-space:nowrap}
+#foot a,#more a{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:32px;display:inline-flex;align-items:center}
+#foot a:hover,#more a:hover{color:var(--ink);text-decoration-color:var(--accent)}
 
 /* the card of one place lies over the list: opening or closing it moves nothing on the page */
 #card{grid-area:side;z-index:2;background:var(--bg);border-left:1px solid var(--line);border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;padding:0 22px 24px 28px}
@@ -137,6 +144,24 @@ ol,ul{list-style:none}
 .al{white-space:nowrap}
 .watch{display:inline-flex;align-items:center;min-height:32px;margin:4px 0 0 156px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
 .watch:hover{color:var(--accent)}
+/* the places of a numbered pin, under its title: each name opens that place */
+.gp{padding:10px 0 4px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.gp .pl{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;font-weight:600;color:var(--ink)}
+.gp .pl:hover{text-decoration-color:var(--accent)}
+
+/* About (the same box as /trip/) */
+dialog{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:30px 34px 26px;max-width:min(600px,calc(100vw - 32px));max-height:min(86vh,720px);overflow:auto;font-size:14.5px;line-height:1.65}
+dialog::backdrop{background:rgba(8,10,14,.55)}
+dialog h2{font:700 15px/1.3 var(--disp);letter-spacing:.05em;text-transform:uppercase;margin:0 0 8px}
+:lang(zh-Hans) dialog h2{font-family:var(--font);letter-spacing:.02em}
+dialog p{margin:0 0 10px;color:var(--ink-2)}
+dialog ul{margin:0 0 10px;padding-left:1.2em;list-style:square;color:var(--ink-2)}
+dialog li{margin:0 0 7px}
+dialog b{color:var(--ink)}
+dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+dialog .more a{white-space:nowrap}
+#aboutx{position:sticky;float:right;top:0;margin:-14px -18px 0 0;width:40px;height:40px;font-size:22px;color:var(--muted)}
+#aboutx:hover{color:var(--ink)}
 
 @media (max-width:760px),(max-height:559px){
   /* the page scrolls as a whole; the map stays in a strip under the top bar, the regions under the map */
@@ -146,6 +171,11 @@ ol,ul{list-style:none}
   #top{height:calc(var(--topbar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));gap:16px;background:var(--bg);border-bottom:1px solid var(--line)}
   #top a,#top button{min-height:44px}
   #top .ic{width:44px}
+  /* as /trip/: the buttons keep their size; the address on the left gives way (cut short with an ellipsis) when the row is too
+     narrow, so nothing is pushed off the screen */
+  #top{gap:12px}
+  #top button{flex:none}
+  #top #home{display:block;flex:0 1 auto;min-width:1.8em;min-height:0;line-height:44px;overflow:hidden;text-overflow:ellipsis}
   #home::before{display:none}
   #app{position:static;display:block}
   #head{padding:calc(var(--topbar) + 12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border-left:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:end}
@@ -173,8 +203,11 @@ ol,ul{list-style:none}
   .ep{grid-template-columns:112px minmax(0,1fr);gap:10px}
   .tt{font-size:14px;-webkit-line-clamp:3}
   .loc{margin:-2px 0 0 122px;max-width:calc(100% - 122px);min-height:40px}
-  #foot{padding:14px 16px 24px}
-  #foot a{min-height:44px}
+  #foot{padding:14px 16px 0}
+  #more{padding:2px 16px 24px}
+  #foot a,#more a{min-height:44px;display:inline-flex;align-items:center}
+  dialog{padding:24px 20px 20px}
+  .gp{line-height:2.1}
   /* the card: from under the map to the bottom of the screen, over the list; the map above stays in view */
   #card{position:fixed;left:0;right:0;top:calc(var(--topbar) + var(--map-h) + env(safe-area-inset-top));bottom:0;z-index:4;border-left:0;padding:0 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 16px var(--shadow)}
   .ch{padding:6px 0 6px}
@@ -199,6 +232,9 @@ ol,ul{list-style:none}
   #tabs button{min-height:40px}
   #sub{display:none}
 }
+/* 360-380 wide: a little less room between the items, so "← yizhouyu.dev" still fits whole beside the four buttons */
+@media (max-width:380px){ #top{gap:9px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))} #top .ic{width:36px} #lang{min-width:2.2em} }
+@media (max-width:340px){ #top{gap:8px;font-size:13px} #top #home{min-width:1.4em} }
 /* a phone on its side: one screen high, the map beside nothing; keep it short */
 @media (max-height:559px) and (min-width:761px){:root{--map-h:200px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
