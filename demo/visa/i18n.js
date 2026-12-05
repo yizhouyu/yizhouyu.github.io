@@ -97,7 +97,7 @@ export const T = {
     cmpHead: (a, b) => `每行：${a} → ${b}`,
     capital: (kind, n) => kind === 'terr' ? '首府' : kind === 'seat' ? '政府所在地' : '首都', cityState: '城邦',
     cmpL: '和谁比', regL: '地区', yInfo: '哪些地方看持卡年限',
-    mapsLead: '更多地图：', mapTrip: '我们去过的地方', mapVlogs: '旅行视频地图',
+    mapsLead: '更多地图：', mapTrip: '我们去过的地方', mapVlogs: '旅行视频地图', byPlace: '按目的地看规定', byPlaceUrl: '/demo/visa/zh/cn/',
     shareX: '发到 X', paren: x => `（${x}）`, madeBy: '做的人', report: '发现错误？告诉我',
     xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? '，' + reg : ''}：不用提前跑使领馆的有 ${easy} 个（免签 ${free}、落地签 ${voa}、电子签 ${eta}）。`,
     xCmp: (a, b, g, l, reg) => `${reg ? reg + '，' : ''}和「${a}」比，「${b}」多了 ${g} 个更方便的地方${+l ? `，也有 ${l} 个更不方便` : ''}。`,
@@ -148,7 +148,8 @@ export const T = {
 <p class="src">数据核对日期：2026-12-02。</p>
 <p class="src">这个页面会匿名统计访问次数和点了哪些功能，不记录个人信息。</p>
 <p class="src">页面和数据都在 GitHub 上公开：<a class="gh" href="https://github.com/yizhouyu/yizhouyu.github.io/tree/master/demo/visa" target="_blank" rel="noopener noreferrer">yizhouyu/yizhouyu.github.io</a>。发现错误，在地方卡片的底部点「发现错误？告诉我」。</p>
-<p class="src maps">更多地图：<a href="/trip/">我们去过的地方</a> · <a href="/vlogs/">旅行视频地图</a>。其他小作品：<a href="/demo/">全部小作品</a>。</p>`
+<p class="src maps">更多地图：<a href="/trip/">我们去过的地方</a> · <a href="/vlogs/">旅行视频地图</a>。其他小作品：<a href="/demo/">全部小作品</a>。</p>
+<p class="src">查过美签和绿卡的地方，每个都有单独的页面：<a href="/demo/visa/zh/cn/">按目的地看规定</a>。</p>`
   },
   en: {
     title: 'Where can this passport go?',
@@ -247,7 +248,7 @@ export const T = {
     cmpHead: (a, b) => `Each row: ${a} → ${b}`,
     capital: (kind, n) => kind === 'seat' ? 'Seat of government' : n > 1 ? 'Capitals' : 'Capital', cityState: 'city-state',
     cmpL: 'Compare with', regL: 'Region', yInfo: 'Which places depend on the years',
-    mapsLead: 'More maps: ', mapTrip: 'Where we\'ve been', mapVlogs: 'Vlog map',
+    mapsLead: 'More maps: ', mapTrip: 'Where we\'ve been', mapVlogs: 'Vlog map', byPlace: 'Rules by destination', byPlaceUrl: '/demo/visa/cn/',
     shareX: 'Post on X', paren: x => ` (${x})`, madeBy: 'Made by', report: 'Spot a mistake? Tell me',
     xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? ' in ' + reg : ''}: ${easy} places need no consulate visit first (${free} visa-free, ${voa} on arrival, ${eta} eVisa).`,
     xCmp: (a, b, g, l, reg) => `${reg ? reg + ': ' : ''}Compared with "${a}", "${b}" makes ${g} places easier to enter${+l ? ` and ${l} harder` : ''}.`,
@@ -298,6 +299,7 @@ export const T = {
 <p class="src">Data checked on 2026-12-02.</p>
 <p class="src">This page counts visits and which features are used, anonymously. It does not record any personal information.</p>
 <p class="src">The page and its data are public on GitHub: <a class="gh" href="https://github.com/yizhouyu/yizhouyu.github.io/tree/master/demo/visa" target="_blank" rel="noopener noreferrer">yizhouyu/yizhouyu.github.io</a>. To report a mistake, use "Spot a mistake? Tell me" at the bottom of a place card.</p>
-<p class="src maps">More maps: <a href="/trip/">Where we've been</a> · <a href="/vlogs/">Vlog map</a>. Other small projects: <a href="/demo/">all demos</a>.</p>`
+<p class="src maps">More maps: <a href="/trip/">Where we've been</a> · <a href="/vlogs/">Vlog map</a>. Other small projects: <a href="/demo/">all demos</a>.</p>
+<p class="src">Every place checked for the US visa and green card also has a page of its own: <a href="/demo/visa/cn/">rules by destination</a>.</p>`
   }
 };

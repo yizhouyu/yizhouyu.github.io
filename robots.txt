@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://yizhouyu.dev/sitemap.xml
+Sitemap: https://yizhouyu.dev/demo/visa/sitemap.xml
