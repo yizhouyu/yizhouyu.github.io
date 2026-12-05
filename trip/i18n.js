@@ -179,6 +179,7 @@ export const T = {
     kicker: 'Travel map',
     tabs: { world: 'World', us: 'USA', cn: 'China' }, tabsLabel: 'Choose a map',
     unit: { world: 'countries & territories', us: '/ 50 states', cn: '/ 34 provinces' },
+    unit1: { world: 'country or territory' }, // the big count of exactly one (the others read "1 / 50 states", which is right)
     person: { me: 'Me', wife: 'My wife' }, whoLabel: 'Whose places to show',
     allTime: 'All time', yearLabel: 'Year', inYear: y => `In ${y}: `,
     source: 'Make your own map', sourceGoOn: 'Continue your map',
@@ -194,7 +195,7 @@ export const T = {
       const tail = yr || !s.n || short ? '' : v === 'world' ? ` That is ${s.pct}% of the 193 UN member states and ${s.land === '<1' ? 'under 1%' : `about ${s.land}%`} of the world's land.` : v === 'us' ? ` That is ${s.pct}% of the 50 states.` : ` That is ${s.pct}% of the 34.`;
       return head + tail + (v === 'us' && s.extra.length ? ` Also ${s.extra.join(', ')}.` : '');
     },
-    summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? 'states' : 'divisions'}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
+    summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? (b === 1 ? 'state' : 'states') : (b === 1 ? 'division' : 'divisions')}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
     shareX: 'Post on X', madeBy: 'Made by', aboutStats: '<p>This page counts visits and which features are used, anonymously. It does not record any personal information.</p>',
     xText: (v, s, yr) => {
       const u = { world: ['country', 'countries'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v], n = k => k + ' ' + u[k === 1 ? 0 : 1];
