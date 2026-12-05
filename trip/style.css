@@ -80,7 +80,7 @@ ol,ul{list-style:none}
 #top .sp{flex:1;pointer-events:none}
 #top a,#top button{min-height:40px;display:inline-flex;align-items:center;text-decoration:none;color:var(--muted);white-space:nowrap;font-weight:500}
 #top a:hover,#top button:hover{color:var(--ink)}
-#top .ic{width:20px;justify-content:center}
+#top .ic{width:44px;margin:0 -8px;justify-content:center} /* a 44px tap range that does not reach over its neighbours (the bar has gaps of 8px and more) */
 #home{position:relative}
 #home::before{content:"";position:absolute;inset:6px -10px;z-index:-1;background:color-mix(in srgb,var(--bg) 88%,transparent);border-radius:6px}
 
@@ -210,6 +210,7 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 #src a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 #src a:hover{color:var(--ink);text-decoration-color:var(--accent)}
 #credit{margin-left:12px;color:var(--muted);white-space:nowrap}
+#more{color:var(--muted)}
 dialog{border:1px solid var(--ink);background:var(--bg);color:var(--ink);padding:30px 34px 26px;max-width:min(600px,calc(100vw - 32px));max-height:min(86vh,720px);overflow:auto;font-size:14.5px;line-height:1.65}
 dialog::backdrop{background:rgba(8,10,14,.55)}
 dialog h2{font:700 15px/1.3 var(--disp);letter-spacing:.05em;text-transform:uppercase;margin:20px 0 8px}
@@ -223,15 +224,24 @@ dialog a{text-decoration:underline;text-decoration-color:var(--accent);text-deco
 #aboutx:hover{color:var(--ink)}
 
 /* ---------- a visitor's own map: making one (body.mk) and looking at a shared one (body.mv) ---------- */
-#mk{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px 22px 14px 28px;border-bottom:1px solid var(--line)}
-.nms{display:flex;gap:12px;width:100%}
+/* the head of the panel: the first question, then (in the same box, the same height) the switch, "Start over" and the names */
+#mk{padding:14px 22px 14px 28px;border-bottom:1px solid var(--line)}
+#mkq,#mkset{display:flex;flex-direction:column;gap:10px}
+#mkq .q{height:36px;line-height:36px;font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qa{display:flex;gap:10px}
+.qa button{flex:1 1 0;height:36px;padding:0 12px;border:1px solid var(--ink);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.qa button:hover{background:var(--bg-2)}
+.mkrow{display:flex;align-items:center;justify-content:space-between;gap:12px;height:36px}
+#mkclear{flex:none;min-height:36px;font-size:13px;font-weight:600;color:var(--ink-2)}
+#mkclear:hover{color:var(--ink)}
+.nms{display:flex;gap:12px;width:100%;height:36px}
 .segs{display:inline-flex;flex:none;border:1px solid var(--ink)}
-.segs button{min-height:36px;padding:0 14px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.segs button{height:36px;padding:0 14px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
 .segs button+button{border-left:1px solid var(--ink)}
 .segs button.on{background:var(--ink);color:var(--bg)}
 .segs button:not(.on):hover{background:var(--bg-2)}
 .nm{display:flex;align-items:center;gap:7px;flex:1 1 0;min-width:0}
-.nm input,#findq{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:0;background:var(--bg);font-size:14px;color:var(--ink)}
+.nm input,#findq{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:0;background:var(--bg);font-size:14px;color:var(--ink)}
 .nm input{width:100%;min-width:0}
 .nm input::placeholder,#findq::placeholder{color:var(--muted);opacity:1}
 body.mine #sub{min-height:4.65em}
@@ -252,30 +262,40 @@ body.mine #side{padding-bottom:0}
 .pk button.on.k1{background:var(--w-me)}.pk button.on.k2{background:var(--w-wife)}.pk button.on.k3{background:var(--w-both)}
 #pick .pk{margin-left:auto}
 #pick .go{flex:none;min-height:32px}
-#mkfoot{padding:16px 22px 18px 28px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-#mkfoot .priv{line-height:1.55}
+#mkfoot{padding:16px 22px 18px 28px;font-size:13px;color:var(--muted)}
 #mkfoot a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 #mkfoot a:hover{color:var(--ink);text-decoration-color:var(--accent)}
-#mkfoot .go{font-weight:600;color:var(--ink-2);font-size:13px}
-/* the bar above the map while making: what a tap does (just looking by default, or whom it marks); the same look as the map tabs */
-body.mk #app{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"stage head" "stage brush" "stage side"}
-#brush{grid-area:brush;display:flex;padding:0 28px 18px;border-left:1px solid var(--line);background:var(--bg)}
-#brush button{flex:1 1 auto;min-width:0;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid var(--ink);font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
-#brush button+button{border-left:0}
-#brush button[data-b="0"],#brush button[data-b="3"]{flex:none} /* only the names give way (cut short with an ellipsis): "Just looking" and "Both" are always whole */
-#brush button span{overflow:hidden;text-overflow:ellipsis}
-#brush button.on{background:var(--ink);color:var(--bg)}
-#brush button:not(.on):hover{background:var(--bg-2)}
-#brush button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
-body.mk.brushing #map{cursor:pointer}
+body.mk #pick{display:none} /* making: the card over the map names the place */
+/* the card over the map while making: the place, its capital, who has been (fixed over the page: opening it moves nothing) */
+/* a computer: as wide as the three choices need on one line each (with names too), 340px at least; the name and the capital line never widen it */
+#pop{position:fixed;left:0;top:0;z-index:7;width:max-content;min-width:340px;max-width:min(584px,calc(100vw - 16px));padding:12px 12px 12px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--ink);border-radius:8px;box-shadow:0 8px 24px var(--shadow)}
+#pop[hidden]{display:none}
+#pop .ph{display:flex;align-items:center;gap:10px;min-height:28px}
+#pop .ph,#pop .pcap,#pop .pnote,#pop .pq{width:0;min-width:100%} /* (they take the width the choices give, and add none) */
+#pop .pn{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#pop .pn .flag{margin:0 8px 0 0;height:16px;vertical-align:-2px}
+#pop .pclr{flex:none;min-height:28px;padding:0 4px;font-size:13px;font-weight:600;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#pop .pclr:hover{color:var(--ink)}
+#pop .pcap{margin-top:2px;font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pop .pnote,#pop .pq{margin-top:8px;font-size:13.5px;color:var(--muted)}
+#pop .pq{color:var(--ink);font-weight:600}
+#pop .prow{display:flex;gap:6px;margin-top:10px}
+#pop .po{flex:1 0 auto;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;gap:7px;padding:4px 8px;border:1px solid var(--ink);border-radius:4px;font-size:13px;font-weight:600;line-height:1.2;color:var(--ink);text-align:center}
+#pop .po:hover{background:var(--bg-2)}
+#pop .po.on{background:var(--ink);color:var(--bg)}
+#pop .po:focus-visible,#pop .pclr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#pop .po .sw{flex:none}
+#pop .pl{min-width:0;white-space:nowrap}
+#pop .nw{white-space:nowrap}
+#pop .parr{position:absolute;left:var(--ax,50%);width:12px;height:12px;margin-left:-6px;background:var(--bg);border:1px solid var(--ink);transform:rotate(45deg)}
+#pop[data-dir="up"] .parr{bottom:-7px;border-top:0;border-left:0}
+#pop[data-dir="down"] .parr{top:-7px;border-bottom:0;border-right:0}
+#pop[data-dir=""] .parr{display:none}
 /* a short note over the map after a tap that marked something; it never takes a tap and never moves anything */
 #mktoast{position:absolute;left:50%;top:12px;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:7px 12px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px var(--shadow);transition:opacity .4s}
 #mktoast span{overflow:hidden;text-overflow:ellipsis}
 #mktoast.out{opacity:0}
-#pick.flash{animation:pflash 1s ease-out}
-@keyframes pflash{from{background:color-mix(in srgb,var(--accent) 16%,var(--bg-2))}}
-body.mk #pick .hint{white-space:normal;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* a long name: two lines, never cut in the middle of the one */
-#acts,#cta{display:flex;gap:8px;padding:12px 22px 12px 28px;background:var(--bg)}
+#acts,#cta{display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px 12px 28px;background:var(--bg)}
 #acts{position:sticky;bottom:0;z-index:1;border-top:1px solid var(--line)}
 #cta{border-bottom:1px solid var(--line)}
 #acts button,#cta button{flex:1 1 0;min-height:40px;padding:0 8px;border:1px solid var(--ink);font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
@@ -289,6 +309,8 @@ body.mk #pick .hint{white-space:normal;line-height:1.3;display:-webkit-box;-webk
 #toast .x{flex:none;width:32px;height:32px;font-size:20px;line-height:1;color:var(--bg);opacity:.75}
 #toast .x:hover{opacity:1}
 #acts button[aria-busy="true"]{cursor:progress}
+#acts .priv{flex:1 0 100%;margin:-2px 0 0;font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sub .go{font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 
 @media (max-width:760px),(max-height:559px){
   /* the page scrolls as a whole; the map stays in a strip under the top bar */
@@ -358,11 +380,18 @@ body.mk #pick .hint{white-space:normal;line-height:1.3;display:-webkit-box;-webk
   dialog{padding:24px 20px 20px}
   /* a visitor's own map on a phone: bigger targets, 16px inputs (no zoom on focus), the actions in a bar at the bottom */
   #mk{padding:12px 16px}
+  #mkq .q,.qa button,.mkrow,.segs button,#mkclear,.nms,.nm input{height:44px}
+  #mkq .q{line-height:44px}
+  /* a phone: a fixed width, three equal choices; a label breaks only between its parts ("My +1 / has been"), every choice the same height */
+  #pop{width:340px;min-width:0;max-width:calc(100vw - 16px);padding:10px 10px 10px 12px}
+  #pop .po{flex:1 1 0}
+  #pop .pl{white-space:normal;overflow-wrap:anywhere}
+  #pop .pclr{min-height:44px;margin:-8px -4px -8px 0;padding:0 8px}
+  #pop .po{min-height:52px}
   body.mine #sub{min-height:3.1em}
   .lw{max-width:4.6em}
   body.mk #num{display:inline-block;min-width:2ch;text-align:right} /* the count can grow a digit without the title beside it rewrapping */
-  .segs button{min-height:44px}
-  .nm input{min-height:44px;font-size:16px}
+  .nm input{font-size:16px}
   #find{padding:8px 16px}
   #findq{min-height:44px;font-size:16px}
   .mrow{padding:0 10px 0 16px;height:54px}
@@ -370,18 +399,17 @@ body.mk #pick .hint{white-space:normal;line-height:1.3;display:-webkit-box;-webk
   #acts{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
   #toast{bottom:calc(72px + env(safe-area-inset-bottom))}
   #acts button,#cta button{min-height:44px}
-  body.mk #side{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
-  #mkfoot{padding:14px 16px 18px}
-  #mkfoot a,#mkfoot .go{display:inline-flex;align-items:center;min-height:40px}
+  body.mk #side{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  #mkfoot{padding:8px 16px 14px}
+  #mkfoot a{display:inline-flex;align-items:center;min-height:40px}
+  /* making: the key in one row, the whole-map button beside it (pinch to zoom: no + here) */
+  body.mk #legend{height:48px;padding:2px 8px}
+  body.mk .l1{gap:8px;padding-right:44px}
+  body.mk .lg{padding:0;gap:5px}
+  body.mk #zoom{bottom:2px}
+  body.mk #zi{display:none}
   #cta{padding:12px 16px}
   #pick .pk button{height:36px}
-  /* the bar stays above the map strip when the page scrolls, so whom a tap marks is always in sight */
-  #brush{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:3;height:60px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));border-left:0}
-  #brush button{min-height:44px;padding:0 10px}
-  /* the place just tapped, in a bar right above the map that stays with it (44px, always there: nothing moves when a place is tapped) */
-  body.mk #pick{position:sticky;top:calc(108px + env(safe-area-inset-top));z-index:3;border-top:1px solid var(--line);border-bottom:0}
-  body.mk #stage{top:calc(152px + env(safe-area-inset-top))}
-  body.mk #mktoast{display:none} /* (the bar right above the map says it) */
 }
 /* a small phone held upright (iPhone SE, or 664 high inside an in-app browser): the head is made smaller so that the map keeps
    a third of the screen and the first rows of the list show */

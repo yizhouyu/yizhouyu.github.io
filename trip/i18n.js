@@ -17,20 +17,22 @@ export const T = {
       status: { both: def => def ? '我们都去过' : '两人都去过', me: A => `只有${A}去过`, wife: (B, def) => def ? '只有 Ta 去过' : `只有${B}去过`, solo: '去过', none: '还没去过' },
       sub: (v, s, duo) => {
         const head = (duo ? '合起来去过 ' : '去过 ') + s.n + ' ' + { world: '个国家和地区', us: '个州', cn: '个省级行政区' }[v] + '，';
-        return head + (v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` + (s.extra.length ? `另外还有${s.extra.join('、')}。` : '') : `占 34 个省级行政区的 ${s.pct}%。`);
+        return head + (v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，${s.land === '<1' ? '不到全球陆地面积的 1%' : `约占全球陆地面积的 ${s.land}%`}。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` + (s.extra.length ? `另外还有${s.extra.join('、')}。` : '') : `占 34 个省级行政区的 ${s.pct}%。`);
       },
-      start: (A, B, duo) => duo ? '先选谁去过，再点地图上的地方。「随便看看」只看不标。' : '先选「去过」，再点地图上的地方。「随便看看」只看不标。',
-      // the bar above the map: what a tap does (0 just looking, 1 the first person, 2 the second, 3 both)
-      brush: { label: '点一下标给谁', look: '随便看看', both: '都去过', solo: '去过' },
-      pickHint: (b, A, B, duo, defA, defB) => !b ? '随便看看：点一个地方只看，不标' : !duo ? '点一个地方标为去过，再点一下取消' : b === 3 ? '点一个地方标为两人都去过，再点一下取消' : `点一个地方标给${b === 1 ? A : defB ? ' Ta' : B}，再点一下取消`,
+      start: duo => duo ? '点地图上的地方，标上谁去过。' : '点地图上去过的地方，标上。',
+      // the first question (in the panel, and in the card over the map until it is answered); the same two words are the switch after it
+      ask: '就你一个，还是两个人？', solo1: '就我一个', duo2: '我们两个',
+      // the card over the map: who has been to this place (A, B: the names as they show; a Latin name gets a space before 去过)
+      // (each label is its parts: a line may break only between them, e.g. "Kate / 去过", "My +1 / has been")
+      has: N => /[A-Za-z0-9+]$/.test(N) ? [N, '去过'] : [N + '去过'], bothHave: ['都去过'], clearOne: '清除', cant: '这个地方不能单独标。', popLabel: n => n + '：谁去过',
       viewHint: '点一个地方，看谁去过',
       none: '还没去过', both: '都',
-      one: '一个人', two: '两个人', peopleLabel: '几个人', nameA: '第一个人的名字', nameB: '第二个人的名字',
+      peopleLabel: '几个人', nameA: '你的名字（可不填）', nameB: 'Ta 的名字（可不填）',
       find: '找一个地方', findLabel: '在名单里找一个地方', noMatch: '没有找到这个地方。',
       copy: '复制链接', copied: '已复制', image: '存图', post: '发到 X', make: '做一张自己的', remix: '在这张基础上改',
       remixed: '已换成刚才那张图。', restore: '恢复我原来的', clear: '清空重来', clearSure: '再点一次就清空',
-      back: '回到原来的地图', dev: '会写代码？在 GitHub 上复制这个模板',
-      privacy: '这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。',
+      back: '原来的地图', dev: '会写代码？在 GitHub 上复制这个模板', template: 'GitHub 模板',
+      privacy: '不上传，链接就是整张图。',
       // "发到 X": one short line before the address of the maker (the picture shows the map), and what the page says after it
       xLine: duo => duo ? '我做了一张地图，标出我们俩去过的地方。你也做一张：' : '我做了一张地图，标出我去过的地方。你也做一张：',
       xCopied: key => `图片已复制，在 X 里粘贴（${key}）`, xSaved: '图片已下载，发帖时把它添加进去', xOpen: '打开 X', xShare: '分享图片', xReady: '图片已准备好',
@@ -39,14 +41,15 @@ export const T = {
       aboutHtml: (A, B, duo) => `
 <h2>这张图怎么用</h2>
 <ul>
-<li>${duo ? `先选是谁去过（${A}、${B}或两人都去过）` : '先选「去过」'}，再点地图上的地方；再点一下取消。选「随便看看」时，点一下只看这个地方，不会标上。小地方点不准，用旁边的名单找。</li>
+<li>点地图上的一个地方，再选${duo ? `谁去过（${A}、${B}或都去过）` : '「去过」'}；点外面就关掉，什么都不标。再选一次同一项就取消。小地方点不准，用名单找。</li>
 <li>${duo ? `${HUE.zh.both}是两人都去过，${HUE.zh.me}只有${A}，${HUE.zh.wife}只有${B}。` : `去过的地方是${HUE.zh.me}的。`}标了一个州或省，世界图上的美国或中国也会一起标上。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国。中国香港、中国澳门、中国台湾算在中国里；波多黎各和美属维尔京群岛算在美国里。<b>美国</b>按 50 个州算，<b>中国</b>按 34 个省级行政区算。</li>
 <li>这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。</li>
 </ul>
-<p>底图：<a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>、<a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；国旗：<a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>。</p>`,
+<p>底图：<a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>、<a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；国旗：<a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>。</p>
+<p><a href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener">会写代码？在 GitHub 上复制这个模板 ↗</a></p>`,
     },
-    about: '说明', share: '复制链接', copied: '已复制', lang: 'EN', themeLabel: '浅色 / 深色',
+    about: '说明', share: '复制链接', copied: '已复制', lang: 'EN', themeLabel: '浅色 / 深色', moreMaps: '更多地图',
     kicker: '旅行地图',
     tabs: { world: '世界', us: '美国', cn: '中国' }, tabsLabel: '选一张地图',
     unit: { world: '个国家和地区', us: '/ 50 个州', cn: '/ 34 个省级行政区' },
@@ -62,7 +65,7 @@ export const T = {
         both: `我和太太都去过 ${s.n} ${u}` + (s.n && s.together === s.n ? '，都是两人一起去的' : s.together ? `，其中 ${s.together} 个是两人一起去的` : '') + '。',
         me: `只有我去过的${noun}：${s.n} 个。`, wife: `只有太太去过的${noun}：${s.n} 个。`,
       }[s.view];
-      const tail = yr || !s.n || short ? '' : v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` : `占 34 个省级行政区的 ${s.pct}%。`;
+      const tail = yr || !s.n || short ? '' : v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，${s.land === '<1' ? '不到全球陆地面积的 1%' : `约占全球陆地面积的 ${s.land}%`}。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` : `占 34 个省级行政区的 ${s.pct}%。`;
       return head + tail + (v === 'us' && s.extra.length ? `另外还有${s.extra.join('、')}。` : '');
     },
     summary: (v, b, m, w, dc) => [b ? `两人都去过 ${b} 个${v === 'us' ? '州' : '省级行政区'}` : '', m ? `只有我 ${m} 个` : '', w ? `只有太太 ${w} 个` : ''].filter(Boolean).join('，') + (dc ? '；另有华盛顿特区' : ''),
@@ -121,20 +124,20 @@ export const T = {
       sub: (v, s, duo) => {
         const u = { world: ['country or territory', 'countries and territories'], us: ['state', 'states'], cn: ['province-level division', 'province-level divisions'] }[v];
         const head = (duo ? 'Together, ' : '') + s.n + ' ' + u[s.n === 1 ? 0 : 1] + ': ';
-        return head + (v === 'world' ? `${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.` : v === 'us' ? `${s.pct}% of the 50.` + (s.extra.length ? ` Also ${s.extra.join(', ')}.` : '') : `${s.pct}% of the 34.`);
+        return head + (v === 'world' ? `${s.pct}% of the 193 UN member states and ${s.land === '<1' ? 'under 1%' : `about ${s.land}%`} of the world's land.` : v === 'us' ? `${s.pct}% of the 50.` + (s.extra.length ? ` Also ${s.extra.join(', ')}.` : '') : `${s.pct}% of the 34.`);
       },
-      start: (A, B, duo) => duo ? 'Choose who has been, then tap places on the map. “Just looking” marks nothing.' : 'Choose “Been there”, then tap places on the map. “Just looking” marks nothing.',
-      // the bar above the map: what a tap does (0 just looking, 1 the first person, 2 the second, 3 both)
-      brush: { label: 'What a tap marks', look: 'Just looking', both: 'Both', solo: 'Been there' },
-      pickHint: (b, A, B, duo, defA, defB) => !b ? 'Just looking: tap a place to see it' : !duo ? 'Tap a place to mark it; tap again to undo' : b === 3 ? 'Tap a place to mark it for both; tap again to undo' : `Tap a place to mark it for ${b === 1 ? (defA ? 'me' : A) : defB ? 'my +1' : B}; tap again to undo`,
+      start: duo => duo ? "Tap a place on the map to mark who's been." : 'Tap a place on the map to mark it.',
+      ask: 'Is it just you, or two of you?', solo1: 'Just me', duo2: 'Two of us',
+      // the card over the map: who has been to this place (`me`: the first person with no name typed)
+      has: (N, me) => me ? ["I've been"] : [N, 'has been'], bothHave: ['Both', 'have been'], clearOne: 'Clear', cant: "This one can't be marked on its own.", popLabel: n => n + ': who has been',
       viewHint: 'Tap a place to see who has been',
       none: 'Not yet', both: 'Both',
-      one: 'One person', two: 'Two people', peopleLabel: 'How many people', nameA: 'First name', nameB: 'Second name',
+      peopleLabel: 'How many people', nameA: 'Your name (optional)', nameB: 'Their name (optional)',
       find: 'Find a place', findLabel: 'Find a place in the list', noMatch: 'No place by that name.',
       copy: 'Copy link', copied: 'Copied', image: 'Save image', post: 'Post to X', make: 'Make your own', remix: 'Edit this one',
       remixed: 'This is now your map to edit.', restore: 'Bring back mine', clear: 'Start over', clearSure: 'Tap again to clear',
-      back: 'Back to the original map', dev: 'Write code? Copy this template on GitHub',
-      privacy: 'This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.',
+      back: 'Original map', dev: 'Write code? Copy this template on GitHub', template: 'Template on GitHub',
+      privacy: 'Nothing is uploaded: the link is the whole map.',
       xLine: duo => duo ? 'I made a map of the places the two of us have been. Make yours:' : "I made a map of the places I've been. Make yours:",
       xCopied: key => `Image copied: paste it into your post (${key})`, xSaved: 'Image downloaded: attach it to your post', xOpen: 'Open X', xShare: 'Share image', xReady: 'Image ready',
       file: 'travel-map.png',
@@ -142,14 +145,15 @@ export const T = {
       aboutHtml: (A, B, duo) => `
 <h2>How it works</h2>
 <ul>
-<li>${duo ? `Choose who has been (${A}, ${B} or both)` : 'Choose “Been there”'}, then tap the places on the map; tap a place again to undo. With “Just looking” a tap only shows a place. Small places are easier to find in the list.</li>
+<li>Tap a place on the map, then choose ${duo ? `who has been (${A}, ${B} or both)` : '“I’ve been”'}; tap outside to close it without marking anything. Choose the same again to undo. Small places are easier to find in the list.</li>
 <li>${duo ? `${HUE.en.both} is where both have been, ${HUE.en.me} only ${A}, ${HUE.en.wife} only ${B}.` : `The places you have been are ${HUE.en.me}.`} Marking a state or a province marks the United States or China on the world map too.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states. Hong Kong, Macao and Taiwan count as part of China; Puerto Rico and the US Virgin Islands as part of the United States. <b>US</b> counts the 50 states, <b>China</b> its 34 province-level divisions.</li>
 <li>This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.</li>
 </ul>
-<p>Base maps: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>. Flags: <a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>.</p>`,
+<p>Base maps: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>. Flags: <a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>.</p>
+<p><a href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener">Write code? Copy this template on GitHub ↗</a></p>`,
     },
-    about: 'About', share: 'Copy link', copied: 'Copied', lang: '中文', themeLabel: 'Light / dark',
+    about: 'About', share: 'Copy link', copied: 'Copied', lang: '中文', themeLabel: 'Light / dark', moreMaps: 'More maps',
     kicker: 'Travel map',
     tabs: { world: 'World', us: 'USA', cn: 'China' }, tabsLabel: 'Choose a map',
     unit: { world: 'countries & territories', us: '/ 50 states', cn: '/ 34 provinces' },
@@ -165,7 +169,7 @@ export const T = {
         both: `My wife and I have both been to ${n(s.n)}` + (s.n && s.together === s.n ? ', all of them together' : s.together ? `, ${s.together} of them together` : '') + '.',
         me: `Only I have been to: ${n(s.n)}.`, wife: `Only my wife has been to: ${n(s.n)}.`,
       }[s.view];
-      const tail = yr || !s.n || short ? '' : v === 'world' ? ` That is ${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.` : v === 'us' ? ` That is ${s.pct}% of the 50 states.` : ` That is ${s.pct}% of the 34.`;
+      const tail = yr || !s.n || short ? '' : v === 'world' ? ` That is ${s.pct}% of the 193 UN member states and ${s.land === '<1' ? 'under 1%' : `about ${s.land}%`} of the world's land.` : v === 'us' ? ` That is ${s.pct}% of the 50 states.` : ` That is ${s.pct}% of the 34.`;
       return head + tail + (v === 'us' && s.extra.length ? ` Also ${s.extra.join(', ')}.` : '');
     },
     summary: (v, b, m, w, dc) => [b ? `both of us ${b} ${v === 'us' ? 'states' : 'divisions'}` : '', m ? `only me ${m}` : '', w ? `only my wife ${w}` : ''].filter(Boolean).join(', ').replace(/^b/, 'B').replace(/^o/, 'O') + (dc ? '; also Washington DC' : ''),
