@@ -318,3 +318,69 @@ test('every pin lands in its own state or country (the insets included)', { skip
   assert.deepEqual(bad, []);
   await ctx.close();
 });
+
+/* ---------- tapping a state or a country ---------- */
+// a point inside the shape of a place (by its /trip/ id), away from every pin, in page pixels
+const landSpot = (page, pid) => page.evaluate(pid => {
+  const { scenes, S, map } = window.__vlogs, st = map.state(), bx = document.querySelector('#map').getBoundingClientRect();
+  const probe = document.createElement('canvas').getContext('2d');
+  let best = null;
+  for (const f of scenes[S.view].feats.filter(f => f.pid === pid)) for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) {
+    const mx = f.box[0] + (f.box[2] - f.box[0]) * i / 40, my = f.box[1] + (f.box[3] - f.box[1]) * j / 40;
+    if (!probe.isPointInPath(f.path, mx, my, 'evenodd')) continue;
+    const x = mx * st.k + st.tx, y = my * st.k + st.ty;
+    if (x < 8 || y < 8 || x > st.cw - 60 || y > st.ch - 8) continue; // not under the zoom buttons
+    const d = Math.min(1e9, ...st.clusters.map(c => Math.hypot(c.x - x, c.y - y) - c.r));
+    if (d > 18 && (!best || d > best.d)) best = { d, x, y };
+  }
+  return best && { x: bx.x + best.x, y: bx.y + best.y };
+}, pid);
+// [view, /trip/ id of the shape tapped, its name in Chinese, in English, has episodes]
+const LANDS = [
+  ['us', 'US-TX', '得克萨斯', 'Texas', true],
+  ['us', 'US-KS', '堪萨斯', 'Kansas', false],
+  ['us', 'PRI', '波多黎各', 'Puerto Rico', true],
+  ['world', 'CHN', '中国', 'China', true],
+  ['world', 'BRA', '巴西', 'Brazil', false],
+  ['world', 'CAF', '中非共和国', 'Central African Republic', false],
+];
+for (const [name, opts] of [['desktop', DESKTOP], ['phone 390', PHONE], ['short phone 390x664', SHORT]]) {
+  const touch = !!opts.hasTouch;
+  test(`${name}: tapping a state or a country shows its name, in the page's language, on one line, and nothing moves`, { skip }, async () => {
+    for (const lang of ['zh', 'en']) for (const theme of ['light', 'dark']) {
+      const { page, ctx, errors } = await open(opts, `lang=${lang}&theme=${theme}`);
+      for (const [view, pid, zh, en, has] of LANDS) {
+        if (touch && pid === 'PRI') continue; // on a phone the island is all pins (a tap there opens San Juan): the computer covers it
+        if (await page.evaluate(() => window.__vlogs.S.view) !== view) { await page.evaluate(v => window.__vlogs.setView(v), view); await page.waitForTimeout(150); }
+        const p = await landSpot(page, pid); assert.ok(p, 'no free spot in ' + pid);
+        const before = await layout(page);
+        if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
+        await page.waitForTimeout(150);
+        const got = await page.evaluate(() => { const n = document.querySelector('#card:not([hidden]) .cnn'); return n && { text: n.textContent, lines: n.getClientRects().length, fits: n.scrollWidth <= n.clientWidth + 0.5, h: n.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(n).lineHeight), rows: document.querySelectorAll('#card .ceps li').length, none: !!document.querySelector('#card .none') }; });
+        assert.ok(got, `${lang} ${pid}: no card`);
+        assert.equal(got.text, lang === 'zh' ? zh : en, `${lang} ${pid}`);
+        assert.ok(got.lines === 1 && got.fits && got.h < got.lh * 1.5, `${lang} ${pid}: the name does not sit on one line`);
+        assert.equal(got.rows > 0, has, `${lang} ${pid}: episodes`);
+        assert.equal(got.none, !has, `${lang} ${pid}: the line for a place with no videos`);
+        assert.deepEqual((await layout(page)).boxes, before.boxes, `${lang} ${pid}: the page moved`);
+        await page.click('#card .x'); await page.waitForTimeout(80);
+        assert.deepEqual((await layout(page)).boxes, before.boxes, `${lang} ${pid}: the page moved when the card closed`);
+      }
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+  });
+}
+test('names follow /trip/: Taiwan, Hong Kong and Macao are China on the world map, Puerto Rico the United States', { skip }, async () => {
+  const { page, ctx } = await open(DESKTOP, 'lang=zh&theme=light&v=world');
+  const names = await page.evaluate(() => {
+    const { scenes, landName } = window.__vlogs, w = scenes.world;
+    const by = n => w.feats.find(f => f.name === n);
+    return ['Taiwan', 'Hong Kong', 'Macao', 'Puerto Rico', 'France'].map(n => by(n) ? landName(by(n)) : '(none)');
+  });
+  for (const [n, want] of [['Taiwan', '中国'], ['Hong Kong', '中国'], ['Macao', '中国'], ['Puerto Rico', '美国'], ['France', '法国']]) {
+    const got = names[['Taiwan', 'Hong Kong', 'Macao', 'Puerto Rico', 'France'].indexOf(n)];
+    if (got !== '(none)') assert.equal(got, want, n);
+  }
+  await ctx.close();
+});
