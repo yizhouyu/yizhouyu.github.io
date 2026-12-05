@@ -374,16 +374,17 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
   #filters.alone #srchbox{display:flex}
   #year{min-height:44px;font-size:16px} /* a form control under 16px makes iPhone zoom the page when it is opened */
   #stage{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:3;height:240px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  /* one bar under the map, 84px, nothing on top of the map: row 1 (44px) the three kinds and, at the right edge, + and "whole map";
-     row 2 (32px) the two notes and, at the right edge, replay */
+  /* one bar under the map, 84px, nothing on top of the map: row 1 (44px) the three kinds, with the whole width (a count of two digits
+     never runs under the buttons); row 2 (32px) the two notes, and at the right edge replay, then + and "whole map" (44px square, they
+     reach 8px up into the empty foot of row 1) */
   #legend{left:0;right:0;bottom:0;max-width:none;display:block;height:84px;padding:4px 8px;font-size:12px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg)}
-  .l1{display:flex;align-items:center;gap:12px;height:44px;padding-right:92px}
-  /* a shared map: the names have the whole first row; + and the whole-map button go to the second, beside "Not yet" and replay */
+  .l1{display:flex;align-items:center;gap:12px;height:44px;padding-right:0}
+  .l2{display:flex;align-items:center;gap:10px;height:32px;padding-right:92px}
+  #zoom{bottom:0}
+  /* a shared map: the second row is as tall as the buttons, which then stay inside it */
   body.mv #legend{height:96px}
-  body.mv .l1{padding-right:0}
-  body.mv .l2{height:44px;padding-right:92px}
+  body.mv .l2{height:44px}
   body.mv #zoom{bottom:2px}
-  .l2{display:flex;align-items:center;gap:10px;height:32px}
   button.lg{min-height:44px;padding:0}
   .lg.note{min-height:28px;padding:0}
   .replay{position:relative;margin-left:auto;width:32px;height:32px;min-height:0;padding:0;border:0;background:none;border-radius:6px;font-size:18px;color:var(--ink-2)} /* the same plain icon button as + and the whole-map button */
@@ -391,7 +392,7 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
   #zoom button{border-radius:6px;color:var(--ink-2)}
   .replay::after{content:"";position:absolute;inset:-6px 0} /* the tap range reaches 44px */
   .replay span{display:none}
-  #zoom{right:4px;top:auto;bottom:36px;flex-direction:row;border:0;border-radius:0;background:none}
+  #zoom{right:4px;top:auto;flex-direction:row;border:0;border-radius:0;background:none}
   #zoom button{width:44px;height:44px;border-bottom:0}
   #zo{display:none!important} /* touch: pinch to zoom out; + and "whole map" stay */
   #side{border-left:0;border-top:0;overflow:visible;padding-bottom:calc(28px + env(safe-area-inset-bottom))}

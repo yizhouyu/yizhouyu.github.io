@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=0846a3d9';
-import { T } from './i18n.js?v=0846a3d9';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=0846a3d9';
-import { createMap } from './map.js?v=0846a3d9';
-import * as M from './mine.js?v=0846a3d9';
-import { SITE } from './site.js?v=0846a3d9';
-import { track, visit, configured } from './track.js?v=0846a3d9';
+import { TRIPS, HOME } from './visited.js?v=ea05f2a2';
+import { T } from './i18n.js?v=ea05f2a2';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=ea05f2a2';
+import { createMap } from './map.js?v=ea05f2a2';
+import * as M from './mine.js?v=ea05f2a2';
+import { SITE } from './site.js?v=ea05f2a2';
+import { track, visit, configured } from './track.js?v=ea05f2a2';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -217,10 +217,11 @@ function mapStyle() {
     label: (f, short) => short ? (P.get(f.pid).ab || '') : fname(f),
   };
 }
+const unitOf = (v, n) => (n === 1 && t.unit1 && t.unit1[v]) || t.unit[v]; // "1 country & territory", not "1 countries & territories"
 function head(count) {
   const s = stats();
   $('#num').textContent = count == null ? s.n : count;
-  $('#unit').textContent = t.unit[S.view] + (S.year ? ' · ' + S.year : '');
+  $('#unit').textContent = unitOf(S.view, count == null ? s.n : count) + (S.year ? ' · ' + S.year : '');
   if (MINE) {
     const n = names(), sub = $('#sub');
     if (MODE === 'make' && remixNote && M.hasPrev()) { // after "Edit this one": the map they had before can come back, until the first mark
@@ -720,7 +721,7 @@ async function picture(panel) {
 function minePicture() {
   const s = stats(), n = names(), w = mineWords();
   return picture(th => ({
-    kicker: t.tabs[S.view], title: mineTitle(), num: s.n, unit: t.unit[S.view],
+    kicker: t.tabs[S.view], title: mineTitle(), num: s.n, unit: unitOf(S.view, s.n),
     key: (n.duo ? ['both', 'me', 'wife'] : ['me']).filter(k => s[k]).map(k => ({ col: th[k], text: w[k] + '  ' + s[k] })),
   }));
 }
@@ -1083,7 +1084,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=0846a3d9', 'data/places.json?v=0846a3d9', 'data/us-states.json?v=0846a3d9', 'data/cn-provinces.json?v=0846a3d9', 'data/capitals.json?v=0846a3d9', 'data/aliases.json?v=0846a3d9'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=ea05f2a2', 'data/places.json?v=ea05f2a2', 'data/us-states.json?v=ea05f2a2', 'data/cn-provinces.json?v=ea05f2a2', 'data/capitals.json?v=ea05f2a2', 'data/aliases.json?v=ea05f2a2'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
