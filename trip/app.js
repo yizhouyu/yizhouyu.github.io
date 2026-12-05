@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=47682d7a';
-import { T } from './i18n.js?v=47682d7a';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=47682d7a';
-import { createMap } from './map.js?v=47682d7a';
-import * as M from './mine.js?v=47682d7a';
-import { SITE } from './site.js?v=47682d7a';
-import { track, visit, configured } from './track.js?v=47682d7a';
+import { TRIPS, HOME } from './visited.js?v=7fd98a17';
+import { T } from './i18n.js?v=7fd98a17';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=7fd98a17';
+import { createMap } from './map.js?v=7fd98a17';
+import * as M from './mine.js?v=7fd98a17';
+import { SITE } from './site.js?v=7fd98a17';
+import { track, visit, configured } from './track.js?v=7fd98a17';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -450,6 +450,7 @@ function texts() {
     $('#kicker').textContent = MODE === 'make' ? m.kickerMake : m.kickerView; $('#h').textContent = m.title(n.A, n.B, n.duo, n.def);
     document.title = m.title(n.A, n.B, n.duo, n.def); $('#share').textContent = m.copy; $('#src').hidden = true;
     mineTexts();
+    if (MODE === 'make') brushBar();
   }
 }
 function update() { curCache.clear(); texts(); filters(); head(); list(); card(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); }
@@ -582,13 +583,20 @@ function status(id) { // who has been to one place, in words
 }
 const LIST = { world: 'w', us: 'u', cn: 'c' };
 const editable = id => !!id && M.LISTS[M.VERSION][LIST[S.view]].includes(id);
-const next = id => { const b = MINE.marks.get(id) || 0; return MINE.duo ? (b + 1) % 4 : b & 1 ? b & 2 : b | 1; };
+// What a tap on the map does while making, chosen in the bar above the map: 0 only shows the place (the default, so that
+// looking around marks nothing), 1 the first person, 2 the second, 3 both. A person's tap adds that person to the place, or
+// takes them off it when they are already there (the other person stays); "both" sets both, or clears a place both have been to.
+// (One person: only the first bit is shown; the second is kept, for when the map goes back to two.)
+let brush = 0;
+const brushes = () => MINE.duo ? [0, 1, 2, 3] : [0, 1]; // in the order of the two names and of the buttons in the list
+const paint = (id, br) => { const b = MINE.marks.get(id) || 0; return br === 3 ? (b === 3 ? 0 : 3) : b ^ br; };
 function mark(id, b) { // set one place; a state or a province marks its country on the world map too (never takes it off)
   if (b) MINE.marks.set(id, b); else MINE.marks.delete(id);
   const par = parent(id);
   if (par && b) MINE.marks.set(par, (MINE.marks.get(par) || 0) | b);
   M.saveDraft(MINE); M.dropPrev(); remixNote = false;
   head(); legend(); map.setStyle(mapStyle()); mkSync(id);
+  if (picked && picked.pid === id) pickNote(picked);
 }
 // four buttons for one place (two for one person): not been, the first person, the second, both
 function kinds(id, label) {
@@ -630,12 +638,19 @@ function minePick(f) { // the bar above the list: a hint, or the place just tapp
       const r = el('button', 'go', t.mine.restore); r.type = 'button'; r.onclick = () => { MINE = M.restorePrev(); remixNote = false; mkKey = ''; update(); }; p.append(r);
       return;
     }
-    p.append(el('span', 'hint', MODE === 'make' ? t.mine.pickHint(names().A, names().B, MINE.duo) : t.mine.viewHint)); return;
+    p.append(el('span', 'hint', MODE === 'make' ? t.mine.pickHint(brush, names().A, names().B, MINE.duo, names().defA, names().defB) : t.mine.viewHint)); return;
   }
-  if (S.view === 'world' && f.pid && flag(f.pid)) p.append(flag(f.pid));
-  p.append(el('b', '', fname(f)));
-  if (MODE === 'make' && editable(f.pid)) p.append(kinds(f.pid, fname(f)));
-  else p.append(el('span', '', f.pid ? status(f.pid) : t.notYet));
+  if (MODE === 'make') { // the place, who has been, and its capital under it, in the one bar whose height never changes (as on the owner's map); no buttons
+    const msg = el('span', 'pmsg'), l1 = el('span', 'pline'), st = f.pid ? status(f.pid) : t.notYet;
+    if (S.view === 'world' && f.pid && flag(f.pid)) l1.append(flag(f.pid));
+    l1.append(el('b', '', fname(f)), ' ', el('span', 'pst', st)); msg.append(l1);
+    if (f.cap) msg.append(el('span', 'pcap', capLine(f, true)));
+    msg.title = fname(f) + ' · ' + st + (f.cap ? '\n' + capLine(f, true) : '');
+    p.append(msg);
+  } else {
+    if (S.view === 'world' && f.pid && flag(f.pid)) p.append(flag(f.pid));
+    p.append(el('b', '', fname(f)), el('span', '', f.pid ? status(f.pid) : t.notYet));
+  }
   const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
   p.append(x);
 }
@@ -711,7 +726,7 @@ function setupMine() {
   const mk = $('#mk'), seg = el('span', 'segs'); seg.setAttribute('role', 'radiogroup');
   for (const d of [false, true]) {
     const x = el('button'); x.type = 'button'; x.dataset.duo = d ? '1' : ''; x.setAttribute('role', 'radio');
-    x.onclick = () => { if (MINE.duo === d) return; MINE.duo = d; M.saveDraft(MINE); mkKey = ''; update(); };
+    x.onclick = () => { if (MINE.duo === d) return; MINE.duo = d; if (!brushes().includes(brush)) brush = 0; M.saveDraft(MINE); mkKey = ''; update(); };
     seg.append(x);
   }
   const nms = el('div', 'nms'); mk.append(seg, nms);
@@ -725,7 +740,7 @@ function setupMine() {
   // the side: a search box over the list, the actions at the bottom, a few plain words
   const find = el('div'); find.id = 'find';
   const fq = el('input'); fq.id = 'findq'; fq.type = 'search'; fq.autocomplete = 'off'; fq.oninput = () => mkList();
-  find.append(fq); $('#pick').after(find);
+  find.append(fq); $('#list').before(find); // (under the bar over the list on a computer; on a phone that bar is up by the map)
   const foot = el('div'); foot.id = 'mkfoot';
   const clear = el('button', 'go'); clear.type = 'button'; clear.id = 'mkclear';
   let sure = 0; clear.onclick = () => {
@@ -740,6 +755,48 @@ function setupMine() {
     const b = el('button', id === 'actcopy' ? 'pri' : ''); b.type = 'button'; b.id = id; b.onclick = () => fn(b); acts.append(b);
   }
   side.append(foot, acts);
+}
+// The bar above the map while making: what a tap does. Built before the map loads, so that nothing moves when it does.
+function brushBar() {
+  const bar = $('#brush'), m = t.mine.brush, n = names(), opts = brushes();
+  bar.hidden = false; bar.setAttribute('aria-label', m.label);
+  if (bar.children.length !== opts.length) {
+    bar.textContent = '';
+    for (const b of opts) {
+      const x = el('button'); x.type = 'button'; x.setAttribute('role', 'radio'); x.dataset.b = b;
+      if (b) x.append(el('i', 'sw w-' + KIND_CAT[b]));
+      x.append(el('span'));
+      x.onclick = () => setBrush(b);
+      bar.append(x);
+    }
+  }
+  for (const x of bar.children) {
+    const b = +x.dataset.b, w = !b ? m.look : !n.duo ? m.solo : b === 3 ? m.both : b === 1 ? n.A : n.B;
+    x.lastChild.textContent = w; x.title = w;
+    x.classList.toggle('on', b === brush); x.setAttribute('aria-checked', b === brush ? 'true' : 'false');
+  }
+  document.body.classList.toggle('brushing', !!brush);
+}
+const KIND_CAT = [null, 'me', 'wife', 'both'];
+function setBrush(b) {
+  if (b === brush) return;
+  brush = b; brushBar(); if (!picked) pickNote(null);
+}
+// Making, on a phone: the bar that names the place just tapped sits between the choice and the map, in the part that stays
+// on the screen, so the place shows without scrolling and is never under the buttons at the bottom. On a computer it stays over the list.
+function placePick() {
+  const p = $('#pick');
+  if (MODE === 'make' && narrow.matches) { if (p.parentElement !== $('#app')) $('#brush').after(p); }
+  else if (p.parentElement !== $('#side')) $('#mk').after(p);
+}
+// a small note over the map after a tap that marked something: the place and who has been to it now; it fades by itself
+let toastT = 0;
+function toast(id) {
+  const n = $('#mktoast'), c = cat(id);
+  n.textContent = ''; n.append(el('i', 'sw ' + (c ? 'w-' + c : 'foil')), el('span', '', name(id) + ' · ' + status(id)));
+  n.hidden = false; n.classList.remove('out');
+  const p = $('#pick'); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); // (the bar that names the place lights up once)
+  clearTimeout(toastT); toastT = setTimeout(() => n.classList.add('out'), 1800);
 }
 function mineTexts() { // the words of the parts above, in the language of the page
   const m = t.mine, set = (s, v) => { const e = $(s); if (e) e.textContent = v; };
@@ -758,11 +815,13 @@ function mineTexts() { // the words of the parts above, in the language of the p
 /* ---------- start ---------- */
 async function start() {
   if (qs.get('cover') === '1') document.body.classList.add('cover'); // the picture for link previews
+  if (MINE) document.body.classList.add('mine', MODE === 'make' ? 'mk' : 'mv'); // (before the map loads: the bar above it is in place from the start)
+  placePick();
   texts();
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=47682d7a', 'data/places.json?v=47682d7a', 'data/us-states.json?v=47682d7a', 'data/cn-provinces.json?v=47682d7a', 'data/capitals.json?v=47682d7a', 'data/aliases.json?v=47682d7a'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=7fd98a17', 'data/places.json?v=7fd98a17', 'data/us-states.json?v=7fd98a17', 'data/cn-provinces.json?v=7fd98a17', 'data/capitals.json?v=7fd98a17', 'data/aliases.json?v=7fd98a17'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -775,7 +834,12 @@ async function start() {
     onPick: f => { // a tap on the selected place, or on the sea, takes the selection off
       lastPick = performance.now(); tip.hidden = true;
       if (f && f.part) f = scenes[S.view].byPid.get(f.pid);
-      if (MODE === 'make') { if (!f) select(null); else { if (editable(f.pid)) mark(f.pid, next(f.pid)); select(f.pid, false, f); } return; } // making: every tap moves the place on to its next kind
+      if (MODE === 'make') { // making: "just looking" shows the place and marks nothing; with someone chosen above, a tap marks (or unmarks) it for them
+        if (!f) select(null);
+        else if (brush && editable(f.pid)) { mark(f.pid, paint(f.pid, brush)); select(f.pid, false, f); toast(f.pid); }
+        else if (f === picked) select(null); else select(f.pid, false, f);
+        return;
+      }
       if (!f || f === picked) select(null); else { select(f.pid, false, f); if (f.pid) track('open_place', { code: f.pid, view: S.view, via: 'map' }, [f.pid]); }
     },
     onHover: (f, p) => {
@@ -810,7 +874,7 @@ async function start() {
   $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); track('switch_lang', { to: S.lang }, [S.lang]); update(); if ($('#about').open) about(); };
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
-  narrow.addEventListener('change', () => { update(); map.refit(); });
+  narrow.addEventListener('change', () => { placePick(); update(); map.refit(); });
   short.addEventListener('change', () => { update(); map.refit(); });
   addEventListener('resize', () => { if (narrow.matches) fitStage(); placeCard(); });
   addEventListener('scroll', () => { if (!$('#card').hidden) placeCard(); }, { passive: true });

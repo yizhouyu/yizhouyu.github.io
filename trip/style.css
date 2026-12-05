@@ -257,6 +257,24 @@ body.mine #side{padding-bottom:0}
 #mkfoot a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 #mkfoot a:hover{color:var(--ink);text-decoration-color:var(--accent)}
 #mkfoot .go{font-weight:600;color:var(--ink-2);font-size:13px}
+/* the bar above the map while making: what a tap does (just looking by default, or whom it marks); the same look as the map tabs */
+body.mk #app{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"stage head" "stage brush" "stage side"}
+#brush{grid-area:brush;display:flex;padding:0 28px 18px;border-left:1px solid var(--line);background:var(--bg)}
+#brush button{flex:1 1 auto;min-width:0;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid var(--ink);font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+#brush button+button{border-left:0}
+#brush button[data-b="0"],#brush button[data-b="3"]{flex:none} /* only the names give way (cut short with an ellipsis): "Just looking" and "Both" are always whole */
+#brush button span{overflow:hidden;text-overflow:ellipsis}
+#brush button.on{background:var(--ink);color:var(--bg)}
+#brush button:not(.on):hover{background:var(--bg-2)}
+#brush button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+body.mk.brushing #map{cursor:pointer}
+/* a short note over the map after a tap that marked something; it never takes a tap and never moves anything */
+#mktoast{position:absolute;left:50%;top:12px;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:7px 12px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px var(--shadow);transition:opacity .4s}
+#mktoast span{overflow:hidden;text-overflow:ellipsis}
+#mktoast.out{opacity:0}
+#pick.flash{animation:pflash 1s ease-out}
+@keyframes pflash{from{background:color-mix(in srgb,var(--accent) 16%,var(--bg-2))}}
+body.mk #pick .hint{white-space:normal;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} /* a long name: two lines, never cut in the middle of the one */
 #acts,#cta{display:flex;gap:8px;padding:12px 22px 12px 28px;background:var(--bg)}
 #acts{position:sticky;bottom:0;z-index:1;border-top:1px solid var(--line)}
 #cta{border-bottom:1px solid var(--line)}
@@ -349,6 +367,13 @@ body.mine #side{padding-bottom:0}
   #mkfoot a,#mkfoot .go{display:inline-flex;align-items:center;min-height:40px}
   #cta{padding:12px 16px}
   #pick .pk button{height:36px}
+  /* the bar stays above the map strip when the page scrolls, so whom a tap marks is always in sight */
+  #brush{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:3;height:60px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));border-left:0}
+  #brush button{min-height:44px;padding:0 10px}
+  /* the place just tapped, in a bar right above the map that stays with it (44px, always there: nothing moves when a place is tapped) */
+  body.mk #pick{position:sticky;top:calc(108px + env(safe-area-inset-top));z-index:3;border-top:1px solid var(--line);border-bottom:0}
+  body.mk #stage{top:calc(152px + env(safe-area-inset-top))}
+  body.mk #mktoast{display:none} /* (the bar right above the map says it) */
 }
 /* a small phone held upright (iPhone SE, or 664 high inside an in-app browser): the head is made smaller so that the map keeps
    a third of the screen and the first rows of the list show */

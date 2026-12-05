@@ -9,7 +9,7 @@
 //
 // Event names: lower-case words joined by _, verb first. GoatCounter has no parameters, so each event is one path row:
 //   <map>/<event>/<value>/<value>      e.g.  trip/open_place/US-CA
-import { SITE } from './site.js?v=47682d7a';
+import { SITE } from './site.js?v=7fd98a17';
 export const MAP = 'trip';
 const CFG = SITE.analytics;
 
