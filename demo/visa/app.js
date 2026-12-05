@@ -1,6 +1,6 @@
-import { T } from './i18n.js?v=fb9392ce';
-import { createMap, project, W as MW, H as MH } from './map.js?v=fb9392ce';
-import { track, visit } from './track.js?v=fb9392ce';
+import { T } from './i18n.js?v=5d0a4306';
+import { createMap, project, W as MW, H as MH } from './map.js?v=5d0a4306';
+import { track, visit } from './track.js?v=5d0a4306';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -616,7 +616,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=fb9392ce').then(r => r.json()), fetch('data/world.json?v=fb9392ce').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=5d0a4306').then(r => r.json()), fetch('data/world.json?v=5d0a4306').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
