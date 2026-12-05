@@ -65,7 +65,7 @@ test('launch: running "on" again changes nothing, and the home link comes from v
     assert.match(await readFile(join(ROOT, 'tools/vlog_places.json'), 'utf8'), /"href": "\/vlogs\/"/);
     const home = await readFile(join(ROOT, 'index.html'), 'utf8');
     const block = home.slice(home.indexOf('<!-- vlogs:home'), home.indexOf('<!-- /vlogs:home -->'));
-    assert.match(block, /<a class="lnk" href="\/vlogs\/">Vlog map <span class="zh" lang="zh-Hans">旅行视频地图<\/span> →<\/a>/);
+    assert.match(block, /<a class="lnk" href="\/vlogs\/">Vlog map (<span class="zh" lang="zh-Hans">旅行视频地图<\/span> )?→<\/a>/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
@@ -121,11 +121,11 @@ const spot = (page, key) => page.evaluate(key => { // the pin of a place, in pag
   return c && { x: b.x + c.x, y: b.y + c.y, keys: c.keys };
 }, key);
 async function tapPlace(page, touch, key) {
-  for (let i = 0; i < 8; i++) { // a numbered pin of several places zooms in; tap again until the place has its own pin
+  for (let i = 0; i < 10; i++) { // a numbered pin of several places zooms in (and lists them); tap again until the place has its own pin
     const p = await spot(page, key); assert.ok(p, 'no pin for ' + key);
     if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(150);
-    if (await page.evaluate(() => !document.querySelector('#card').hidden)) return;
+    if (await page.evaluate(k => !document.querySelector('#card').hidden && window.__vlogs.S.sel === k, key)) return;
   }
   assert.fail('the card of ' + key + ' did not open');
 }
@@ -186,23 +186,32 @@ const EPISODES_IN = i => EPISODES.filter(e => e.r === i).length;
 for (const [name, opts] of [['desktop', DESKTOP], ['phone', PHONE]]) {
   test(`${name}: English page is all English; Chinese page has no English sentences`, { skip }, async () => {
     for (const theme of ['light', 'dark']) {
-      // English: no Chinese anywhere except the channel's name in the small heading
+      // English: no Chinese anywhere (not even the channel's name: the heading says "my YouTube channel"), the switch to
+      // Chinese apart (written in Chinese, as on /trip/); the tab's title and About too
       let { page, ctx } = await open(opts, 'lang=en&theme=' + theme);
       await page.evaluate(() => window.__vlogs.openStop('mexico-city', {}));
       await page.evaluate(() => window.__vlogs.openStop('teotihuacan', {}));
-      let txt = (await visibleText(page, 'body')).replace(/Yizhou的一周/gi, '').replace(/^中文$/m, ''); // the channel's name, and the switch to Chinese (written in Chinese, as on /trip/)
-      assert.ok(!/[㐀-鿿]/.test(txt), 'Chinese on the English page: ' + (txt.match(/.{0,30}[㐀-鿿].{0,30}/) || [''])[0]);
+      const noZh = (txt, where) => assert.ok(!/[㐀-鿿]/.test(txt), 'Chinese on the English page (' + where + '): ' + (txt.match(/.{0,30}[㐀-鿿].{0,30}/) || [''])[0]);
+      noZh((await visibleText(page, 'body')).replace(/^中文$/m, ''), 'page');
+      noZh(await page.title(), 'title');
+      await page.click('#aboutb'); await page.waitForTimeout(100);
+      noZh(await page.evaluate(() => document.querySelector('#about').innerText), 'About');
       await ctx.close();
       // Chinese: the interface itself (not the video titles, which are YouTube's) uses no English words but names
       ({ page, ctx } = await open(opts, 'lang=zh&theme=' + theme));
       await page.evaluate(() => window.__vlogs.openStop('santa-fe', {}));
-      txt = await page.evaluate(() => {
+      const txt = await page.evaluate(() => {
         const skipSel = '.tt'; // the titles of the videos, as they are on YouTube
         const walk = n => n.nodeType === 3 ? (n.parentElement.closest(skipSel) || n.parentElement.closest('[hidden]') ? '' : n.textContent) : /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.nodeName) ? '' : [...n.childNodes].map(walk).join(' ');
         return walk(document.body) + ' ' + [...document.querySelectorAll('[aria-label],[title]')].map(e => (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '')).join(' ');
       });
-      const words = (txt.match(/[A-Za-z][A-Za-z'’.]+/g) || []).filter(w => !/^(YouTube|Yizhou|EN|English|yizhouyu\.dev|Belleayre|El|Yunque|Punaluʻu|JavaScript)$/.test(w));
+      const names = w => !/^(YouTube|Yizhou|EN|English|yizhouyu\.dev|Belleayre|El|Yunque|Punaluʻu|JavaScript)$/.test(w);
+      const words = (txt.match(/[A-Za-z][A-Za-z'’.]+/g) || []).filter(names);
       assert.deepEqual(words, [], 'English words in the Chinese interface');
+      // About in Chinese: only names (the channel, YouTube, the base maps)
+      await page.click('#aboutb'); await page.waitForTimeout(100);
+      const about = await page.evaluate(() => document.querySelector('#about').innerText);
+      assert.deepEqual((about.match(/[A-Za-z][A-Za-z'’.-]+/g) || []).filter(w => names(w) && !/^(Natural|Earth|world-atlas)$/.test(w)), [], 'English words in the Chinese About');
       await ctx.close();
     }
   });
@@ -385,4 +394,124 @@ test('names follow /trip/: Taiwan, Hong Kong and Macao are China on the world ma
     if (got !== '(none)') assert.equal(got, want, n);
   }
   await ctx.close();
+});
+
+/* ---------- the map and the list follow each other (review 2026-12-05 #11) ---------- */
+const isUSCode = c => /^US-/.test(c) || c === 'PRI' || c === 'VIR';
+const US_REGIONS = REGIONS.map((r, i) => EPISODES.filter(e => e.r === i).every(e => e.at.every(k => isUSCode(STOPS[k].in))));
+test('the list, the regions and the count follow the US / World switch', { skip }, async () => {
+  for (const opts of [DESKTOP, PHONE]) {
+    const { page, ctx, errors } = await open(opts, 'lang=en&theme=light');
+    const now = () => page.evaluate(() => ({
+      view: window.__vlogs.S.view,
+      rows: [...document.querySelectorAll('#list .row')].map(r => r.dataset.video),
+      chips: [...document.querySelectorAll('#regions .chip span')].map(s => s.textContent),
+      all: document.querySelector('#regions .chip b').textContent, num: document.querySelector('#num').textContent,
+    }));
+    const usEps = EPISODES.filter(e => US_REGIONS[e.r]);
+    let s = await now();
+    assert.equal(s.view, 'us');
+    assert.equal(s.rows.length, usEps.length, 'the US list');
+    assert.deepEqual(s.rows.filter(id => !usEps.some(e => e.id === id)), [], 'an episode from outside the US on the US list');
+    assert.ok(!s.chips.includes('China') && !s.chips.includes('Mexico'), s.chips.join(','));
+    assert.equal(s.all, String(usEps.length)); assert.equal(s.num, String(usEps.length));
+    await page.click('#t-world'); await page.waitForTimeout(150);
+    s = await now();
+    assert.equal(s.rows.length, EPISODES.length); assert.ok(s.chips.includes('China')); assert.equal(s.num, String(EPISODES.length));
+    // a region off the US map: back on the US map, the list is all of the US again
+    await page.evaluate(i => window.__vlogs.setRegion(i), REGIONS.findIndex(r => r.en === 'China'));
+    await page.waitForTimeout(150);
+    await page.click('#t-us'); await page.waitForTimeout(150);
+    s = await now();
+    assert.equal(await page.evaluate(() => window.__vlogs.S.region), -1);
+    assert.equal(s.rows.length, usEps.length);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  // a link to a region off the US map opens the world map
+  const { page, ctx } = await open(DESKTOP, 'lang=en&r=' + REGIONS.findIndex(r => r.en === 'Mexico'));
+  assert.equal(await page.evaluate(() => window.__vlogs.S.view), 'world');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#list .row').length), EPISODES.filter(e => REGIONS[e.r].en === 'Mexico').length);
+  await ctx.close();
+});
+
+for (const [name, opts] of [['desktop', DESKTOP], ['laptop', LAPTOP], ['phone', PHONE]]) {
+  const touch = !!opts.hasTouch;
+  test(`${name}: a numbered pin zooms in a little and lists every episode of its places at once; nothing moves`, { skip }, async () => {
+    for (const lang of ['en', 'zh']) {
+      const { page, ctx, errors } = await open(opts, 'lang=' + lang + '&theme=light');
+      const c = await page.evaluate(() => { const st = window.__vlogs.map.state(), b = document.querySelector('#map').getBoundingClientRect(); const c = st.clusters.filter(c => c.keys.length > 1).sort((a, b) => b.n - a.n)[0]; return { x: b.x + c.x, y: b.y + c.y, keys: c.keys, n: c.n, k: st.k }; });
+      const before = await layout(page);
+      if (touch) await page.touchscreen.tap(c.x, c.y); else await page.mouse.click(c.x, c.y);
+      await page.waitForTimeout(150);
+      const got = await page.evaluate(() => ({ open: !document.querySelector('#card').hidden, rows: [...document.querySelectorAll('#card .ceps li .ep')].map(a => a.dataset.video), marked: [...document.querySelectorAll('#list .row.on')].map(r => r.dataset.video), k: window.__vlogs.map.state().k, title: document.querySelector('#card .cnn').textContent }));
+      const want = EPISODES.filter(e => US_REGIONS[e.r] && e.at.some(k => c.keys.includes(k))).map(e => e.id);
+      assert.ok(got.open, lang + ': no card');
+      assert.deepEqual(got.rows, want, lang + ': the card lists the episodes of the pin, newest first');
+      assert.deepEqual(got.marked.sort(), want.slice().sort(), lang + ': the list marks the same episodes');
+      assert.equal(got.title, lang === 'zh' ? `${c.keys.length} 个地方` : `${c.keys.length} places`);
+      assert.ok(got.k > c.k * 1.1 && got.k <= c.k * 4.01, lang + ': zoom ' + (got.k / c.k).toFixed(2) + 'x');
+      assert.deepEqual((await layout(page)).boxes, before.boxes, lang + ': the page moved');
+      // a name under the title opens that place
+      await page.click('#card .gp .pl');
+      assert.ok(await page.evaluate(() => !!window.__vlogs.S.sel));
+      await page.click('#card .x'); await page.waitForTimeout(80);
+      assert.deepEqual((await layout(page)).boxes, before.boxes, lang + ': the page moved when the card closed');
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+  });
+}
+
+/* ---------- the top bar: the same as the other maps (review #7), and links to them (#17) ---------- */
+test('top bar: About · Copy link · light/dark · language, in that order, on every width; nothing cut off or moved by "Copied"', { skip }, async () => {
+  const CIRCLE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+  for (const opts of [DESKTOP, LAPTOP, PHONE, CIRCLE]) for (const lang of ['en', 'zh']) {
+    const { page, ctx } = await open(opts, 'lang=' + lang + '&theme=light');
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => { });
+    const bar = () => page.evaluate(() => [...document.querySelectorAll('#top > a, #top > button')].filter(e => !e.hidden).map(e => { const b = e.getBoundingClientRect(); return { id: e.id, text: e.innerText.trim(), x: Math.round(b.x), w: Math.round(b.width), cut: e.scrollWidth > e.clientWidth + 1 && e.id === 'home' && getComputedStyle(e).display === 'block' }; }));
+    const b0 = await bar();
+    assert.deepEqual(b0.map(b => b.id), ['home', 'aboutb', 'share', 'theme', 'lang']);
+    assert.deepEqual(b0.map(b => b.text), lang === 'zh' ? ['← yizhouyu.dev', '说明', '复制链接', '', 'EN'] : ['← yizhouyu.dev', 'About', 'Copy link', '', '中文']);
+    assert.deepEqual(b0.filter(b => b.cut).map(b => b.id), [], 'cut off');
+    assert.ok(b0.every(b => b.x >= 0 && b.x + b.w <= opts.viewport.width), 'off the screen');
+    assert.equal(await page.evaluate(() => document.querySelector('#theme').getAttribute('aria-label')), lang === 'zh' ? '浅色 / 深色' : 'Light / dark');
+    await page.click('#share'); await page.waitForTimeout(120);
+    assert.ok(await page.evaluate(() => document.querySelector('#share').classList.contains('done')), 'no "Copied"');
+    assert.deepEqual((await bar()).map(b => [b.x, b.w]), b0.map(b => [b.x, b.w]), 'the bar moved when it said Copied');
+    await ctx.close();
+  }
+});
+test('Copy link: the address of what is on screen (map, region, place, language), marked as shared, without the theme', { skip }, async () => {
+  const { page, ctx } = await open(DESKTOP, 'lang=en&theme=dark');
+  await page.evaluate(() => { window.__vlogs.setView('world'); window.__vlogs.setRegion(13); window.__vlogs.openStop('mexico-city', {}); });
+  const u = new URL(await page.evaluate(() => window.__vlogs.shareUrl()));
+  assert.equal(u.pathname, '/vlogs/');
+  assert.equal(u.searchParams.get('v'), 'world'); assert.equal(u.searchParams.get('r'), '13'); assert.equal(u.searchParams.get('sel'), 'mexico-city');
+  assert.equal(u.searchParams.get('lang'), 'en'); assert.equal(u.searchParams.get('utm_source'), 'share');
+  for (const k of ['theme', 'still']) assert.equal(u.searchParams.get(k), null, k);
+  assert.equal(u.hash, '');
+  // the address opens the same view
+  const o = await open(DESKTOP, u.search.slice(1));
+  assert.deepEqual(await o.page.evaluate(() => [window.__vlogs.S.view, window.__vlogs.S.region, window.__vlogs.S.sel, !document.querySelector('#card').hidden]), ['world', 13, 'mexico-city', true]);
+  await o.ctx.close(); await ctx.close();
+});
+test('light / dark is kept under the same key as /trip/ and the rest of the site ("theme")', { skip }, async () => {
+  const { page, ctx } = await open(DESKTOP, 'lang=en', () => { try { localStorage.setItem('theme', 'dark'); } catch (e) { } });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  await page.click('#theme');
+  assert.deepEqual(await page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('theme')]), ['light', 'light']);
+  await ctx.close();
+});
+test('the footer and About link the other two maps, in the language shown', { skip }, async () => {
+  for (const [lang, want] of [['en', ["Where we've been", 'Visa map']], ['zh', ['我们去过的地方', '护照地图']]]) {
+    const { page, ctx } = await open(PHONE, 'lang=' + lang);
+    const links = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].map(a => [a.getAttribute('href'), a.textContent]), sel);
+    assert.deepEqual(await links('#more a'), [['/trip/', want[0]], ['/demo/visa/', want[1]]]);
+    await page.click('#aboutb'); await page.waitForTimeout(80);
+    assert.deepEqual(await links('#about .more a'), [['/trip/', want[0]], ['/demo/visa/', want[1]]]);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.querySelector('#about').open), false);
+    await ctx.close();
+  }
 });
