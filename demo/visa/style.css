@@ -129,8 +129,8 @@ html[lang="en"] #h{font-family:var(--disp);font-weight:900;font-stretch:112%;fon
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--ink);color:var(--bg)}
 .seg button:not(.on):hover{background:var(--bg-2)}
-#vsnote{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
-#vsnote[hidden]{display:none}
+#vsnote,#ynote{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+#vsnote[hidden],#ynote[hidden]{display:none}
 #sumrow{margin:12px 0 8px}
 #sum{display:inline;margin:0;font-size:14px;line-height:1.55;color:var(--ink-2)}
 #sum b{font-family:var(--disp);font-weight:900;font-stretch:112%;font-size:19px;color:var(--accent);letter-spacing:-.02em}

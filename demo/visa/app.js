@@ -1,6 +1,6 @@
-import { T } from './i18n.js?v=77aa4cd0';
-import { createMap, project, W as MW, H as MH } from './map.js?v=77aa4cd0';
-import { track, visit } from './track.js?v=77aa4cd0';
+import { T } from './i18n.js?v=437cd696';
+import { createMap, project, W as MW, H as MH } from './map.js?v=437cd696';
+import { track, visit } from './track.js?v=437cd696';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -158,6 +158,8 @@ function renderControls() {
   $('#yrs').hidden = !(S.id === 'gc' || S.cmp === 'gc');
   $('#y0').classList.toggle('on', S.y < 3); $('#y3').classList.toggle('on', S.y >= 3);
   $('#y0').setAttribute('aria-pressed', S.y < 3); $('#y3').setAttribute('aria-pressed', S.y >= 3);
+  const yn = DATA ? DATA.places.filter(p => p.gc && p.gc.minYears && p.gc.conf !== 'unsure').map(p => ({ name: name(p), years: p.gc.minYears, cat: t.catShort[p.gc.s] })) : []; // the places that depend on the years held, from the data
+  $('#ynote').hidden = $('#yrs').hidden || !yn.length; $('#ynote').textContent = yn.length ? t.yNote(yn) : '';
   $('#vsnote').hidden = !(S.id === 'vs' || S.cmp === 'vs'); $('#vsnote').textContent = t.vsNote;
   const pr = $('#presets'); pr.textContent = '';
   pr.append(el('span', 'prl', t.cmp));
@@ -614,7 +616,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=77aa4cd0').then(r => r.json()), fetch('data/world.json?v=77aa4cd0').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=437cd696').then(r => r.json()), fetch('data/world.json?v=437cd696').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
