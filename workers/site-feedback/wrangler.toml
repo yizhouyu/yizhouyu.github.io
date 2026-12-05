@@ -1,0 +1,34 @@
+# The Worker behind "Feedback / 反馈" on yizhouyu.dev (home, /trip/, /vlogs/, /demo/visa/): POST /api/feedback.
+# What every part does, how to deploy it and how to read the feedback: README.md in this folder.
+name = "site-feedback"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Only https://yizhouyu.dev/api/feedback* comes here; the rest of the site stays on GitHub Pages. No workers.dev address
+# (it is blocked in mainland China, and the pages only ever call their own origin).
+# Live since 2026-12-05 (owner's OK). Set the route's "Request limit failure mode" to Fail open in the dashboard (README, step 4).
+routes = [{ pattern = "yizhouyu.dev/api/feedback*", zone_name = "yizhouyu.dev" }]
+workers_dev = false
+preview_urls = false
+
+# Workers Logs would keep every request (with its address) for days: off. `npx wrangler tail` still shows errors live.
+[observability]
+enabled = false
+
+[vars]
+ALLOWED_ORIGINS = "https://yizhouyu.dev"   # pages allowed to send feedback (space-separated)
+KILL = "0"   # "1" = every request gets a cheap 503 "busy" without touching D1 (../RUNBOOK.md, K1): npx wrangler deploy --var KILL:1
+# Turnstile site key is public (it is in the pages); the secret is `npx wrangler secret put TURNSTILE_SECRET`.
+# IP_SALT (the secret mixed into the hashed address of the rate limits) is `npx wrangler secret put IP_SALT`.
+
+# The database. `database_id` is filled in by `npx wrangler d1 create site-feedback` (README, step 1).
+# The private-pages Worker (private.yizhouyu.dev) may bind the same database later for an admin view (README, "Phase 2").
+[[d1_databases]]
+binding = "DB"
+database_name = "site-feedback"
+database_id = "3011410b-7bf9-4476-ac74-ee86ca87490a"
+migrations_dir = "migrations"
+
+# Once a day: forget yesterday's rate-limit counters, delete old email addresses and old spam (src/retention.js).
+[triggers]
+crons = ["23 3 * * *"]

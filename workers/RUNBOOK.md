@@ -10,6 +10,7 @@ One runbook for every Worker of this site. `trip-links` (short links, `/m/*`) wr
 - **Worker 自己的限制：** 每个访客每小时、所有人每天都有上限；被拒的请求不写数据库；数据库到 400 MB 就不再新建。洪水写不满 D1。
 - **紧急开关（从快到彻底）：** ① `npx wrangler deploy --var KILL:1`（`/m/*` 全部回「暂停」，不碰数据库，但仍算请求）；② 在 Dashboard 删掉 `yizhouyu.dev/m/*` 路由（Worker 不再被调用，`/m/*` 变成 GitHub Pages 的 404，不算额度）；③ Under Attack 模式（整站都会先过一个浏览器检查，最后手段）。
 - **事后：** `node tools/admin.mjs newest` 看最新的、`remove <id>` 删、下面有批量删的 SQL；恢复就是反过来做。
+- **反馈（site-feedback，`/api/feedback`）：** 同一条限流规则 R1 已经包含它；另有一条自定义规则 C2（已生效）：不是本站页面发来的 POST 一律挡掉。Worker 里：Turnstile 人机验证通过之前**一行数据库都不碰**（垃圾请求只花 Worker 请求数，不花 D1 读写）；每人每小时 5 条、每天 20 条；全站每天 200 条之后先存成「待看」，500 条封顶，之后回 503「暂时关闭」。紧急开关同上：`cd workers/site-feedback && npx wrangler deploy --var KILL:1`，或删掉 `yizhouyu.dev/api/feedback*` 路由（反馈框会显示「没发出去」，网站其他部分照常）。事后：`node tools/fb.mjs spam-between <开始> <结束>` 批量标成垃圾，30 天后自动删除。
 
 ---
 
@@ -21,7 +22,7 @@ Checked read-only with the wrangler OAuth token (account `e2b6fce42fbe38f52e35b2
 | --- | --- | --- |
 | Zone plan of yizhouyu.dev | **Free Website** | `GET /zones?name=yizhouyu.dev` → `plan.name = "Free Website"` |
 | Workers plan (Free or Paid) | **Not readable with this token** (needs billing scope). R2 has never been turned on, which needs a payment method. That points to Free but doesn't prove it. | `GET /accounts/…/subscriptions` → authentication error |
-| Workers on the account | `private-pages` (private.yizhouyu.dev), `weeks-proxy` (route `yizhouyu.dev/weeks*`); `trip-links` once deployed | `GET /accounts/…/workers/scripts`, `GET /zones/…/workers/routes` |
+| Workers on the account | `private-pages` (private.yizhouyu.dev), `weeks-proxy` (route `yizhouyu.dev/weeks*`), `trip-links` (`yizhouyu.dev/m/*`); `site-feedback` (`yizhouyu.dev/api/feedback*`, deployed 2026-12-05). D1: `trip-links`, `site-stats`, `music-review`, `site-feedback` (rechecked by site-feedback, 2026-12-05) | `GET /accounts/…/workers/scripts`, `GET /zones/…/workers/routes` |
 
 **Workers plan: Free**, read in the dashboard on 2026-12-05 ("Current plan" is Free). To recheck: Dashboard → Workers & Pages → Plans ("Current plan" sits under Free or Paid). Or: Manage Account → Billing → Subscriptions (no "Workers Paid" line = Free).
 
@@ -89,6 +90,21 @@ The rules were added by hand because the wrangler OAuth token has `zone (read)` 
 - Why: a browser always sends `Origin` on these requests, so the map page is never blocked. A script flooding `POST /m` without the header is stopped before the Worker. (The Worker checks the same thing itself, but only after the request has counted.) If the editor refuses the header field on Free, leave this rule out: the Worker's own check stays.
 - Turn off: its toggle, or Delete.
 
+**C2: feedback only from this site's pages (site-feedback)**
+
+- Dashboard: yizhouyu.dev → Security → Security rules → Create rule → Custom rule (older: Security → WAF → Custom rules)
+- Name: `site-feedback: only POST from the site`
+- Expression:
+  ```
+  starts_with(http.request.uri.path, "/api/feedback") and not (http.request.method eq "POST" and any(http.request.headers["origin"][*] eq "https://yizhouyu.dev"))
+  ```
+- Action: **Block**.
+- Why: the dialog only ever sends `POST` with `Origin: https://yizhouyu.dev` (same origin, so no CORS preflight in production). Everything else (GET floods, scripts without the header, other sites) is stopped before the Worker and does not count against the 100,000 daily requests. The Worker refuses the same requests itself, but only after they counted. If the editor refuses the header field on Free, use only the method part: `starts_with(http.request.uri.path, "/api/feedback") and http.request.method ne "POST"`.
+- Turn off: its toggle, or Delete. Nothing depends on it.
+- Rule budget on Free: R1 (one rate-limiting rule, shared) + C1 + C2 custom rules.
+
+**Bot Fight Mode and Under Attack mode:** not turned on. Both are zone-wide on Free (Bot Fight Mode cannot be scoped to a path or skipped), so they would also hit the static site, the maps' own requests and link previews. Under Attack mode stays the emergency switch K3.
+
 **Notifications (free):** Dashboard → Notifications → Add → **HTTP DDoS Attack Alert** (all plans: Cloudflare mitigated an HTTP attack of more than 100 requests per second) → email.
 
 ### 2.2 Limits inside the Worker
@@ -107,7 +123,19 @@ The rules were added by hand because the wrangler OAuth token has `zone (read)` 
 
 Every check reads before it writes, so a refused request costs D1 reads only (5 M a day) and no writes (100 k a day). A day's worst case is about 100 maps × 450 KB ≈ 45 MB, so a flood cannot fill D1. Visits are written to `daily_counts` at most once a minute per copy of the Worker, not once per visit.
 
-**site-feedback**: *(to be added by the site-feedback Worker)*
+**site-feedback** (`workers/site-feedback/src/`):
+
+| Limit | Value | When exceeded |
+| --- | --- | --- |
+| Anything before Turnstile passes (wrong origin, not JSON, over 8 KB, a bad field, honeypot filled, sent in under 3 s, failed or missing Turnstile token) | — | refused (honeypot and too-fast get a quiet `201` so a script learns nothing); **no D1 read or write at all** |
+| Messages per visitor (hashed IP) | 5 an hour, 20 a UTC day | `429`, nothing stored |
+| Messages per day, everybody | 200 | stored as `held` (the digest says so), not `new` |
+| Rows per day, hard cap | 500 | `503` "busy", nothing stored |
+| Request body | 8 KB (message 2,000 characters, source link 500, name 40) | `413` / `400` |
+| KILL = "1" | — | every request `503` "busy" before reading the body; no D1 |
+
+Only requests that passed Turnstile reach D1, and each costs a few rows (one rate-limit upsert and read, one count, one insert, one daily-count upsert). Worst case per day: 500 rows × 8 KB ≈ 4 MB, so a flood cannot fill D1, and D1's 100,000 daily writes (shared with trip-links) are out of reach of feedback. Workers Logs is off; no IP is stored.
+
 
 ## 3. Seeing an attack
 
@@ -116,7 +144,8 @@ Every check reads before it writes, so a refused request costs D1 reads only (5 
 - Dashboard → yizhouyu.dev → Security → Analytics (or Events): blocks by R1 / C1, top paths, top IPs.
 - Dashboard → Storage & Databases → D1 → trip-links → Metrics: rows read and written.
 - From the terminal, in `workers/trip-links`: `node tools/admin.mjs stats` (creates/updates/deletes/opens per day), `node tools/admin.mjs newest` (the newest maps and their pictures), `node tools/admin.mjs size`.
-- Live errors: `npx wrangler tail trip-links`. This needs a fresh `npx wrangler login`, because the current token lacks `workers_tail:read`.
+- Feedback: in `workers/site-feedback`, `node tools/fb.mjs stats 7` (sent / held / limited / full per day; refused requests are deliberately not counted, so a flood shows only in the dashboard's request numbers and the WAF events) and `node tools/fb.mjs new`.
+- Live errors: `npx wrangler tail trip-links` (or `site-feedback`). This needs a fresh `npx wrangler login`, because the current token lacks `workers_tail:read`.
 
 ## 4. Kill switches, fastest first (the static site keeps working with every one of them)
 
@@ -124,6 +153,8 @@ Every check reads before it writes, so a refused request costs D1 reads only (5 
 | --- | --- | --- | --- | --- |
 | K1 | **KILL flag** | in `workers/trip-links`: `npx wrangler deploy --var KILL:1` | Every `/m/*` address answers a short "paused" page (JSON for the map page's script) without touching D1. **Still counts as Worker requests.** | `npx wrangler deploy` (the `wrangler.toml` value is `"0"`) |
 | K2 | **Remove the route** | Dashboard → Workers & Pages → trip-links → Settings → Domains & Routes → `yizhouyu.dev/m/*` → Remove (or: yizhouyu.dev → Workers Routes → Edit → Remove) | The Worker is no longer called. `/m/*` becomes GitHub Pages' 404 and **no Worker requests are used**. The map page's "Get short link" fails politely. | Add the route back: same place → Add route `yizhouyu.dev/m/*`, Worker `trip-links`. Or `npx wrangler deploy` with the `routes` line of `wrangler.toml`. |
+| K1f | **KILL flag (feedback)** | in `workers/site-feedback`: `npx wrangler deploy --var KILL:1` | `/api/feedback` answers `503` "busy" at once; the dialog says feedback is paused, try tomorrow. No D1. **Still counts as Worker requests.** | `npx wrangler deploy` (`KILL = "0"` in `wrangler.toml`) |
+| K2f | **Remove the feedback route** | Dashboard → Workers & Pages → site-feedback → Settings → Domains & Routes → `yizhouyu.dev/api/feedback*` → Remove | The Worker is no longer called; `/api/feedback` becomes GitHub Pages' 404/405 and uses no Worker requests. The dialog says "Could not send". | Add the route back (same place, `yizhouyu.dev/api/feedback*`, Worker `site-feedback`), or `npx wrangler deploy` with the `routes` line of its `wrangler.toml`. |
 | K3 | **Under Attack mode** (emergency only, whole zone) | Dashboard → yizhouyu.dev → Overview → Quick Actions → Under Attack Mode: On | Every visitor of the whole site first passes a browser check. Stops most floods; also slows every real visitor, and breaks link previews in chat apps while on. | Same switch: Off |
 
 When creating the route, set its failure mode to **Fail open** (Dashboard → yizhouyu.dev → Workers Routes → the route → Edit → Request limit failure mode; done for `/m/*` and `/api/feedback*` on 2026-12-05). If the account runs out of daily Worker requests, `/m/*` then bypasses the Worker instead of showing error 1027.
@@ -146,9 +177,21 @@ npx wrangler d1 execute trip-links --remote --command "DELETE FROM images WHERE 
 
 A removed picture can stay in Cloudflare's cache for up to 10 minutes in the data centres that already served it.
 
+Feedback spam, in `workers/site-feedback`:
+
+```bash
+node tools/fb.mjs new                                   # look first
+node tools/fb.mjs set <id> spam                         # one message
+node tools/fb.mjs spam-between 2026-12-05T18:00 2026-12-05T20:00   # every new or held message in a UTC window
+```
+
+Spam and held rows are deleted by the daily clean-up 30 days after they were sent. To delete at once:
+`npx wrangler d1 execute site-feedback --remote --command "DELETE FROM feedback WHERE status = 'spam'"`.
+
 ## 6. Restoring
 
 1. K3 off (if it was on).
 2. Add the route back (K2), or `npx wrangler deploy` (K1 back to `KILL = "0"`).
 3. Open a short link and make one from https://yizhouyu.dev/trip/#make. Then run `node tools/admin.mjs stats` to see that today's counts move.
+4. Feedback: send one message from https://yizhouyu.dev/ (footer), then `node tools/fb.mjs new` in `workers/site-feedback` shows it; mark it `spam`.
 4. If D1 hit its daily limit, writes come back at 00:00 UTC by themselves.

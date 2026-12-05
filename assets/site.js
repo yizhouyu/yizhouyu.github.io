@@ -1,5 +1,19 @@
 /* Site-wide behaviour: theme toggle, contact reveal, GoatCounter view counts, YZY mark, proof counters, ruler, post extras, Giscus. */
 
+/* Feedback (home footer): the shared dialog in /assets/feedback.js, loaded on the first click. Sends the page, never the address. */
+(function () {
+  var b = document.querySelectorAll('[data-feedback]');
+  if (!b.length) return;
+  var me = document.currentScript && document.currentScript.src, ver = me ? (me.match(/[?&]v=([0-9a-f]+)/) || [])[1] || '' : '';
+  b.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      import('/assets/feedback.js?v=a2dde0aa').then(function (m) {
+        m.openFeedback({ page: 'home', lang: 'en', ver: ver, view: null, where: 'Home page' });
+      });
+    });
+  });
+})();
+
 (function () {
   var root = document.documentElement;
   var mq = window.matchMedia('(prefers-color-scheme: dark)');

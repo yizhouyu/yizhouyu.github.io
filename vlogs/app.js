@@ -23,6 +23,7 @@ const T = {
     channel: '频道主页', loading: '地图加载中…', failed: '地图没有加载出来。下面的名单可以照常看。',
     zin: '放大', zout: '缩小', whole: '看全图', theme: '浅色 / 深色', lang: 'EN', langLabel: 'English',
     about: '说明', share: '复制链接', copied: '已复制', places: n => `${n} 个地方`,
+    feedback: '反馈', fbLine: '哪里不对或缺了什么？', fbWhere: '旅行视频地图',
     more: '更多地图', maps: [['/trip/', '我们去过的地方'], ['/demo/visa/', '护照地图']],
     aboutHtml: `
 <h2>这张图怎么看</h2>
@@ -46,6 +47,7 @@ const T = {
     channel: 'The channel', loading: 'Loading the map…', failed: 'The map did not load. The list below works as usual.',
     zin: 'Zoom in', zout: 'Zoom out', whole: 'Whole map', theme: 'Light / dark', lang: '中文', langLabel: '中文',
     about: 'About', share: 'Copy link', copied: 'Copied', places: n => `${n} places`,
+    feedback: 'Feedback', fbLine: 'Something wrong or missing?', fbWhere: 'Vlog map',
     more: 'More maps', maps: [['/trip/', "Where we've been"], ['/demo/visa/', 'Visa map']],
     aboutHtml: `
 <h2>How this map works</h2>
@@ -201,7 +203,7 @@ function setText() {
   $('#zi').setAttribute('aria-label', t.zin); $('#zo').setAttribute('aria-label', t.zout); $('#zh').setAttribute('aria-label', t.whole);
   $('#zi').title = t.zin; $('#zo').title = t.zout; $('#zh').title = t.whole;
   $('#chan').textContent = t.channel + ' ↗';
-  $('#aboutb').textContent = t.about; $('#share .a').textContent = t.share; $('#share .b').textContent = t.copied; $('#aboutx').setAttribute('aria-label', t.close);
+  $('#aboutb').textContent = t.about; $('#fbb').textContent = t.feedback; $('#share .a').textContent = t.share; $('#share .b').textContent = t.copied; $('#aboutx').setAttribute('aria-label', t.close);
   // the other two maps, in the footer (and at the end of About)
   const more = $('#more'); more.textContent = ''; more.append(t.more + (S.lang === 'zh' ? '：' : ': '));
   t.maps.forEach(([href, label], i) => { if (i) more.append(el('span', 'dot', ' · ')); const a = el('a', '', label); a.href = href; more.append(a); });
@@ -486,6 +488,17 @@ function syncUrl() {
 }
 // The address that is passed on: the map as it is now, in the language shown, marked as a shared link (utm_source=share, as on
 // /trip/) so that visits from a shared link can be told from the rest. The theme and the test switches stay behind.
+// "Feedback / 反馈": the shared dialog (/assets/feedback.js), loaded on the first click; it sends the map, the open place and the language, never the address
+function feedback() {
+  const ver = new URL(import.meta.url).searchParams.get('v') || '';
+  const view = { map: S.view }, where = [t.fbWhere, t[S.view]];
+  if (S.sel) { view.place = S.sel; where.push(name(S.sel)); }
+  if (S.region >= 0) view.region = S.region;
+  import('/assets/feedback.js?v=a2dde0aa').then(m => m.openFeedback({
+    page: 'vlogs', lang: S.lang, ver, view, where: where.join(' · '),
+    track: (n, p) => track(n, p, [p.kind]),
+  }));
+}
 function shareUrl() {
   const q = new URLSearchParams(location.search);
   for (const k of ['theme', 'still', 'notrack', 'utm_source', 'utm_medium', 'utm_campaign']) q.delete(k);
@@ -511,7 +524,13 @@ async function start() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => map && map.setStyle(mapStyle()));
   for (const v of ['us', 'world']) $('#t-' + v).onclick = () => { if (S.view !== v) { setView(v); track('switch_view', { view: v }, [v]); } };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').open) closeCard(true); });
-  const about = () => { $('#aboutbody').innerHTML = t.aboutHtml; const p = el('p', 'more'); p.innerHTML = $('#more').innerHTML; $('#aboutbody').append(p); };
+  const about = () => {
+    $('#aboutbody').innerHTML = t.aboutHtml; const p = el('p', 'more'); p.innerHTML = $('#more').innerHTML; $('#aboutbody').append(p);
+    // the last line of About: feedback (every width; the top-bar button is there only from 900 px)
+    const f = el('p', 'fbl'), b = el('button', 'lnk', t.feedback); b.type = 'button'; b.onclick = () => { $('#about').close(); feedback(); };
+    f.append(t.fbLine + (S.lang === 'zh' ? '' : ' '), b); $('#aboutbody').append(f);
+  };
+  $('#fbb').onclick = () => feedback();
   $('#aboutb').onclick = () => { track('open_about', {}, []); about(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
   $('#about').addEventListener('click', e => { if (e.target === $('#about')) $('#about').close(); });

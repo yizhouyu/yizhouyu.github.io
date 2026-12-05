@@ -477,15 +477,16 @@ for (const [name, opts] of [['desktop', DESKTOP], ['laptop', LAPTOP], ['phone', 
 }
 
 /* ---------- the top bar: the same as the other maps (review #7), and links to them (#17) ---------- */
-test('top bar: About · Copy link · light/dark · language, in that order, on every width; nothing cut off or moved by "Copied"', { skip }, async () => {
+test('top bar: About · Feedback (from 900 px) · Copy link · light/dark · language, in that order, on every width; nothing cut off or moved by "Copied"', { skip }, async () => {
   const CIRCLE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
   for (const opts of [DESKTOP, LAPTOP, PHONE, CIRCLE]) for (const lang of ['en', 'zh']) {
     const { page, ctx } = await open(opts, 'lang=' + lang + '&theme=light');
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => { });
-    const bar = () => page.evaluate(() => [...document.querySelectorAll('#top > a, #top > button')].filter(e => !e.hidden).map(e => { const b = e.getBoundingClientRect(); return { id: e.id, text: e.innerText.trim(), x: Math.round(b.x), w: Math.round(b.width), cut: e.scrollWidth > e.clientWidth + 1 && e.id === 'home' && getComputedStyle(e).display === 'block' }; }));
+    const bar = () => page.evaluate(() => [...document.querySelectorAll('#top > a, #top > button')].filter(e => !e.hidden && e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return { id: e.id, text: e.innerText.trim(), x: Math.round(b.x), w: Math.round(b.width), cut: e.scrollWidth > e.clientWidth + 1 && e.id === 'home' && getComputedStyle(e).display === 'block' }; }));
     const b0 = await bar();
-    assert.deepEqual(b0.map(b => b.id), ['home', 'aboutb', 'share', 'theme', 'lang']);
-    assert.deepEqual(b0.map(b => b.text), lang === 'zh' ? ['← yizhouyu.dev', '说明', '复制链接', '', 'EN'] : ['← yizhouyu.dev', 'About', 'Copy link', '', '中文']);
+    const wide = opts.viewport.width >= 900;
+    assert.deepEqual(b0.map(b => b.id), ['home', 'aboutb'].concat(wide ? ['fbb'] : [], ['share', 'theme', 'lang']));
+    assert.deepEqual(b0.map(b => b.text), (lang === 'zh' ? ['← yizhouyu.dev', '说明'].concat(wide ? ['反馈'] : [], ['复制链接', '', 'EN']) : ['← yizhouyu.dev', 'About'].concat(wide ? ['Feedback'] : [], ['Copy link', '', '中文'])));
     assert.deepEqual(b0.filter(b => b.cut).map(b => b.id), [], 'cut off');
     assert.ok(b0.every(b => b.x >= 0 && b.x + b.w <= opts.viewport.width), 'off the screen');
     assert.equal(await page.evaluate(() => document.querySelector('#theme').getAttribute('aria-label')), lang === 'zh' ? '浅色 / 深色' : 'Light / dark');
