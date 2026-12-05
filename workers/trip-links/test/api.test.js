@@ -53,6 +53,9 @@ describe('making a link', () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/web address/);
   });
+  it('POST /m works too (where /m itself is routed to the Worker)', async () => {
+    expect((await call('/m', { method: 'POST', body: form() })).status).toBe(201);
+  });
   it('refuses another site', async () => {
     expect((await call('/m', { method: 'POST', body: form(), origin: 'https://evil.example' })).status).toBe(403);
   });

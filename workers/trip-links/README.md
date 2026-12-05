@@ -43,7 +43,7 @@ yizhouyu.dev 其他所有地址  ──────────▶  GitHub Pages
 
 | 请求 | 做什么 | 回答 |
 | --- | --- | --- |
-| `POST /m` | 新建。表单：`state`（长链接 `#` 后面那段）、`view`（world/us/cn）、`lang`（en/zh）、`image`（PNG，可以没有） | `201 { id, url, token, image }` |
+| `POST /m/` | 新建（带斜杠：路由 `yizhouyu.dev/m/*` 不包括 `/m` 本身）。表单：`state`（长链接 `#` 后面那段）、`view`（world/us/cn）、`lang`（en/zh）、`image`（PNG，可以没有） | `201 { id, url, token, image }` |
 | `GET /m/<id>` | 地图页面 | HTML；删了 `410`，没有 `404` |
 | `GET /m/<id>.png?v=…` | 预览图 | PNG（Cloudflare 缓存 10 分钟；图一换，`v` 就换） |
 | `GET /m/<id>.json` | 地图数据 | `{ id, state, view, lang, updated, image }` |
@@ -66,7 +66,7 @@ yizhouyu.dev 其他所有地址  ──────────▶  GitHub Pages
 
 ```bash
 npm ci                                              # 装依赖（只用于测试和部署）
-npm test                                            # 48 个测试
+npm test                                            # 49 个测试
 npx wrangler d1 create trip-links                   # 1. 建数据库；把打印出来的 database_id 填进 wrangler.toml
 npx wrangler d1 migrations apply trip-links --remote   #    建表
 npx wrangler secret put IP_SALT                     #    随便一串长的随机字符（比如 openssl rand -hex 32 的输出）
@@ -153,7 +153,7 @@ The preview picture is drawn by the maker's browser (the same picture as "Save i
 
 | Request | Does | Answer |
 | --- | --- | --- |
-| `POST /m` | Create. Form fields: `state` (the part after `#` of the long link), `view` (world/us/cn), `lang` (en/zh), `image` (PNG, optional) | `201 { id, url, token, image }` |
+| `POST /m/` | Create (with the slash: the route `yizhouyu.dev/m/*` does not cover `/m` itself). Form fields: `state` (the part after `#` of the long link), `view` (world/us/cn), `lang` (en/zh), `image` (PNG, optional) | `201 { id, url, token, image }` |
 | `GET /m/<id>` | The map page | HTML; `410` once removed, `404` if unknown |
 | `GET /m/<id>.png?v=…` | The preview picture | PNG (cached by Cloudflare for 10 minutes; a new picture gets a new `v`) |
 | `GET /m/<id>.json` | The map as data | `{ id, state, view, lang, updated, image }` |
@@ -181,7 +181,7 @@ In `workers/trip-links`:
 
 ```bash
 npm ci                                              # dependencies (for tests and deploy only)
-npm test                                            # 48 tests
+npm test                                            # 49 tests
 npx wrangler d1 create trip-links                   # 1. the database; put the printed database_id into wrangler.toml
 npx wrangler d1 migrations apply trip-links --remote   #    the tables
 npx wrangler secret put IP_SALT                     #    any long random string (e.g. the output of openssl rand -hex 32)
