@@ -235,7 +235,8 @@
     ],
     "links": [
       { "href": "https://www.youtube.com/@yizhou8888", "en": "Watch on YouTube ↗" },
-      { "href": "/trip/", "en": "Where we've been", "zh": "我们去过的地方" }
+      { "href": "/trip/", "en": "Where we've been", "zh": "我们去过的地方" },
+      { "href": "/vlogs/", "en": "Vlog map", "zh": "旅行视频地图" }
     ]
   }
 }

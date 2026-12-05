@@ -47,23 +47,25 @@ test('data: every place is on the earth where its state or country is, and is us
 });
 
 /* ---------- the launch switch ---------- */
-test('launch: the page is unlisted now (noindex, not in the sitemap, no home link, no /vlog/)', () => {
+// /vlogs/ went public on 2026-12-05 (the owner's call): tools/vlogs_launch.py on made the four changes together
+test('launch: the page is public (no noindex, in the sitemap, linked from the home page, /vlog/ redirects to it)', () => {
   const out = execFileSync('python3', [join(ROOT, 'tools/vlogs_launch.py')], { cwd: ROOT }).toString();
-  assert.match(out, /\bunlisted\b/);
+  assert.match(out, /\bpublic\b/);
 });
-test('launch: "on" makes all four changes, and only on the copy it is given', async () => {
+test('launch: running "on" again changes nothing, and the home link comes from vlog_places.json', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'vlogs-launch-'));
   try {
-    for (const p of ['index.html', 'sitemap.xml', 'vlogs', 'tools', 'blog', 'assets']) await cp(join(ROOT, p), join(dir, p), { recursive: true });
+    const files = ['index.html', 'sitemap.xml', 'vlogs/index.html', 'tools/vlog_places.json', 'vlog/index.html'];
+    for (const p of ['index.html', 'sitemap.xml', 'vlogs', 'vlog', 'tools', 'blog', 'assets', 'trip']) await cp(join(ROOT, p), join(dir, p), { recursive: true });
+    const before = await Promise.all(files.map(f => readFile(join(dir, f), 'utf8')));
     const out = execFileSync('python3', [join(ROOT, 'tools/vlogs_launch.py'), '--root', dir, 'on'], { cwd: ROOT }).toString();
     assert.match(out, /\bpublic\b/);
-    const page = await readFile(join(dir, 'vlogs/index.html'), 'utf8');
-    assert.ok(!/noindex/.test(page));
-    assert.match(await readFile(join(dir, 'sitemap.xml'), 'utf8'), /https:\/\/yizhouyu\.dev\/vlogs\//);
-    assert.match(await readFile(join(dir, 'index.html'), 'utf8'), /href="\/vlogs\/"/);
-    assert.match(await readFile(join(dir, 'vlog/index.html'), 'utf8'), /location\.replace\('\/vlogs\/'/);
-    // and the real checkout is untouched
-    assert.match(execFileSync('python3', [join(ROOT, 'tools/vlogs_launch.py')], { cwd: ROOT }).toString(), /\bunlisted\b/);
+    const after = await Promise.all(files.map(f => readFile(join(dir, f), 'utf8')));
+    files.forEach((f, i) => assert.equal(after[i], before[i], f + ' changed'));
+    assert.match(await readFile(join(ROOT, 'tools/vlog_places.json'), 'utf8'), /"href": "\/vlogs\/"/);
+    const home = await readFile(join(ROOT, 'index.html'), 'utf8');
+    const block = home.slice(home.indexOf('<!-- vlogs:home'), home.indexOf('<!-- /vlogs:home -->'));
+    assert.match(block, /<a class="lnk" href="\/vlogs\/">Vlog map <span class="zh" lang="zh-Hans">旅行视频地图<\/span> →<\/a>/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
