@@ -19,8 +19,10 @@ export const T = {
         const head = (duo ? '合起来去过 ' : '去过 ') + s.n + ' ' + { world: '个国家和地区', us: '个州', cn: '个省级行政区' }[v] + '，';
         return head + (v === 'world' ? `占联合国 193 个会员国的 ${s.pct}%，约占全球陆地面积的 ${s.land}%。` : v === 'us' ? `占 50 个州的 ${s.pct}%。` + (s.extra.length ? `另外还有${s.extra.join('、')}。` : '') : `占 34 个省级行政区的 ${s.pct}%。`);
       },
-      start: (A, B, duo, def) => duo ? (def ? '点地图上去过的地方：点一下是我，两下是 Ta，三下是我们俩。' : `点地图上去过的地方：点一下是${A}，两下是${B}，三下是两人都去过。`) : '点地图上去过的地方，再点一下取消。',
-      pickHint: (A, B, duo) => duo ? `点一下换一种：${A} → ${B} → 都去过 → 没去过` : '点一下标上，再点一下取消',
+      start: (A, B, duo) => duo ? '先选谁去过，再点地图上的地方。「随便看看」只看不标。' : '先选「去过」，再点地图上的地方。「随便看看」只看不标。',
+      // the bar above the map: what a tap does (0 just looking, 1 the first person, 2 the second, 3 both)
+      brush: { label: '点一下标给谁', look: '随便看看', both: '都去过', solo: '去过' },
+      pickHint: (b, A, B, duo, defA, defB) => !b ? '随便看看：点一个地方只看，不标' : !duo ? '点一个地方标为去过，再点一下取消' : b === 3 ? '点一个地方标为两人都去过，再点一下取消' : `点一个地方标给${b === 1 ? A : defB ? ' Ta' : B}，再点一下取消`,
       viewHint: '点一个地方，看谁去过',
       none: '还没去过', both: '都',
       one: '一个人', two: '两个人', peopleLabel: '几个人', nameA: '第一个人的名字', nameB: '第二个人的名字',
@@ -36,7 +38,7 @@ export const T = {
       aboutHtml: (A, B, duo) => `
 <h2>这张图怎么用</h2>
 <ul>
-<li>点地图上的一个地方，${duo ? `点一下是${A}去过，两下是${B}去过，三下是两人都去过，再点一下回到没去过` : '点一下标上去过，再点一下取消'}。小地方点不准，用旁边的名单找。</li>
+<li>${duo ? `先选是谁去过（${A}、${B}或两人都去过）` : '先选「去过」'}，再点地图上的地方；再点一下取消。选「随便看看」时，点一下只看这个地方，不会标上。小地方点不准，用旁边的名单找。</li>
 <li>${duo ? `${HUE.zh.both}是两人都去过，${HUE.zh.me}只有${A}，${HUE.zh.wife}只有${B}。` : `去过的地方是${HUE.zh.me}的。`}标了一个州或省，世界图上的美国或中国也会一起标上。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国。中国香港、中国澳门、中国台湾算在中国里；波多黎各和美属维尔京群岛算在美国里。<b>美国</b>按 50 个州算，<b>中国</b>按 34 个省级行政区算。</li>
 <li>这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。</li>
@@ -120,8 +122,10 @@ export const T = {
         const head = (duo ? 'Together, ' : '') + s.n + ' ' + u[s.n === 1 ? 0 : 1] + ': ';
         return head + (v === 'world' ? `${s.pct}% of the 193 UN member states and about ${s.land}% of the world's land.` : v === 'us' ? `${s.pct}% of the 50.` + (s.extra.length ? ` Also ${s.extra.join(', ')}.` : '') : `${s.pct}% of the 34.`);
       },
-      start: (A, B, duo, def) => duo ? (def ? 'Tap the places you have been: once for me, twice for my +1, three times for both of us.' : `Tap the places you have been: once for ${A}, twice for ${B}, three times for both.`) : 'Tap the places you have been; tap again to undo.',
-      pickHint: (A, B, duo) => duo ? `Each tap: ${A} → ${B} → Both → Not yet` : 'Tap to mark, tap again to clear',
+      start: (A, B, duo) => duo ? 'Choose who has been, then tap places on the map. “Just looking” marks nothing.' : 'Choose “Been there”, then tap places on the map. “Just looking” marks nothing.',
+      // the bar above the map: what a tap does (0 just looking, 1 the first person, 2 the second, 3 both)
+      brush: { label: 'What a tap marks', look: 'Just looking', both: 'Both', solo: 'Been there' },
+      pickHint: (b, A, B, duo, defA, defB) => !b ? 'Just looking: tap a place to see it' : !duo ? 'Tap a place to mark it; tap again to undo' : b === 3 ? 'Tap a place to mark it for both; tap again to undo' : `Tap a place to mark it for ${b === 1 ? (defA ? 'me' : A) : defB ? 'my +1' : B}; tap again to undo`,
       viewHint: 'Tap a place to see who has been',
       none: 'Not yet', both: 'Both',
       one: 'One person', two: 'Two people', peopleLabel: 'How many people', nameA: 'First name', nameB: 'Second name',
@@ -137,7 +141,7 @@ export const T = {
       aboutHtml: (A, B, duo) => `
 <h2>How it works</h2>
 <ul>
-<li>Tap a place on the map: ${duo ? `once for ${A}, twice for ${B}, three times for both, once more to clear it` : 'once to mark it, again to clear it'}. Small places are easier to find in the list.</li>
+<li>${duo ? `Choose who has been (${A}, ${B} or both)` : 'Choose “Been there”'}, then tap the places on the map; tap a place again to undo. With “Just looking” a tap only shows a place. Small places are easier to find in the list.</li>
 <li>${duo ? `${HUE.en.both} is where both have been, ${HUE.en.me} only ${A}, ${HUE.en.wife} only ${B}.` : `The places you have been are ${HUE.en.me}.`} Marking a state or a province marks the United States or China on the world map too.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states. Hong Kong, Macao and Taiwan count as part of China; Puerto Rico and the US Virgin Islands as part of the United States. <b>US</b> counts the 50 states, <b>China</b> its 34 province-level divisions.</li>
 <li>This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.</li>
