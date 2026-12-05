@@ -74,6 +74,9 @@ export const T = {
     cityState: '城邦',
     legend: { both: '都去过', me: '只有我', wife: '只有太太', foil: '还没去过' },
     eachNote: '两人都去过，不是同一趟', hint: '点一个地方，看去过几次、哪年哪月',
+    // the search box over the map: it finds the places of the map that is showing (countries, states or provinces)
+    search: { ph: { world: '搜国家或地区', us: '搜州', cn: '搜省级行政区' }, open: '搜索', clear: '清除', none: '没有找到这个地方。', outside: '当前筛选之外' },
+    makeCta: '做一张自己的',
     replay: '再放一遍', zoomIn: '放大', zoomOut: '缩小', zoomHome: '看全图',
     mapLabel: { world: '世界地图：去过的国家和地区是彩色的，其余是金色。旁边有完整名单。', us: '美国地图：去过的州是彩色的，其余是金色。旁边有完整名单。', cn: '中国地图：去过的省级行政区是彩色的，其余是金色。旁边有完整名单。' },
     listLabel: '去过的地方',
@@ -172,6 +175,8 @@ export const T = {
     legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', foil: 'Not been to yet' },
     legendShort: { both: 'Both', me: 'Me only', wife: 'Wife only', foil: 'Not yet' }, // on a phone
     eachNote: 'Both been, on separate trips', hint: 'Tap a place to see when we went',
+    search: { ph: { world: 'Search countries and territories', us: 'Search states', cn: 'Search provinces' }, open: 'Search', clear: 'Clear', none: 'No place by that name.', outside: 'Outside the current filter' },
+    makeCta: 'Make your own',
     replay: 'Play again', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomHome: 'Whole map',
     mapLabel: { world: 'World map: countries and territories we have been to are in colour, the rest is gold. The full list is next to the map.', us: 'Map of the United States: states we have been to are in colour, the rest is gold. The full list is next to the map.', cn: 'Map of China: provinces we have been to are in colour, the rest is gold. The full list is next to the map.' },
     listLabel: 'Places we have been',

@@ -122,6 +122,44 @@ export function track(name) {
   try { window.dispatchEvent(new CustomEvent('been:track', { detail: { name } })); } catch (e) { }
 }
 
+/* ---------- finding a place by what is typed ---------- */
+// One way of matching, for the search box over the map and for the list in the maker. Nothing here touches the page.
+// A place is { id, names: [Chinese, English], codes: [...], aliases: [...] }; `aliases` are the other names people use
+// (data/aliases.json: 加州, UK, USA, Holland). A typed text is compared the way a person reads it: upper or lower case
+// does not matter, accents are ignored (Turkiye, Curacao), "&" is "and", full stops are dropped, and hyphens, apostrophes and commas are spaces.
+export function fold(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[（）.]/g, '').replace(/&/g, ' and ').replace(/['’‘`´\-–—_/,()·]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const CJK = /[㐀-鿿]/;
+// How well one folded text `v` answers the folded query `q`: 0 the same, 1 starts with it, 2 a word of it starts with it
+// (Chinese: it holds the query), 3 holds it somewhere inside (three letters or more, so "us" does not find Russia), 9 no.
+// An alias is only read from its start (so "加州" does not find 阿拉斯加州, whose alias holds it): `inside` is for names.
+function tier(q, v, inside) {
+  if (!v) return 9;
+  if (v === q) return 0;
+  if (v.startsWith(q)) return 1;
+  if (CJK.test(q)) return inside && v.includes(q) ? 2 : 9;
+  if ((' ' + v).includes(' ' + q)) return 2;
+  return inside && q.length >= 3 && v.includes(q) ? 3 : 9;
+}
+// every place that answers the query, best first: same, starts with, a word starts with, inside; a name before an alias before
+// a code of the same rank; the shorter text that matched before the longer one. A code (CA, USA, SC) must be typed whole.
+export function findPlaces(query, places) {
+  const q = fold(query);
+  if (!q) return [];
+  const out = [];
+  for (const p of places) {
+    let best = 9, kind = 0, len = 0;
+    const take = (t, k, v) => { if (t < best || (t === best && (k < kind || (k === kind && v.length < len)))) { best = t; kind = k; len = v.length; } };
+    for (const n of p.names) { const v = fold(n); take(tier(q, v, true), 0, v); }
+    for (const a of p.aliases || []) { const v = fold(a); take(tier(q, v, false), 1, v); }
+    for (const c of p.codes || []) if (c && fold(c) === q) take(0, 2, q);
+    if (best < 9) out.push({ id: p.id, rank: best, kind, len });
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.kind - b.kind || a.len - b.len || (a.id < b.id ? -1 : 1));
+}
+
 /* ---------- the picture to post ---------- */
 // 1200 x 630 (drawn at twice that): the map on the left, on the right the title, the number, the key and the address.
 function wrap(ctx, text, w, max) {

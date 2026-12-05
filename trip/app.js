@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=c1bf357b';
-import { T } from './i18n.js?v=c1bf357b';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=c1bf357b';
-import { createMap } from './map.js?v=c1bf357b';
-import * as M from './mine.js?v=c1bf357b';
-import { SITE } from './site.js?v=c1bf357b';
-import { track, visit, configured } from './track.js?v=c1bf357b';
+import { TRIPS, HOME } from './visited.js?v=c22d234d';
+import { T } from './i18n.js?v=c22d234d';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=c22d234d';
+import { createMap } from './map.js?v=c22d234d';
+import * as M from './mine.js?v=c22d234d';
+import { SITE } from './site.js?v=c22d234d';
+import { track, visit, configured } from './track.js?v=c22d234d';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -53,6 +53,7 @@ const EXTRA = { 'France (overseas)': '法国海外省', 'Somaliland': '索马里
 
 /* ---------- model ---------- */
 const P = new Map();          // place id -> { id, zh, en, kind: 'country' | 'state' | 'province', un, ab }
+let AL = {};                  // place id -> other names people use (data/aliases.json), only for matching what is typed
 const scenes = {};            // world, us, cn
 let map = null, landAll = 0;
 const trips = TRIPS.map((r, i) => {
@@ -112,6 +113,7 @@ function when(r) {
 const whoTag = r => r.home ? '' : t.tag[r.who || 'tog'];
 // On a phone the page scrolls as a whole and the map stays in a strip under the top bar: size that strip to the map.
 function fitStage() {
+  if (document.activeElement === $('#sq')) return; // while someone types in the search, a keyboard that resizes the page must not resize the map strip
   const st = $('#stage');
   for (const k in scenes) scenes[k].focus = narrow.matches && scenes[k].main ? scenes[k].main : null;
   if (!narrow.matches || document.body.classList.contains('cover')) { st.style.height = ''; return; }
@@ -120,7 +122,8 @@ function fitStage() {
   st.style.height = Math.round(short.matches ? $('#legend').offsetHeight + innerHeight / 3 : Math.max(150, Math.min(h, innerHeight * (innerHeight < 700 ? 0.3 : S.view === 'cn' ? 0.46 : 0.4)))) + 'px';
   document.documentElement.style.setProperty('--strip', st.style.height);
 }
-function build(world, places, states, china, capitals) {
+function build(world, places, states, china, capitals, aliases) {
+  AL = aliases;
   for (const p of places) P.set(p.id, Object.assign({ kind: 'country' }, p));
   for (const s of states.states) P.set(s.id, { id: s.id, zh: s.zh, en: s.en, ab: s.ab, kind: 'state' });
   for (const s of china.provinces) P.set(s.id, { id: s.id, zh: s.zh, en: s.en, kind: 'province' });
@@ -306,7 +309,7 @@ function card() {
 const paren = s => S.lang === 'zh' ? '（' + s + '）' : ' (' + s + ')';
 function capLine(f, brief) { // brief: with several capitals, the names only (the bar over the list is one line; the map labels say what each does)
   const k = f.cap, names = k.list.map(c => c[S.lang] + (c.r && !(brief && k.list.length > 1) ? paren(c.r[S.lang]) : '')).join(' · ');
-  return '★ ' + t.capital(S.view, k.kind, k.list.length) + ' · ' + names + (k.self ? paren(t.cityState) : '');
+  return '★\u00A0' + t.capital(S.view, k.kind, k.list.length) + '\u00A0·\u00A0' + names + (k.self ? paren(t.cityState) : ''); // (\u00A0: the star, the word and the dot stay together, so that a wrapped card never leaves "★ Capital ·" at the end of a line)
 }
 let tall = false;
 function placeCard() { // on a phone the sheet covers the key under the map and the list, wherever the page is scrolled to; the map stays in view
@@ -324,9 +327,10 @@ function filters() {
     const n = names(); $('#p-me span').textContent = n.A; $('#p-wife span').textContent = n.B;
     for (const p of ['me', 'wife']) { const b = $('#p-' + p); b.classList.toggle('on', S[p]); b.setAttribute('aria-pressed', S[p] ? 'true' : 'false'); }
     $('#who').setAttribute('aria-label', t.whoLabel); $('#year').hidden = true;
-    $('#filters').hidden = MODE === 'make' || !n.duo; $('#mk').hidden = MODE !== 'make';
+    $('#filters').hidden = MODE === 'make'; $('#who').hidden = !n.duo; $('#filters').classList.toggle('alone', !n.duo); $('#mk').hidden = MODE !== 'make';
     return;
   }
+  $('#who').hidden = false; $('#filters').classList.remove('alone');
   for (const p of ['me', 'wife']) { const b = $('#p-' + p); b.classList.toggle('on', S[p]); b.setAttribute('aria-pressed', S[p] ? 'true' : 'false'); b.querySelector('span').textContent = t.person[p]; }
   $('#who').setAttribute('aria-label', t.whoLabel);
   // only the years that have something to show on this map for whoever is switched on
@@ -371,10 +375,15 @@ function pickNote(f) { // the bar above the list is always there: a hint, or the
   const p = $('#pick'); p.textContent = '';
   if (!f || (f.pid && shown(f.pid))) { p.append(el('span', 'hint', t.hint)); return; }
   const o = f.pid ? info(f.pid) : null;
-  if (S.view === 'world' && f.pid && flag(f.pid)) p.append(flag(f.pid));
-  const msg = el('span', '', (o && o.st ? t.notHere : t.notYet) + (f.cap ? (S.lang === 'zh' ? '。' : '. ') + capLine(f, true) : ''));
-  msg.title = msg.textContent; // the whole line, when the bar has to cut it
-  p.append(el('b', '', fname(f)), msg);
+  // Two lines in the one bar, whose height never changes: the place and what is true of it, and under it the capital as one piece
+  // ("★ Capital · Montgomery" never shares a line with the words above and is never broken in the middle; if the bar is too narrow
+  // the end of the names is cut, and the whole text is in the title).
+  const msg = el('span', 'pmsg'), l1 = el('span', 'pline');
+  if (S.view === 'world' && f.pid && flag(f.pid)) l1.append(flag(f.pid)); // (the flag belongs to the first line, so that the capital under it has the whole width)
+  l1.append(el('b', '', fname(f)), ' ', el('span', 'pst', o && o.st ? t.notHere : t.notYet)); msg.append(l1);
+  if (f.cap) msg.append(el('span', 'pcap', capLine(f, true)));
+  msg.title = fname(f) + ' · ' + (o && o.st ? t.notHere : t.notYet) + (f.cap ? '\n' + capLine(f, true) : '');
+  p.append(msg);
   const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
   p.append(x);
 }
@@ -427,6 +436,9 @@ function texts() {
   const cover = document.body.classList.contains('cover');
   $('#kicker').textContent = cover ? location.hostname : t.kicker; $('#h').textContent = cover ? T.zh.title : t.title; $('#h2').textContent = cover ? T.en.title : '';
   $('#tabs').setAttribute('aria-label', t.tabsLabel);
+  const mc = $('#mkcta'); mc.textContent = t.makeCta; mc.hidden = MODE !== 'own' || cover; // the way in to "make your own", on the first screen (the maker and a shared map have their own)
+  $('#sq').placeholder = t.search.ph[S.view]; $('#sq').setAttribute('aria-label', t.search.ph[S.view]);
+  $('#srchgo').setAttribute('aria-label', t.search.open); $('#srchgo').title = t.search.open; $('#sx').setAttribute('aria-label', t.search.clear);
   const has = v => !MINE || MODE === 'make' || v === 'world' || M.LISTS[M.VERSION][LIST[v]].some(id => bits(id)); // a shared map: only the maps with something on them
   $('#tabs').hidden = !['us', 'cn'].some(has);
   for (const v of ['world', 'us', 'cn']) { const b = $('#t-' + v); b.hidden = !has(v); b.textContent = t.tabs[v]; b.setAttribute('aria-selected', S.view === v ? 'true' : 'false'); b.classList.toggle('on', S.view === v); }
@@ -482,6 +494,80 @@ function setView(v) {
   update(); play(1500);
 }
 
+/* ---------- search: find a place of the map that is showing ---------- */
+// A place as the matcher reads it (mine.js findPlaces): its names, its codes (US-CA is also CA, CN-SC also SC, JPN also JP) and its aliases.
+const finder = id => { const p = P.get(id); return { id, names: [p.zh, p.en], codes: [id, id.replace(/^(US|CN)-/, ''), p.ab, p.a2], aliases: AL[id] || [] }; };
+// The hits for a typed text, best first: the places this map draws. A place that is drawn as part of another (Hong Kong on the
+// world map) leads to the one it is part of, with its own name beside it, unless that one is a hit itself.
+function searchHits(q) {
+  const sc = scenes[S.view], to = new Map();
+  for (const id of P.keys()) { const dest = sc.byPid.has(id) ? id : S.view === 'world' && TERR[id] && sc.byPid.has(TERR[id]) ? TERR[id] : null; if (dest) to.set(id, dest); }
+  const hits = M.findPlaces(q, [...to.keys()].map(finder)), direct = new Set(hits.filter(h => to.get(h.id) === h.id).map(h => h.id)), seen = new Set(), out = [];
+  for (const h of hits) {
+    const id = to.get(h.id);
+    if ((id !== h.id && direct.has(id)) || seen.has(id)) continue;
+    seen.add(id); out.push({ id, via: id === h.id ? '' : name(h.id) });
+  }
+  return out;
+}
+const srch = { hits: [], act: 0, searching: false }; // searching: from the first letter until a place is picked or the box is emptied (counted once)
+function searchUi() {
+  const box = $('#srch'), inp = $('#sq'), res = $('#sres');
+  const fit = () => { // the list stays inside what is visible: under the box and above the keyboard (the page itself never moves)
+    if (res.hidden) return;
+    const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    res.style.maxHeight = Math.max(96, Math.min(innerHeight * 0.6, bottom - res.getBoundingClientRect().top - 10)) + 'px';
+  };
+  const mark = () => { [...res.children].forEach((li, i) => { li.classList.toggle('on', i === srch.act); li.setAttribute('aria-selected', i === srch.act ? 'true' : 'false'); }); const a = res.children[srch.act]; if (srch.hits.length && a) { inp.setAttribute('aria-activedescendant', a.id); a.scrollIntoView({ block: 'nearest' }); } else inp.removeAttribute('aria-activedescendant'); };
+  const render = () => {
+    const q = inp.value.trim();
+    box.classList.toggle('has', !!inp.value);
+    res.textContent = ''; srch.hits = q ? searchHits(q) : []; srch.act = 0;
+    res.hidden = !q; inp.setAttribute('aria-expanded', q ? 'true' : 'false');
+    if (!q) { inp.removeAttribute('aria-activedescendant'); return; }
+    if (!srch.hits.length) { const li = el('li', 'none', t.search.none); li.setAttribute('role', 'presentation'); res.append(li); }
+    srch.hits.forEach((h, i) => {
+      const li = el('li', 'so'), on = shown(h.id), o = info(h.id);
+      li.id = 'so-' + i; li.setAttribute('role', 'option'); li.dataset.id = h.id;
+      li.append(el('i', 'sw ' + (on ? 'w-' + cat(h.id) : 'foil')), el('span', 'sn', name(h.id)), el('span', 'sv', h.via || (on ? '' : o.st ? t.search.outside : t.notYet)));
+      res.append(li);
+    });
+    fit(); mark();
+  };
+  const close = () => { // the box is emptied and folded away; nothing of the search is left behind
+    srch.searching = false; inp.value = ''; render(); box.classList.remove('open'); $('#srchgo').setAttribute('aria-expanded', 'false'); inp.blur();
+  };
+  const pick = id => {
+    const f = scenes[S.view].byPid.get(id); if (!f) return;
+    close(); lastPick = performance.now();
+    select(id, true, f); // the same as tapping the place on the map, and the map flies there
+    track('open_place', { code: id, view: S.view, via: 'search' }, [id]);
+    track('search_pick', { code: id, view: S.view }, [id]); // the place only: what was typed is never sent
+  };
+  const open = () => { box.classList.add('open'); $('#srchgo').setAttribute('aria-expanded', 'true'); inp.focus(); };
+  $('#srchgo').onclick = open;
+  inp.addEventListener('input', () => {
+    if (inp.value.trim() && !srch.searching) { srch.searching = true; track('search_start', { view: S.view }, [S.view]); } // that a search began; never the words
+    if (!inp.value.trim()) srch.searching = false;
+    render();
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return; // a Chinese or Japanese input method is still choosing its characters: its Enter and Esc are not ours
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (srch.hits.length) { srch.act = (srch.act + (e.key === 'ArrowDown' ? 1 : srch.hits.length - 1)) % srch.hits.length; mark(); } return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (srch.hits[srch.act]) pick(srch.hits[srch.act].id); }
+  });
+  inp.addEventListener('focus', () => { box.classList.add('open'); fit(); });
+  inp.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) close(); }, 120)); // tapping anywhere else folds it away
+  res.addEventListener('pointerdown', e => e.preventDefault()); // a tap on a result must not take the focus off the box first
+  res.addEventListener('click', e => { const li = e.target.closest('li.so'); if (li) pick(li.dataset.id); });
+  res.addEventListener('mousemove', e => { const li = e.target.closest('li.so'); if (li && li !== res.children[srch.act]) { srch.act = [...res.children].indexOf(li); mark(); } });
+  $('#sx').addEventListener('pointerdown', e => e.preventDefault());
+  $('#sx').onclick = () => { if (inp.value) { inp.value = ''; srch.searching = false; render(); inp.focus(); } else close(); };
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+  addEventListener('resize', fit);
+}
+
 /* ---------- a visitor's own map ---------- */
 // the two names as they show: what was typed, or the defaults in the language of the page
 function names() { const m = t.mine; return { A: MINE.a || m.me, B: MINE.b || m.other, duo: MINE.duo, def: !MINE.a && !MINE.b, defA: !MINE.a, defB: !MINE.b }; }
@@ -525,9 +611,8 @@ function mkList() { // every place on this map, in the order of their names, eac
   mkKey = key;
   const ol = $('#list'); ol.textContent = ''; ol.setAttribute('aria-label', t.mine.findLabel);
   const col = new Intl.Collator(S.lang === 'zh' ? 'zh-Hans-u-co-pinyin' : 'en'), sc = scenes[S.view];
-  const ids = M.LISTS[M.VERSION][LIST[S.view]].filter(id => sc.byPid.has(id) && P.has(id))
-    .filter(id => { if (!q) return true; const p = P.get(id); return [p.zh, p.en, id, p.ab || ''].some(x => x && x.toLowerCase().includes(q)); })
-    .sort((a, b) => col.compare(name(a), name(b)));
+  const all = M.LISTS[M.VERSION][LIST[S.view]].filter(id => sc.byPid.has(id) && P.has(id)), hit = q && new Set(M.findPlaces(q, all.map(finder)).map(h => h.id)); // the same matching as the search box
+  const ids = all.filter(id => !q || hit.has(id)).sort((a, b) => col.compare(name(a), name(b)));
   if (!ids.length) ol.append(el('li', 'none', t.mine.noMatch));
   for (const id of ids) {
     const li = el('li', 'mrow'); li.dataset.id = id;
@@ -676,7 +761,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=c1bf357b', 'data/places.json?v=c1bf357b', 'data/us-states.json?v=c1bf357b', 'data/cn-provinces.json?v=c1bf357b', 'data/capitals.json?v=c1bf357b'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=c22d234d', 'data/places.json?v=c22d234d', 'data/us-states.json?v=c22d234d', 'data/cn-provinces.json?v=c22d234d', 'data/capitals.json?v=c22d234d', 'data/aliases.json?v=c22d234d'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -705,6 +790,7 @@ async function start() {
   });
   fitStage();
   map.setScene(scenes[S.view]);
+  searchUi();
   $('#load').hidden = true;
   update();
   if (S.sel) select(S.sel, true); else play(2600);
@@ -747,6 +833,7 @@ async function start() {
     else if (a.id === 'xpost') track('share_x', { scope: 'view', view: S.view }, ['view']);
     else if (a.closest('#credit')) track('follow_x', { where: 'page' });
     else if (a.id === 'srca') track('make_your_own');
+    else if (a.id === 'mkcta') track('make_your_own', { from: 'top' }, ['top']);
   };
   document.addEventListener('click', outbound); document.addEventListener('auxclick', e => { if (e.button === 1) outbound(e); });
   document.fonts && document.fonts.ready.then(() => map.redraw());

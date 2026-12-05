@@ -7,7 +7,8 @@
      Counting visits is not done here: site.js switches it on (off in the template), see track.js. */
   if (location.hostname === 'yizhouyu.dev' && location.pathname.indexOf('/scratch-map') === 0) location.replace('/trip/' + location.search + location.hash);
 </script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- interactive-widget: the on-screen keyboard covers the page instead of resizing it (as on iPhone), so the layout does not change while someone types in the search box -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
 <title>我们去过的地方 · Where we've been</title>
 <meta name="description" content="我们去过的国家、美国各州和中国各省，每个地方是哪年哪月去的。A map of the countries, US states and Chinese provinces we have been to, with the month of every visit.">
 <meta property="og:type" content="website">
@@ -40,7 +41,7 @@
 <!-- Archivo for the big number, the English title and the tabs only: two fixed styles, only the characters used, never blocking the page -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;112,900&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%20%2F%25%26%27%3F.%2C-" onload="this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;112,900&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%20%2F%25%26%27%3F.%2C-"></noscript>
-<link rel="stylesheet" href="style.css?v=c1bf357b">
+<link rel="stylesheet" href="style.css?v=c22d234d">
 </head>
 <body>
 <nav id="top"><a id="home" href="/">← yizhouyu.dev</a><span class="sp"></span><button id="aboutb" type="button">说明</button><button id="share" type="button">复制链接</button><a id="xpost" href="https://x.com/intent/post" target="_blank" rel="noopener noreferrer" hidden></a><button id="theme" class="ic" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button">EN</button></nav>
@@ -49,10 +50,10 @@
     <p class="cap" id="kicker"></p>
     <h1 class="d" id="h"></h1>
     <p class="d" id="h2"></p>
-    <div id="tabs" role="tablist"><button type="button" role="tab" id="t-world"></button><button type="button" role="tab" id="t-us"></button><button type="button" role="tab" id="t-cn"></button></div>
+    <div id="trow"><div id="tabs" role="tablist"><button type="button" role="tab" id="t-world"></button><button type="button" role="tab" id="t-us"></button><button type="button" role="tab" id="t-cn"></button></div><a id="mkcta" href="#make" hidden></a></div>
     <p id="stat"><b id="num"></b><span id="unit"></span></p>
     <p id="sub" aria-live="polite"></p>
-    <div id="filters"><div id="who" role="group"><button type="button" class="pc me on" id="p-me" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.9" fill="currentColor"/><path d="M4.2 21.2c0-4.5 3.5-7.7 7.8-7.7s7.8 3.2 7.8 7.7z" fill="currentColor"/></svg><span></span></button><button type="button" class="pc wife on" id="p-wife" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.3 14.2V8.4a5.7 5.7 0 0 1 11.4 0v5.8h-2.6V8.6h-6.2v5.6z" fill="currentColor" opacity=".55"/><circle cx="12" cy="8.3" r="3.7" fill="currentColor"/><path d="M4.2 21.2c0-4.3 3.5-7.2 7.8-7.2s7.8 2.9 7.8 7.2z" fill="currentColor"/></svg><span></span></button></div><select id="year"></select></div>
+    <div id="filters"><div id="who" role="group"><button type="button" class="pc me on" id="p-me" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.9" fill="currentColor"/><path d="M4.2 21.2c0-4.5 3.5-7.7 7.8-7.7s7.8 3.2 7.8 7.7z" fill="currentColor"/></svg><span></span></button><button type="button" class="pc wife on" id="p-wife" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.3 14.2V8.4a5.7 5.7 0 0 1 11.4 0v5.8h-2.6V8.6h-6.2v5.6z" fill="currentColor" opacity=".55"/><circle cx="12" cy="8.3" r="3.7" fill="currentColor"/><path d="M4.2 21.2c0-4.3 3.5-7.2 7.8-7.2s7.8 2.9 7.8 7.2z" fill="currentColor"/></svg><span></span></button></div><select id="year"></select><div id="srch" role="search"><button id="srchgo" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.2 15.2 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><div id="srchbox"><span class="si"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.2 15.2 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><input id="sq" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sres" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="sx" type="button">×</button><ul id="sres" role="listbox" hidden></ul></div></div></div>
   </header>
   <section id="stage">
     <canvas id="map" role="img" tabindex="0" aria-label=""></canvas>
@@ -71,6 +72,6 @@
 </main>
 <dialog id="about"><button id="aboutx" type="button">×</button><div id="aboutbody"></div></dialog>
 <noscript><p style="padding:5em 2em">这张地图需要 JavaScript。This map needs JavaScript.</p></noscript>
-<script type="module" src="app.js?v=c1bf357b"></script>
+<script type="module" src="app.js?v=c22d234d"></script>
 </body>
 </html>
