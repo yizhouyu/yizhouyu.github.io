@@ -33,18 +33,24 @@ export const T = {
       remixed: '已换成刚才那张图。', restore: '恢复我原来的', clear: '清空重来', clearSure: '再点一次就清空',
       back: '原来的地图', dev: '会写代码？在 GitHub 上复制这个模板', template: 'GitHub 模板',
       privacy: '不上传，链接就是整张图。',
+      // short links (only when site.js has shortLinks)
+      privacyShort: '复制链接什么都不上传；短链接会把这张图存到本站服务器上。',
+      shortGet: '生成短链接', shortCopy: '复制短链接', shortMaking: '正在生成…', shortLine: '之后的修改会自动更新它',
+      shortSaving: '正在保存…', shortRetry: '没保存上，重试', shortDelete: '删除', shortDeleteSure: '再点一次就删除',
+      shortDeleted: '短链接已删除。', shortGone: '这个短链接已经不在了。', editOwn: '编辑这张图',
+      shortBad: '没能生成：名字不能像网址，也不能有特殊字符。', shortLimit: '生成得太频繁了，过一会儿再试。', shortFail: '没能生成短链接，过一会儿再试。',
       // "发到 X": one short line before the address of the maker (the picture shows the map), and what the page says after it
       xLine: duo => duo ? '我做了一张地图，标出我们俩去过的地方。你也做一张：' : '我做了一张地图，标出我去过的地方。你也做一张：',
       xCopied: key => `图片已复制，在 X 里粘贴（${key}）`, xSaved: '图片已下载，发帖时把它添加进去', xOpen: '打开 X', xShare: '分享图片', xReady: '图片已准备好',
       file: '旅行地图.png',
       coverTitle: '做一张你们俩的\n旅行地图',
-      aboutHtml: (A, B, duo) => `
+      aboutHtml: (A, B, duo, short) => `
 <h2>这张图怎么用</h2>
 <ul>
 <li>点地图上的一个地方，再选${duo ? `谁去过（${A}、${B}或都去过）` : '「去过」'}；点外面就关掉，什么都不标。再选一次同一项就取消。小地方点不准，用名单找。</li>
 <li>${duo ? `${HUE.zh.both}是两人都去过，${HUE.zh.me}只有${A}，${HUE.zh.wife}只有${B}。` : `去过的地方是${HUE.zh.me}的。`}标了一个州或省，世界图上的美国或中国也会一起标上。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国。中国香港、中国澳门、中国台湾算在中国里；波多黎各和美属维尔京群岛算在美国里。<b>美国</b>按 50 个州算，<b>中国</b>按 34 个省级行政区算。</li>
-<li>这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。</li>
+<li>这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。${short ? '只有按了“生成短链接”，这张图才会存到本站服务器上；之后只有你这个浏览器能改它、删它。' : ''}</li>
 </ul>
 <p>底图：<a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>、<a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；国旗：<a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>。</p>
 <p><a href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener">会写代码？在 GitHub 上复制这个模板 ↗</a></p>`,
@@ -138,17 +144,23 @@ export const T = {
       remixed: 'This is now your map to edit.', restore: 'Bring back mine', clear: 'Start over', clearSure: 'Tap again to clear',
       back: 'Original map', dev: 'Write code? Copy this template on GitHub', template: 'Template on GitHub',
       privacy: 'Nothing is uploaded: the link is the whole map.',
+      // short links (only when site.js has shortLinks)
+      privacyShort: "Copy link uploads nothing. A short link stores this map on this site's server.",
+      shortGet: 'Get short link', shortCopy: 'Copy short link', shortMaking: 'Making…', shortLine: 'Updates as you edit',
+      shortSaving: 'Saving…', shortRetry: 'Not saved. Retry', shortDelete: 'Delete', shortDeleteSure: 'Tap again to delete',
+      shortDeleted: 'The short link was deleted.', shortGone: 'That short link no longer exists.', editOwn: 'Edit this map',
+      shortBad: "Couldn't make it: a name can't look like a web address or have unusual characters.", shortLimit: 'Too many new links just now. Try again later.', shortFail: "Couldn't make a short link. Try again later.",
       xLine: duo => duo ? 'I made a map of the places the two of us have been. Make yours:' : "I made a map of the places I've been. Make yours:",
       xCopied: key => `Image copied: paste it into your post (${key})`, xSaved: 'Image downloaded: attach it to your post', xOpen: 'Open X', xShare: 'Share image', xReady: 'Image ready',
       file: 'travel-map.png',
       coverTitle: 'Make a map for the two of you',
-      aboutHtml: (A, B, duo) => `
+      aboutHtml: (A, B, duo, short) => `
 <h2>How it works</h2>
 <ul>
 <li>Tap a place on the map, then choose ${duo ? `who has been (${A}, ${B} or both)` : '“I’ve been”'}; tap outside to close it without marking anything. Choose the same again to undo. Small places are easier to find in the list.</li>
 <li>${duo ? `${HUE.en.both} is where both have been, ${HUE.en.me} only ${A}, ${HUE.en.wife} only ${B}.` : `The places you have been are ${HUE.en.me}.`} Marking a state or a province marks the United States or China on the world map too.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states. Hong Kong, Macao and Taiwan count as part of China; Puerto Rico and the US Virgin Islands as part of the United States. <b>US</b> counts the 50 states, <b>China</b> its 34 province-level divisions.</li>
-<li>This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.</li>
+<li>This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.${short ? ' Only “Get short link” stores the map on this site’s server; after that, only your browser can change or delete it.' : ''}</li>
 </ul>
 <p>Base maps: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>. Flags: <a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>.</p>
 <p><a href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener">Write code? Copy this template on GitHub ↗</a></p>`,

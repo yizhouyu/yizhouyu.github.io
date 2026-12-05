@@ -310,6 +310,15 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
 #toast .x:hover{opacity:1}
 #acts button[aria-busy="true"]{cursor:progress}
 #acts .priv{flex:1 0 100%;margin:-2px 0 0;font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#acts .priv.wrap{white-space:normal} /* with short links the line says what is stored where: it may take two lines, never cut */
+/* the short link under the buttons (site.js shortLinks): its address, its state, "Delete": words on one line, not buttons */
+#acts #short{display:flex;align-items:baseline;gap:6px}
+#acts #short[hidden]{display:none}
+#acts #short>*{flex:none}
+#acts #short a,#acts #short .st{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis} /* the address and the state give way; "Delete" never does */
+#acts #short a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+#acts #short button{flex:none;min-height:0;padding:0;border:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+#acts #short button:hover{background:none;color:var(--accent)}
 #sub .go{font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 
 @media (max-width:760px),(max-height:559px){

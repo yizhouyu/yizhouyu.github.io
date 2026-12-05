@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=b780ac5b';
-import { T } from './i18n.js?v=b780ac5b';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=b780ac5b';
-import { createMap } from './map.js?v=b780ac5b';
-import * as M from './mine.js?v=b780ac5b';
-import { SITE } from './site.js?v=b780ac5b';
-import { track, visit, configured } from './track.js?v=b780ac5b';
+import { TRIPS, HOME } from './visited.js?v=483dd561';
+import { T } from './i18n.js?v=483dd561';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=483dd561';
+import { createMap } from './map.js?v=483dd561';
+import * as M from './mine.js?v=483dd561';
+import { SITE } from './site.js?v=483dd561';
+import { track, visit, configured } from './track.js?v=483dd561';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -12,12 +12,15 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const qs = new URLSearchParams(location.search);
 // Three modes. 'own': the map of the trips in visited.js (no # in the address). 'make' (#make): a visitor makes a map of
 // their own, kept as a draft in this browser. 'view' (#m=…): someone's shared map, read-only. The # part never reaches a server.
-const shared = M.decode(location.hash);
+// A short link (<site>/m/<id>, only where site.js has shortLinks) is a shared map too: its server put the map into the page.
+const LINKED = M.linkedMap();
+const OWN = !!(LINKED && SITE.shortLinks && (M.loadLink() || {}).id === LINKED.id); // this browser made that short link: it may edit it
+const shared = LINKED ? LINKED.st : M.decode(location.hash);
 const MODE = shared ? 'view' : /^#make$/.test(location.hash) ? 'make' : 'own';
 let MINE = MODE === 'view' ? shared : MODE === 'make' ? M.loadDraft() : null; // { duo, a, b, marks: Map(place -> 1 | 2 | 3) }
 const S = {
   lang: ['zh', 'en'].includes(qs.get('lang')) ? qs.get('lang') : (store.get('been.lang') || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en')),
-  view: ['us', 'cn'].includes(qs.get('v')) ? qs.get('v') : 'world',
+  view: ['us', 'cn'].includes(qs.get('v')) ? qs.get('v') : LINKED && ['us', 'cn'].includes(LINKED.view) ? LINKED.view : 'world',
   me: qs.get('who') !== 'wife', wife: qs.get('who') !== 'me',           // whose places are on the map: both people by default (?who=me, ?who=wife)
   only: ['both', 'me', 'wife'].includes(qs.get('only')) ? qs.get('only') : '', // one kind only, chosen in the legend: both of us | only me | only my wife
   year: /^\d{4}$/.test(qs.get('y') || '') ? qs.get('y') : '',           // '' = all time
@@ -466,7 +469,7 @@ function texts() {
     mineTexts();
   }
 }
-function update() { curCache.clear(); texts(); filters(); head(); list(); card(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); if (pop) renderPop(); }
+function update() { curCache.clear(); texts(); filters(); head(); list(); card(); legend(); pickNote(picked); fitStage(); map.setStyle(mapStyle()); map.refit(true); url(); if (pop) renderPop(); if (SL.link) shortSoon(); }
 const moreMaps = () => (Array.isArray(SITE.moreMaps) ? SITE.moreMaps : []).filter(x => x && x.href && (x.en || x.zh));
 function url() {
   const q = new URLSearchParams();
@@ -606,7 +609,7 @@ function mark(id, b) { // set one place; a state or a province marks its country
   if (b) MINE.marks.set(id, b); else MINE.marks.delete(id);
   const par = parent(id);
   if (par && b) MINE.marks.set(par, (MINE.marks.get(par) || 0) | b);
-  M.saveDraft(MINE); M.dropPrev(); remixNote = false;
+  M.saveDraft(MINE); M.dropPrev(); remixNote = false; if (SL.link) shortSoon();
   head(); legend(); map.setStyle(mapStyle()); mkSync(id);
   if (picked && picked.pid === id) pickNote(picked);
 }
@@ -655,9 +658,10 @@ function copy(text, done) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => {});
   else { const i = document.createElement('input'); i.value = text; document.body.append(i); i.select(); try { document.execCommand('copy'); done(); } catch (e) { } i.remove(); }
 }
+const flash = btn => { const w = btn.textContent; btn.textContent = t.mine.copied; setTimeout(() => { if (btn.textContent === t.mine.copied) btn.textContent = w === t.mine.copied ? t.mine.copy : w; }, 1600); };
 function copyLink(btn) {
   M.track('share_copy');
-  copy(M.shareUrl(MINE), () => { const w = btn.textContent; btn.textContent = t.mine.copied; setTimeout(() => { btn.textContent = w === t.mine.copied ? t.mine.copy : w; }, 1600); });
+  copy(LINKED ? location.origin + location.pathname : M.shareUrl(MINE), () => flash(btn)); // (a short link's page: its own short address)
 }
 const siteUrl = () => (location.host + location.pathname.replace(/\/[^/]*$/, ''));
 // The picture to post: drawn in the light theme whatever the page is in, from a second map of the same scene.
@@ -692,6 +696,76 @@ function minePng() {
   const key = JSON.stringify([S.view, S.lang, MINE.duo, MINE.a, MINE.b, [...MINE.marks]]);
   if (key !== pngKey || !pngP) { pngKey = key; pngP = minePicture().then(c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no picture')), 'image/png'))); pngP.catch(() => { pngKey = ''; }); }
   return pngP;
+}
+/* short links (site.js shortLinks): "Get short link" sends the map and its picture to the site's server, which answers with
+   <site>/m/<id> and a token that stays in this browser; after that, every change of the map updates the same link a few seconds
+   later, until "Delete". The requests themselves are in mine.js. Nothing is sent before the button is pressed. */
+const SL = { link: MODE === 'make' && SITE.shortLinks ? M.loadLink() : null, busy: false, saving: false, failed: false, again: false, timer: 0, sure: 0 };
+const shortEnd = () => SITE.shortLinks.endpoint.replace(/\/$/, '');
+// the picture of the link preview: the same as "Save image", at 1200 x 630 (half the size of the saved file)
+async function shortPng() {
+  try {
+    const big = await minePicture(), c = el('canvas'); c.width = 1200; c.height = 630;
+    c.getContext('2d').drawImage(big, 0, 0, 1200, 630);
+    const png = await new Promise(ok => c.toBlob(ok, 'image/png'));
+    return png && png.size <= 440 * 1024 ? png : null; // (a server takes at most 450 KB; without a picture the preview is the site's cover)
+  } catch (e) { return null; }
+}
+async function shortLink(btn) {
+  const m = t.mine;
+  if (SL.link) { M.track('short_copy'); return copy(SL.link.url, () => flash(btn)); }
+  if (SL.busy) return;
+  if (!MINE.marks.size) return postNote(m.start(MINE.duo)); // (an empty map has nothing to share yet)
+  SL.busy = true; btn.setAttribute('aria-busy', 'true'); shortRender();
+  const sent = M.encode(MINE); let r = null;
+  try { r = await M.sendLink(shortEnd(), null, { st: MINE, view: S.view, lang: S.lang, png: await shortPng() }); } catch (e) { }
+  SL.busy = false; btn.removeAttribute('aria-busy');
+  if (r && r.ok && r.data && r.data.id) {
+    SL.link = { id: r.data.id, token: r.data.token, url: r.data.url }; SL.sent = sent; M.saveLink(SL.link); M.track('short_create');
+    shortRender(); copy(SL.link.url, () => flash(btn));
+    if (M.encode(MINE) !== sent) shortSoon(); // (a place marked while it was being made)
+  } else { shortRender(); postNote(!r ? m.shortFail : r.status === 400 ? m.shortBad : r.status === 429 || r.status === 503 ? m.shortLimit : m.shortFail); }
+}
+// a change of the map: saved to the link 2.5 seconds after the last one (an empty map is not sent: the link keeps the last one)
+function shortSoon() {
+  if (!SL.link || M.encode(MINE) === SL.sent) return;
+  clearTimeout(SL.timer); SL.timer = setTimeout(shortSave, 2500);
+}
+async function shortSave() {
+  if (!SL.link || !MINE.marks.size) return;
+  if (SL.saving) { SL.again = true; return; }
+  const sent = M.encode(MINE), link = SL.link; let r = null;
+  SL.saving = true; SL.failed = false; shortRender();
+  try { r = await M.sendLink(shortEnd(), link, { st: MINE, view: S.view, lang: S.lang, png: await shortPng() }); } catch (e) { }
+  SL.saving = false;
+  if (r && r.ok) SL.sent = sent;
+  else if (r && M.linkGone(r.status)) { if (SL.link === link) { SL.link = null; M.saveLink(null); postNote(t.mine.shortGone); } }
+  else SL.failed = true;
+  shortRender();
+  if (SL.again) { SL.again = false; shortSoon(); }
+}
+function shortDelete(b) { // two taps, as "Start over"
+  if (!SL.sure) { SL.sure = setTimeout(() => { SL.sure = 0; shortRender(); }, 3000); b.textContent = t.mine.shortDeleteSure; return; }
+  clearTimeout(SL.sure); SL.sure = 0; clearTimeout(SL.timer);
+  const link = SL.link;
+  M.dropLink(shortEnd(), link).catch(() => false).then(ok => {
+    if (ok && SL.link === link) { SL.link = null; M.saveLink(null); M.track('short_delete'); postNote(t.mine.shortDeleted); }
+    else if (!ok) postNote(t.mine.shortFail);
+    shortRender();
+  });
+}
+// the button and the line under the buttons: before a link, what a short link does; after, the link, its state and "Delete"
+function shortRender() {
+  const b = $('#actshort'), line = $('#short'), m = t.mine; if (!b || !line) return;
+  if (b.textContent !== m.copied) b.textContent = SL.busy ? m.shortMaking : SL.link ? m.shortCopy : m.shortGet;
+  $('#acts .priv').hidden = !!SL.link; line.hidden = !SL.link; line.textContent = '';
+  if (!SL.link) return;
+  const a = el('a', '', SL.link.url.replace(/^https?:\/\//, '')); a.href = SL.link.url; a.target = '_blank'; a.rel = 'noopener';
+  line.append(a, el('span', '', '·'));
+  if (SL.failed) { const r = el('button', '', m.shortRetry); r.type = 'button'; r.onclick = () => shortSave(); line.append(r); }
+  else line.append(el('span', 'st', SL.saving ? m.shortSaving : m.shortLine));
+  const d = el('button', '', SL.sure ? m.shortDeleteSure : m.shortDelete); d.type = 'button'; d.id = 'shortdel'; d.onclick = () => shortDelete(d);
+  line.append(el('span', '', '·'), d);
 }
 async function saveImage() {
   M.track('share_image');
@@ -766,10 +840,13 @@ function setupMine() {
   document.body.classList.add('mine', MODE === 'make' ? 'mk' : 'mv');
   const side = $('#side');
   if (MODE === 'view') {
-    M.track('view_shared');
+    M.track(LINKED ? 'view_short' : 'view_shared');
+    // (on a short link's page the maker is at the map page's own address, /trip/#make, not at this one)
+    const goMake = () => { if (LINKED) location.assign(new URL('#make', document.baseURI).href); else location.hash = 'make'; };
     const cta = el('div'); cta.id = 'cta';
-    const a = el('button', 'pri'); a.type = 'button'; a.id = 'ctamake'; a.onclick = () => { location.hash = 'make'; };
-    const b = el('button'); b.type = 'button'; b.id = 'ctaremix'; b.onclick = () => { M.adopt(MINE); M.track('remix'); try { sessionStorage.setItem('been.remixed', '1'); } catch (e) { } location.hash = 'make'; };
+    const a = el('button', 'pri'); a.type = 'button'; a.id = 'ctamake'; a.onclick = goMake;
+    const b = el('button'); b.type = 'button'; b.id = 'ctaremix';
+    b.onclick = OWN ? goMake : () => { M.adopt(MINE); M.track('remix'); try { sessionStorage.setItem('been.remixed', '1'); } catch (e) { } goMake(); }; // (the maker of a short link edits the map itself: it is the draft in this browser)
     cta.append(a, b); side.prepend(cta);
     return;
   }
@@ -811,11 +888,12 @@ function setupMine() {
   foot.append(dev);
   if (SITE.credit) { const c = el('span'); c.id = 'mkcredit'; const a = el('a', '', '@' + SITE.credit.handle); a.href = SITE.credit.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; c.append(' · ', el('span', 'by'), ' ', a); foot.append(c); }
   const acts = el('div'); acts.id = 'acts';
-  for (const [id, fn] of [['actcopy', b => copyLink(b)], ['actimg', () => saveImage()], ['actx', b => postX(b)]]) {
+  for (const [id, fn] of [['actcopy', b => copyLink(b)], ...(SITE.shortLinks ? [['actshort', b => shortLink(b)]] : []), ['actimg', () => saveImage()], ['actx', b => postX(b)]]) {
     const b = el('button', id === 'actcopy' ? 'pri' : ''); b.type = 'button'; b.id = id; b.onclick = () => fn(b); acts.append(b);
     if (id === 'actx') b.onpointerdown = () => { minePng().catch(() => { }); }; // the picture is started as the finger or the button goes down, so that it is ready by the press
   }
-  acts.append(el('p', 'priv'));
+  acts.append(el('p', SITE.shortLinks ? 'priv wrap' : 'priv'));
+  if (SITE.shortLinks) { const sl = el('p', 'priv'); sl.id = 'short'; sl.hidden = true; acts.append(sl); SL.sent = M.encode(MINE); } // (the map as it opens counts as saved: the next change is sent)
   side.append(foot, acts);
   // the card over the map
   const pp = el('div'); pp.id = 'pop'; pp.hidden = true; pp.setAttribute('role', 'dialog');
@@ -903,7 +981,7 @@ function toast(id) {
 }
 function mineTexts() { // the words of the parts above, in the language of the page
   const m = t.mine, set = (s, v) => { const e = $(s); if (e) e.textContent = v; };
-  set('#ctamake', m.make); set('#ctaremix', m.remix);
+  set('#ctamake', m.make); set('#ctaremix', OWN ? m.editOwn : m.remix);
   if (MODE !== 'make' || !$('#mkq')) return; // (not built yet: the first words go up before the map has loaded)
   $('#mkq').hidden = asked; $('#mkset').hidden = !asked;
   set('#mkq .q', m.ask);
@@ -918,8 +996,8 @@ function mineTexts() { // the words of the parts above, in the language of the p
   }
   $('#findq').placeholder = m.find; $('#findq').setAttribute('aria-label', m.findLabel);
   set('#mkdev', m.template + ' ↗'); set('#mkcredit .by', t.madeBy);
-  set('#acts .priv', m.privacy);
-  set('#actcopy', m.copy); set('#actimg', m.image); set('#actx', m.post);
+  set('#acts .priv', SITE.shortLinks ? m.privacyShort : m.privacy);
+  set('#actcopy', m.copy); set('#actimg', m.image); set('#actx', m.post); shortRender();
 }
 
 /* ---------- start ---------- */
@@ -930,7 +1008,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=b780ac5b', 'data/places.json?v=b780ac5b', 'data/us-states.json?v=b780ac5b', 'data/cn-provinces.json?v=b780ac5b', 'data/capitals.json?v=b780ac5b', 'data/aliases.json?v=b780ac5b'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=483dd561', 'data/places.json?v=483dd561', 'data/us-states.json?v=483dd561', 'data/cn-provinces.json?v=483dd561', 'data/capitals.json?v=483dd561', 'data/aliases.json?v=483dd561'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -991,7 +1069,7 @@ async function start() {
   const about = () => { // the names go in as text: escaped before they meet the markup of the About box
     const n = MINE && names(), esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     const mm = moreMaps().map(x => `<a href="${esc(x.href)}">${esc(x[S.lang] || x.en)}</a>`).join(' · ');
-    $('#aboutbody').innerHTML = (MINE ? t.mine.aboutHtml(esc(n.A), esc(n.B), n.duo) : t.aboutHtml) + (mm ? `<p>${t.moreMaps}${S.lang === 'zh' ? '：' : ': '}${mm}</p>` : '') + (configured ? t.aboutStats : ''); $('#aboutx').setAttribute('aria-label', t.close);
+    $('#aboutbody').innerHTML = (MINE ? t.mine.aboutHtml(esc(n.A), esc(n.B), n.duo, !!SITE.shortLinks) : t.aboutHtml) + (mm ? `<p>${t.moreMaps}${S.lang === 'zh' ? '：' : ': '}${mm}</p>` : '') + (configured ? t.aboutStats : ''); $('#aboutx').setAttribute('aria-label', t.close);
   };
   $('#aboutb').onclick = () => { track('open_about', { from: 'nav' }, ['nav']); about(); $('#about').showModal(); };
   $('#aboutx').onclick = () => $('#about').close();
