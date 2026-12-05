@@ -1,8 +1,8 @@
-// Checks for the "Feedback / 反馈" dialog (/assets/feedback.js) on the home page, /vlogs/ and /demo/visa/.
+// Checks for the "Feedback / 反馈" dialog (/assets/feedback.js) on the home page, /vlogs/, /demo/visa/ and /trip/.
 //   npm i --no-save playwright-core    (once; it drives the Chrome that is installed)
 //   node --test tests/feedback.test.mjs
 // The Worker is not called: /api/feedback is answered inside the browser, and Turnstile is skipped (window.__fbTest).
-// The Worker has its own tests (workers/site-feedback: npm test); /trip/ is tested in scratch-map (tests/make.test.mjs).
+// The Worker has its own tests (workers/site-feedback: npm test); the setting behind /trip/ is also tested in scratch-map.
 // /demo/visa/ is served from its source folder when it exists (VISA_SRC, default below), else from demo/visa/ here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -178,4 +178,37 @@ test('visa: "This rule changed?" sends the passport, the place and what the card
     assert.deepEqual(line, [lang === 'en' ? 'Thanks to the readers who reported a change: Lin, <b>Bo</b>.' : '感谢报告规则变化的读者：Lin、<b>Bo</b>。', 0]);
     assert.deepEqual(errors, []); await ctx.close();
   }
+});
+
+test('trip: Feedback in the top bar from 900 px and in About; own map sends the map and place, make mode sends no names and no # part', { skip }, async () => {
+  for (const lang of ['en', 'zh']) {
+    const { ctx, page, sent, errors } = await open(DESKTOP, `/trip/?still=1&lang=${lang}&v=us&sel=US-CA`);
+    await page.waitForFunction(() => window.__been && document.querySelector('#fbb').textContent);
+    const bar = await page.evaluate(() => [...document.querySelectorAll('#top > a, #top > button')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0).map(e => e.id));
+    assert.deepEqual(bar.slice(0, 4), ['home', 'aboutb', 'fbb', 'share']);
+    const sels = ['#top', '#aboutb', '#share', '#stage'];
+    const before = await layout(page, sels);
+    await page.click('#fbb'); await page.waitForSelector('dialog.fb[open]');
+    assert.deepEqual(await layout(page, sels), before, 'opening moves nothing');
+    const txt = await dialogText(page);
+    if (lang === 'en') assert.ok(!CJK.test(txt) && txt.includes("Where we've been · US · California"), txt);
+    else assert.ok(!/[A-Za-z]{2,}/.test(txt) && txt.includes('我们去过的地方 · 美国 · 加利福尼亚'), txt);
+    await page.fill('dialog.fb textarea', 'trip test'); await page.click('dialog.fb .go'); await page.waitForSelector('dialog.fb .done');
+    assert.equal(sent[0].page, 'trip'); assert.deepEqual(sent[0].view, { map: 'us', mode: 'own', place: 'US-CA' });
+    await page.click('dialog.fb .done .go');
+    await page.click('#aboutb');
+    assert.equal(await page.textContent('#about .fbl'), lang === 'en' ? 'Something wrong or missing? Feedback' : '哪里不对或缺了什么？反馈');
+    assert.deepEqual(errors, []); await ctx.close();
+  }
+  const { ctx, page, sent, errors } = await open(DESKTOP, '/trip/?still=1&lang=en#make');
+  await page.waitForFunction(() => window.__been && document.querySelector('#fbb').textContent);
+  await page.click('#fbb'); await page.waitForSelector('dialog.fb[open]');
+  await page.fill('dialog.fb textarea', 'make mode test'); await page.click('dialog.fb .go'); await page.waitForSelector('dialog.fb .done');
+  assert.equal(sent[0].page, 'trip-make'); assert.equal(sent[0].view.mode, 'make');
+  assert.ok(!JSON.stringify(sent[0]).includes('#'), JSON.stringify(sent[0]));
+  assert.deepEqual(errors, []); await ctx.close();
+  const ph = await open(PHONE, '/trip/?still=1&lang=en');
+  await ph.page.waitForFunction(() => window.__been && document.querySelector('#fbb').textContent);
+  assert.equal(await ph.page.evaluate(() => getComputedStyle(document.querySelector('#fbb')).display), 'none', 'no Feedback in the phone bar');
+  await ph.ctx.close();
 });
