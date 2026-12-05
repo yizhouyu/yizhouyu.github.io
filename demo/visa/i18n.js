@@ -65,6 +65,8 @@ export const T = {
     idTiny: { cn: '中国护照', vs: '＋美签', gc: '＋绿卡', us: '美国护照', sg: '新加坡护照' },
     docName: { gc: '美国绿卡', vs: '美国签证' }, docShort: { gc: '绿卡', vs: '美签' },
     cmp: '和谁比：', cmpFrom: f => `和「${f}」比`,
+    // which places depend on how long the card was held: read from the data (items: [{ name, years, cat }]), never written out by hand
+    yNote: it => (it.length === 1 ? `目前只有${it[0].name}按持卡年限区分（满 ${it[0].years} 年才${it[0].cat}）。` : `目前只有${it.map(i => `${i.name}（满 ${i.years} 年）`).join('、')}按持卡年限区分。`) + '其他国家两档一样。',
     vsNote: '按贴在护照上的有效美国签证算。各国对签证类别、是否多次入境、是否用过、剩余有效期的要求不同，写在每个地方的面板里。',
     docApplies: n => `凭${n}`,
     dk: (n, k) => ({ none: `凭${n}：查过，没有优待`, info: `凭${n}：没有优待，另有说明`, free: `凭${n}：不再加什么`, unchecked: `凭${n}：没有单独核实` }[k] || `凭${n}`),
@@ -210,6 +212,7 @@ export const T = {
     idTiny: { cn: 'Chinese', vs: '+ US visa', gc: '+ green card', us: 'US', sg: 'Singapore' },
     docName: { gc: 'a US green card', vs: 'a US visa' }, docShort: { gc: 'Green card', vs: 'US visa' },
     cmp: 'Compare with:', cmpFrom: f => `Compare with: ${f}`,
+    yNote: it => (it.length === 1 ? `Only ${it[0].name} currently depends on how long you have held the card (${it[0].years} years for ${it[0].cat.toLowerCase()} entry).` : `Only ${it.slice(0, -1).map(i => `${i.name} (${i.years} years)`).join(', ')} and ${it[it.length - 1].name} (${it[it.length - 1].years} years) currently depend on how long you have held the card.`) + ' Elsewhere both options are the same.',
     vsNote: 'Assumes a valid US visa in the passport. Countries differ on visa class, multiple entry, prior use and remaining validity; each place\'s panel lists what it asks for.',
     docApplies: n => `With ${n}`,
     dk: (n, k) => ({ none: `With ${n}: checked, no concession`, info: `With ${n}: no concession, but note`, free: `With ${n}: nothing to add`, unchecked: `With ${n}: not checked separately` }[k] || `With ${n}`),
