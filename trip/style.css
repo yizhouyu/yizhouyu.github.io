@@ -8,7 +8,7 @@
   /* 页面 */ --bg:#FFFFFF;--bg-2:#F4F8FB;--ink:#1B2233;--ink-2:#3C4558;--muted:#5F6B80;--line:#DCE4EC;--accent:#1E45FF;--on-accent:#FFFFFF;
   /* 底图 */ --sea:#D6ECF8;--sea-line:#C2DFF1;--coast:#9CC6E2;--sea-label:#3F7DA8;--blank:#B5D2E5;--blank-line:#86B2D0;--border:#FFFFFF;--halo:#FFFFFF;--label:#1B2233;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#1E45FF;--sel-key:#FFFFFF;--shadow:rgba(27,34,51,.30);--hover:rgba(255,255,255,.34);--press:rgba(27,34,51,.12);
-  /* 去过的地方 */ --w-both:#84B68A;--w-me:#BC9DD8;--w-wife:#F6B468;--stripe:rgba(255,255,255,.62);--foil-1:#EFE3BC;--foil-2:#FAF4DF;--foil-3:#E9DAAA;--foil-4:#FCF8EA;
+  /* 去过的地方 */ --w-both:#84B68A;--w-me:#6B9BE0;--w-wife:#F6B468;--stripe:rgba(255,255,255,.62);--foil-1:#EFE3BC;--foil-2:#FAF4DF;--foil-3:#E9DAAA;--foil-4:#FCF8EA;
   /* 签证地图 */ --c-free:#0E7F68;--c-voa:#6CC7B6;--c-eta:#F7B267;--c-visa:#F0E7D8;--c-no:#5F5A6E;--c-home:#2A2F4C;--c-loss:#E4572E;--hatch:#1B2233;
   --r-s:3px;--r-m:6px;
 }
@@ -17,14 +17,14 @@
   /* 页面 */ --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
   /* 底图 */ --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--sea-label:#6C9CC8;--blank:#254A74;--blank-line:#3F6A9A;--border:#0F2740;--halo:#0F2740;--label:#141A28;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#8AA2FF;--sel-key:#FFFFFF;--shadow:rgba(0,0,0,.55);--hover:rgba(255,255,255,.16);--press:rgba(0,0,0,.22);
-  /* 去过的地方 */ --w-both:#84B68A;--w-me:#BC9DD8;--w-wife:#F6B468;--stripe:rgba(15,25,40,.30);--foil-1:#6E5827;--foil-2:#A88B45;--foil-3:#5C4A20;--foil-4:#BFA35C;
+  /* 去过的地方 */ --w-both:#84B68A;--w-me:#6B9BE0;--w-wife:#F6B468;--stripe:rgba(15,25,40,.30);--foil-1:#6E5827;--foil-2:#A88B45;--foil-3:#5C4A20;--foil-4:#BFA35C;
   /* 签证地图 */ --c-free:#5ED9BF;--c-voa:#2A8F80;--c-eta:#F2B56B;--c-visa:#677390;--c-no:#54464F;--c-home:#98A6E0;--c-loss:#E8553A;--hatch:#EEF2F8;
 }}
 :root[data-theme="dark"]{
   /* 页面 */ --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
   /* 底图 */ --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--sea-label:#6C9CC8;--blank:#254A74;--blank-line:#3F6A9A;--border:#0F2740;--halo:#0F2740;--label:#141A28;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#8AA2FF;--sel-key:#FFFFFF;--shadow:rgba(0,0,0,.55);--hover:rgba(255,255,255,.16);--press:rgba(0,0,0,.22);
-  /* 去过的地方 */ --w-both:#84B68A;--w-me:#BC9DD8;--w-wife:#F6B468;--stripe:rgba(15,25,40,.30);--foil-1:#6E5827;--foil-2:#A88B45;--foil-3:#5C4A20;--foil-4:#BFA35C;
+  /* 去过的地方 */ --w-both:#84B68A;--w-me:#6B9BE0;--w-wife:#F6B468;--stripe:rgba(15,25,40,.30);--foil-1:#6E5827;--foil-2:#A88B45;--foil-3:#5C4A20;--foil-4:#BFA35C;
   /* 签证地图 */ --c-free:#5ED9BF;--c-voa:#2A8F80;--c-eta:#F2B56B;--c-visa:#677390;--c-no:#54464F;--c-home:#98A6E0;--c-loss:#E8553A;--hatch:#EEF2F8;
 }
 
@@ -33,7 +33,7 @@
   /* 页面 */ --bg:#FBFAF7;--bg-2:#F2F0EB;--ink:#2B2D33;--ink-2:#4A4D55;--muted:#63666E;--line:#DDD9D0;--accent:#3F5F8A;--on-accent:#FFFFFF;
   /* 底图 */ --sea:#C7D8E1;--sea-line:#B8CBD6;--coast:#9DB6C4;--sea-label:#48697E;--blank:#B4C8D3;--blank-line:#8FA9B8;--border:#FBFAF7;--halo:#FBFAF7;--label:#2B2D33;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#3F5F8A;--sel-key:#FFFFFF;--shadow:rgba(43,45,51,.30);--hover:rgba(255,255,255,.34);--press:rgba(43,45,51,.12);
-  /* 去过的地方 */ --w-both:#8DAA90;--w-me:#A99BBF;--w-wife:#D3AA72;--stripe:rgba(255,255,255,.62);--foil-1:#E2D8BE;--foil-2:#F1EBDB;--foil-3:#D9CDAE;--foil-4:#F5F0E3;
+  /* 去过的地方 */ --w-both:#8DAA90;--w-me:#7298C7;--w-wife:#D3AA72;--stripe:rgba(255,255,255,.62);--foil-1:#E2D8BE;--foil-2:#F1EBDB;--foil-3:#D9CDAE;--foil-4:#F5F0E3;
   /* 签证地图 */ --c-free:#4F7F6C;--c-voa:#96BBAA;--c-eta:#D6B06A;--c-visa:#EEE6D6;--c-no:#55504B;--c-home:#232932;--c-loss:#B4563F;--hatch:#2B2D33;
   --r-s:3px;--r-m:6px;
 }
@@ -42,14 +42,14 @@
   /* 页面 */ --bg:#16181B;--bg-2:#1D2024;--ink:#ECEAE5;--ink-2:#C8C5BE;--muted:#96938C;--line:#30343A;--accent:#9DB6D6;--on-accent:#16181B;
   /* 底图 */ --sea:#17262F;--sea-line:#1E303B;--coast:#2C4554;--sea-label:#7FA0B4;--blank:#2C4656;--blank-line:#456577;--border:#17262F;--halo:#17262F;--label:#1B1D21;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#9DB6D6;--sel-key:#FFFFFF;--shadow:rgba(0,0,0,.55);--hover:rgba(255,255,255,.16);--press:rgba(0,0,0,.22);
-  /* 去过的地方 */ --w-both:#8DAA90;--w-me:#A99BBF;--w-wife:#D3AA72;--stripe:rgba(15,25,40,.30);--foil-1:#6A5C3A;--foil-2:#978558;--foil-3:#5A4E31;--foil-4:#A8966A;
+  /* 去过的地方 */ --w-both:#8DAA90;--w-me:#7298C7;--w-wife:#D3AA72;--stripe:rgba(15,25,40,.30);--foil-1:#6A5C3A;--foil-2:#978558;--foil-3:#5A4E31;--foil-4:#A8966A;
   /* 签证地图 */ --c-free:#8FCBB4;--c-voa:#4F9483;--c-eta:#D9B573;--c-visa:#565D68;--c-no:#47413D;--c-home:#A9B4C8;--c-loss:#D0694F;--hatch:#ECEAE5;
 }}
 :root[data-palette="morandi"][data-theme="dark"]{
   /* 页面 */ --bg:#16181B;--bg-2:#1D2024;--ink:#ECEAE5;--ink-2:#C8C5BE;--muted:#96938C;--line:#30343A;--accent:#9DB6D6;--on-accent:#16181B;
   /* 底图 */ --sea:#17262F;--sea-line:#1E303B;--coast:#2C4554;--sea-label:#7FA0B4;--blank:#2C4656;--blank-line:#456577;--border:#17262F;--halo:#17262F;--label:#1B1D21;--label-inv:#FFFFFF;
   /* 交互 */ --sel:#9DB6D6;--sel-key:#FFFFFF;--shadow:rgba(0,0,0,.55);--hover:rgba(255,255,255,.16);--press:rgba(0,0,0,.22);
-  /* 去过的地方 */ --w-both:#8DAA90;--w-me:#A99BBF;--w-wife:#D3AA72;--stripe:rgba(15,25,40,.30);--foil-1:#6A5C3A;--foil-2:#978558;--foil-3:#5A4E31;--foil-4:#A8966A;
+  /* 去过的地方 */ --w-both:#8DAA90;--w-me:#7298C7;--w-wife:#D3AA72;--stripe:rgba(15,25,40,.30);--foil-1:#6A5C3A;--foil-2:#978558;--foil-3:#5A4E31;--foil-4:#A8966A;
   /* 签证地图 */ --c-free:#8FCBB4;--c-voa:#4F9483;--c-eta:#D9B573;--c-visa:#565D68;--c-no:#47413D;--c-home:#A9B4C8;--c-loss:#D0694F;--hatch:#ECEAE5;
 }
 

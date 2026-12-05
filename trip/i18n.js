@@ -1,6 +1,6 @@
 // All interface text, Chinese and English. Place names come from data/places.json and data/us-states.json.
 // The words for the three colours that say who has been (--w-both, --w-me and --w-wife in style.css): change them with the colours.
-const HUE = { zh: { both: '绿色', me: '紫色', wife: '橙色' }, en: { both: 'Green', me: 'purple', wife: 'orange' } };
+const HUE = { zh: { both: '绿色', me: '蓝色', wife: '橙色' }, en: { both: 'Green', me: 'blue', wife: 'orange' } };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const T = {
