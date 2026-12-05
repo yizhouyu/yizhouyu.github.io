@@ -120,3 +120,11 @@ Content workflow: the user writes in Google Docs (or pastes content) and attache
 Reading time, view counts, the quote-style paragraphs (a paragraph that is only bold text, not ending in a colon) and Giscus comments are all injected by `site.js`; do not add them by hand. Giscus: repo `yizhouyu/blog-comments`, repo-id `R_kgDOQGKylA`, category `Announcements` (`DIC_kwDOQGKylM4Cw4bj`), mapping `pathname`, theme `preferred_color_scheme`. Moderate at https://github.com/yizhouyu/blog-comments/discussions.
 
 `python3 tools/verify_bodies.py [rev]` confirms each post's body is byte-identical to a git revision (use when re-templating).
+
+## PR previews (Vercel)
+
+Every pull request gets a preview at `https://yizhouyu-site-git-<branch>-yizhou-yus-projects.vercel.app` (Vercel project `yizhouyu-site`, the bot comments the URL on the PR). Production stays on GitHub Pages; Vercel is previews only.
+
+- `vercel.json`: no framework, output = repo root, `X-Robots-Tag: noindex, nofollow` on everything, and `git.deploymentEnabled.master = false` so pushes to `master` never deploy to Vercel.
+- `buildCommand` runs `tools/vercel_preview_build.mjs`, which strips the Google tag, Cloudflare beacon and GoatCounter scripts from the served copy of every page (the files in git are untouched). The map pages already count only on their real host (`track.js`).
+- Do not point DNS at Vercel; do not add a custom domain to the project.
