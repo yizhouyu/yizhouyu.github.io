@@ -1,5 +1,5 @@
 {
-  "about": "Where each travel vlog was filmed: the only hand-kept data behind /vlogs/. Read by tools/build_vlogs.py. stops: one row per place a pin stands for (city or national park), ll = [lat, lon] of the place, in = the state, territory or country it is in (US-XX, PRI, VIR, MEX, CN-XX). videos: one row per video id; at = the stops it shows (first = main one), why = the evidence (title, YouTube recording location, description), en = an English title written here when YouTube has none, when = 'YYYY-MM' only when YouTube has no recording date, trip = the trip of /trip/ it belongs to ('YYYY-MM CODE': the row's when and a place code; '' = not a trip) only when it cannot be worked out (tools/VLOGS.md). home.cards: the four playlists shown as cards in the home page's Vlogs section, each with the video whose thumbnail it uses; every other travel playlist is a chip there.",
+  "about": "Where each travel vlog was filmed: the only hand-kept data behind /vlogs/. Read by tools/build_vlogs.py. stops: one row per place a pin stands for (city or national park), ll = [lat, lon] of the place, in = the state, territory or country it is in (US-XX, PRI, VIR, MEX, CN-XX). videos: one row per video id; at = the stops it shows (first = main one), why = the evidence (title, YouTube recording location, description), en = an English title written here when YouTube has none, when = 'YYYY-MM' only when YouTube has no recording date, trip = the trip of /trip/ it belongs to ('YYYY-MM CODE': the row's when and a place code; '' = not a trip) only when it cannot be worked out (tools/VLOGS.md). home.cards: the four playlists shown as cards in the home page's Vlogs section, each with the video whose thumbnail it uses; every other travel playlist is a chip there. home.links: the links under them, in order (href, en, zh when it has a Chinese name; a page of this site gets ' →').",
   "stops": {
     "nyc": { "zh": "纽约市", "en": "New York City", "ll": [40.758, -73.9855], "in": "US-NY" },
     "belleayre": { "zh": "Belleayre 雪场", "en": "Belleayre Mountain", "ll": [42.1334, -74.5085], "in": "US-NY" },
@@ -232,6 +232,11 @@
       { "playlist": "PLDGc-ufziWLg", "cover": "FykPeJM-hCA" },
       { "playlist": "PLeM_dltYVHw8", "cover": "mSgvJEV_Um4" },
       { "playlist": "PLQ2mgRpDUmrY", "cover": "6axgAbD-ihA" }
+    ],
+    "links": [
+      { "href": "https://www.youtube.com/@yizhou8888", "en": "Watch on YouTube ↗" },
+      { "href": "/trip/", "en": "Where we've been", "zh": "我们去过的地方" },
+      { "href": "/vlogs/", "en": "Vlog map", "zh": "旅行视频地图" }
     ]
   }
 }

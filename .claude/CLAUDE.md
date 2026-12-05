@@ -76,8 +76,9 @@ The repo is public, so private pages are encrypted locally and only ciphertext i
 
 ## Vlog map (`/vlogs/`)
 
-Every public travel vlog of the channel (Yizhou的一周), pinned where it was filmed; a pin opens the episodes made there and every thumbnail goes to YouTube. Unlisted until the owner approves it live: `noindex`, not in `sitemap.xml`, no home link, no `/vlog/` redirect. Going public is one switch: `python3 tools/vlogs_launch.py on` (makes those four changes and refreshes the CJK subsets), committed on its own.
+Every public travel vlog of the channel (Yizhou的一周), pinned where it was filmed; a pin opens the episodes made there, a tapped state (US map) or country (world map) shows its name as /trip/ names it, and every thumbnail goes to YouTube. Public since 2026-12-05 (the owner's call): indexed, in `sitemap.xml`, linked from the home page's Vlogs section (`home.links` in `tools/vlog_places.json`), `/vlog/` redirects to it; `python3 tools/vlogs_launch.py` reports that state.
 
+- English titles: YouTube's own, or the `en` of the video's row for the 46 that have none on YouTube (confirmed by the owner on 2026-12-05).
 - Data: `tools/vlog_youtube.json` (public facts from YouTube, written by `python3 tools/build_vlogs.py --pull`, read-only with the youtube-manager OAuth token; never edit by hand) and `tools/vlog_places.json` (by hand: one row per video, `at` = the places, `why` = the evidence; one row per place in `stops`). `python3 tools/build_vlogs.py` writes `vlogs/episodes.js` and stamps the `?v=` hashes of the page's own files.
 - A new episode: `python3 tools/vlog_sync.py` (see "YouTube videos" below); it lists every public travel vlog without a place as a question. Check the place against the video (title, description, the recording location in Studio), add the row, run it again, then `node --test tests/*.test.mjs` (`npm i --no-save playwright-core` once).
 - Which videos: public, in a regional travel playlist (`REGIONAL` in `build_vlogs.py`), not in the Shorts playlist. Private, unlisted and scheduled videos are never stored.

@@ -7,7 +7,8 @@ no link from the home page, and no /vlog/ redirect. Going public is these four c
 
   1. vlogs/index.html   the <meta name="robots" content="noindex"> block between the launch:robots markers is removed
   2. sitemap.xml        https://yizhouyu.dev/vlogs/ is added after /trip/
-  3. index.html         the Vlogs section gets a link to /vlogs/ under the link to /trip/
+  3. index.html         the Vlogs section gets a link to /vlogs/ under the link to /trip/: a row in home.links of
+                        tools/vlog_places.json, then the section is generated again (tools/vlog_sync.py), never edited by hand
   4. vlog/index.html    a redirect page to /vlogs/ (like been/ and trips/ for /trip/)
 
 Then commit the four files (and the font subsets the script refreshes) on their own, so the launch is one commit.
@@ -27,8 +28,8 @@ def write(p, s):
 ROBOTS = re.compile(r"<!-- launch:robots[^>]*-->\n.*?<!-- /launch:robots -->\n", re.S)
 SITEMAP_TRIP = "  <url><loc>https://yizhouyu.dev/trip/</loc>"
 SITEMAP_LINE = "  <url><loc>https://yizhouyu.dev/vlogs/</loc><lastmod>%s</lastmod></url>\n"
-HOME_TRIP = '<p class="sec-more" style="margin-top:12px"><a class="lnk" href="/trip/">'
-HOME_LINE = '        <p class="sec-more" style="margin-top:12px"><a class="lnk" href="/vlogs/">Every episode on a map <span class="zh" lang="zh-Hans">旅行视频地图</span> →</a></p>\n'
+LINK_TRIP = '{ "href": "/trip/",'
+LINK_MAP = '      { "href": "/vlogs/", "en": "Vlog map", "zh": "旅行视频地图" }'
 REDIRECT = """<!doctype html>
 <html lang="en">
 <head>
@@ -60,10 +61,16 @@ def on():
     if "https://yizhouyu.dev/vlogs/" not in s:
         i = s.index(SITEMAP_TRIP); j = s.index("\n", i) + 1
         write(P("sitemap.xml"), s[:j] + SITEMAP_LINE % datetime.date.today().isoformat() + s[j:])
-    s = read(P("index.html"))
-    if 'href="/vlogs/"' not in s:
-        i = s.index(HOME_TRIP); j = s.index("\n", i) + 1
-        write(P("index.html"), s[:j] + HOME_LINE + s[j:])
+    s = read(P("tools", "vlog_places.json"))
+    if '"href": "/vlogs/"' not in s:
+        i = s.index(LINK_TRIP); j = s.index("\n", i)
+        s = s[:j].rstrip(",") + ",\n" + LINK_MAP + s[j:] if s[j - 1] != "," else s[:j] + "\n" + LINK_MAP + "," + s[j:]
+        write(P("tools", "vlog_places.json"), s)
+    sys.path.insert(0, P("tools"))
+    import vlog_sync  # the Vlogs section of the home page is generated from vlog_places.json
+    yt, pl, _, travel = vlog_sync.load()
+    page = read(P("index.html"))
+    write(P("index.html"), vlog_sync.home_page(page, yt, pl, travel))
     if not os.path.exists(P("vlog", "index.html")):
         write(P("vlog", "index.html"), REDIRECT)
     subprocess.run([sys.executable, P("tools", "cjk_subset.py")], cwd=ROOT, check=True)

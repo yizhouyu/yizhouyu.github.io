@@ -9,6 +9,8 @@ const FONT_NUM = '700 12px system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica 
 export function createPinMap(canvas, opt) {
   const ctx = canvas.getContext('2d');
   let scene = null, style = null, pins = [], sel = null, hot = null;
+  let selLand = null; // the state or country that was tapped (its name is in the card)
+  const probe = document.createElement('canvas').getContext('2d'); // for hit-testing shapes, never drawn
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
   let clusters = [], raf = 0, anim = null, coarse = false, idle = 0;
   const view = { touched: false };
@@ -83,8 +85,10 @@ export function createPinMap(canvas, opt) {
       ctx.fillStyle = f.on ? th.land : th.landOff;
       ctx.fill(f.path, 'evenodd');
     }
+    if (selLand && scene.feats.includes(selLand)) { ctx.fillStyle = th.landSel; ctx.fill(selLand.path, 'evenodd'); }
     ctx.strokeStyle = th.landLine; ctx.lineWidth = 0.75 * px;
     for (const f of scene.feats) ctx.stroke(f.path);
+    if (selLand && scene.feats.includes(selLand)) { ctx.strokeStyle = th.sel; ctx.lineWidth = 1.6 * px; ctx.stroke(selLand.path); }
     ctx.restore();
 
     // pins, in screen pixels
@@ -165,7 +169,7 @@ export function createPinMap(canvas, opt) {
   canvas.addEventListener('pointermove', e => {
     const p = pos(e);
     if (!ptr.has(e.pointerId)) {
-      if (e.pointerType === 'mouse') { const c = hit(p[0], p[1]); if (c !== hot) { hot = c; canvas.style.cursor = c ? 'pointer' : ''; redraw(); } opt.onHover && opt.onHover(c, p); }
+      if (e.pointerType === 'mouse') { const c = hit(p[0], p[1]); if (c !== hot) { hot = c; canvas.style.cursor = c ? 'pointer' : ''; redraw(); } opt.onHover && opt.onHover(c, p, c ? null : land(p[0], p[1])); }
       return;
     }
     const q = ptr.get(e.pointerId); ptr.set(e.pointerId, p);
@@ -183,7 +187,7 @@ export function createPinMap(canvas, opt) {
     const p = ptr.get(e.pointerId); ptr.delete(e.pointerId);
     if (ptr.size < 2) pinch = 0;
     canvas.classList.remove('drag');
-    if (ptr.size === 0 && moved <= 6 && e.type === 'pointerup') pick(hit(p[0], p[1]));
+    if (ptr.size === 0 && moved <= 6 && e.type === 'pointerup') pick(hit(p[0], p[1]), p);
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('pointerleave', () => { if (hot) { hot = null; redraw(); } opt.onHover && opt.onHover(null); });
@@ -192,9 +196,21 @@ export function createPinMap(canvas, opt) {
     const p = pos(e); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), p[0], p[1]);
   }, { passive: false });
 
-  // a pin with one place opens it; a numbered pin of several places zooms in until they come apart
-  function pick(c) {
-    if (!c) { opt.onPick && opt.onPick(null); return; }
+  // the state or country under a point of the canvas (screen pixels), or null for the sea
+  function land(x, y) {
+    if (!scene) return null;
+    const mx = (x - tx) / k, my = (y - ty) / k;
+    let best = null;
+    for (const f of scene.feats) {
+      if (mx < f.box[0] || mx > f.box[2] || my < f.box[1] || my > f.box[3]) continue;
+      if (probe.isPointInPath(f.path, mx, my, 'evenodd') && (!best || f.area < best.area)) best = f;
+    }
+    return best;
+  }
+  // a pin with one place opens it; a numbered pin of several places zooms in until they come apart; land away from a pin
+  // opens the state or country there
+  function pick(c, p) {
+    if (!c) { const f = p && land(p[0], p[1]); if (f && opt.onLand) opt.onLand(f); else opt.onPick && opt.onPick(null); return; }
     if (c.key) { opt.onPick && opt.onPick(c.key); return; }
     if (k >= KMAX * kMin * 0.999) { opt.onPick && opt.onPick(c.keys[0]); return; }
     focus(c.keys, 12);
@@ -231,10 +247,12 @@ export function createPinMap(canvas, opt) {
 
   new ResizeObserver(resize).observe(canvas);
   return {
-    setScene(s) { scene = s; sel = null; hot = null; resize(); home(); redraw(); },
+    setScene(s) { scene = s; sel = null; selLand = null; hot = null; resize(); home(); redraw(); },
     setStyle(s) { style = s; redraw(); },
     setPins(p) { pins = p; redraw(); },
-    select(key) { sel = key; redraw(); },
+    select(key) { sel = key; if (key) selLand = null; redraw(); },
+    selectLand(f) { selLand = f; if (f) sel = null; redraw(); },
+    land,
     focus, reveal,
     home(ms) { if (!scene) return; const b = scene.frame || [0, 0, scene.W, scene.H]; const f = fitBox(b, 1); view.touched = false; go(f, ms == null ? 360 : ms); },
     zoomBy(f) { const { p, aw, ah } = area(); zoomAt(f, p.l + aw / 2, p.t + ah / 2); },
