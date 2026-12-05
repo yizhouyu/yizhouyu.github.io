@@ -37,7 +37,7 @@ export function call(path, { method = 'GET', body, token, ip, origin = ORIGIN, h
 }
 
 export async function make(opts) {
-  const res = await call('/m', { method: 'POST', body: form(opts) });
+  const res = await call('/m/', { method: 'POST', body: form(opts) }); // (the address the page uses: the route /m/* does not cover /m)
   if (res.status !== 201) throw new Error(`create failed: ${res.status} ${await res.text()}`);
   return res.json();
 }

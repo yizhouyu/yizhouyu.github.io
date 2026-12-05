@@ -1,7 +1,8 @@
 // trip-links: short links for "Make your own map" (https://yizhouyu.dev/trip/#make).
 // Cloudflare sends this Worker every request for https://yizhouyu.dev/m/* and nothing else.
 //
-//   POST   /m             make a short link            form: state, view, lang, image (PNG)  -> 201 { id, url, token }
+//   POST   /m/            make a short link            form: state, view, lang, image (PNG)  -> 201 { id, url, token }
+//                          (with the slash: the route yizhouyu.dev/m/* does not match /m itself; /m works where it is routed)
 //   GET    /m/<id>        the map page, with its own title and link preview                   -> HTML (410 once removed)
 //   GET    /m/<id>.png    its preview picture                                                 -> PNG
 //   GET    /m/<id>.json   the map as data                                                     -> { id, state, view, lang, updated, image }
