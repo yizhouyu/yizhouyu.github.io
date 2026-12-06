@@ -298,7 +298,7 @@ test('counting: opening a place and going to YouTube are counted with the video 
   const { page, ctx, errors } = await open(DESKTOP, 'lang=en&theme=light', () => { window.__trackTest = { live: true }; window.goatcounter = { count: v => (window.__gc = window.__gc || []).push(v) }; window.gtag = (...a) => (window.__ga = window.__ga || []).push(a); });
   await tapPlace(page, false, 'santa-fe');
   const id = EPISODES.find(e => e.at.includes('santa-fe')).id;
-  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.click('#card .ceps .ep')]);
+  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.click('#card .ceps .ep .th')]);
   await popup.close();
   await page.click('#card .x');
   const [popup2] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.locator('#list .row .ep').first().click()]);
@@ -543,14 +543,20 @@ test('phone: the head stays short, US / World sit on the map, and a card shows a
     assert.ok(m.head <= 150, 'head ' + m.head);
     assert.equal(m.tabsIn, 'stage');
     assert.equal(m.num, String(EPISODES.length));
-    const before = await layout(page);
-    await tapPlace(page, true, 'nyc');
-    const seen = await page.evaluate(() => { const c = document.querySelector('#card').getBoundingClientRect(); return [...document.querySelectorAll('#card .ceps li')].filter(li => li.getBoundingClientRect().bottom <= c.bottom + 1).length; });
-    assert.ok(seen >= 3, lang + ': the card shows ' + seen + ' whole episodes');
-    assert.equal(await page.evaluate(() => document.querySelectorAll('#card .watch').length), 0);
-    assert.deepEqual((await layout(page)).boxes, before.boxes, lang + ': the page moved');
-    assert.deepEqual(errors, []);
     await ctx.close();
+    // a card shows whole episodes without the page moving: three on a 390x844 phone, two on a 375x667 one
+    for (const [opts, want] of [[PHONE, 3], [NARROW, 2]]) for (const key of ['nyc', 'sarasota', 'honolulu']) {
+      const { page, ctx, errors } = await open(opts, 'lang=' + lang + '&theme=light');
+      const before = await layout(page);
+      await tapPlace(page, true, key);
+      const seen = await page.evaluate(() => { const c = document.querySelector('#card').getBoundingClientRect(); return [...document.querySelectorAll('#card .ceps li')].filter(li => li.getBoundingClientRect().bottom <= c.bottom + 1).length; });
+      const all = await page.evaluate(() => document.querySelectorAll('#card .ceps li').length);
+      assert.ok(seen >= Math.min(want, all), `${lang} ${opts.viewport.height} ${key}: the card shows ${seen} whole episodes of ${all}`);
+      assert.equal(await page.evaluate(() => document.querySelectorAll('#card .watch').length), 0);
+      assert.deepEqual((await layout(page)).boxes, before.boxes, lang + ': the page moved');
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
   }
 });
 test('closing a card brings the whole map back; the chosen pin is marked', { skip }, async () => {

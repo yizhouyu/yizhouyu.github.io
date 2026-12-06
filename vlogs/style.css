@@ -145,16 +145,24 @@ ol,ul{list-style:none}
 :lang(zh-Hans) .cn{font-weight:600}
 .cnn{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* one line: fitName() in app.js sets a long name smaller */
 #card .none{padding:14px 0;font-size:14px;color:var(--muted)}
-.ceps .loc{margin:6px 0 0 156px;max-width:calc(100% - 156px)}
 .cc{flex:none;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
 .ch .x{flex:none;width:36px;height:36px;font-size:22px;color:var(--muted)}
 .ch .x:hover{color:var(--ink)}
-.ceps li{padding:14px 0;border-bottom:1px solid var(--line)}
+/* one episode of a card: the thumbnail beside the title, and under the title one line: month · length, then the places (a
+   button that shows them on the map, cut short if long) or the other places of the episode. The link and its text box take
+   no box of their own (display:contents), so their parts sit in the grid of the row; the whole of them still opens YouTube. */
+.ceps li{display:grid;grid-template-columns:144px auto minmax(0,1fr);column-gap:12px;row-gap:3px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.ceps .ep.big,.ceps .ep.big .tx{display:contents}
+.ceps .th{grid-column:1;grid-row:1/4;align-self:start}
+.ceps .tt{grid-column:2/4;grid-row:1;align-self:end}
+.ceps .mt{grid-column:2;grid-row:2;white-space:nowrap}
+.ceps .loc{grid-column:3;grid-row:2;margin:0;min-height:28px;max-width:100%;min-width:0}
+.ceps .loc .places{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ceps .also{grid-column:2/4;grid-row:3;margin:0}
 .ceps li:last-child{border-bottom:0}
 .ceps li.hit{background:linear-gradient(var(--bg-2),var(--bg-2)) no-repeat -28px 0/calc(100% + 50px) 100%}
-.ep.big{grid-template-columns:144px minmax(0,1fr)}
 .ep.big .tt{-webkit-line-clamp:unset;display:block} /* the card shows the whole title */
-.also{margin:8px 0 0 156px;font-size:12.5px;color:var(--muted)}
+.also{font-size:12.5px;color:var(--muted)}
 .al{white-space:nowrap}
 /* the places of a numbered pin, under its title: each name opens that place */
 .gp{padding:10px 0 4px;font-size:13.5px;line-height:1.5;color:var(--ink-2);white-space:nowrap;overflow-x:auto;scrollbar-width:none} /* one line; it scrolls sideways */
@@ -231,11 +239,9 @@ dialog .more a{white-space:nowrap}
   .ch{padding:6px 0 6px}
   .ch .x{width:44px;height:44px;margin-right:-8px}
   /* each episode of the card is one short block: the thumbnail and title open YouTube, the place line shows it on the map */
-  .ceps li{padding:10px 0}
-  .ep.big{grid-template-columns:112px minmax(0,1fr);gap:10px}
+  .ceps li{grid-template-columns:112px auto minmax(0,1fr);column-gap:10px;row-gap:1px;padding:10px 0}
   .ep.big .tt{display:-webkit-box;-webkit-line-clamp:2}
-  .also{margin:2px 0 0 122px}
-  .ceps .loc{margin:0 0 0 122px;max-width:calc(100% - 122px);min-height:34px}
+  .ceps .loc{min-height:30px}
   .gp{line-height:2.1;padding:6px 0 2px}
 }
 /* a small phone held upright (iPhone SE, or 664 high inside an in-app browser): the head gets smaller, the map keeps a

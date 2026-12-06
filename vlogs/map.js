@@ -108,18 +108,29 @@ export function createPinMap(canvas, opt) {
 
     // pins, in screen pixels
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // zoomed in, the inset boxes (Alaska, Hawaii, the Caribbean) say what they are, so they are not read as land next door
+    cluster();
+    // zoomed in, the inset boxes (Alaska, Hawaii, the Caribbean) say what they are, so they are not read as land next door; the
+    // name goes in the first inner corner of the box that no pin covers (bottom left first: Florida's pins sit by the Caribbean
+    // box's top left)
     if (scene.frames && k > kMin * 1.25 && opt.frameName) {
       ctx.font = FONT_LABEL; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
       for (const f of scene.frames) {
         const nm = opt.frameName(f.id); if (!nm) continue;
-        const x = f.box[0] * k + tx + 6, y = f.box[1] * k + ty + 5;
-        if (x > cw || y > ch || f.box[2] * k + tx < 0 || f.box[3] * k + ty < 0) continue;
+        const x0 = f.box[0] * k + tx, y0 = f.box[1] * k + ty, x1 = f.box[2] * k + tx, y1 = f.box[3] * k + ty;
+        if (x0 > cw || y0 > ch || x1 < 0 || y1 < 0) continue;
+        const w = ctx.measureText(nm).width, h = 14, m = 6;
+        // the inner corners of the part of the box that is on screen
+        const vx0 = Math.max(x0, 0), vy0 = Math.max(y0, 0), vx1 = Math.min(x1, cw), vy1 = Math.min(y1, ch);
+        // inside the box when the name fits in it, else just under or over it; where every spot has a pin, no name
+        const spots = (w + 2 * m <= vx1 - vx0 ? [[vx0 + m, vy1 - m - h], [vx0 + m, vy0 + m], [vx1 - m - w, vy1 - m - h], [vx1 - m - w, vy0 + m]] : [])
+          .concat([[vx0, vy1 + 3], [vx0, vy0 - h - 3]]);
+        const free = ([x, y]) => x >= 0 && y >= 0 && x + w <= cw && y + h <= ch && !clusters.some(c => c.sx + c.r + 3 > x && c.sx - c.r - 3 < x + w && c.sy + c.r + 3 > y && c.sy - c.r - 3 < y + h);
+        const spot = spots.find(free); if (!spot) continue;
+        const [x, y] = spot;
         ctx.lineWidth = 3; ctx.strokeStyle = th.halo; ctx.strokeText(nm, x, y);
         ctx.fillStyle = th.label; ctx.fillText(nm, x, y);
       }
     }
-    cluster();
     // the chosen place or numbered pin: its pins wear a ring, the others step back
     const chosen = c => selKeys.size && c.keys.some(x => selKeys.has(x));
     for (const c of clusters) {
