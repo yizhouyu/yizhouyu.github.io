@@ -3,7 +3,7 @@
 // the pointer handling follows /trip/map.js so the two maps feel the same in the hand.
 
 const KMAX = 60;       // how far in, relative to the whole map
-const MERGE = 30;      // pins closer than this many screen pixels become one
+const MERGE = 34;      // pins closer than this many screen pixels become one (about two of the biggest pins side by side)
 const FONT_NUM = '700 12px system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif';
 
 export function createPinMap(canvas, opt) {
@@ -54,7 +54,7 @@ export function createPinMap(canvas, opt) {
     }
     for (const c of out) {
       c.n = c.eps.size;
-      c.r = c.n > 1 ? Math.min(17, 10 + Math.sqrt(c.n) * 1.6) : 7;
+      c.r = c.n > 1 ? Math.min(18, 8 + Math.sqrt(c.n) * 2.2) : 7; // the area grows with the episodes, so a busy place reads as one
       c.keys = c.pins.map(p => p.key);
       c.key = c.keys.length === 1 ? c.keys[0] : null;
     }
@@ -102,7 +102,10 @@ export function createPinMap(canvas, opt) {
         ctx.fillStyle = th.shadow; ctx.fill();
       }
       ctx.beginPath(); ctx.arc(c.sx, c.sy, c.r + (over ? 1.5 : 0), 0, Math.PI * 2);
+      // a soft shadow lifts the pin off the land (not while the map moves)
+      if (!coarse && th.drop) { ctx.shadowColor = th.drop; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5; }
       ctx.fillStyle = th.pin; ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.lineWidth = on ? 3 : 2; ctx.strokeStyle = th.pinRing; ctx.stroke();
       if (on) { ctx.beginPath(); ctx.arc(c.sx, c.sy, c.r + 4.5, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = th.sel; ctx.stroke(); }
       if (c.n > 1) {

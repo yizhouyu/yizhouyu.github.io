@@ -1,27 +1,28 @@
 /* /vlogs/: the travel vlog map. Same tokens and type as /trip/ (macaron, design_spec.md); every colour is a variable below.
-   Added for this page: --land / --land-line (all land is the same: nothing here says who has been where), and the pin
-   colours, which are the site's accent. The three "who has been" colours of /trip/ are not used here. */
+   Added for this page: --land (a state or country with no episode) / --land-on (one where an episode was filmed: a tint of
+   the accent, so "where I've filmed" shows before any pin is read) / --land-line, and the pin colours, which are the site's
+   accent. The three "who has been" colours of /trip/ are not used here. */
 :root{
   --bg:#FFFFFF;--bg-2:#F4F8FB;--ink:#1B2233;--ink-2:#3C4558;--muted:#5F6B80;--line:#DCE4EC;--accent:#1E45FF;--on-accent:#FFFFFF;
   --sea:#D6ECF8;--sea-line:#C2DFF1;--coast:#9CC6E2;--blank:#B5D2E5;--blank-line:#86B2D0;--halo:#FFFFFF;
   --sel:#1E45FF;--shadow:rgba(27,34,51,.30);
-  --land:#FFFFFF;--land-line:#C9D8E6;--land-sel:#E2E9FF;
-  --pin:#1E45FF;--pin-ring:#FFFFFF;--on-pin:#FFFFFF;--pin-shadow:rgba(30,69,255,.20);
+  --land:#FFFFFF;--land-on:#DCE4FF;--land-line:#C3D1E6;--land-sel:#BCCBFF;
+  --pin:#1E45FF;--pin-ring:#FFFFFF;--on-pin:#FFFFFF;--pin-shadow:rgba(30,69,255,.20);--pin-drop:rgba(16,30,90,.28);
   --r-s:3px;--r-m:6px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
   --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--blank:#254A74;--blank-line:#3F6A9A;--halo:#0F2740;
   --sel:#8AA2FF;--shadow:rgba(0,0,0,.55);
-  --land:#1C2638;--land-line:#2E3D57;--land-sel:#2B3D6E;
-  --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);
+  --land:#232D40;--land-on:#33457E;--land-line:#3A4A66;--land-sel:#4A62B0;
+  --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);--pin-drop:rgba(0,0,0,.45);
 }}
 :root[data-theme="dark"]{
   --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
   --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--blank:#254A74;--blank-line:#3F6A9A;--halo:#0F2740;
   --sel:#8AA2FF;--shadow:rgba(0,0,0,.55);
-  --land:#1C2638;--land-line:#2E3D57;--land-sel:#2B3D6E;
-  --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);
+  --land:#232D40;--land-on:#33457E;--land-line:#3A4A66;--land-sel:#4A62B0;
+  --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);--pin-drop:rgba(0,0,0,.45);
 }
 :root{
   --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
