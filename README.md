@@ -9,3 +9,5 @@ Every YouTube video the site shows comes from one catalog: see [tools/VLOGS.md](
 ## PR previews
 
 Pull requests get a Vercel preview URL (commented on the PR by the Vercel bot). Previews are `noindex` and carry no analytics. Production is still GitHub Pages at https://yizhouyu.dev. Details: `.claude/CLAUDE.md`, "PR previews".
+
+Test downloads go to a temp dir; never ~/Downloads. (`tests/*.test.mjs` launch Chrome with `downloadsPath` under `/tmp`.)

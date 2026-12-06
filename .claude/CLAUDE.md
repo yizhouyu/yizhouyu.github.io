@@ -153,3 +153,5 @@ Every pull request gets a preview at `https://yizhouyu-site-git-<branch>-yizhou-
 - `vercel.json`: no framework, output = repo root, `X-Robots-Tag: noindex, nofollow` on everything, and `git.deploymentEnabled.master = false` so pushes to `master` never deploy to Vercel.
 - `buildCommand` runs `tools/vercel_preview_build.mjs`, which strips the Google tag, Cloudflare beacon and GoatCounter scripts from the served copy of every page (the files in git are untouched). The map pages already count only on their real host (`track.js`).
 - Do not point DNS at Vercel; do not add a custom domain to the project.
+
+- Test downloads go to a temp dir; never ~/Downloads. (Browser checks launch Chrome with `downloadsPath` under `/tmp`.)

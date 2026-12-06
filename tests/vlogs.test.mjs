@@ -84,7 +84,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = process.env.VLOGS_URL || 'http://127.0.0.1:' + server.address().port + '/vlogs/';
 let browser = null;
-if (chromium) { try { browser = await chromium.launch({ channel: 'chrome' }); } catch (e) { try { browser = await chromium.launch(); } catch (e2) { } } }
+if (chromium) { try { browser = await chromium.launch({ channel: 'chrome', downloadsPath: `/tmp/homepage-test-dl-${process.pid}` }); } catch (e) { try { browser = await chromium.launch({ downloadsPath: `/tmp/homepage-test-dl-${process.pid}` }); } catch (e2) { } } }
 const skip = browser ? false : 'playwright-core or Chrome is not available';
 test.after(async () => { if (browser) await browser.close(); server.close(); });
 
