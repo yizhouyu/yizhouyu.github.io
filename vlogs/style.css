@@ -1,12 +1,14 @@
 /* /vlogs/: the travel vlog map. Same tokens and type as /trip/ (macaron, design_spec.md); every colour is a variable below.
-   Added for this page: --land (a state or country with no episode) / --land-on (one where an episode was filmed: a tint of
-   the accent, so "where I've filmed" shows before any pin is read) / --land-line, and the pin colours, which are the site's
+   Added for this page: --land (a state or country with no episode) / --land-on (one where an episode was filmed, so "where
+   I've filmed" shows before any pin is read; a chosen one is tinted with --sel over it) / --land-line, and the pin colours, which are the site's
    accent. The three "who has been" colours of /trip/ are not used here. */
 :root{
   --bg:#FFFFFF;--bg-2:#F4F8FB;--ink:#1B2233;--ink-2:#3C4558;--muted:#5F6B80;--line:#DCE4EC;--accent:#1E45FF;--on-accent:#FFFFFF;
   --sea:#D6ECF8;--sea-line:#C2DFF1;--coast:#9CC6E2;--blank:#B5D2E5;--blank-line:#86B2D0;--halo:#FFFFFF;
   --sel:#1E45FF;--shadow:rgba(27,34,51,.30);
-  --land:#FFFFFF;--land-on:#DCE4FF;--land-line:#C3D1E6;--land-sel:#BCCBFF;
+  --land:#FFFFFF;--land-line:#C3D1E6;
+  /* the fill of a state or country with an episode: the one line to change for another colour (option B, warm peach: #FAD9C1) */
+  --land-on:#DCE4FF;
   --pin:#1E45FF;--pin-ring:#FFFFFF;--on-pin:#FFFFFF;--pin-shadow:rgba(30,69,255,.20);--pin-drop:rgba(16,30,90,.28);
   --r-s:3px;--r-m:6px;
 }
@@ -14,14 +16,14 @@
   --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
   --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--blank:#254A74;--blank-line:#3F6A9A;--halo:#0F2740;
   --sel:#8AA2FF;--shadow:rgba(0,0,0,.55);
-  --land:#232D40;--land-on:#33457E;--land-line:#3A4A66;--land-sel:#4A62B0;
+  --land:#232D40;--land-on:#33457E;--land-line:#3A4A66;
   --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);--pin-drop:rgba(0,0,0,.45);
 }}
 :root[data-theme="dark"]{
   --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
   --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--blank:#254A74;--blank-line:#3F6A9A;--halo:#0F2740;
   --sel:#8AA2FF;--shadow:rgba(0,0,0,.55);
-  --land:#232D40;--land-on:#33457E;--land-line:#3A4A66;--land-sel:#4A62B0;
+  --land:#232D40;--land-on:#33457E;--land-line:#3A4A66;
   --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);--pin-drop:rgba(0,0,0,.45);
 }
 :root{
@@ -90,6 +92,12 @@ ol,ul{list-style:none}
 #num{font:900 64px/.9 var(--disp);font-stretch:112%;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent);min-width:2ch}
 #unit{font:700 14px/1.2 var(--disp);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
 :lang(zh-Hans) #unit{font-family:var(--font);text-transform:none;letter-spacing:0;font-size:15px}
+/* under the number: the same number by country; each part opens that country */
+#split{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:6px;font-size:13.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+#split .su{display:none}
+#split .dot{white-space:pre;color:var(--muted)}
+.cty{font-weight:600;color:var(--ink);text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:4px;white-space:nowrap}
+.cty:hover{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px}
 #sub{margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
 
 #side{grid-area:side;border-left:1px solid var(--line);border-top:1px solid var(--line);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;min-height:0}
@@ -117,6 +125,7 @@ ol,ul{list-style:none}
 .ep:hover .tt{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 .mt{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .loc{display:flex;align-items:center;gap:5px;margin:2px 0 0 140px;min-height:32px;max-width:calc(100% - 140px);font-size:12.5px;color:var(--ink-2);text-align:left}
+.loc .places{text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:3px} /* it is a button: it shows the place on the map */
 .loc:hover{color:var(--accent)}
 .pi{flex:none;color:var(--accent)}
 .places{min-width:0}
@@ -147,10 +156,9 @@ ol,ul{list-style:none}
 .ep.big .tt{-webkit-line-clamp:unset;display:block} /* the card shows the whole title */
 .also{margin:8px 0 0 156px;font-size:12.5px;color:var(--muted)}
 .al{white-space:nowrap}
-.watch{display:inline-flex;align-items:center;min-height:32px;margin:4px 0 0 156px;font-size:13.5px;font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
-.watch:hover{color:var(--accent)}
 /* the places of a numbered pin, under its title: each name opens that place */
-.gp{padding:10px 0 4px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.gp{padding:10px 0 4px;font-size:13.5px;line-height:1.5;color:var(--ink-2);white-space:nowrap;overflow-x:auto;scrollbar-width:none} /* one line; it scrolls sideways */
+.gp::-webkit-scrollbar{display:none}
 .gp .pl{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;font-weight:600;color:var(--ink)}
 .gp .pl:hover{text-decoration-color:var(--accent)}
 
@@ -170,7 +178,7 @@ dialog .more a{white-space:nowrap}
 
 @media (max-width:760px),(max-height:559px){
   /* the page scrolls as a whole; the map stays in a strip under the top bar, the regions under the map */
-  :root{--topbar:48px}
+  :root{--topbar:48px;--map-h:270px}
   html,body{height:auto}
   body{overflow:auto}
   #top{height:calc(var(--topbar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));gap:16px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -184,16 +192,20 @@ dialog .more a{white-space:nowrap}
   #home::before{display:none}
   #app{position:static;display:block}
   #head{padding:calc(var(--topbar) + 12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border-left:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:end}
-  #kicker{grid-column:1/3}
-  #h{grid-column:1;font-size:26px;margin-top:4px}
-  :lang(zh-Hans) #h{font-size:24px}
-  #stat{grid-column:2;grid-row:2;margin:0;gap:6px;justify-content:flex-end}
-  #num{font-size:40px;text-align:right}
-  #unit{font-size:12px;max-width:6.5em;line-height:1.15}
-  :lang(zh-Hans) #unit{font-size:13px}
-  #tabs{grid-column:1/3;justify-self:start;margin-top:12px}
-  #tabs button{min-height:44px;padding:0 16px}
-  #sub{grid-column:1/3;font-size:12.5px;margin-top:8px}
+  /* the head is short at all times (title and number, then the number by country), so a card under the map strip has room
+     for about three episodes and nothing moves when one opens; "tap a pin" is in About */
+  #kicker,#sub,#unit{display:none}
+  #head{padding-top:calc(var(--topbar) + 10px + env(safe-area-inset-top));padding-bottom:8px;align-items:center}
+  #h{grid-column:1;grid-row:1;font-size:21px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :lang(zh-Hans) #h{font-size:21px}
+  #stat{grid-column:2;grid-row:1;margin:0;justify-content:flex-end}
+  #num{font-size:34px;text-align:right}
+  #split{grid-column:1/3;grid-row:2;margin-top:4px;font-size:12.5px}
+  #split .su{display:inline;color:var(--muted);white-space:pre}
+  .cty{min-height:28px;display:inline-flex;align-items:center}
+  /* US / World float on the map strip, top right, above the zoom buttons */
+  #stage #tabs{position:absolute;top:8px;right:8px;z-index:2;margin:0;background:var(--bg)}
+  #tabs button{min-height:40px;padding:0 12px}
   #stage{position:sticky;top:calc(var(--topbar) + env(safe-area-inset-top));z-index:3;height:var(--map-h);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   /* + and "whole map" stand at the right edge, half way down: the map keeps a strip free for them (see pad() in app.js),
      which is the Atlantic on the US map, so they never cover a pin there */
@@ -214,30 +226,24 @@ dialog .more a{white-space:nowrap}
   #more{padding:2px 16px 24px}
   #foot a,#more a{min-height:44px;display:inline-flex;align-items:center}
   dialog{padding:24px 20px 20px}
-  .gp{line-height:2.1}
   /* the card: from under the map to the bottom of the screen, over the list; the map above stays in view */
   #card{position:fixed;left:0;right:0;top:calc(var(--topbar) + var(--map-h) + env(safe-area-inset-top));bottom:0;z-index:4;border-left:0;padding:0 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 16px var(--shadow)}
   .ch{padding:6px 0 6px}
   .ch .x{width:44px;height:44px;margin-right:-8px}
-  .ceps li{padding:12px 0}
-  .ep.big{grid-template-columns:128px minmax(0,1fr)}
-  .also{margin-left:138px}
-  .watch{margin-left:138px;min-height:44px}
-  .ceps .loc{margin-left:138px;max-width:calc(100% - 138px)}
+  /* each episode of the card is one short block: the thumbnail and title open YouTube, the place line shows it on the map */
+  .ceps li{padding:10px 0}
+  .ep.big{grid-template-columns:112px minmax(0,1fr);gap:10px}
+  .ep.big .tt{display:-webkit-box;-webkit-line-clamp:2}
+  .also{margin:2px 0 0 122px}
+  .ceps .loc{margin:0 0 0 122px;max-width:calc(100% - 122px);min-height:34px}
+  .gp{line-height:2.1;padding:6px 0 2px}
 }
 /* a small phone held upright (iPhone SE, or 664 high inside an in-app browser): the head gets smaller, the map keeps a
    third of the screen and the first rows of the list show */
 @media (max-width:760px) and (max-height:700px){
-  :root{--map-h:210px}
-  #head{padding-top:calc(var(--topbar) + 8px + env(safe-area-inset-top));padding-bottom:8px}
-  #kicker{display:none}
-  #h{font-size:22px;margin-top:0;line-height:1.05}
-  :lang(zh-Hans) #h{font-size:21px}
-  #stat{grid-row:1;align-self:center}
-  #num{font-size:32px}
-  #tabs{margin-top:8px}
-  #tabs button{min-height:40px}
-  #sub{display:none}
+  :root{--map-h:220px}
+  #head{padding-top:calc(var(--topbar) + 6px + env(safe-area-inset-top));padding-bottom:6px}
+  #num{font-size:30px}
 }
 /* 360-380 wide: a little less room between the items, so "← yizhouyu.dev" still fits whole beside the four buttons */
 @media (max-width:380px){ #top{gap:9px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))} #top .ic{width:36px} #lang{min-width:2.2em} }

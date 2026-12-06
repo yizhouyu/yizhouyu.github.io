@@ -5,10 +5,11 @@
 const KMAX = 60;       // how far in, relative to the whole map
 const MERGE = 34;      // pins closer than this many screen pixels become one (about two of the biggest pins side by side)
 const FONT_NUM = '700 12px system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif';
+const FONT_LABEL = '600 11.5px system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif';
 
 export function createPinMap(canvas, opt) {
   const ctx = canvas.getContext('2d');
-  let scene = null, style = null, pins = [], sel = null, hot = null;
+  let scene = null, style = null, pins = [], selKeys = new Set(), hot = null;
   let selLand = null; // the state or country that was tapped (its name is in the card)
   const probe = document.createElement('canvas').getContext('2d'); // for hit-testing shapes, never drawn
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
@@ -41,22 +42,36 @@ export function createPinMap(canvas, opt) {
     ty = Math.min(ch - m, Math.max(m - scene.H * k, ty));
   }
 
-  // pins -> clusters at the current zoom: the pins with the most episodes claim first, the others join the nearest claim
+  // pins -> clusters at the current zoom: the pins with the most episodes claim first, the others join the nearest claim of the
+  // same group (p.g: a region or a country), so a numbered pin never mixes two regions
   function cluster() {
     const order = pins.slice().sort((a, b) => b.n - a.n || (a.key < b.key ? -1 : 1));
     const out = [];
     for (const p of order) {
       const sx = p.x * k + tx, sy = p.y * k + ty;
       let best = null, bd = MERGE;
-      for (const c of out) { const d = Math.hypot(c.sx - sx, c.sy - sy); if (d < bd) { bd = d; best = c; } }
+      for (const c of out) { if (c.g !== p.g) continue; const d = Math.hypot(c.sx - sx, c.sy - sy); if (d < bd) { bd = d; best = c; } }
       if (best) { best.pins.push(p); for (const e of p.eps) best.eps.add(e); }
-      else out.push({ sx, sy, pins: [p], eps: new Set(p.eps) });
+      else out.push({ sx, sy, g: p.g, pins: [p], eps: new Set(p.eps) });
     }
     for (const c of out) {
       c.n = c.eps.size;
       c.r = c.n > 1 ? Math.min(18, 8 + Math.sqrt(c.n) * 2.2) : 7; // the area grows with the episodes, so a busy place reads as one
       c.keys = c.pins.map(p => p.key);
       c.key = c.keys.length === 1 ? c.keys[0] : null;
+    }
+    // pins of two groups may stand close together: push them apart until they only touch, so each can be seen and tapped
+    for (let it = 0; it < 8; it++) {
+      let moved = false;
+      for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+        const a = out[i], b = out[j], need = a.r + b.r + 3;
+        let dx = b.sx - a.sx, dy = b.sy - a.sy, d = Math.hypot(dx, dy);
+        if (d >= need) continue;
+        if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+        const push = (need - d) / 2, ux = dx / d, uy = dy / d;
+        a.sx -= ux * push; a.sy -= uy * push; b.sx += ux * push; b.sy += uy * push; moved = true;
+      }
+      if (!moved) break;
     }
     clusters = out;
   }
@@ -85,7 +100,7 @@ export function createPinMap(canvas, opt) {
       ctx.fillStyle = f.on ? th.land : th.landOff;
       ctx.fill(f.path, 'evenodd');
     }
-    if (selLand && scene.feats.includes(selLand)) { ctx.fillStyle = th.landSel; ctx.fill(selLand.path, 'evenodd'); }
+    if (selLand && scene.feats.includes(selLand)) { ctx.globalAlpha = 0.22; ctx.fillStyle = th.sel; ctx.fill(selLand.path, 'evenodd'); ctx.globalAlpha = 1; }
     ctx.strokeStyle = th.landLine; ctx.lineWidth = 0.75 * px;
     for (const f of scene.feats) ctx.stroke(f.path);
     if (selLand && scene.feats.includes(selLand)) { ctx.strokeStyle = th.sel; ctx.lineWidth = 1.6 * px; ctx.stroke(selLand.path); }
@@ -93,10 +108,23 @@ export function createPinMap(canvas, opt) {
 
     // pins, in screen pixels
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // zoomed in, the inset boxes (Alaska, Hawaii, the Caribbean) say what they are, so they are not read as land next door
+    if (scene.frames && k > kMin * 1.25 && opt.frameName) {
+      ctx.font = FONT_LABEL; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+      for (const f of scene.frames) {
+        const nm = opt.frameName(f.id); if (!nm) continue;
+        const x = f.box[0] * k + tx + 6, y = f.box[1] * k + ty + 5;
+        if (x > cw || y > ch || f.box[2] * k + tx < 0 || f.box[3] * k + ty < 0) continue;
+        ctx.lineWidth = 3; ctx.strokeStyle = th.halo; ctx.strokeText(nm, x, y);
+        ctx.fillStyle = th.label; ctx.fillText(nm, x, y);
+      }
+    }
     cluster();
-    const selC = sel ? clusters.find(c => c.keys.includes(sel)) : null;
+    // the chosen place or numbered pin: its pins wear a ring, the others step back
+    const chosen = c => selKeys.size && c.keys.some(x => selKeys.has(x));
     for (const c of clusters) {
-      const on = c === selC, over = hot && c === hot;
+      const on = chosen(c), over = hot && c === hot;
+      ctx.globalAlpha = selKeys.size && !on ? 0.45 : 1;
       if (on) {
         ctx.beginPath(); ctx.arc(c.sx, c.sy, c.r + 6, 0, Math.PI * 2);
         ctx.fillStyle = th.shadow; ctx.fill();
@@ -113,6 +141,7 @@ export function createPinMap(canvas, opt) {
         ctx.fillText(String(c.n), c.sx, c.sy + 0.5);
       }
     }
+    ctx.globalAlpha = 1;
   }
   const redraw = () => { if (!raf) raf = requestAnimationFrame(draw); };
   const settle = () => { clearTimeout(idle); idle = setTimeout(() => { coarse = false; redraw(); }, 140); };
@@ -269,11 +298,11 @@ export function createPinMap(canvas, opt) {
 
   new ResizeObserver(resize).observe(canvas);
   return {
-    setScene(s) { scene = s; sel = null; selLand = null; hot = null; resize(); home(); redraw(); },
+    setScene(s) { scene = s; selKeys = new Set(); selLand = null; hot = null; resize(); home(); redraw(); },
     setStyle(s) { style = s; redraw(); },
     setPins(p) { pins = p; redraw(); },
-    select(key) { sel = key; if (key) selLand = null; redraw(); },
-    selectLand(f) { selLand = f; if (f) sel = null; redraw(); },
+    select(keys) { selKeys = new Set(keys == null ? [] : [].concat(keys)); if (selKeys.size) selLand = null; redraw(); }, // a place, or the places of a numbered pin
+    selectLand(f) { selLand = f; if (f) selKeys = new Set(); redraw(); },
     land,
     focus, reveal, spread,
     home(ms) { if (!scene) return; const b = scene.frame || [0, 0, scene.W, scene.H]; const f = fitBox(b, 1); view.touched = false; go(f, ms == null ? 360 : ms); },

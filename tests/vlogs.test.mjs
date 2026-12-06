@@ -298,7 +298,7 @@ test('counting: opening a place and going to YouTube are counted with the video 
   const { page, ctx, errors } = await open(DESKTOP, 'lang=en&theme=light', () => { window.__trackTest = { live: true }; window.goatcounter = { count: v => (window.__gc = window.__gc || []).push(v) }; window.gtag = (...a) => (window.__ga = window.__ga || []).push(a); });
   await tapPlace(page, false, 'santa-fe');
   const id = EPISODES.find(e => e.at.includes('santa-fe')).id;
-  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.click('#card .watch')]);
+  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.click('#card .ceps .ep')]);
   await popup.close();
   await page.click('#card .x');
   const [popup2] = await Promise.all([ctx.waitForEvent('page', { timeout: 8000 }), page.locator('#list .row .ep').first().click()]);
@@ -365,8 +365,8 @@ const LANDS = [
   ['us', 'US-KS', '堪萨斯', 'Kansas', false],
   ['us', 'PRI', '波多黎各', 'Puerto Rico', true],
   ['world', 'CHN', '中国', 'China', true],
-  ['world', 'BRA', '巴西', 'Brazil', false],
-  ['world', 'CAF', '中非共和国', 'Central African Republic', false],
+  ['world', 'CAN', '加拿大', 'Canada', false],
+  ['world', 'JPN', '日本', 'Japan', false],
 ];
 for (const [name, opts] of [['desktop', DESKTOP], ['phone 390', PHONE], ['short phone 390x664', SHORT]]) {
   const touch = !!opts.hasTouch;
@@ -427,7 +427,8 @@ test('the list, the regions and the count follow the US / World switch', { skip 
     assert.equal(s.rows.length, usEps.length, 'the US list');
     assert.deepEqual(s.rows.filter(id => !usEps.some(e => e.id === id)), [], 'an episode from outside the US on the US list');
     assert.ok(!s.chips.includes('China') && !s.chips.includes('Mexico'), s.chips.join(','));
-    assert.equal(s.all, String(usEps.length)); assert.equal(s.num, String(usEps.length));
+    // the big number is every travel vlog on both maps (the number people were told); "All" counts the map shown
+    assert.equal(s.all, String(usEps.length)); assert.equal(s.num, String(EPISODES.length));
     await page.click('#t-world'); await page.waitForTimeout(150);
     s = await now();
     assert.equal(s.rows.length, EPISODES.length); assert.ok(s.chips.includes('China')); assert.equal(s.num, String(EPISODES.length));
@@ -462,7 +463,10 @@ for (const [name, opts] of [['desktop', DESKTOP], ['laptop', LAPTOP], ['phone', 
       assert.ok(got.open, lang + ': no card');
       assert.deepEqual(got.rows, want, lang + ': the card lists the episodes of the pin, newest first');
       assert.deepEqual(got.marked.sort(), want.slice().sort(), lang + ': the list marks the same episodes');
-      assert.equal(got.title, lang === 'zh' ? `${c.keys.length} 个地方` : `${c.keys.length} places`);
+      // titled by the state, else the region, of its places (never "16 places"), and a pin never mixes two regions
+      assert.equal(got.title, await page.evaluate(keys => window.__vlogs.groupTitle(keys), c.keys));
+      assert.ok(!/places|个地方/.test(got.title), got.title);
+      assert.equal(new Set(c.keys.map(k => EPISODES.find(e => e.at.includes(k)).r)).size, 1, lang + ': a numbered pin mixes regions');
       assert.ok(got.k > c.k * 1.1 && got.k <= c.k * 4.01, lang + ': zoom ' + (got.k / c.k).toFixed(2) + 'x');
       assert.deepEqual((await layout(page)).boxes, before.boxes, lang + ': the page moved');
       // a name under the title opens that place
@@ -528,4 +532,44 @@ test('the footer and About link the other two maps, in the language shown', { sk
     assert.equal(await page.evaluate(() => document.querySelector('#about').open), false);
     await ctx.close();
   }
+});
+
+/* ---------- round 2 of the review (2026-12-06) ---------- */
+const REGIONS_CHINA = REGIONS.findIndex(r => r.en === 'China');
+test('phone: the head stays short, US / World sit on the map, and a card shows about three episodes without the page moving', { skip }, async () => {
+  for (const lang of ['en', 'zh']) {
+    const { page, ctx, errors } = await open(PHONE, 'lang=' + lang + '&theme=light');
+    const m = await page.evaluate(() => ({ head: document.querySelector('#head').getBoundingClientRect().height, tabsIn: document.querySelector('#tabs').parentNode.id, num: document.querySelector('#num').textContent }));
+    assert.ok(m.head <= 150, 'head ' + m.head);
+    assert.equal(m.tabsIn, 'stage');
+    assert.equal(m.num, String(EPISODES.length));
+    const before = await layout(page);
+    await tapPlace(page, true, 'nyc');
+    const seen = await page.evaluate(() => { const c = document.querySelector('#card').getBoundingClientRect(); return [...document.querySelectorAll('#card .ceps li')].filter(li => li.getBoundingClientRect().bottom <= c.bottom + 1).length; });
+    assert.ok(seen >= 3, lang + ': the card shows ' + seen + ' whole episodes');
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#card .watch').length), 0);
+    assert.deepEqual((await layout(page)).boxes, before.boxes, lang + ': the page moved');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+test('closing a card brings the whole map back; the chosen pin is marked', { skip }, async () => {
+  const { page, ctx } = await open(DESKTOP, 'lang=en&theme=light');
+  const k0 = await page.evaluate(() => window.__vlogs.map.state().k);
+  await tapPlace(page, false, 'santa-fe');
+  assert.ok(await page.evaluate(k0 => window.__vlogs.map.state().k > k0 * 1.05, k0), 'the map did not zoom in');
+  await page.click('#card .x'); await page.waitForTimeout(100);
+  assert.ok(await page.evaluate(k0 => Math.abs(window.__vlogs.map.state().k - k0) < 1e-6, k0), 'the map did not go back to the whole of it');
+  await ctx.close();
+});
+test('the country line opens the country: China on the world map, then the US map again', { skip }, async () => {
+  const { page, ctx } = await open(DESKTOP, 'lang=en&theme=light');
+  const parts = await page.evaluate(() => [...document.querySelectorAll('#split .cty')].map(b => b.textContent));
+  const n = c => EPISODES.filter(e => STOPS[e.at[0]].in.startsWith(c)).length;
+  assert.deepEqual(parts, [`US ${EPISODES.length - n('CN-') - n('MEX')}`, `China ${n('CN-')}`, `Mexico ${n('MEX')}`]);
+  await page.click('#split .cty:nth-of-type(2)'); await page.waitForTimeout(150);
+  assert.deepEqual(await page.evaluate(() => [window.__vlogs.S.view, window.__vlogs.S.region]), ['world', REGIONS_CHINA]);
+  await page.click('#split .cty'); await page.waitForTimeout(150);
+  assert.deepEqual(await page.evaluate(() => [window.__vlogs.S.view, window.__vlogs.S.region]), ['us', -1]);
+  await ctx.close();
 });
