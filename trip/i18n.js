@@ -33,18 +33,24 @@ export const T = {
       viewHint: '点一个地方，看谁去过',
       peopleLabel: '几个人', nameA: '你的名字（可不填）', nameB: 'Ta 的名字（可不填）',
       find: '找一个地方', findLabel: '在名单里找一个地方', noMatch: '没有找到这个地方。',
-      copy: '复制链接', copied: '已复制', image: '存图', post: '发到 X', make: '做一张自己的', remix: '在这张基础上改',
+      copy: '复制链接', copied: '已复制', image: '存图', post: '发到 X', make: '做一张自己的', remix: '复制一份来改',
       // the share buttons before anything is marked (they are switched off until then)
       empty: '先在地图上标一个地方，再分享。',
-      remixed: '已换成刚才那张图。', restore: '恢复我原来的', clear: '清空重来', clearSure: '再点一次就清空',
+      remixed: '已换成刚才那张图。', claimedAside: '这台设备上原来的图已放到一边。', restore: '恢复我原来的', clear: '清空重来', clearSure: '再点一次就清空',
       back: '原来的地图', dev: '会写代码？在 GitHub 上复制这个模板', template: 'GitHub 模板',
       privacy: '不上传，链接就是整张图。',
-      // short links (only when site.js has shortLinks)
-      privacyShort: '复制链接什么都不上传；短链接会把这张图存到本站服务器上。',
-      shortGet: '生成短链接', shortCopy: '复制短链接', shortMaking: '正在生成…', shortLine: '之后的修改会自动更新它',
+      // short links (only when site.js has shortLinks): one button, 获取链接, in place of 复制链接; it gives the short link
+      privacyShort: '获取链接会把这张图、你填的名字和一张预览图存到本站。不要账号，不记 IP，随时可以删。',
+      canEdit: '✓ 这个浏览器可以修改这条链接。', saveEdit: '存好你的私人编辑链接，换手机也能改、能删：', editCopy: '复制编辑链接', editSend: '发给自己',
+      inApp: '你是在 App 里打开的：只有这个 App 能修改这条链接。',
+      mailSubject: '我的旅行地图：私人编辑链接',
+      mailBody: (edit, link) => `打开这条链接，就能修改或删除我的旅行地图（别发给别人）：\n${edit}\n\n分享用的链接：\n${link}`,
+      claimed: '这个浏览器现在可以修改这条链接了。', keyBad: '这条编辑链接对这张图无效。', keyFail: '没能验证你的编辑链接。', keyRetry: '重试',
+      nameHint: '名字会出现在链接预览里，可以不填。', madeThis: '这是你做的？打开你的私人编辑链接，就能改这一张。',
+      shortGet: '获取链接', shortCopy: '复制链接', shortMaking: '正在生成…', shortLine: '之后的修改会自动更新它',
       shortSaving: '正在保存…', shortRetry: '没保存上，重试', shortDelete: '删除', shortDeleteSure: '再点一次就删除',
       shortDeleted: '短链接已删除。', shortGone: '这个短链接已经不在了。', editOwn: '编辑这张图',
-      shortBad: '没能生成：名字不能像网址，也不能有特殊字符。', shortLimit: '生成得太频繁了，过一会儿再试。', shortFail: '没能生成短链接，过一会儿再试。',
+      shortBad: '没能生成短链接：名字不能像网址，也不能有特殊字符。已复制完整链接。', shortFallback: '没能生成短链接，已复制完整链接。', fullLink: '改为复制完整链接（不上传）', shortDeleteFail: '没能删除链接，过一会儿再试。',
       // "发到 X": one short line, a blank line and "你也做一张：" before the address of the maker (the picture shows the map);
       // on a computer, the box on the page before X opens: the picture copied (or downloaded) and how to put it in the post
       xLine: duo => (duo ? '我做了一张地图，标出我们俩去过的地方。' : '我做了一张地图，标出我去过的地方。') + '\n\n你也做一张：',
@@ -57,7 +63,7 @@ export const T = {
 <li>点地图上的一个地方，再选${duo ? `谁去过（${A}、${B}或「都去过」）` : '「去过」'}；点外面就关掉，什么都不标。再选一次同一项，或者点「还没去过」，就取消。小地方点不准，用名单找。</li>
 <li>${duo ? `${HUE.zh.both}是两人都去过，${HUE.zh.me}只有${A}，${HUE.zh.wife}只有${B}。` : `去过的地方是${HUE.zh.me}的。`}标了一个州或省，世界图上的美国或中国也会一起标上。</li>
 <li><b>世界</b>按国家算，百分比的分母是联合国 193 个会员国。中国香港、中国澳门、中国台湾算在中国里；波多黎各和美属维尔京群岛算在美国里。<b>美国</b>按 50 个州算，<b>中国</b>按 34 个省级行政区算。</li>
-<li>这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。${short ? '只有按了“生成短链接”，这张图才会存到本站服务器上；之后只有你这个浏览器能改它、删它。' : ''}</li>
+<li>${short ? '这张图存在你的浏览器里，不用登录。按「获取链接」会把它存到本站服务器上（这张图、你填的名字和一张预览图；不要账号，不记 IP），得到一个短链接：拿到链接的人都能看到这张图。只有这个浏览器，或者拿着你的私人编辑链接的人，能改它、删它，所以编辑链接别发给别人。「存图」什么都不上传。' : '这张图只存在网址和你的浏览器里：什么都不上传，不用登录。分享出去的链接里就是整张图，拿到链接的人都能看到。'}</li>
 </ul>
 <p>底图：<a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>、<a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>；国旗：<a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>。</p>
 <p><a href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener">会写代码？在 GitHub 上复制这个模板 ↗</a></p>`,
@@ -150,17 +156,23 @@ export const T = {
       viewHint: 'Tap a place to see who has been',
       peopleLabel: 'How many people', nameA: 'Your name (optional)', nameB: 'Their name (optional)',
       find: 'Find a place', findLabel: 'Find a place in the list', noMatch: 'No place by that name.',
-      copy: 'Copy link', copied: 'Copied', image: 'Save image', post: 'Post to X', make: 'Make your own', remix: 'Edit this one',
+      copy: 'Copy link', copied: 'Copied', image: 'Save image', post: 'Post to X', make: 'Make your own', remix: 'Copy & edit',
       empty: 'Mark a place on the map first, then share it.',
-      remixed: 'This is now your map to edit.', restore: 'Bring back mine', clear: 'Start over', clearSure: 'Tap again to clear',
+      remixed: 'This is now your map to edit.', claimedAside: 'The map you had here was put aside.', restore: 'Bring back mine', clear: 'Start over', clearSure: 'Tap again to clear',
       back: 'Original map', dev: 'Write code? Copy this template on GitHub', template: 'Template on GitHub',
       privacy: 'Nothing is uploaded: the link is the whole map.',
-      // short links (only when site.js has shortLinks)
-      privacyShort: "Copy link uploads nothing. A short link stores this map on this site's server.",
-      shortGet: 'Get short link', shortCopy: 'Copy short link', shortMaking: 'Making…', shortLine: 'Updates as you edit',
+      // short links (only when site.js has shortLinks): one button, "Get your link", in place of "Copy link"; it gives the short link
+      privacyShort: 'Get your link saves this map, the names you typed and a preview picture on this site. No account, no IP kept. Delete any time.',
+      canEdit: '✓ This browser can edit this link.', saveEdit: 'Save your private edit link so you can edit or delete it from any device:', editCopy: 'Copy edit link', editSend: 'Send to myself',
+      inApp: "You're in an app's browser: only this app can edit this link.",
+      mailSubject: 'My travel map: private edit link',
+      mailBody: (edit, link) => `Open this to change or delete my travel map (keep it private):\n${edit}\n\nThe link to share:\n${link}`,
+      claimed: 'This browser can now edit this link.', keyBad: "This edit link doesn't work for this map.", keyFail: "Couldn't check your edit link.", keyRetry: 'Retry',
+      nameHint: 'Names appear in the preview. You can leave them blank.', madeThis: 'Made this? Open your private edit link to change this one.',
+      shortGet: 'Get your link', shortCopy: 'Copy link', shortMaking: 'Making…', shortLine: 'Updates as you edit',
       shortSaving: 'Saving…', shortRetry: 'Not saved. Retry', shortDelete: 'Delete', shortDeleteSure: 'Tap again to delete',
       shortDeleted: 'The short link was deleted.', shortGone: 'That short link no longer exists.', editOwn: 'Edit this map',
-      shortBad: "Couldn't make it: a name can't look like a web address or have unusual characters.", shortLimit: 'Too many new links just now. Try again later.', shortFail: "Couldn't make a short link. Try again later.",
+      shortBad: "No short link: a name can't look like a web address or have unusual characters. The full link was copied.", shortFallback: "Couldn't make a short link, so the full link was copied.", fullLink: 'Copy the full link instead (uploads nothing)', shortDeleteFail: "Couldn't delete the link. Try again later.",
       xLine: duo => (duo ? 'I made a map of the places the two of us have been.' : "I made a map of the places I've been.") + '\n\nMake yours:',
       xCopied: key => `Picture copied — in X, press ${key} to paste it into your post`, xSaved: 'Picture downloaded — attach it in X', xTitle: 'Post to X', xOpen: 'Open X', xShare: 'Share picture', xReady: 'Picture ready',
       file: 'travel-map.png',
@@ -171,7 +183,7 @@ export const T = {
 <li>Tap a place on the map, then choose ${duo ? `who has been (${A}, ${B} or Both)` : '“Been”'}; tap outside to close it without marking anything. Choose the same again, or “Not yet”, to undo. Small places are easier to find in the list.</li>
 <li>${duo ? `${HUE.en.both} is where both have been, ${HUE.en.me} only ${A}, ${HUE.en.wife} only ${B}.` : `The places you have been are ${HUE.en.me}.`} Marking a state or a province marks the United States or China on the world map too.</li>
 <li><b>World</b> counts countries; the percentage is out of the 193 UN member states. Hong Kong, Macao and Taiwan count as part of China; Puerto Rico and the US Virgin Islands as part of the United States. <b>US</b> counts the 50 states, <b>China</b> its 34 province-level divisions.</li>
-<li>This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.${short ? ' Only “Get short link” stores the map on this site’s server; after that, only your browser can change or delete it.' : ''}</li>
+<li>${short ? 'This map is kept in your browser; there is no sign-in. “Get your link” stores it on this site’s server (the map, the names you typed and a preview picture; no account, no IP) and gives you a short link: anyone with it can see the map. Only this browser, or anyone with your private edit link, can change or delete it, so keep the edit link to yourself. “Save image” uploads nothing.' : 'This map lives only in its link and in your browser: nothing is uploaded and there is no sign-in. The link you share holds the whole map, so anyone with it can see it.'}</li>
 </ul>
 <p>Base maps: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>. Flags: <a href="https://github.com/lipis/flag-icons" rel="noopener">flag-icons</a>.</p>
 <p><a href="https://github.com/yizhouyu/scratch-map" target="_blank" rel="noopener">Write code? Copy this template on GitHub ↗</a></p>`,
