@@ -9,7 +9,7 @@
 //
 // Event names: lower-case words joined by _, verb first. GoatCounter has no parameters, so each event is one path row:
 //   <map>/<event>/<value>/<value>      e.g.  trip/open_place/US-CA
-import { SITE } from './site.js?v=d55021a3';
+import { SITE } from './site.js?v=c46dffcd';
 export const MAP = 'trip';
 const CFG = SITE.analytics;
 
@@ -78,6 +78,7 @@ export function visit({ lang, entry }) {
 
 // The maker's own actions (mine.js only dispatches the name of the action, never a place or a name): counted under the shared names.
 const MAKER = { make_open: ['open_maker'], view_shared: ['open_shared'], view_short: ['open_shared', 'short'], remix: ['remix_map'], share_copy: ['copy_link', 'make'], share_image: ['save_image', 'make'], share_x: ['share_x', 'make'],
-  short_create: ['make_short_link'], short_copy: ['copy_link', 'short'], short_delete: ['delete_short_link'] };
+  short_create: ['make_short_link'], short_copy: ['copy_link', 'short'], short_delete: ['delete_short_link'],
+  short_claim: ['open_edit_link'], short_edit_copy: ['save_edit_link', 'copy'], short_edit_send: ['save_edit_link', 'send'] };
 addEventListener('been:track', e => { const m = MAKER[e.detail && e.detail.name]; if (m) track(m[0], m[1] ? { scope: m[1] } : {}, m[1] ? [m[1]] : []); });
 boot();
