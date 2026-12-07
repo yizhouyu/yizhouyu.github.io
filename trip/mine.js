@@ -108,14 +108,21 @@ export const saveDraft = st => set(KEY, json(st));
 export const hasDraft = () => get(KEY) != null;
 export const dropDraft = () => set(KEY, null);
 export const hasPrev = () => !!get(PREV);
-// "Edit this one": the shared map becomes the draft; the draft it replaces is kept once, to be put back with one tap
-export function adopt(st) {
-  const old = get(KEY), o = parse(old);
-  if (o && o.marks.size && json(o) !== json(st)) set(PREV, old); else set(PREV, null);
-  saveDraft(st);
+// "Edit this one" (link: none), or a private edit link opened here (link: that short link): the map becomes the draft, with the
+// short link that goes with it (none: "Get your link" makes a new one, so somebody else's map never lands on a link of yours).
+// The draft it replaces is kept once, with its own short link, to be put back with one tap (until the first change).
+export function adopt(st, link = null) {
+  const old = get(KEY), o = parse(old), had = loadLink(), moveLink = !!had && (!link || had.id !== link.id);
+  set(PREV, moveLink || (o && o.marks.size && json(o) !== json(st)) ? (old || json(blank())) : null);
+  set(PREV_LINK, moveLink ? get(LINK) : null);
+  saveDraft(st); if (moveLink || link) saveLink(link);
 }
-export function restorePrev() { const p = get(PREV); if (p) { set(KEY, p); set(PREV, null); } return loadDraft(); }
-export const dropPrev = () => set(PREV, null);
+export function restorePrev() {
+  const p = get(PREV);
+  if (p) { set(KEY, p); set(PREV, null); set(LINK, get(PREV_LINK)); set(PREV_LINK, null); }
+  return loadDraft();
+}
+export const dropPrev = () => { set(PREV, null); set(PREV_LINK, null); };
 
 // The link to share: the small page at make/ carries a link preview of its own, then opens this page with the map.
 export const shareUrl = st => location.origin + location.pathname.replace(/[^/]*$/, '') + 'make/#' + encode(st);
@@ -245,14 +252,14 @@ export function download(pic, name) {
 }
 
 /* ---------- short links (only when site.js has shortLinks: { endpoint }) ---------- */
-// A short link (<site>/m/<id>) is the one thing that sends a map to a server, and only when the visitor presses "Get short link".
+// A short link (<site>/m/<id>) is the one thing that sends a map to a server, and only when the visitor presses "Get your link".
 // The server (in the author's site: workers/trip-links of his homepage repository) answers with the address and a secret token.
 // The token stays in this browser: with it, later changes update the same link, and "Delete" removes it. One link per draft.
 //   POST   <endpoint>/       form: state (the same text as the long link), view, lang, image (the 1200 x 630 PNG)
 //                            (with the slash: a server route like <site>/m/* does not match <site>/m itself)
 //   PUT    <endpoint>/<id>   the same form, with  Authorization: Bearer <token>
 //   DELETE <endpoint>/<id>   with  Authorization: Bearer <token>
-const LINK = 'been.link';
+const LINK = 'been.link', PREV_LINK = 'been.link.prev';
 export function loadLink() {
   try {
     const o = JSON.parse(get(LINK));
@@ -265,7 +272,20 @@ export const saveLink = l => set(LINK, l ? JSON.stringify({ id: l.id, token: l.t
 export function linkedMap(doc = document) {
   const m = doc.querySelector('meta[name="trip-map"]');
   const st = m && decode('#' + m.getAttribute('content'));
-  return st ? { st, id: m.dataset.id || '', view: m.dataset.view || '' } : null;
+  return st ? { st, id: m.dataset.id || '', view: m.dataset.view || '', lang: m.dataset.lang || '' } : null;
+}
+
+// The private edit link: the short link with its token after # (<site>/m/<id>#k=<token>). The part after # never reaches a server.
+// Opened in any browser, it hands that browser the token (the page checks it first), so the map can be changed or deleted there too.
+// The link to share never carries it.
+export const editUrl = link => link.url + '#k=' + link.token;
+// On a short link's page: the token in the address, if any -> the token or null. The #k= part is taken out of the address at once
+// (so it is not left in the history, a bookmark or a screenshot of the address bar).
+export function takeKey(loc = location, hist = history) {
+  if (!/^#k=/.test(loc.hash)) return null;
+  const m = loc.hash.match(/^#k=([0-9A-Za-z_-]{20,128})$/);
+  try { hist.replaceState(hist.state, '', loc.pathname + loc.search); } catch (e) { }
+  return m ? m[1] : null;
 }
 
 // Make (no link yet) or update (link given) the short link of a map -> { ok, status, data: the server's answer }
