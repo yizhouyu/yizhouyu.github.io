@@ -7,8 +7,8 @@
   --sea:#D6ECF8;--sea-line:#C2DFF1;--coast:#9CC6E2;--blank:#B5D2E5;--blank-line:#86B2D0;--halo:#FFFFFF;
   --sel:#1E45FF;--shadow:rgba(27,34,51,.30);
   --land:#FFFFFF;--land-line:#C3D1E6;
-  /* the fill of a state or country with an episode: the one line to change for another colour (option B, warm peach: #FAD9C1) */
-  --land-on:#DCE4FF;
+  /* the fill of a state or country with an episode: peach, kept apart from the gold and orange of /trip/ */
+  --land-on:#FAD3C3;
   --pin:#1E45FF;--pin-ring:#FFFFFF;--on-pin:#FFFFFF;--pin-shadow:rgba(30,69,255,.20);--pin-drop:rgba(16,30,90,.28);
   --r-s:3px;--r-m:6px;
 }
@@ -16,14 +16,14 @@
   --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
   --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--blank:#254A74;--blank-line:#3F6A9A;--halo:#0F2740;
   --sel:#8AA2FF;--shadow:rgba(0,0,0,.55);
-  --land:#232D40;--land-on:#33457E;--land-line:#3A4A66;
+  --land:#232D40;--land-on:#7A5249;--land-line:#3A4A66;
   --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);--pin-drop:rgba(0,0,0,.45);
 }}
 :root[data-theme="dark"]{
   --bg:#0E1420;--bg-2:#141B2A;--ink:#EEF2F8;--ink-2:#C5CCD9;--muted:#8E98AA;--line:#263042;--accent:#8AA2FF;--on-accent:#0E1420;
   --sea:#0F2740;--sea-line:#16324F;--coast:#234A72;--blank:#254A74;--blank-line:#3F6A9A;--halo:#0F2740;
   --sel:#8AA2FF;--shadow:rgba(0,0,0,.55);
-  --land:#232D40;--land-on:#33457E;--land-line:#3A4A66;
+  --land:#232D40;--land-on:#7A5249;--land-line:#3A4A66;
   --pin:#8AA2FF;--pin-ring:#0E1420;--on-pin:#0E1420;--pin-shadow:rgba(138,162,255,.26);--pin-drop:rgba(0,0,0,.45);
 }
 :root{
