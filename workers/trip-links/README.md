@@ -8,7 +8,7 @@
 
 ### 它做什么
 
-在 https://yizhouyu.dev/trip/#make 做地图的人，按「获取链接」（制作页唯一的链接按钮），就得到 `https://yizhouyu.dev/m/Ab3dE6fG` 这样的短地址。别人打开它，看到的是这张地图（只读，可以「在这张基础上改」）。在微信、iMessage、X 里贴出来，预览里有这张图自己的标题（「Ann 和 Bo 去过的地方 · 23 个国家和地区」）和这张图自己的图片。
+在 https://yizhouyu.dev/trip/#make 做地图的人，按「获取链接」（制作页唯一的链接按钮），就得到 `https://yizhouyu.dev/m/Ab3dE6fG` 这样的短地址。别人打开它，看到的是这张地图（只读，可以「复制一份来改」；做这张图的人换了设备，打开自己的私人编辑链接就能接着改）。在微信、iMessage、X 里贴出来，预览里有这张图自己的标题（「Ann 和 Bo 去过的地方 · 23 个国家和地区」）和这张图自己的图片。
 
 原来的长链接（`/trip/make/#m=…`）照旧能打开，什么都不上传：服务器连不上或拒绝时，「获取链接」退回复制长链接；按钮下面还有一行不显眼的「改为复制完整链接（不上传）」（`tools/trip_site.js` 的 `fullLink`）。只有按了「获取链接」，这张图才会存到服务器上；按钮下面那行字说明存了什么（这张图、填的名字、预览图；不要账号，不记 IP）。
 
@@ -120,7 +120,7 @@ npx wrangler d1 execute trip-links --remote --command "SELECT COUNT(*) FROM maps
 
 ### What it does
 
-Someone making a map at https://yizhouyu.dev/trip/#make presses "Get your link" (the maker's only link button) and gets an address like `https://yizhouyu.dev/m/Ab3dE6fG`. Anyone opening it sees that map (read-only, with "Edit this one" to start their own copy). Pasted into a chat app or X, the preview shows the map's own title ("Ann & Bo's travel map · 23 countries & territories") and its own picture.
+Someone making a map at https://yizhouyu.dev/trip/#make presses "Get your link" (the maker's only link button) and gets an address like `https://yizhouyu.dev/m/Ab3dE6fG`. Anyone opening it sees that map (read-only, with "Copy & edit" to start their own copy; its maker on another device opens their private edit link to change it). Pasted into a chat app or X, the preview shows the map's own title ("Ann & Bo's travel map · 23 countries & territories") and its own picture.
 
 The long link (`/trip/make/#m=…`) still opens and uploads nothing: when the server can't be reached or refuses, "Get your link" copies the long link instead, and a quiet line under the buttons, "Copy the full link instead (uploads nothing)", is there when `fullLink` is on in `tools/trip_site.js`. The map is stored on the server only when "Get your link" is pressed; the line under the buttons says what is stored (the map, the names typed, a preview picture; no account, no IP).
 

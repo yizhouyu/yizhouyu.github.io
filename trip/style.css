@@ -341,8 +341,11 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
 #acts #editln button{min-height:0;padding:0;border:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px;white-space:nowrap;background:none}
 #acts #editln button:hover{color:var(--accent)}
 #acts #editln[hidden],#acts #fulllink[hidden]{display:none}
+#acts #editln>span{display:block} /* one line each: the app's browser, what this browser can do, why and how to keep the edit link */
 #acts #editln .ok{color:var(--ink-2)}
-#cta .priv{flex:1 0 100%;margin:-2px 0 0;font-size:12px;line-height:16px;color:var(--muted)}
+#acts #editln .sv{color:var(--ink)}
+/* a short link's page, for its maker on another device: on a line of its own under a hairline, apart from "Copy & edit" */
+#cta .own{flex:1 0 100%;margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--ink-2)}
 /* with short links: a line under the names, and the first question's box grows by as much, so that nothing moves when it is answered */
 .nmhint{height:16px;margin:-4px 0 0;font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mk.hint #mkq::after{content:'';height:12px}
@@ -448,6 +451,7 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
   #acts.empty{transform:translateY(100%);visibility:hidden} /* nothing to share yet: out of the way of the first question */
   #toast{bottom:max(calc(72px + env(safe-area-inset-bottom)),calc(var(--acts-h,0px) + 8px))}
   #acts button,#cta button{min-height:44px}
+  body.mk #list.q{min-height:100vh} /* searching: room for the box to go up under the map, with what it found above the bar at the bottom */
   body.mk #side{padding-bottom:max(calc(84px + env(safe-area-inset-bottom)),var(--acts-h,0px))} /* the bar at the bottom grows with the lines under a short link: the end of the list stays above it */
   #mkfoot{padding:8px 16px 14px}
   #mkfoot a{display:inline-flex;align-items:center;min-height:40px}

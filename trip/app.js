@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=4be28e4c';
-import { T } from './i18n.js?v=4be28e4c';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=4be28e4c';
-import { createMap } from './map.js?v=4be28e4c';
-import * as M from './mine.js?v=4be28e4c';
-import { SITE } from './site.js?v=4be28e4c';
-import { track, visit, configured } from './track.js?v=4be28e4c';
+import { TRIPS, HOME } from './visited.js?v=c46dffcd';
+import { T } from './i18n.js?v=c46dffcd';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=c46dffcd';
+import { createMap } from './map.js?v=c46dffcd';
+import * as M from './mine.js?v=c46dffcd';
+import { SITE } from './site.js?v=c46dffcd';
+import { track, visit, configured } from './track.js?v=c46dffcd';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -225,9 +225,9 @@ function head(count) {
   $('#unit').textContent = unitOf(S.view, count == null ? s.n : count) + (S.year ? ' · ' + S.year : '');
   if (MINE) {
     const n = names(), sub = $('#sub');
-    if (MODE === 'make' && remixNote && M.hasPrev()) { // after "Edit this one": the map they had before can come back, until the first mark
-      sub.textContent = ''; sub.append(t.mine.remixed + ' ');
-      const r = el('button', 'go', t.mine.restore); r.type = 'button'; r.id = 'restore'; r.onclick = () => { MINE = M.restorePrev(); remixNote = false; mkKey = ''; if (SITE.shortLinks) { clearTimeout(SL.timer); SL.link = M.loadLink(); SL.sent = M.encode(MINE); } update(); }; sub.append(r);
+    if (MODE === 'make' && remixNote && M.hasPrev()) { // after "Copy & edit", or a private edit link: the map they had before can come back, until the first mark
+      sub.textContent = ''; sub.append((remixNote === 'claim' ? t.mine.claimedAside : t.mine.remixed) + ' ');
+      const r = el('button', 'go', t.mine.restore); r.type = 'button'; r.id = 'restore'; r.onclick = () => { MINE = M.restorePrev(); remixNote = ''; mkKey = ''; if (SITE.shortLinks) { clearTimeout(SL.timer); SL.link = M.loadLink(); SL.sent = M.encode(MINE); } update(); }; sub.append(r);
       return;
     }
     sub.textContent = s.n ? t.mine.sub(S.view, s, n.duo) : MODE === 'make' ? t.mine.start(n.duo) : ''; return;
@@ -661,7 +661,7 @@ function mark(id, b) { // set one place; a state or a province marks its country
   if (b) MINE.marks.set(id, b); else MINE.marks.delete(id);
   const par = parent(id);
   if (par && b) MINE.marks.set(par, (MINE.marks.get(par) || 0) | b);
-  M.saveDraft(MINE); M.dropPrev(); remixNote = false; if (SL.link) shortSoon();
+  M.saveDraft(MINE); M.dropPrev(); remixNote = ''; if (SL.link) shortSoon();
   head(); legend(); map.setStyle(mapStyle()); mkSync(id); actsState();
   if (picked && picked.pid === id) pickNote(picked);
 }
@@ -675,12 +675,12 @@ function chip(id) {
 }
 function paint(x) { const id = x.dataset.mk, c = cat(id); x.textContent = ''; x.append(el('i', 'sw ' + (c ? 'w-' + c : 'foil')), el('span', 'cw', status(id))); x.classList.toggle('on', !!c); x.setAttribute('aria-label', name(id) + ' · ' + status(id)); }
 const mkSync = id => { for (const x of document.querySelectorAll('#list .chip')) if (!id || x.dataset.mk === id) paint(x); };
-let mkKey = '', remixNote = false;
+let mkKey = '', remixNote = ''; // remixNote: 'remix' ("Copy & edit") or 'claim' (an edit link), when this browser's own map was put aside
 function mkList() { // every place on this map, in the order of their names, each with who has been; marking one never moves a row
   const n = names(), q = ($('#findq') && $('#findq').value || '').trim().toLowerCase(), key = [S.view, S.lang, n.duo, n.A, n.B, q].join('|');
   if (key === mkKey) return mkSync();
   mkKey = key;
-  const ol = $('#list'); ol.textContent = ''; ol.setAttribute('aria-label', t.mine.findLabel);
+  const ol = $('#list'); ol.textContent = ''; ol.setAttribute('aria-label', t.mine.findLabel); ol.classList.toggle('q', !!q);
   const col = new Intl.Collator(S.lang === 'zh' ? 'zh-Hans-u-co-pinyin' : 'en'), sc = scenes[S.view];
   const all = M.LISTS[M.VERSION][LIST[S.view]].filter(id => sc.byPid.has(id) && P.has(id)), hit = q && new Set(M.findPlaces(q, all.map(finder)).map(h => h.id)); // the same matching as the search box
   const ids = all.filter(id => !q || hit.has(id)).sort((a, b) => col.compare(name(a), name(b)));
@@ -801,7 +801,7 @@ function shortDelete(b) { // two taps, as "Start over"
   const link = SL.link;
   M.dropLink(shortEnd(), link).catch(() => false).then(ok => {
     if (ok && SL.link === link) { SL.link = null; M.saveLink(null); M.track('short_delete'); postNote(t.mine.shortDeleted); }
-    else if (!ok) postNote(t.mine.shortFail);
+    else if (!ok) postNote(t.mine.shortDeleteFail);
     shortRender();
   });
 }
@@ -815,10 +815,13 @@ function shortRender() {
   if (!SL.link) return;
   // this browser can change the link; the private edit link lets any other browser do the same: copy it, or send it to yourself
   if (ed) {
-    const cp = el('button', '', m.editCopy); cp.type = 'button'; cp.onclick = () => { M.track('short_edit_copy'); copy(M.editUrl(SL.link), () => flash(cp)); };
+    const cp = el('button', '', m.editCopy); cp.type = 'button'; cp.id = 'editcopy'; cp.onclick = () => { M.track('short_edit_copy'); copy(M.editUrl(SL.link), () => flash(cp)); };
     const sd = el('button', '', m.editSend); sd.type = 'button'; sd.onclick = () => sendEdit();
-    const sp = S.lang === 'zh' ? '' : ' '; // (no space after a Chinese full stop)
-    ed.append(el('span', 'ok', (inApp ? m.inApp + sp : '') + m.canEdit + sp + m.saveEdit + sp), cp, el('span', '', ' · '), sd);
+    // one line each: the app's browser (if it is one), what this browser can do, and why and how to keep the edit link. Its button says
+    // "Copy edit link", never just "Copy": beside the big "Copy link" it must not be taken for the link to share
+    const sv = el('span', 'sv', m.saveEdit + (S.lang === 'zh' ? '' : ' ')); sv.append(cp, ' · ', sd); // (no space after a Chinese colon)
+    if (inApp) ed.append(el('span', 'app', m.inApp));
+    ed.append(el('span', 'ok', m.canEdit), sv);
   }
   const a = el('a', '', SL.link.url.replace(/^https?:\/\//, '')); a.href = SL.link.url; a.target = '_blank'; a.rel = 'noopener';
   line.append(a, el('span', '', '·'));
@@ -844,7 +847,7 @@ async function claimKey(token) {
   if (!r) try { r = await M.sendLink(shortEnd(), link, { st: LINKED.st, view: LINKED.view || S.view, lang: LINKED.lang || S.lang, png: null }); } catch (e) { }
   if (r && r.ok) {
     if (!r.mine) { M.adopt(LINKED.st, link); M.track('short_claim'); }
-    try { sessionStorage.setItem('been.claimed', '1'); } catch (e) { }
+    try { sessionStorage.setItem('been.claimed', !r.mine && M.hasPrev() ? 'aside' : '1'); } catch (e) { } // (aside: the map this browser had was put aside)
     return location.assign(new URL('#make', document.baseURI).href);
   }
   if (r && (r.status === 401 || r.status === 403)) return postNote(m.keyBad);
@@ -948,12 +951,12 @@ function setupMine() {
     const b = el('button'); b.type = 'button'; b.id = 'ctaremix';
     b.onclick = OWN ? goMake : () => { M.adopt(MINE); M.track('remix'); try { sessionStorage.setItem('been.remixed', '1'); } catch (e) { } goMake(); }; // (the maker of a short link edits the map itself: it is the draft in this browser)
     cta.append(a, b);
-    if (LINKED && SITE.shortLinks && !OWN) cta.append(el('p', 'priv', '')); // "Made this? Open your edit link to change it."
+    if (LINKED && SITE.shortLinks && !OWN) cta.append(el('p', 'own', '')); // "Made this? Open your private edit link…": under a line, apart from "Copy & edit"
     side.prepend(cta);
     if (KEYIN) claimKey(KEYIN);
     return;
   }
-  try { if (!sessionStorage.getItem('been.mo')) { sessionStorage.setItem('been.mo', '1'); M.track('make_open'); } remixNote = sessionStorage.getItem('been.remixed') === '1'; sessionStorage.removeItem('been.remixed'); if (sessionStorage.getItem('been.claimed')) { sessionStorage.removeItem('been.claimed'); setTimeout(() => postNote(t.mine.claimed)); } } catch (e) { M.track('make_open'); }
+  try { if (!sessionStorage.getItem('been.mo')) { sessionStorage.setItem('been.mo', '1'); M.track('make_open'); } remixNote = sessionStorage.getItem('been.remixed') === '1' ? 'remix' : ''; sessionStorage.removeItem('been.remixed'); const cl = sessionStorage.getItem('been.claimed'); if (cl) { sessionStorage.removeItem('been.claimed'); if (cl === 'aside') remixNote = 'claim'; setTimeout(() => postNote(t.mine.claimed)); } } catch (e) { M.track('make_open'); }
   asked = M.hasDraft();
   // the head of the panel: the first question (one person or two?), and once it is answered, in the same box of the same
   // height, the switch between the two with "Start over" beside it, and the names
@@ -971,7 +974,7 @@ function setupMine() {
   let sure = 0; clear.onclick = () => { // two taps: the marks, the names and the answer go; the first question comes back
     if (!sure) { sure = setTimeout(() => { sure = 0; clear.textContent = '↺ ' + t.mine.clear; }, 3000); clear.textContent = t.mine.clearSure; return; }
     clearTimeout(sure); sure = 0; clear.textContent = '↺ ' + t.mine.clear;
-    closePop(true); MINE = M.blank(); M.dropDraft(); M.dropPrev(); remixNote = false; asked = false; select(null); mkKey = ''; update();
+    closePop(true); MINE = M.blank(); M.dropDraft(); M.dropPrev(); remixNote = ''; asked = false; select(null); mkKey = ''; update();
   };
   row.append(seg, clear);
   const nms = el('div', 'nms'); done.append(row, nms); mk.append(q, done);
@@ -985,7 +988,16 @@ function setupMine() {
   }
   // the side: a search box over the list; at the end of the list the template and the credit; the actions at the bottom, and one line on privacy
   const find = el('div'); find.id = 'find';
-  const fq = el('input'); fq.id = 'findq'; fq.type = 'search'; fq.autocomplete = 'off'; fq.oninput = () => mkList();
+  const fq = el('input'); fq.id = 'findq'; fq.type = 'search'; fq.autocomplete = 'off'; fq.oninput = () => { mkList(); findUp(); };
+  // a phone: the bar at the bottom (and the keyboard) cover the lower part of the screen; when the first place found would be under
+  // them, the box goes up to just under the map, with what it found below it (the list keeps a screen's height while searching)
+  const findUp = () => {
+    const r = $('#list').firstElementChild, acts = $('#acts'), vv = window.visualViewport; if (!narrow.matches || !r) return;
+    const floor = Math.min(acts && !acts.classList.contains('empty') ? acts.getBoundingClientRect().top : innerHeight, vv ? vv.offsetTop + vv.height : innerHeight);
+    const st = $('#stage'), cs = getComputedStyle(st), ceil = cs.position === 'sticky' ? parseFloat(cs.top) + st.offsetHeight : $('#top').getBoundingClientRect().bottom; // (on a phone the map stays at the top, under the top bar)
+    if (r.getBoundingClientRect().bottom > floor - 8) scrollBy(0, fq.getBoundingClientRect().top - ceil - 8);
+  };
+  fq.addEventListener('focus', () => setTimeout(findUp, 350)); // (after the keyboard is up)
   find.append(fq); $('#list').before(find);
   const foot = el('p'); foot.id = 'mkfoot';
   const dev = el('a'); dev.id = 'mkdev'; dev.href = 'https://github.com/yizhouyu/scratch-map'; dev.target = '_blank'; dev.rel = 'noopener';
@@ -1107,7 +1119,7 @@ function toast(id) {
 }
 function mineTexts() { // the words of the parts above, in the language of the page
   const m = t.mine, set = (s, v) => { const e = $(s); if (e) e.textContent = v; };
-  set('#ctamake', m.make); set('#ctaremix', OWN ? m.editOwn : m.remix); set('#cta .priv', m.madeThis); set('.nmhint', m.nameHint);
+  set('#ctamake', m.make); set('#ctaremix', OWN ? m.editOwn : m.remix); set('#cta .own', m.madeThis); set('.nmhint', m.nameHint);
   if (MODE !== 'make' || !$('#mkq')) return; // (not built yet: the first words go up before the map has loaded)
   $('#mkq').hidden = asked; $('#mkset').hidden = !asked;
   set('#mkq .q', m.ask);
@@ -1142,7 +1154,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=4be28e4c', 'data/places.json?v=4be28e4c', 'data/us-states.json?v=4be28e4c', 'data/cn-provinces.json?v=4be28e4c', 'data/capitals.json?v=4be28e4c', 'data/aliases.json?v=4be28e4c'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=c46dffcd', 'data/places.json?v=c46dffcd', 'data/us-states.json?v=c46dffcd', 'data/cn-provinces.json?v=c46dffcd', 'data/capitals.json?v=c46dffcd', 'data/aliases.json?v=c46dffcd'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
