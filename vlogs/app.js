@@ -30,7 +30,7 @@ const T = {
 <h2>这张图怎么看</h2>
 <ul>
 <li>YouTube 频道「Yizhou的一周」的每一集公开的旅行视频，都钉在拍摄的地方。一集在几个地方拍的，每个地方都有一个点。</li>
-<li>新的一集公开当天就会出现在这里：先按标题里的地名钉上；标题没说在哪，就钉在那趟旅行的中间，等我确认拍摄地点后再挪到准确的位置。</li>
+<li>新的一集更新到这里时，先按标题里的地名钉上；标题没说在哪，就钉在那趟旅行的中间，等我确认拍摄地点后再挪到准确的位置。</li>
 <li>点一个圆点，看在那里拍的几集。带数字的圆点是同一个地区里挨得很近的几个地方：点它，地图会放大一点，同时列出这几个地方的所有视频。</li>
 <li><b>美国</b>只看美国的视频（阿拉斯加、夏威夷、波多黎各和美属维尔京群岛在小框里）；<b>世界</b>看全部。下面的列表和地区按钮跟着它变。</li>
 <li>选一个地区，只看那一趟旅行的视频；再点一下回到全部。点州或国家，看它的名字和在那里拍的视频，名字和「我们去过的地方」一致。</li>
@@ -56,7 +56,7 @@ const T = {
 <h2>How this map works</h2>
 <ul>
 <li>Every public travel vlog on my YouTube channel, pinned where it was filmed. An episode filmed in several places has a pin in each.</li>
-<li>A new episode appears here the day it is published: pinned at the place its title names, or in the middle of its trip when the title names none, until I confirm where it was filmed.</li>
+<li>A new episode is pinned at the place its title names, or in the middle of its trip when the title names none, until I confirm where it was filmed.</li>
 <li>Tap a pin to see the episodes made there. A pin with a number holds places close together in one region: tap it and the map zooms in a little, and every episode from those places is listed.</li>
 <li><b>US</b> shows the episodes filmed in the United States (Alaska, Hawaii, Puerto Rico and the US Virgin Islands are in the boxes); <b>World</b> shows them all. The list and the regions below follow it.</li>
 <li>Choose a region to see only that trip; tap it again for all of them. Tap a state or a country for its name and the episodes filmed there; the names are the ones on Where we've been.</li>

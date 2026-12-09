@@ -16,8 +16,8 @@ What is generated from it:
   python3 tools/vlog_sync.py --check    # change nothing; exit 1 on an error (CI runs this on every pull request)
   python3 tools/vlog_sync.py --plan     # change nothing: pull into a temporary file and print, as JSON, the new and gone videos,
                                         # the questions for him and what a sync would update (the daily YouTube follow-up)
-  python3 tools/vlog_sync.py --site-only  # pull and regenerate this site only, no /trip/ links (the GitHub Action
-                                        # vlogs-refresh.yml, with YOUTUBE_API_KEY); then check
+  python3 tools/vlog_sync.py --site-only  # "更新视频地图": pull and regenerate this site only (/vlogs/, home page), no
+                                        # /trip/ links, so scratch-map is not needed; then check. Run when he asks.
   add --scratch-map PATH to write /trip/ links into another checkout of scratch-map (default ~/Desktop/scratch-map)
   add --json for the list of open questions as JSON (the daily YouTube follow-up asks him these)
 
@@ -350,7 +350,7 @@ def main(argv):
         open(INDEX, "w", encoding="utf-8").write(new)
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "cjk_subset.py")], check=True)
         print("index.html: Vlogs section updated")
-    # /trip/: write into his rows in scratch-map (not with --site-only: GitHub Actions has no scratch-map; the Mac run does it)
+    # /trip/: write into his rows in scratch-map (not with --site-only: that is the full sync's job)
     path = argv[argv.index("--scratch-map") + 1] if "--scratch-map" in argv else SCRATCH
     vjs = os.path.join(path, "visited.js")
     visited = Visited(open(vjs, encoding="utf-8").read()) if "--site-only" not in argv else None

@@ -6,8 +6,7 @@
 
   python3 tools/build_vlogs.py            # vlogs/episodes.js from the two files (no network)
   python3 tools/build_vlogs.py --pull     # first refresh vlog_youtube.json from YouTube, read-only, with the OAuth token of
-                                          # ~/Desktop/youtube-manager (its venv runs the pull), or with YOUTUBE_API_KEY when
-                                          # set (the hourly GitHub Action vlogs-refresh.yml); then build
+                                          # ~/Desktop/youtube-manager (its venv runs the pull); then build
   python3 tools/build_vlogs.py --check    # exit 1 if episodes.js is stale or a public travel vlog has no place
 
 Which videos are on the map: public (privacyStatus public: private, unlisted and scheduled videos are never stored), in one of
@@ -92,69 +91,16 @@ def seconds(d):
     return dd * 86400 + h * 3600 + mi * 60 + s
 
 def pull():
-    """Read-only: list the channel's uploads and playlists, keep the public ones (videos and playlists) in vlog_youtube.json.
-    With YOUTUBE_API_KEY set (GitHub Actions) it reads the public API with that key (pull_public); otherwise it signs in with
-    youtube-manager's token on this Mac. Both write the same file."""
-    if os.environ.get("YOUTUBE_API_KEY"):
-        raw = pull_public(os.environ["YOUTUBE_API_KEY"])
-        save(raw, guard=True)
-        return
-    else:
-        py = os.path.join(YM, "venv", "bin", "python")
-        r = subprocess.run([py, "-c", PULL], cwd=YM, capture_output=True, text=True)
-        if r.returncode:
-            sys.exit("pull failed:\n" + r.stderr[-2000:])
-        raw = json.loads(r.stdout)
-    save(raw)
+    """Read-only: list the channel's uploads and playlists with youtube-manager's sign-in on this Mac (its venv runs PULL; no
+    token is read or copied here), keep the public ones (videos and playlists) in vlog_youtube.json. Exits on any error,
+    writing nothing."""
+    py = os.path.join(YM, "venv", "bin", "python")
+    r = subprocess.run([py, "-c", PULL], cwd=YM, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit("pull failed:\n" + r.stderr[-2000:])
+    save(json.loads(r.stdout))
 
-def pull_public(key=None, token=None):
-    """The same pull with a plain API key (no sign-in), so GitHub Actions can run it: only public data is visible this way.
-    The ids are the union of the uploads list, every public playlist, and every video the committed file already knows (in
-    place of the search the signed-in pull adds); videos.list decides what is public. Exits on any error, writing nothing."""
-    import urllib.request, urllib.parse, urllib.error
-    def get(path, **q):
-        if key:
-            q["key"] = key
-        req = urllib.request.Request("https://www.googleapis.com/youtube/v3/" + path + "?" + urllib.parse.urlencode(q))
-        if token:
-            req.add_header("Authorization", "Bearer " + token)
-        try:
-            with urllib.request.urlopen(req, timeout=30) as r:
-                return json.load(r)
-        except (urllib.error.URLError, OSError, ValueError) as e:
-            body = e.read().decode("utf-8", "replace")[:500] if isinstance(e, urllib.error.HTTPError) else ""
-            print("pull failed: %s %s" % (path, (str(e) + " " + body).replace(key or "\0", "<key>")), file=sys.stderr)
-            # a key that is wrong or not allowed to read YouTube fails the GitHub Action (exit 3); quota or network only warn
-            sys.exit(3 if "API_KEY" in body or "accessNotConfigured" in body or "SERVICE_DISABLED" in body else 1)
-    def pages(path, **q):
-        out, tok = [], None
-        while True:
-            r = get(path, maxResults=50, **(dict(q, pageToken=tok) if tok else q))
-            out += r.get("items", [])
-            tok = r.get("nextPageToken")
-            if not tok:
-                return out
-    old = json.load(open(YT, encoding="utf-8")) if os.path.exists(YT) else {"videos": {}, "playlists": {}}
-    cid = os.environ.get("YOUTUBE_CHANNEL_ID") or old["channel"]["id"]
-    chs = get("channels", part="contentDetails,snippet", id=cid).get("items") or []
-    if not chs:
-        sys.exit("pull failed: channel %s not found" % cid)
-    ch = chs[0]
-    items = lambda pid: [i["contentDetails"]["videoId"] for i in pages("playlistItems", part="contentDetails", playlistId=pid)]
-    ids = items(ch["contentDetails"]["relatedPlaylists"]["uploads"])
-    pls = pages("playlists", part="snippet,status", channelId=cid)
-    lists = [{"id": p["id"], "title": p["snippet"]["title"], "privacy": p["status"]["privacyStatus"], "videos": items(p["id"])} for p in pls]
-    for p in lists:
-        ids += p["videos"]
-    ids += list(old["videos"]) + [v for p in old["playlists"].values() for v in p["videos"]]
-    ids = list(dict.fromkeys(ids))
-    vids = []
-    for k in range(0, len(ids), 50):
-        vids += get("videos", part="snippet,status,contentDetails,recordingDetails,localizations", id=",".join(ids[k:k + 50])).get("items", [])
-    vids = [v for v in vids if v["snippet"]["channelId"] == cid]
-    return {"channel": {"id": cid, "title": ch["snippet"]["title"]}, "videos": vids, "playlists": lists}
-
-def save(raw, guard=False):
+def save(raw):
     videos = {}
     for v in raw["videos"]:
         st = v["status"]
@@ -173,13 +119,6 @@ def save(raw, guard=False):
             "ll": [round(loc["latitude"], 4), round(loc["longitude"], 4)] if loc else None,
         }
     public = set(videos)
-    if guard and os.path.exists(YT):
-        # an unattended pull never takes more than a few videos off the site at once: that is a failed read, or for him to do
-        gone = set(json.load(open(YT, encoding="utf-8"))["videos"]) - public
-        if len(gone) > 5:
-            print("pull refused: %d public videos would go at once (%s ...); nothing written. If that is right, pull on the Mac."
-                  % (len(gone), ", ".join(sorted(gone)[:5])), file=sys.stderr)
-            sys.exit(3)  # the GitHub Action fails on this one (he must look); a pull that cannot reach YouTube only warns
     playlists = {p["id"]: {"title": p["title"], "videos": [i for i in p["videos"] if i in public]} for p in raw["playlists"] if p["privacy"] == "public"}
     data = {"about": "Public facts about the YouTube channel's videos, written by tools/build_vlogs.py --pull (read-only). Only public videos and playlists. Do not edit by hand.",
             "channel": raw["channel"], "videos": dict(sorted(videos.items(), key=lambda kv: kv[1]["published"])), "playlists": playlists}
