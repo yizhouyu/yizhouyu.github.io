@@ -16,6 +16,8 @@ What is generated from it:
   python3 tools/vlog_sync.py --check    # change nothing; exit 1 on an error (CI runs this on every pull request)
   python3 tools/vlog_sync.py --plan     # change nothing: pull into a temporary file and print, as JSON, the new and gone videos,
                                         # the questions for him and what a sync would update (the daily YouTube follow-up)
+  python3 tools/vlog_sync.py --site-only  # "更新视频地图": pull and regenerate this site only (/vlogs/, home page), no
+                                        # /trip/ links, so scratch-map is not needed; then check. Run when he asks.
   add --scratch-map PATH to write /trip/ links into another checkout of scratch-map (default ~/Desktop/scratch-map)
   add --json for the list of open questions as JSON (the daily YouTube follow-up asks him these)
 
@@ -117,11 +119,28 @@ def episodes():
 
 
 def places(yt, pl, travel):
+    """A question per travel episode with no row: where was it filmed. `auto` is where the page shows it meanwhile
+    (build_vlogs.auto: its title, YouTube's recording location, or its playlist's region) and why; his answer becomes the row."""
     eps = episodes() if any(v not in pl["videos"] for v in travel) else {}
-    return [dict(kind="place", id=v, title=yt["videos"][v]["zh"], published=yt["videos"][v]["published"][:10], episode=eps.get(v, ""),
-                 youtube_location=yt["videos"][v].get("place") or "", ll=yt["videos"][v].get("ll"),
-                 playlists=[t for p, t in ((p, x["title"]) for p, x in yt["playlists"].items()) if v in yt["playlists"][p]["videos"]])
-            for v in travel if v not in pl["videos"]]
+    out = []
+    for v in travel:
+        if v in pl["videos"]:
+            continue
+        pid = next(p for p, _, _ in bv.REGIONAL if v in yt["playlists"].get(p, {}).get("videos", []))
+        at, why = bv.auto(v, pid, yt, pl["stops"], pl["videos"])
+        out.append(dict(kind="place", id=v, title=yt["videos"][v]["zh"], published=yt["videos"][v]["published"][:10], episode=eps.get(v, ""),
+                        youtube_location=yt["videos"][v].get("place") or "", ll=yt["videos"][v].get("ll"), auto=at or [], auto_why=why,
+                        playlists=[t for p, t in ((p, x["title"]) for p, x in yt["playlists"].items()) if v in yt["playlists"][p]["videos"]]))
+    return out
+
+
+def playlists(yt):
+    """A public playlist that is neither travel (REGIONAL) nor known as not travel (OTHER): is it a trip? Its episodes are off
+    /vlogs/ until it is in one of the two lists (the Guatemala & Belize playlist waited there in December 2026)."""
+    known = {p for p, _, _ in bv.REGIONAL} | bv.OTHER
+    return [dict(kind="playlist", id=p, title=x["title"], videos=len(x["videos"]),
+                 problem="a new public playlist: add it to REGIONAL (travel) or OTHER in tools/build_vlogs.py")
+            for p, x in yt["playlists"].items() if p not in known and x["videos"]]
 
 
 # ---------- /trip/ ----------
@@ -252,9 +271,9 @@ def check(yt, pl, shorts, travel, visited):
         errors.append("the Vlogs section of index.html is out of date: run python3 tools/vlog_sync.py --offline")
     for k, old, new in trip_links(visited, yt, pl, shorts, travel, write=False):
         (errors if old else warnings).append("/trip/ %s: %s" % (k, "link %s points to a video or playlist that is not public" % old if old else "has episodes but no vlog link"))
-    asks = places(yt, pl, travel) + trips(visited, yt, pl, travel)[1]
+    asks = playlists(yt) + places(yt, pl, travel) + trips(visited, yt, pl, travel)[1]
     for q in asks:
-        warnings.append("to confirm: %s %s %s (%s)" % (q["kind"], q["id"], q["title"], q.get("problem") or "no place yet; YouTube location: %s" % (q["youtube_location"] or "-")))
+        warnings.append("to confirm: %s %s %s (%s)" % (q["kind"], q["id"], q["title"], q.get("problem") or "no confirmed place; on the map at %s: %s" % (", ".join(q["auto"]) or "nowhere", q["auto_why"])))
     return errors, warnings, asks
 
 
@@ -331,11 +350,11 @@ def main(argv):
         open(INDEX, "w", encoding="utf-8").write(new)
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "cjk_subset.py")], check=True)
         print("index.html: Vlogs section updated")
-    # /trip/: write into his rows in scratch-map
+    # /trip/: write into his rows in scratch-map (not with --site-only: that is the full sync's job)
     path = argv[argv.index("--scratch-map") + 1] if "--scratch-map" in argv else SCRATCH
     vjs = os.path.join(path, "visited.js")
-    visited = Visited(open(vjs, encoding="utf-8").read())
-    if trip_links(visited, yt, pl, shorts, travel, write=False):
+    visited = Visited(open(vjs, encoding="utf-8").read()) if "--site-only" not in argv else None
+    if visited and trip_links(visited, yt, pl, shorts, travel, write=False):
         scratch_checkout(path)
         visited = Visited(open(vjs, encoding="utf-8").read())
         changes = trip_links(visited, yt, pl, shorts, travel, write=True)

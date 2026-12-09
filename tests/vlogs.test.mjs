@@ -27,7 +27,8 @@ test('data: every episode has a place, an English title, a length, and a month o
     assert.ok(!ids.has(e.id), 'duplicate ' + e.id); ids.add(e.id);
     assert.ok(e.at.length >= 1 && e.at.every(s => STOPS[s]), e.id);
     assert.ok(e.zh && e.en, e.id);
-    assert.ok(!/[㐀-鿿]/.test(e.en), 'Chinese in the English title of ' + e.id + ': ' + e.en);
+    // placed automatically (not confirmed yet) and YouTube has no English title: the Chinese one stands in until his row
+    if (!e.auto) assert.ok(!/[㐀-鿿]/.test(e.en), 'Chinese in the English title of ' + e.id + ': ' + e.en);
     assert.ok(e.s > 30, e.id);
     assert.ok(REGIONS[e.r], e.id);
     if ('when' in e) assert.match(e.when, /^20\d\d-(0[1-9]|1[0-2])$/, e.id);
@@ -35,12 +36,13 @@ test('data: every episode has a place, an English title, a length, and a month o
 });
 test('data: every place is on the earth where its state or country is, and is used', () => {
   // rough boxes: enough to catch a swapped latitude and longitude, or a sign
-  const box = { 'US-AK': [51, 72, -180, -129], 'US-HI': [18, 23, -161, -154], PRI: [17.8, 18.6, -67.5, -65.2], VIR: [17.6, 18.5, -65.1, -64.5], MEX: [14, 33, -118, -86], 'CN-SH': [30.6, 31.9, 120.8, 122.2], 'CN-ZJ': [27, 31.2, 118, 123] };
+  const box = { 'US-AK': [51, 72, -180, -129], 'US-HI': [18, 23, -161, -154], PRI: [17.8, 18.6, -67.5, -65.2], VIR: [17.6, 18.5, -65.1, -64.5], MEX: [14, 33, -118, -86], GTM: [13.5, 18, -92.5, -88], BLZ: [15.8, 18.6, -89.3, -87.4], 'CN-SH': [30.6, 31.9, 120.8, 122.2], 'CN-ZJ': [27, 31.2, 118, 123] };
   const used = new Set(EPISODES.flatMap(e => e.at));
   for (const [k, s] of Object.entries(STOPS)) {
     const [lat, lon] = s.ll, b = box[s.in] || (/^US-/.test(s.in) ? [24, 50, -125, -66] : null);
     assert.ok(b, k + ': unknown area ' + s.in);
-    assert.ok(lat >= b[0] && lat <= b[1] && lon >= b[2] && lon <= b[3], k + ' is not in ' + s.in);
+    // a region's own pin (an episode placed automatically, build_vlogs.auto) is the centre of its places, maybe at sea
+    if (!k.startsWith('area-')) assert.ok(lat >= b[0] && lat <= b[1] && lon >= b[2] && lon <= b[3], k + ' is not in ' + s.in);
     assert.ok(used.has(k), k + ' has no episode');
     assert.ok(s.zh && s.en && !/[㐀-鿿]/.test(s.en), k);
   }
@@ -571,11 +573,14 @@ test('closing a card brings the whole map back; the chosen pin is marked', { ski
 test('the country line opens the country: China on the world map, then the US map again', { skip }, async () => {
   const { page, ctx } = await open(DESKTOP, 'lang=en&theme=light');
   const parts = await page.evaluate(() => [...document.querySelectorAll('#split .cty')].map(b => b.textContent));
-  const n = c => EPISODES.filter(e => STOPS[e.at[0]].in.startsWith(c)).length;
-  assert.deepEqual(parts, [`US ${EPISODES.length - n('CN-') - n('MEX')}`, `China ${n('CN-')}`, `Mexico ${n('MEX')}`]);
-  await page.click('#split .cty:nth-of-type(2)'); await page.waitForTimeout(150);
+  // the country of an episode's first place, counted and ordered as the page does (most first)
+  const NAME = { USA: 'US', CHN: 'China', MEX: 'Mexico', GTM: 'Guatemala', BLZ: 'Belize' };
+  const cty = e => { const c = STOPS[e.at[0]].in; return /^US-|^PRI$|^VIR$/.test(c) ? 'USA' : /^CN-/.test(c) ? 'CHN' : c; };
+  const n = EPISODES.reduce((m, e) => (m[cty(e)] = (m[cty(e)] || 0) + 1, m), {});
+  assert.deepEqual(parts, Object.entries(n).sort((a, b) => b[1] - a[1]).map(([c, k]) => `${NAME[c] || c} ${k}`));
+  await page.click('#split .cty >> text=China'); await page.waitForTimeout(150);
   assert.deepEqual(await page.evaluate(() => [window.__vlogs.S.view, window.__vlogs.S.region]), ['world', REGIONS_CHINA]);
-  await page.click('#split .cty'); await page.waitForTimeout(150);
+  await page.click('#split .cty >> text=US'); await page.waitForTimeout(150);
   assert.deepEqual(await page.evaluate(() => [window.__vlogs.S.view, window.__vlogs.S.region]), ['us', -1]);
   await ctx.close();
 });

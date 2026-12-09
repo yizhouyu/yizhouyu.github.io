@@ -11,8 +11,8 @@
 
 Which videos are on the map: public (privacyStatus public: private, unlisted and scheduled videos are never stored), in one of
 the travel playlists (REGIONAL below), and not in the Shorts playlist. A video that qualifies but has no row in
-vlog_places.json stays off the map and is printed (a warning, with a suggested row taken from the recording location set in
-YouTube Studio) until he says where it was filmed. A row whose video is no longer public (made private, deleted) is kept, so
+vlog_places.json is placed by auto() (its title, YouTube's recording location, or its playlist's region) and printed as a
+warning, with the row to confirm, until he says where it was filmed. A row whose video is no longer public (made private, deleted) is kept, so
 the video comes back if it is made public again, and is left off the map meanwhile. PENDING holds both after build().
 
 A new episode: python3 tools/vlog_sync.py (tools/VLOGS.md), which pulls, builds this and every other page that shows videos.
@@ -42,8 +42,12 @@ REGIONAL = [
     ("PL4VdgmoPQDBBLh6G9UgJTHIvOfKMr0T_0", "滑雪", "Snowboarding"),
     ("PLONyvYxU0_O0", "加勒比海", "The Caribbean"),
     ("PLXLQByaYUN2Y", "墨西哥", "Mexico"),
+    ("PLF-wsfoWAFfU", "危地马拉·伯利兹", "Guatemala & Belize"),
     ("PLKzEOy0WNb3o", "中国", "China"),
 ]
+
+# the channel's other public playlists, which are not travel; a public playlist in neither list is a question for him (vlog_sync)
+OTHER = {SHORTS, "PLWv1p7YBJUSg", "PL4VdgmoPQDBA8_nsvsFlys9w4iw4qnSF8", "PL4VdgmoPQDBA3dF5YVYK4TI7dLglsX8kt", "PL4VdgmoPQDBDYa88ejxKEY7Z5nyT5xZ-y"}
 
 PULL = r'''
 import json, sys
@@ -87,12 +91,16 @@ def seconds(d):
     return dd * 86400 + h * 3600 + mi * 60 + s
 
 def pull():
-    """Read-only: list the channel's uploads and playlists, keep the public ones (videos and playlists) in vlog_youtube.json."""
+    """Read-only: list the channel's uploads and playlists with youtube-manager's sign-in on this Mac (its venv runs PULL; no
+    token is read or copied here), keep the public ones (videos and playlists) in vlog_youtube.json. Exits on any error,
+    writing nothing."""
     py = os.path.join(YM, "venv", "bin", "python")
     r = subprocess.run([py, "-c", PULL], cwd=YM, capture_output=True, text=True)
     if r.returncode:
         sys.exit("pull failed:\n" + r.stderr[-2000:])
-    raw = json.loads(r.stdout)
+    save(json.loads(r.stdout))
+
+def save(raw):
     videos = {}
     for v in raw["videos"]:
         st = v["status"]
@@ -126,24 +134,75 @@ def english(title):
         t = " | ".join(p for p in t.split(" | ") if not re.search(r"[㐀-鿿]", p))
     return t.strip(" |")
 
-PENDING = []  # after build(): what is left off the map until he answers (no place yet) or the video is public again
+def latin(title):
+    """The English half of a Chinese title ("…｜Antigua Guatemala"), when YouTube has no English title; else empty."""
+    parts = [p.strip() for p in re.split(r"[｜|]", title)]
+    return next((p for p in parts[1:] if p and not re.search(r"[㐀-鿿]", p)), "")
+
+PENDING = []  # after build(): episodes placed automatically (to confirm), rows whose video is not public now, unused stops
+
+def area(pid, stops, rows, yt):
+    """A stop for "somewhere in this playlist's region": the centre of the places of its confirmed episodes, named as the
+    region (REGIONAL), in the country or state most of them are in. None for a playlist with no confirmed place yet."""
+    ks = [k for v in yt["playlists"].get(pid, {}).get("videos", []) if v in rows for k in rows[v]["at"] if k in stops]
+    if not ks:
+        return None
+    zh, en = next((z, e) for p, z, e in REGIONAL if p == pid)
+    ins = [stops[k]["in"] for k in ks]
+    lat = sum(stops[k]["ll"][0] for k in ks) / len(ks)
+    lng = sum(stops[k]["ll"][1] for k in ks) / len(ks)
+    return {"zh": zh, "en": en, "ll": [round(lat, 4), round(lng, 4)], "in": max(set(ins), key=ins.count)}
+
+def km(a, b):
+    import math
+    p1, p2 = math.radians(a[0]), math.radians(b[0])
+    d = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(d))
+
+def auto(v, pid, yt, stops, rows):
+    """Where a new episode with no row yet goes, so it is on the map the day it is public. Not a guess: each step reads what
+    the episode itself says, and the first that answers wins.
+      1. title: the stops named in its Chinese or English title (zh, en or an alias in `names`), in the order named;
+      2. YouTube Studio's recording location, when it is within 50 km of a stop;
+      3. the playlist's region as a whole: one pin at the centre of its confirmed places, named as the region.
+    Only stops of that region are considered (used by its confirmed episodes) and stops no confirmed episode uses yet (added
+    ahead for coming episodes). Returns (stops, evidence), or (None, why) when nothing answers. His row always wins; the daily
+    run still asks him to confirm, and his answer becomes the row."""
+    x = yt["videos"][v]
+    mine = {k for u in yt["playlists"].get(pid, {}).get("videos", []) if u in rows for k in rows[u]["at"]}
+    used = {k for r in rows.values() for k in r["at"]}
+    cand = [k for k in stops if k in mine or k not in used]
+    title = x["zh"] + " | " + x["en"]
+    low = title.lower()
+    hit = []
+    for k in cand:
+        s = stops[k]
+        pos = [low.find(n.lower()) for n in [s["zh"], s["en"]] + s.get("names", []) if len(n) >= 2]
+        pos = [i for i in pos if i >= 0]
+        if pos:
+            hit.append((min(pos), k))
+    if hit:
+        ks = [k for _, k in sorted(hit)]
+        return ks, "自动：标题提到 " + "、".join(stops[k]["zh"] for k in ks)
+    if x.get("ll"):
+        near = sorted((km(x["ll"], stops[k]["ll"]), k) for k in cand)
+        if near and near[0][0] <= 50:
+            return [near[0][1]], "自动：YouTube 拍摄地点 %s 离 %s %d km" % (x.get("place") or x["ll"], stops[near[0][1]]["zh"], near[0][0])
+    if area(pid, stops, rows, yt):
+        return ["area-" + pid], "自动：只知道在播放列表 %s 的范围里" % next(z for p, z, _ in REGIONAL if p == pid)
+    return None, "no place: the playlist has no confirmed place yet, the title names none, YouTube has no recording location"
 
 def build():
     yt = json.load(open(YT, encoding="utf-8"))
     pl = json.load(open(PLACES, encoding="utf-8"))
-    stops, rows = pl["stops"], pl["videos"]
+    stops, rows = dict(pl["stops"]), pl["videos"]
     shorts = set(yt["playlists"].get(SHORTS, {}).get("videos", []))
     region_of = {}
     for i, (pid, zh, en) in enumerate(REGIONAL):
         for v in yt["playlists"].get(pid, {}).get("videos", []):
             region_of.setdefault(v, i)
     travel = [v for v in yt["videos"] if v in region_of and v not in shorts]
-    missing = [v for v in travel if v not in rows]
     problems, PENDING[:] = [], []
-    for v in missing:
-        x = yt["videos"][v]
-        PENDING.append("no place for %s %s (YouTube recording location: %s %s)\n  suggested row: \"%s\": { \"at\": [\"<stop>\"], \"why\": \"标题 …；YouTube 拍摄地点 %s\" }"
-                        % (v, x["zh"], x["place"] or "-", x["ll"] or "", v, x["place"] or "-"))
     for v, r in rows.items():
         if v not in yt["videos"]:
             PENDING.append("row for %s, which is not a public video now (deleted, made private, or not yet pulled): left off the map" % v)
@@ -160,30 +219,50 @@ def build():
         when = (yt["videos"].get(v, {}).get("recorded") or "")[:7] or r.get("when", "")
         if when and not re.match(r"^\d{4}-\d{2}$", when):
             problems.append("%s: bad month %s" % (v, when))
-    used = {s for r in rows.values() for s in r["at"]}
-    for s in stops:
-        if s not in used:
-            problems.append("stop %s has no video" % s)
     if problems:
         sys.exit("\n".join(problems))
+    # an episode with no row yet: placed by what it says itself (auto), and listed in PENDING for him to confirm
+    placed = {}
+    for v in travel:
+        if v in rows:
+            continue
+        pid = REGIONAL[region_of[v]][0]
+        at, why = auto(v, pid, yt, stops, rows)
+        x = yt["videos"][v]
+        if at is None:
+            PENDING.append("no place for %s %s: left off the map (%s)" % (v, x["zh"], why))
+            continue
+        for k in at:
+            if k.startswith("area-"):
+                stops[k] = area(k[5:], stops, rows, yt)
+        placed[v] = {"at": at, "why": why}
+        PENDING.append("placed automatically, to confirm: %s %s -> %s (%s)\n  row to confirm: \"%s\": { \"at\": %s, \"why\": \"标题 …\" }"
+                       % (v, x["zh"], ", ".join(at), why, v, json.dumps([k for k in at if not k.startswith("area-")] or ["<stop>"])))
+    used = {s for r in rows.values() for s in r["at"]}
+    for s in pl["stops"]:
+        if s not in used:
+            PENDING.append("stop %s has no confirmed episode yet" % s)
     eps = []
     for v in travel:
-        if v not in rows:
+        r = rows.get(v) or placed.get(v)
+        if not r:
             continue
-        x, r = yt["videos"][v], rows[v]
-        e = {"id": v, "zh": x["zh"], "en": r.get("en") or english(x["en"]), "at": r["at"], "r": region_of[v], "s": x["seconds"]}
+        x = yt["videos"][v]
+        e = {"id": v, "zh": x["zh"], "en": r.get("en") or english(x["en"]) or latin(x["zh"]) or x["zh"], "at": r["at"], "r": region_of[v], "s": x["seconds"]}
         when = (x["recorded"] or "")[:7] or r.get("when", "")
         if when:
             e["when"] = when
-        if not x["en"]:
+        if not x["en"] and r.get("en"):
             e["enMine"] = 1  # English title written for this page, not on YouTube
+        if v in placed:
+            e["auto"] = 1  # placed by build_vlogs.auto, not yet confirmed by him
         eps.append(e)
     eps.sort(key=lambda e: (e.get("when", ""), yt["videos"][e["id"]]["published"]), reverse=True)
     used_regions = sorted({e["r"] for e in eps})
     on_map = {s for e in eps for s in e["at"]}  # a stop whose only video is not public now is left out with it
     js = ("// Generated by tools/build_vlogs.py from tools/vlog_youtube.json and tools/vlog_places.json. Do not edit by hand.\n"
           "// EPISODES: newest trip first. at = stops (first is the main one), r = index into REGIONS, s = length in seconds,\n"
-          "// when = month of filming ('YYYY-MM'; absent when unknown).\n"
+          "// when = month of filming ('YYYY-MM'; absent when unknown), auto = placed from its title, location or playlist, to confirm.\n"
           "export const STOPS = " + json.dumps({k: {"zh": s["zh"], "en": s["en"], "ll": s["ll"], "in": s["in"]} for k, s in stops.items() if k in on_map}, ensure_ascii=False) + ";\n"
           "export const REGIONS = " + json.dumps([{"id": REGIONAL[i][0], "zh": REGIONAL[i][1], "en": REGIONAL[i][2]} for i in range(len(REGIONAL))], ensure_ascii=False) + ";\n"
           "export const EPISODES = [\n" + ",\n".join(json.dumps(e, ensure_ascii=False) for e in eps) + "\n];\n")

@@ -2305,9 +2305,69 @@
    "seconds": 25,
    "place": "",
    "ll": null
+  },
+  "YlTtq4C_TMA": {
+   "zh": "上海的 Costco 里有多中国？美食区菜单上还有哪两样？",
+   "en": "",
+   "published": "2026-12-05T20:00:15Z",
+   "recorded": "2026-11-02",
+   "seconds": 26,
+   "place": "",
+   "ll": null
+  },
+  "U_M_kx7pvJs": {
+   "zh": "杭州武林夜市11点就关门，我走到那儿已经11点多了，还开着吗？",
+   "en": "",
+   "published": "2026-12-06T20:00:14Z",
+   "recorded": "2026-10-29",
+   "seconds": 25,
+   "place": "",
+   "ll": null
+  },
+  "BAY8S_454bY": {
+   "zh": "危地马拉古都安提瓜：这座火山为什么叫「水火山」｜Antigua Guatemala",
+   "en": "Antigua, Guatemala: Why Is This Volcano Called the \"Water Volcano\"? [English Subtitles]",
+   "published": "2026-12-07T15:00:05Z",
+   "recorded": "2026-11-26",
+   "seconds": 739,
+   "place": "",
+   "ll": null
+  },
+  "aIKxchkdojU": {
+   "zh": "杭州文创店里一整面墙的冰箱贴，最后带走了哪几个？",
+   "en": "",
+   "published": "2026-12-07T20:00:00Z",
+   "recorded": "2026-10-29",
+   "seconds": 29,
+   "place": "",
+   "ll": null
+  },
+  "gzSxlAhvsZg": {
+   "zh": "玛雅人雕的狮子，长着一张猴子脸｜危地马拉·安提瓜",
+   "en": "",
+   "published": "2026-12-07T20:00:04Z",
+   "recorded": "2026-11-26",
+   "seconds": 33,
+   "place": "",
+   "ll": null
+  },
+  "Tkdui2_kLyY": {
+   "zh": "中午被云藏起来的火山｜危地马拉·安提瓜",
+   "en": "",
+   "published": "2026-12-08T20:00:07Z",
+   "recorded": "2026-11-26",
+   "seconds": 17,
+   "place": "",
+   "ll": null
   }
  },
  "playlists": {
+  "PLF-wsfoWAFfU": {
+   "title": "危地马拉·伯利兹 | Guatemala & Belize",
+   "videos": [
+    "BAY8S_454bY"
+   ]
+  },
   "PLKzEOy0WNb3o": {
    "title": "中国 | China",
    "videos": [
@@ -2421,10 +2481,15 @@
     "BLWpUeJb_WI",
     "kRouZp-TVSc",
     "pB1IS2cFEkU",
+    "YlTtq4C_TMA",
+    "U_M_kx7pvJs",
+    "aIKxchkdojU",
     "4vdQFQ14epE",
     "5-eT7Jnfs8E",
     "pPqz7e2Je74",
-    "11LZQV7Mtro"
+    "11LZQV7Mtro",
+    "gzSxlAhvsZg",
+    "Tkdui2_kLyY"
    ]
   },
   "PLXLQByaYUN2Y": {
