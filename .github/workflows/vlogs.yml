@@ -16,4 +16,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 tools/vlog_sync.py --check
+      - run: python3 -m unittest tests/test_vlogs_auto.py
       - run: python3 tools/cjk_subset.py --check

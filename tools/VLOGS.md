@@ -7,11 +7,13 @@ private) reaches all of them with one command.
 
 | File | What | Who writes it |
 |---|---|---|
-| `vlog_youtube.json` | Public facts pulled from YouTube: every public video (Chinese and English title, published, filmed, length, Studio location) and every public playlist with its videos in order. Private, unlisted and scheduled videos are never in it. | `build_vlogs.py --pull`, read-only, with youtube-manager's sign-in on this Mac. Never by hand. |
-| `vlog_places.json` | What only he can confirm: `stops` (places with coordinates) and, per episode, `videos[id]` = `{at: [stops], why: evidence, en?: English title, when?: 'YYYY-MM', trip?: 'YYYY-MM CODE'}`; `home.cards` = the four playlists shown as cards on the home page, each with the video whose thumbnail it uses. | By hand, from his answers. |
+| `vlog_youtube.json` | Public facts pulled from YouTube: every public video (Chinese and English title, published, filmed, length, Studio location) and every public playlist with its videos in order. Private, unlisted and scheduled videos are never in it. | `build_vlogs.py --pull`, read-only: every hour by the GitHub Action `vlogs-refresh.yml` (API key), or on this Mac with youtube-manager's sign-in. Never by hand. |
+| `vlog_places.json` | What only he can confirm: `stops` (places with coordinates; optional `names`, other spellings a title may use) and, per episode, `videos[id]` = `{at: [stops], why: evidence, en?: English title, when?: 'YYYY-MM', trip?: 'YYYY-MM CODE'}`; `home.cards` = the four playlists shown as cards on the home page, each with the video whose thumbnail it uses. | By hand, from his answers. |
 
 `build_vlogs.py` also holds `REGIONAL`: the travel playlists, their order and their short Chinese and English names (used by
-/vlogs/ and the home page). A new regional playlist is added there.
+/vlogs/ and the home page), and `OTHER`: the public playlists that are not travel. A new public playlist in neither list is a
+question (`kind: playlist`) until it is added to one: its episodes are not travel episodes before that (the Guatemala & Belize
+playlist was missing from `REGIONAL` until 2026-12-09, so episode 131 was not on /vlogs/).
 
 A travel episode = a public video in a `REGIONAL` playlist and not in the Shorts playlist.
 
@@ -43,6 +45,37 @@ public) is replaced, or removed when the trip has no public episode left:
 one episode → `yt('id')`; several in one regional playlist → `from(first, PL.region)` (the playlist, opened at the first of
 them); otherwise the first episode. A new regional playlist gets its entry in `const PL`.
 
+## Automatic: new videos reach the site within the hour
+
+The GitHub Action `.github/workflows/vlogs-refresh.yml` runs every hour (and by hand: Actions → vlogs refresh → Run workflow):
+it pulls with the repository secret `YOUTUBE_API_KEY` (public data only), runs `vlog_sync.py --offline --site-only`
+(/vlogs/ and the home page; not /trip/, which needs scratch-map), and commits to `master` only when a file changed. A push
+to `master` deploys.
+
+- **A new travel episode with no row** is put on the map at once by `build_vlogs.auto`, from what the episode itself says, first
+  that answers: (1) the stops its Chinese or English title names (`zh`, `en` or `names`), (2) YouTube Studio's recording
+  location within 50 km of a stop, (3) one pin for its playlist's region, at the centre of the region's confirmed places and
+  named as the region. Only the region's own stops and stops no episode uses yet count, so stops for coming episodes can be
+  added ahead (as for Guatemala & Belize). Episodes placed this way carry `auto: 1` in `episodes.js`; the daily run still asks
+  him (`questions`, with `auto` and `auto_why`), and his row replaces the automatic place.
+- **Nothing answers** (a brand-new region with no confirmed place, no place in the title, no recording location): the episode
+  stays off /vlogs/ (counted on the home page) and is a question; the build never fails for it.
+- **The run fails (red, GitHub emails him)** only when he must look: the key is wrong (nothing written); more than 5 public
+  videos would go at once (nothing written); the pages cannot be generated (nothing committed); or the pages changed but the
+  check found an error, such as a /trip/ link to a video made private (committed, so the video leaves the pages; /trip/ is fixed
+  on the Mac). YouTube unreachable or out of quota only warns, and the next hour tries again.
+- **Quota:** about 40 units a run, ~1,000 a day of the 10,000 a Google Cloud project gets. Use a project of its own for the key,
+  not youtube-manager's, so the site never takes quota from uploads.
+
+### The key (once)
+
+1. https://console.cloud.google.com → a new project (e.g. `yizhouyu-site`) → APIs & Services → Library → **YouTube Data API v3**
+   → Enable.
+2. APIs & Services → Credentials → Create credentials → API key; Edit → API restrictions → Restrict key → YouTube Data API v3.
+3. `gh secret set YOUTUBE_API_KEY -R yizhouyu/yizhouyu.github.io` (paste the key), then Actions → vlogs refresh → Run workflow.
+
+Without the secret the Action does nothing (a notice), and everything works by hand as below.
+
 ## The command
 
 ```bash
@@ -60,7 +93,7 @@ behind `origin/main`). After `visited.js` changes there: commit it there (branch
 ### A new episode, by hand
 
 1. `python3 tools/vlog_sync.py --plan` lists it under `questions` (`kind: place`) with hints: YouTube Studio's location, the
-   youtube-manager project (`episode`), its playlists.
+   youtube-manager project (`episode`), its playlists, and where the page shows it meanwhile (`auto`, `auto_why`).
 2. Ask him where it was filmed and, if the question is `kind: trip`, which trip it belongs to. Do not guess.
 3. Add his answer to `vlog_places.json`: a stop if the place is new (`{zh, en, ll: [lat, lng], in: 'US-CA' | 'MEX' | …}`),
    and the row `"<id>": {"at": ["<stop>"], "why": "<evidence>"}` (plus `en` when YouTube has no English title, `trip` when asked).
@@ -74,14 +107,16 @@ Errors (exit 1, block the pull request):
 - `vlogs/episodes.js` or the home Vlogs section differs from what the catalog generates;
 - a /trip/ link points to a video or playlist that is not public.
 
-Warnings (exit 0; the daily run turns them into questions): a travel episode with no place, an episode whose trip is unknown
+Warnings (exit 0; the daily run turns them into questions): a public playlist that is neither travel nor known as not travel,
+a travel episode with no confirmed place, an episode whose trip is unknown
 or ambiguous, a trip that has episodes but no link on /trip/ yet (scratch-map not synced).
 
 ## When something goes wrong
 
 - **YouTube cannot be reached** (quota, sign-in, network): the pull stops before writing anything; the old catalog stays. The
   daily run only reports it.
-- **No place for a new episode:** it stays off /vlogs/ and /trip/ until he answers; everything else still updates.
+- **No place for a new episode:** /vlogs/ shows it where `auto` puts it (see "Automatic" above), /trip/ links it only once he
+  has answered; everything else still updates.
 - **A video made private, deleted, or still scheduled:** the next pull leaves it out, so it disappears from /vlogs/, the
   counts and the playlists' chips; a /trip/ link to it is replaced or removed; the check fails until that is done.
 
