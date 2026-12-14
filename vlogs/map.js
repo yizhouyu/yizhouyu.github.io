@@ -5,6 +5,8 @@
 const KMAX = 60;       // how far in, relative to the whole map
 const FOCUS_MAX = 8;   // how far in choosing a region goes, relative to the whole map
 const MERGE = 34;      // pins closer than this many screen pixels become one (about two of the biggest pins side by side)
+const NEAR = 6;        // from this zoom on (relative to the whole map: a country, as choosing China gives, or a state) every place
+const MERGE_NEAR = 12; // has its own pin, merged only with a place it would almost cover, and its name beside it
 const FONT_NUM = '700 12px system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif';
 const FONT_LABEL = '600 11.5px system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif';
 
@@ -14,7 +16,7 @@ export function createPinMap(canvas, opt) {
   let selLand = null; // the state or country that was tapped (its name is in the card)
   const probe = document.createElement('canvas').getContext('2d'); // for hit-testing shapes, never drawn
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
-  let clusters = [], raf = 0, anim = null, coarse = false, idle = 0;
+  let clusters = [], labels = [], raf = 0, anim = null, coarse = false, idle = 0;
   const view = { touched: false };
 
   function area() {
@@ -43,14 +45,16 @@ export function createPinMap(canvas, opt) {
     ty = Math.min(ch - m, Math.max(m - scene.H * k, ty));
   }
 
+  // how close (screen pixels) two pins may come before they merge, at zoom kk
+  const mergeAt = kk => kk >= kMin * NEAR * 0.999 ? MERGE_NEAR : MERGE;
   // pins -> clusters at the current zoom: the pins with the most episodes claim first, the others join the nearest claim of the
   // same group (p.g: a region or a country), so a numbered pin never mixes two regions
   function cluster() {
     const order = pins.slice().sort((a, b) => b.n - a.n || (a.key < b.key ? -1 : 1));
-    const out = [];
+    const out = [], merge = mergeAt(k);
     for (const p of order) {
       const sx = p.x * k + tx, sy = p.y * k + ty;
-      let best = null, bd = MERGE;
+      let best = null, bd = merge;
       for (const c of out) { if (c.g !== p.g) continue; const d = Math.hypot(c.sx - sx, c.sy - sy); if (d < bd) { bd = d; best = c; } }
       if (best) { best.pins.push(p); for (const e of p.eps) best.eps.add(e); }
       else out.push({ sx, sy, g: p.g, pins: [p], eps: new Set(p.eps) });
@@ -154,6 +158,28 @@ export function createPinMap(canvas, opt) {
       }
     }
     ctx.globalAlpha = 1;
+    // zoomed in to a country or a state: each place's name beside its pin (in the page's language), on one line, where it
+    // covers no pin, no other name and stays on screen (right, left, above, below); where none of these is free, no name
+    labels = [];
+    if (opt.pinName && k >= kMin * NEAR * 0.999 && !coarse) {
+      ctx.font = FONT_LABEL; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+      const taken = [], h = 14, gap = 5, { p: pd } = area(); // inside the padding: clear of the zoom buttons
+      const clear = (x, y, w) => x >= Math.max(2, pd.l) && y >= 2 && x + w <= cw - Math.max(2, pd.r) && y + h <= ch - 2 &&
+        !clusters.some(c => c.sx + c.r + 2 > x && c.sx - c.r - 2 < x + w && c.sy + c.r + 2 > y && c.sy - c.r - 2 < y + h) &&
+        !taken.some(b => b[0] < x + w + 4 && b[2] + 4 > x && b[1] < y + h && b[3] > y);
+      for (const c of clusters.slice().sort((a, b) => b.n - a.n)) {
+        if (!c.key) continue;
+        const nm = opt.pinName(c.key); if (!nm) continue;
+        const w = ctx.measureText(nm).width, d = c.r + gap;
+        const spot = [[c.sx + d, c.sy - h / 2], [c.sx - d - w, c.sy - h / 2], [c.sx - w / 2, c.sy - d - h], [c.sx - w / 2, c.sy + d]].find(([x, y]) => clear(x, y, w));
+        if (!spot) continue;
+        const [x, y] = spot; taken.push([x, y, x + w, y + h]); labels.push({ key: c.key, name: nm, x, y, w, h });
+        ctx.globalAlpha = selKeys.size && !chosen(c) ? 0.55 : 1;
+        ctx.lineWidth = 3; ctx.strokeStyle = th.halo; ctx.strokeText(nm, x, y + h / 2);
+        ctx.fillStyle = th.label; ctx.fillText(nm, x, y + h / 2);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
   const redraw = () => { if (!raf) raf = requestAnimationFrame(draw); };
   const settle = () => { clearTimeout(idle); idle = setTimeout(() => { coarse = false; redraw(); }, 140); };
@@ -265,7 +291,8 @@ export function createPinMap(canvas, opt) {
   // how many groups these pins make at zoom kk (the same merging as cluster(), on these pins only)
   function groupsAt(keys, kk) {
     const ps = pins.filter(p => keys.includes(p.key)).sort((a, b) => b.n - a.n || (a.key < b.key ? -1 : 1)), out = [];
-    for (const p of ps) { const x = p.x * kk, y = p.y * kk; if (!out.some(c => Math.hypot(c[0] - x, c[1] - y) < MERGE)) out.push([x, y]); }
+    const merge = mergeAt(kk);
+    for (const p of ps) { const x = p.x * kk, y = p.y * kk; if (!out.some(c => Math.hypot(c[0] - x, c[1] - y) < merge)) out.push([x, y]); }
     return out.length;
   }
   // zoom in on a numbered pin: the smallest step at which it comes apart, and a little more so the parts read as separate pins;
@@ -323,6 +350,6 @@ export function createPinMap(canvas, opt) {
     home(ms) { if (!scene) return; const b = scene.frame || [0, 0, scene.W, scene.H]; const f = fitBox(b, 1); view.touched = false; go(f, ms == null ? 360 : ms); },
     zoomBy(f) { const { p, aw, ah } = area(); zoomAt(f, p.l + aw / 2, p.t + ah / 2); },
     redraw,
-    state: () => ({ k, kMin, tx, ty, cw, ch, clusters: clusters.map(c => ({ x: c.sx, y: c.sy, r: c.r, n: c.n, keys: c.keys })) }),
+    state: () => ({ k, kMin, tx, ty, cw, ch, clusters: clusters.map(c => ({ x: c.sx, y: c.sy, r: c.r, n: c.n, keys: c.keys })), labels: labels.slice() }),
   };
 }

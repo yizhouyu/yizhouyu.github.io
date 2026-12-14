@@ -179,6 +179,8 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
 .facts > div + div { border-left: 1px solid var(--line); padding-left: 20px; }
 .facts b { display: block; margin-top: 6px; font: 800 18px/1.25 var(--font); }
 .facts b[hidden] { display: none; }
+.facts .gc-wait > * { visibility: hidden; }  /* "Read by" until its live count arrives (site.js) */
+.facts b:not([hidden]) + .gc-fallback { display: none; }  /* the blank line that held its height goes as the number comes */
 .cover { border-bottom: 1px solid var(--line); background: var(--bg-2); }
 .cover img { width: 100%; aspect-ratio: 21 / 8; object-fit: cover; }
 

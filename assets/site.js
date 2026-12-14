@@ -266,11 +266,17 @@
     rt.textContent = Math.max(1, Math.ceil(words / 200)) + ' min';
   }
 
-  /* Hide the dash fallback once the live view count arrives */
+  /* "Read by": the cell keeps its place but stays invisible (class gc-wait, a blank line holding its height) until the live
+     view count arrives, then shows label and number together; no dash, nothing moves. If the count never comes (offline,
+     blocked), the cell stays empty. */
   var facts = document.querySelector('.facts');
-  if (facts) new MutationObserver(function () {
+  if (facts) new MutationObserver(function (_, obs) {
     var b = facts.querySelector('[data-gc-path]');
-    if (b && !b.hidden) { var f = facts.querySelector('.gc-fallback'); if (f) f.remove(); }
+    if (b && !b.hidden) {
+      var f = facts.querySelector('.gc-fallback'); if (f) f.remove();
+      if (b.parentNode.classList) b.parentNode.classList.remove('gc-wait');
+      obs.disconnect();
+    }
   }).observe(facts, { attributes: true, subtree: true });
 
   /* Giscus comments (repo yizhouyu/blog-comments, mapped by pathname) */

@@ -116,7 +116,7 @@ Every public travel vlog of the channel (Yizhou的一周), pinned where it was f
 
 Every video of the channel the site shows (/vlogs/, the home Vlogs section and its counts, the vlog links on /trip/) is generated from one catalog: `tools/vlog_youtube.json` (pulled from YouTube, never by hand) + `tools/vlog_places.json` (where each episode was filmed, confirmed by him). Full guide: `tools/VLOGS.md`.
 
-- Never hand-edit a video link, thumbnail or the "N+ travel vlogs" counts; change the catalog and run `python3 tools/vlog_sync.py` (同步视频). `--check` runs in GitHub Actions on every pull request.
+- Never hand-edit a video link, thumbnail or the "N travel vlogs" counts; change the catalog and run `python3 tools/vlog_sync.py` (同步视频). `--check` runs in GitHub Actions on every pull request.
 - A new episode's place, and its trip when it cannot be worked out, are asked of him, never guessed. Until he answers, /vlogs/ shows it where its own title, recording location or playlist puts it (`auto: 1`), never at a place picked by an agent.
 - /trip/ links are written into the rows of his trips in scratch-map's `visited.js` (the template's code knows nothing of the catalog), then published with `tools/sync_trip.py`.
 - The daily Orca automation 「YouTube 发布后跟进」 runs `--plan` and asks him about new episodes; its step is in `tools/VLOGS.md`.
