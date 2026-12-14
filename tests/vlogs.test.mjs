@@ -216,8 +216,8 @@ for (const [name, opts] of [['desktop', DESKTOP], ['phone', PHONE]]) {
       ({ page, ctx } = await open(opts, 'lang=zh&theme=' + theme));
       await page.evaluate(() => window.__vlogs.openStop('santa-fe', {}));
       const txt = await page.evaluate(() => {
-        const skipSel = '.tt'; // the titles of the videos, as they are on YouTube
-        const walk = n => n.nodeType === 3 ? (n.parentElement.closest(skipSel) || n.parentElement.closest('[hidden]') ? '' : n.textContent) : /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.nodeName) ? '' : [...n.childNodes].map(walk).join(' ');
+        const skipSel = '.tt'; // the titles of the videos, as they are on YouTube (a closed dialog is not shown: the text for crawlers in About)
+        const walk = n => n.nodeType === 3 ? (n.parentElement.closest(skipSel) || n.parentElement.closest('[hidden], dialog:not([open])') ? '' : n.textContent) : /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.nodeName) ? '' : [...n.childNodes].map(walk).join(' ');
         return walk(document.body) + ' ' + [...document.querySelectorAll('[aria-label],[title]')].map(e => (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '')).join(' ');
       });
       const names = w => !/^(YouTube|Yizhou|EN|English|yizhouyu\.dev|Belleayre|El|Yunque|Punaluʻu|JavaScript)$/.test(w);

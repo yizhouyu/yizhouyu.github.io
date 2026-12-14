@@ -339,7 +339,7 @@ W = {
         title=lambda a, n, p: "%s旅行视频：%s拍的 %d 集" % (a, W["zh"]["places"](p), n),
         h1=lambda a: "%s旅行视频" % a,
         lede=lambda a, n, p, r: "YouTube 频道「Yizhou的一周」在%s %s拍的 %d 集旅行视频%s。点标题在 YouTube 上看。" % (a, W["zh"]["places"](p), n, "，" + r if r else ""),
-        span=lambda a, b: W["zh"]["month"](a) if a == b else "%s到%s" % (W["zh"]["month"](a), W["zh"]["month"](b)),
+        span=lambda a, b: W["zh"]["month"](a) if a == b else "%s到 %s" % (W["zh"]["month"](a), W["zh"]["month"](b)),
         desc=lambda a, n, names, more: "在%s拍的 %d 集旅行视频：%s%s。每集写着拍摄的地方、月份和时长，点开在 YouTube 上看。" % (
             a, n, "、".join(names), "等 %d 个地方" % (len(names) + more) if more else ""),
         trip=lambda a: "「我们去过的地方」上的%s" % a, visa=lambda a: "去%s的签证规定：中国护照、美签、绿卡" % a,
