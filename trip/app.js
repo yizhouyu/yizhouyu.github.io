@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=d41beb20';
-import { T } from './i18n.js?v=d41beb20';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=d41beb20';
-import { createMap } from './map.js?v=d41beb20';
-import * as M from './mine.js?v=d41beb20';
-import { SITE } from './site.js?v=d41beb20';
-import { track, visit, configured } from './track.js?v=d41beb20';
+import { TRIPS, HOME } from './visited.js?v=abfad96d';
+import { T } from './i18n.js?v=abfad96d';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=abfad96d';
+import { createMap } from './map.js?v=abfad96d';
+import * as M from './mine.js?v=abfad96d';
+import { SITE } from './site.js?v=abfad96d';
+import { track, visit, configured } from './track.js?v=abfad96d';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -271,6 +271,9 @@ function dateLine(id) {
   const bits = v.some(r => r.home) ? [t.tag.home] : [];
   if (dated.length > 6) bits.push(when(Object.assign({}, dated[dated.length - 1], { to: null })) + ' – ' + when(Object.assign({}, dated[0], { to: null })) + ' · ' + t.times(dated.length));
   else for (const r of dated) bits.push(when(r) + (r.who && mixed ? (S.lang === 'zh' ? '（' + whoTag(r) + '）' : ' (' + whoTag(r) + ')') : ''));
+  // the place is in the colour of both of us because of a row with no date (each of us has been): say so, or the line names
+  // only the trips one of us made ("Oct–Nov 2026 (I went)") under the colour of both
+  if (dated.length && cur(id).kind === 'each' && kindOf(v.filter(r => r.home || when(r))) !== 'each') bits.push(t.eachToo);
   return bits.join(t.sep);
 }
 const tags = id => { // the small labels after a name: home, a place only one of us has been, a US territory
@@ -309,7 +312,7 @@ function card() {
   if (S.view === 'world' && flag(id)) nm.append(flag(id));
   nm.append(name(id));
   for (const g of tags(id)) nm.append(el('small', 'tag', g));
-  const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
+  const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = closeCard;
   // on a phone the sheet starts small, just under the map; this button stretches it to the top bar and back
   const up = el('button', 'tall', tall ? '⌄' : '⌃'); up.type = 'button'; up.setAttribute('aria-label', tall ? t.collapse : t.expand); up.onclick = () => { tall = !tall; card(); };
   h.append(el('i', 'sw w-' + cat(id)), nm, up, x); c.append(h);
@@ -345,7 +348,11 @@ function filters() {
     return;
   }
   $('#who').hidden = false; $('#filters').classList.remove('alone');
-  for (const p of ['me', 'wife']) { const b = $('#p-' + p); b.classList.toggle('on', S[p]); b.setAttribute('aria-pressed', S[p] ? 'true' : 'false'); b.querySelector('span').textContent = t.person[p]; }
+  for (const p of ['me', 'wife']) {
+    const b = $('#p-' + p), last = S[p] && !S[p === 'me' ? 'wife' : 'me'];
+    b.classList.toggle('on', S[p]); b.setAttribute('aria-pressed', S[p] ? 'true' : 'false'); b.querySelector('span').textContent = t.person[p];
+    if (last) { b.setAttribute('aria-disabled', 'true'); b.title = t.lastOn; } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+  }
   $('#who').setAttribute('aria-label', t.whoLabel);
   // only the years that have something to show on this map for whoever is switched on
   const keep = S.year, years = [];
@@ -353,6 +360,9 @@ function filters() {
     // (on the world map a year counts only if we went somewhere other than the country we live in)
     S.year = y; if (scenes[S.view].feats.some(f => f.pid && !f.part && shown(f.pid) && (S.view !== 'world' || f.pid !== HOME))) years.push(y);
   }
+  // a single year is no choice: the map of China had only 2026 (most of its rows have no date), and picking it hid nearly all
+  // of the map as if nothing else had happened there; the list of years shows only when there are two or more
+  if (years.length < 2) years.length = 0;
   S.year = years.includes(keep) ? keep : '';
   const sel = $('#year'); sel.textContent = '';
   for (const y of [''].concat(years)) { const o = el('option', '', y || t.allTime); o.value = y; sel.append(o); }
@@ -398,17 +408,26 @@ function pickNote(f) { // the bar above the list is always there: a hint, or the
   if (f.cap) msg.append(el('span', 'pcap', capLine(f, true)));
   msg.title = fname(f) + ' · ' + (o && o.st ? t.notHere : t.notYet) + (f.cap ? '\n' + capLine(f, true) : '');
   p.append(msg);
-  const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
+  const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = closeCard;
   p.append(x);
 }
 let picked = null; // the shape under the last tap (may be a place we have not been to)
 // The click that follows a touch on the map must not land on whatever is under the finger afterwards: ignore it.
 let lastPick = 0;
 let more = false; // a country's long card is showing every trip, not just the latest five
+// where the map was before a place flew it in, and how many times the visitor had moved it then: closing the place's card (its
+// × or Esc) flies back there, unless the visitor has moved the map since (then it stays where they put it)
+let before = null;
+function closeCard() {
+  const b = before; select(null);
+  if (b && map.moves() === b.n) map.flyView(b.v);
+}
 function select(id, fly, feat) { // nothing scrolls and nothing changes size: the map keeps its place, the list keeps its rows
   const sc = scenes[S.view];
   more = false;
   picked = feat || (id ? sc.byPid.get(id) : null) || null;
+  if (!picked) before = null;
+  else if (fly && !before) before = { v: map.getView(), n: map.moves() };
   S.sel = picked ? (picked.pid || null) : null;
   map.setSel(picked);
   list(); card(); pickNote(picked); url();
@@ -448,7 +467,7 @@ function fitKey(lg, l1, foil) {
   if (foil) { foil.remove(); if (!over()) return; l1.append(foil); }
   lg.classList.add('two');
 }
-function refilter() { if (S.sel && !shown(S.sel)) { S.sel = null; picked = null; map.setSel(null); } update(); }
+function refilter() { if (S.sel && !shown(S.sel)) { S.sel = null; picked = null; before = null; map.setSel(null); } update(); }
 function texts() {
   t = T[S.lang];
   document.documentElement.lang = S.lang === 'zh' ? 'zh-Hans' : 'en';
@@ -547,7 +566,7 @@ function setView(v) {
   if (v === S.view) return;
   track('switch_view', { to: v, from: S.view }, [v]);
   closePop(true);
-  S.view = v; S.sel = null; picked = null;
+  S.view = v; S.sel = null; picked = null; before = null;
   fitStage();
   map.setScene(scenes[v]);
   update(); play(1500);
@@ -698,7 +717,7 @@ function minePick(f) { // a shared map: the bar above the list says the place ju
   if (!f) { p.append(el('span', 'hint', t.mine.viewHint)); return; }
   if (S.view === 'world' && f.pid && flag(f.pid)) p.append(flag(f.pid));
   p.append(el('b', '', fname(f)), el('span', '', f.pid ? status(f.pid) : t.notYet));
-  const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => select(null);
+  const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = closeCard;
   p.append(x);
 }
 function copy(text, done) {
@@ -1154,7 +1173,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=d41beb20', 'data/places.json?v=d41beb20', 'data/us-states.json?v=d41beb20', 'data/cn-provinces.json?v=d41beb20', 'data/capitals.json?v=d41beb20', 'data/aliases.json?v=d41beb20'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=abfad96d', 'data/places.json?v=abfad96d', 'data/us-states.json?v=abfad96d', 'data/cn-provinces.json?v=abfad96d', 'data/capitals.json?v=abfad96d', 'data/aliases.json?v=abfad96d'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -1197,14 +1216,15 @@ async function start() {
 
   for (const v of ['world', 'us', 'cn']) $('#t-' + v).onclick = () => setView(v);
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6); $('#zh').onclick = () => { select(null); map.home(); };
-  for (const p of ['me', 'wife']) $('#p-' + p).onclick = () => { // at least one person stays on: switching off the last one switches both on
-    S[p] = !S[p]; if (!S.me && !S.wife) S.me = S.wife = true;
+  for (const p of ['me', 'wife']) $('#p-' + p).onclick = () => { // at least one person stays on: the last one cannot be switched off
+    if (S[p] && !S[p === 'me' ? 'wife' : 'me']) return; // (it used to switch both back on, which also undid the year and the kind picked)
+    S[p] = !S[p];
     track('toggle_person', { person: p, on: S[p] ? 'on' : 'off' }, [p, S[p] ? 'on' : 'off']); // the state after the press
     if (S.only && S.only !== 'both' && !S[S.only]) S.only = '';
     refilter();
   };
   $('#year').onchange = e => { S.year = e.target.value; track('pick_year', { year: S.year || 'all', view: S.view }, [S.year || 'all']); refilter(); };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').open) { if (pop) closePop(); else if (picked) select(null); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').open) { if (pop) closePop(); else if (picked) closeCard(); } });
   $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('been.lang', S.lang); track('switch_lang', { to: S.lang }, [S.lang]); update(); if ($('#about').open) about(); };
   $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); update(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());

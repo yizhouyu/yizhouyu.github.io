@@ -73,7 +73,7 @@ export const T = {
     kicker: '旅行地图',
     tabs: { world: '世界', us: '美国', cn: '中国' }, tabsLabel: '选一张地图',
     unit: { world: '个国家和地区', us: '/ 50 个州', cn: '/ 34 个省级行政区' },
-    person: { me: '我', wife: '太太' }, whoLabel: '看谁去过的地方',
+    person: { me: '我', wife: '太太' }, whoLabel: '看谁去过的地方', lastOn: '至少留一个人',
     allTime: '所有时间', yearLabel: '看哪一年', inYear: y => `${y} 年：`,
     source: '做一张自己的', sourceGoOn: '接着做你的图',
     sub: (v, s, yr, short) => { // short: a phone with a short screen (the head must fit in two lines)
@@ -99,7 +99,7 @@ export const T = {
     capital: (v, kind) => v === 'us' ? '首府' : v === 'cn' ? '省会' : kind === 'terr' ? '首府' : kind === 'seat' ? '政府所在地' : '首都',
     cityState: '城邦',
     legend: { both: '都去过', me: '只有我', wife: '只有太太', foil: '还没去过' },
-    eachNote: '两人都去过，不是同一趟', hint: '点一个地方，看去过几次、哪年哪月',
+    eachNote: '两人都去过，不是同一趟', eachToo: '两人都去过', hint: '点一个地方，看去过几次、哪年哪月',
     // the search box over the map: it finds the places of the map that is showing (countries, states or provinces)
     search: { ph: { world: '搜国家或地区', us: '搜州', cn: '搜省级行政区' }, open: '搜索', clear: '清除', none: '没有找到这个地方。', outside: '当前筛选之外' },
     makeCta: '做一张自己的', makeGoOn: n => '接着做你的图' + (n ? ' · ' + n : ''), makeGoOnShort: n => '你的图' + (n ? ' · ' + n : ''), // a map started in this browser (n places marked); short: a phone, beside the tabs
@@ -194,7 +194,7 @@ export const T = {
     tabs: { world: 'World', us: 'USA', cn: 'China' }, tabsLabel: 'Choose a map',
     unit: { world: 'countries & territories', us: '/ 50 states', cn: '/ 34 provinces' },
     unit1: { world: 'country or territory' }, // the big count of exactly one (the others read "1 / 50 states", which is right)
-    person: { me: 'Me', wife: 'My wife' }, whoLabel: 'Whose places to show',
+    person: { me: 'Me', wife: 'My wife' }, whoLabel: 'Whose places to show', lastOn: 'At least one of us stays on',
     allTime: 'All time', yearLabel: 'Year', inYear: y => `In ${y}: `,
     source: 'Make your own map', sourceGoOn: 'Continue your map',
     sub: (v, s, yr, short) => {
@@ -220,7 +220,7 @@ export const T = {
     cityState: 'city-state',
     legend: { both: 'Both of us', me: 'Only me', wife: 'Only my wife', foil: 'Not been to yet' },
     legendShort: { both: 'Both', me: 'Me only', wife: 'Wife only', foil: 'Not yet' }, // on a phone
-    eachNote: 'Both been, on separate trips', hint: 'Tap a place to see when we went',
+    eachNote: 'Both been, on separate trips', eachToo: 'both of us have been', hint: 'Tap a place to see when we went',
     search: { ph: { world: 'Search countries and territories', us: 'Search states', cn: 'Search provinces' }, open: 'Search', clear: 'Clear', none: 'No place by that name.', outside: 'Outside the current filter' },
     makeCta: 'Make your own', makeGoOn: n => 'Continue your map' + (n ? ' · ' + n : ''), makeGoOnShort: n => 'Your map' + (n ? ' · ' + n : ''),
     replay: 'Play again', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomHome: 'Whole map',
