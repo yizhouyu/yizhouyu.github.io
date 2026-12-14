@@ -35,6 +35,7 @@ const rb = (i) => { const d = S.vals[i], n = P.bars(d); S.held ||= []; const o =
 const both2 = () => S.dual && S.dual.mode === "x" && S.vals2.length === S.vals.length, mEff = (i) => both2() ? Math.max(P.mbps(S.vals[i], "5"), P.mbps(S.vals2[i], "2.4")) : P.mbps(S.vals[i], S.band), bEff = (i) => both2() ? Math.max(rb(i), P.bars(S.vals2[i])) : rb(i), weakNow = () => { if (!both2()) return weakestOf(S, S.vals); let k = -1; S.rooms.forEach((r, i) => { if (r.counted && (k < 0 || mEff(i) < mEff(k))) k = i; }); return k; };
 const wordOf = (m) => t.words[P.grade(m)], word = (i, d, b) => { const w = (S.heldW ||= {}), k = b + i, g = P.grade(P.mbps(d, b)), o = w[k]; if (o == null || (P.grade(P.mbps(d - 1.3, b)) !== o && P.grade(P.mbps(d + 1.3, b)) !== o)) w[k] = g; return t.words[w[k]]; };
 const ready = () => eng && eng.n - S.bornAt > 2900 && (!S.dual || !eng2 || eng2.n > 2300); // numbers are shown once the waves have filled the home
+const filled = () => !eng ? 0 : Math.floor(100 * Math.min(1, (eng.n - S.bornAt) / 2900, S.dual && eng2 ? eng2.n / 2300 : 1)); // how far the waves have got, for the words while they fill
 const barsSVG = (n) => `<svg class="b" viewBox="0 0 23 18" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<rect x="${i * 6}" y="${12 - i * 4}" width="4" height="${6 + i * 4}" class="${i < n ? "on" : ""}"/>`).join("")}</svg>`;
 const join = (a) => a.length < 2 ? a.join("") : lang === "zh" ? a.join("、") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 const doorsAsBuilt = () => PLANS[S.planId] && S.plan.feats.every((f, i) => !!f.open === !!PLANS[S.planId].feats[i].open), known = (b = S.band) => ORDER.includes(S.planId) && doorsAsBuilt() ? (GOALS[S.planId] || {})[b] || null : null, goal = () => (GOALS[S.planId] || {})[S.band] || null, need = () => { const g = goal(); return g && g[0] - 1.2 > P.BAR_AT[3] ? 4 : 3; }, video = () => S.band === "5" && !S.dual && OPENERS.includes(S.planId), fine_ = (i) => video() ? P.grade(mEff(i)) >= 3 : bEff(i) >= need(), possible = () => { const g = goal(); return !g || P.bars(g[0] - .3) >= 3; }; // the goal fits the home: 4 bars where one router can do it, else 3
@@ -151,7 +152,7 @@ function goalCheck() { // the small game: every room at 3 bars, by hand. The wor
 }
 function readout() { // one small square per room, and the weakest room
   const R = $("read"); if (!S.vals.length || S.searching || S.mode === "edit") { if (S.mode === "edit" || S.searching) R.innerHTML = ""; return; } const g = need(), vd = video(), c = counted(), put = (h) => { if (R._h !== h || !R.firstChild) { R.innerHTML = h; R._h = h; } };
-  const pips = (f) => `<div class="pips" aria-hidden="true">${c.map((r) => `<i class="${f(r) ? "on" : ""}"></i>`).join("")}</div>`; if (!ready()) return put(`${pips(() => 0)}<div class="sub prog"><span>${t.arriving}</span></div><div class="big"><span>&nbsp;</span></div><div class="sub"><span>&nbsp;</span></div>`);
+  const pips = (f) => `<div class="pips" aria-hidden="true">${c.map((r) => `<i class="${f(r) ? "on" : ""}"></i>`).join("")}</div>`; if (!ready()) return put(`${pips(() => 0)}<div class="sub prog"><span>${t.arriving} ${filled()}%</span></div><div class="big"><span>&nbsp;</span></div><div class="sub"><span>&nbsp;</span></div>`);
   const k = weakNow(); if (k < 0) return put(""); const n = bEff(k), m = mEff(k), ok = c.filter((r) => fine_(r.index)).length, a = S.answer, gr = P.grade(m), live = a && !a.won && a.at === "free" ? Math.round(100 * m / Math.max(a.mB, .1)) : 0, lt = (x) => x.replace("<", "&lt;"), by = both2() ? (P.mbps(S.vals[k], "5") >= P.mbps(S.vals2[k], "2.4") ? t.b5 : t.b24) : "";
   put(`${pips((r) => fine_(r.index))}<div class="sub prog"><span>${vd ? t.goalV(ok, c.length) : t.goal(ok, c.length, g)}</span></div><div class="big"><span>${roomName(S.rooms[k])}<small>${t.weakest}</small></span><em class="${gr < 2 ? "low" : ""}">${barsSVG(n)}${t.bars(n)}</em></div><div class="sub"><span>${t.grades[gr]}${by ? `, ${by}` : ""}</span><b>${lt(fmt(m))} ${t.mbps}${live ? ` (${live >= 97 ? t.found : t.live(live)})` : ""}</b></div>`);
 }
@@ -295,17 +296,21 @@ function moveThing(k, [x, y]) { // only a small rectangle of the wall map change
 function tapWall() { const w = S.plan.walls[0], s = S.sc; w.m = MATS[(MATS.indexOf(w.m) + 1) % MATS.length]; if (!s.tried.includes(w.m)) s.tried.push(w.m); s.held = 0; touched(); setWalls(); ink(); scenePanel(); saveHash(); }
 
 // ---------- the wave loop
-const SETTLE = 3400; let also = null, read2 = 0, last = 0, slow = 0, frames = 0, readAt = 0, tickAt = 0, numAt = 0, factAt = 0, stuck = 0; export const stats = { frames: 0, t0: performance.now() };
+const SETTLE = 3400; let also = null, read2 = 0, last = 0, slow = 0, frames = 0, readAt = 0, tickAt = 0, numAt = 0, factAt = 0, stuck = 0, paintAt = 0; export const stats = { frames: 0, t0: performance.now() };
 function wake() { if (eng) S.settledAt = eng.n + SETTLE; if (eng2) S.settled2 = eng2.n + SETTLE; }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(100, now - last || 16); last = now; frames++; stats.frames++; if (document.hidden || !eng || eng.lost) return;
   if (!S.searching) {
     slow = slow * .9 + dt * .1; const cap = Math.max(4, Math.round(Math.min(40, dt) * (calm ? 2 : ready() ? .92 : 2))); // as many wave steps per frame as this device can afford
-    if (slow > 26) S.stepsPF = Math.max(4, S.stepsPF - 1); else if (frames % 6 === 0 && S.stepsPF < cap) S.stepsPF++; if (S.stepsPF > cap + 2) S.stepsPF = cap;
-    stuck = S.stepsPF <= 4 && slow > 34 ? stuck + 1 : 0; if (stuck > 90 && eng.tier === 0) { stuck = 0; lighter(); }
+    // a slow device (drawing alone eats the frame): while the waves fill the home, or settle after a move, draw them a few times a second and spend the rest on the waves
+    if (!ready()) { if (!S.fillT) S.fillT = now; } else S.fillT = 0; if (!S.weak && slow > 30 && frames > 40) S.weak = true; const thin = S.weak && !drag && !S.glide && (!ready() || eng.n < S.settledAt - 2100);
+    if (thin) { if (dt > 70) S.stepsPF = Math.max(4, Math.round(S.stepsPF * .85)); else if (dt < 45 && S.stepsPF < 60) S.stepsPF += 2; }
+    else { if (slow > 26) S.stepsPF = Math.max(4, S.stepsPF - 1); else if (frames % 6 === 0 && S.stepsPF < cap) S.stepsPF++; if (S.stepsPF > cap + 2) S.stepsPF = cap; }
+    stuck = !thin && S.stepsPF <= 4 && slow > 34 ? stuck + 1 : 0; const fillMs = now - S.fillT, done = eng.n - S.bornAt, late = thin && !ready() && fillMs > 3000 && (2900 - done) * fillMs / Math.max(1, done) > 8000; // would still take more than 8 s at this pace
+    if ((stuck > 90 || late) && eng.tier === 0) { stuck = 0; lighter(); }
     const still = whole5() && S.sc.still, pair2 = two() && eng2 && !still; eng.src = S.router; if (!still && eng.n < S.settledAt) eng.step(pair2 ? Math.max(3, Math.round(S.stepsPF * .7)) : S.stepsPF); eng.vis = (eng.vis + dt / 1000 * VIS_HZ * 2 * Math.PI) % (2 * Math.PI); eng.flash *= Math.pow(.02, dt / 1000); eng.observe();
     if (pair2) { eng2.src = S.second || S.router; if (eng2.n < S.settled2) eng2.step(Math.max(2, Math.round(S.stepsPF * .7))); eng2.vis = eng.vis; eng2.flash = S.second ? 0 : eng.flash; eng2.observe(); } if (also && !still) also.frame();
-    bands && bands.frame(now, dt); paint($("gl").width, $("gl").height);
+    bands && bands.frame(now, dt); if (!thin || now - paintAt > 220) { paintAt = now; paint($("gl").width, $("gl").height); }
     if (pair2 && now - read2 > 90 && eng2.requestRead(...S.phone, 2)) read2 = now; { const q = pair2 && eng2.pollRead(); if (q) got2(q); }
     if (now - readAt > (S.stage === 4 ? 24 : 90)) { if (eng.requestRead(...S.phone, S.stage === 4 ? 0 : 2)) { readAt = now; } }
     const r = eng.pollRead(); if (r) got(r, now);
