@@ -34,6 +34,7 @@ A travel episode = a public video in a `REGIONAL` playlist and not in the Shorts
 | Where | From | How |
 |---|---|---|
 | /vlogs/ (`vlogs/episodes.js`) | every travel episode with a place | `build_vlogs.py` |
+| /vlogs/&lt;slug&gt;/, /vlogs/zh/&lt;slug&gt;/, /vlogs/places/, `vlogs/sitemap.xml`, the text for crawlers in the About of /vlogs/ | the same episodes: a page per state or country with 2+ episodes (English and Chinese), their list and sitemap | `build_vlogs.py` (`pages()`), with episodes.js; a page whose state drops under 2 episodes is removed |
 | Home page, Vlogs section (`index.html`) | `home.cards` + every other regional playlist as a chip; "N+ travel vlogs" (twice) = travel episodes rounded down to tens | between `<!-- vlogs:home -->` markers and in `data-vlogs-count` |
 | /trip/ vlog links | each episode's trip | written into the rows of his trips in scratch-map's `visited.js`, then published with `tools/sync_trip.py` as usual. The template's code knows nothing of the catalog. |
 
