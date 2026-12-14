@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=abfad96d';
-import { T } from './i18n.js?v=abfad96d';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=abfad96d';
-import { createMap } from './map.js?v=abfad96d';
-import * as M from './mine.js?v=abfad96d';
-import { SITE } from './site.js?v=abfad96d';
-import { track, visit, configured } from './track.js?v=abfad96d';
+import { TRIPS, HOME } from './visited.js?v=e4c283f7';
+import { T } from './i18n.js?v=e4c283f7';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=e4c283f7';
+import { createMap } from './map.js?v=e4c283f7';
+import * as M from './mine.js?v=e4c283f7';
+import { SITE } from './site.js?v=e4c283f7';
+import { track, visit, configured } from './track.js?v=e4c283f7';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -559,8 +559,8 @@ function play(total) {
   if (reduced) return;
   const sc = scenes[S.view];
   const order = sc.feats.filter(f => f.pid && shown(f.pid)).sort((a, b) => (a.part ? 1 : 0) - (b.part ? 1 : 0)).sort((a, b) => info(a.pid).first < info(b.pid).first ? -1 : info(a.pid).first > info(b.pid).first ? 1 : 0);
-  head(0);
-  map.play(order, total);
+  map.play(order, total); // only the colours come in one by one: the number above stays the final one (counting up from 0 showed
+  // numbers the line under it did not say, "6 states" beside "29 states", Muse 2026-12-14)
 }
 function setView(v) {
   if (v === S.view) return;
@@ -1173,7 +1173,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=abfad96d', 'data/places.json?v=abfad96d', 'data/us-states.json?v=abfad96d', 'data/cn-provinces.json?v=abfad96d', 'data/capitals.json?v=abfad96d', 'data/aliases.json?v=abfad96d'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=e4c283f7', 'data/places.json?v=e4c283f7', 'data/us-states.json?v=e4c283f7', 'data/cn-provinces.json?v=e4c283f7', 'data/capitals.json?v=e4c283f7', 'data/aliases.json?v=e4c283f7'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;
@@ -1204,7 +1204,6 @@ async function start() {
       tip.style.left = Math.max(6, Math.min(st.cw - w - 6, p[0] + 14)) + 'px'; tip.style.top = Math.max(6, p[1] - 30) + 'px';
     },
     onMove: () => { if (pop) closePop(); }, // dragging or zooming the map closes the card (the place moves away from it)
-    onIntro: (done, total) => head(done < 0 ? null : Math.round(stats().n * done / total)),
   });
   fitStage();
   map.setScene(scenes[S.view]);
