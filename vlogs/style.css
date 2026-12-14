@@ -95,10 +95,18 @@ ol,ul{list-style:none}
 /* under the number: the same number by country; each part opens that country */
 #split{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:6px;font-size:13.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 #split .su{display:none}
+#split .sl{white-space:pre;color:var(--muted)}
 #split .dot{white-space:pre;color:var(--muted)}
 .cty{font-weight:600;color:var(--ink);text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:4px;white-space:nowrap}
 .cty:hover{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px}
 #sub{margin-top:8px;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+/* the key under it: a pin, and the peach land of the states (US map) or countries (world map) where an episode was filmed */
+#key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+#key .ki{display:inline-flex;align-items:center;gap:6px}
+#key .km{margin-left:-2px}
+#key i{flex:none;display:inline-block}
+#key .kp{width:10px;height:10px;border-radius:50%;background:var(--pin);box-shadow:0 0 0 1.5px var(--pin-ring),0 0 0 2.5px var(--pin-shadow)}
+#key .kl{width:14px;height:10px;border-radius:2px;background:var(--land-on);box-shadow:inset 0 0 0 1px var(--land-line)}
 
 #side{grid-area:side;border-left:1px solid var(--line);border-top:1px solid var(--line);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;min-height:0}
 /* the regions: on a desktop they wrap into rows, every one in sight, and scroll away with the list; the set only changes with US / World, so choosing one moves nothing */
@@ -203,6 +211,7 @@ dialog .more a{white-space:nowrap}
   /* the head is short at all times (title and number, then the number by country), so a card under the map strip has room
      for about three episodes and nothing moves when one opens; "tap a pin" is in About */
   #kicker,#sub,#unit{display:none}
+  #key{grid-column:1/3;margin-top:4px;font-size:12px;flex-wrap:nowrap;white-space:nowrap} #key .km{display:none} /* one line on a phone */
   #head{padding-top:calc(var(--topbar) + 10px + env(safe-area-inset-top));padding-bottom:8px;align-items:center}
   #h{grid-column:1;grid-row:1;font-size:21px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   :lang(zh-Hans) #h{font-size:21px}
@@ -210,6 +219,7 @@ dialog .more a{white-space:nowrap}
   #num{font-size:34px;text-align:right}
   #split{grid-column:1/3;grid-row:2;margin-top:4px;font-size:12.5px}
   #split .su{display:inline;color:var(--muted);white-space:pre}
+  #split .sl{display:none}
   .cty{min-height:28px;display:inline-flex;align-items:center}
   /* US / World float on the map strip, top right, above the zoom buttons */
   #stage #tabs{position:absolute;top:8px;right:8px;z-index:2;margin:0;background:var(--bg)}

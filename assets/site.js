@@ -7,7 +7,7 @@
   var me = document.currentScript && document.currentScript.src, ver = me ? (me.match(/[?&]v=([0-9a-f]+)/) || [])[1] || '' : '';
   b.forEach(function (btn) {
     btn.addEventListener('click', function () {
-      import('/assets/feedback.js?v=a2dde0aa').then(function (m) {
+      import('/assets/feedback.js?v=97f71dbb').then(function (m) {
         m.openFeedback({ page: 'home', lang: 'en', ver: ver, view: null, where: 'Home page' });
       });
     });
@@ -22,6 +22,7 @@
     var t = current();
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
       b.setAttribute('aria-label', 'Theme: ' + t + '. Switch to ' + (t === 'dark' ? 'light' : 'dark'));
+      b.title = 'Switch to ' + (t === 'dark' ? 'light' : 'dark') + ' theme';
       b.setAttribute('data-state', t);
       var l = b.querySelector('[data-theme-label]');
       if (l) l.textContent = t === 'dark' ? 'Dark' : 'Light';
@@ -38,16 +39,25 @@
   if (mq.addEventListener) mq.addEventListener('change', sync);
   sync();
 
-  /* Contact form reveal */
+  /* Contact form reveal. A link to #contact (the hero's Contact button, /#contact from another page) opens the form and
+     brings it into view, instead of landing on About with the form still folded away. */
   document.querySelectorAll('[data-contact-toggle]').forEach(function (b) {
     var panel = document.getElementById(b.getAttribute('aria-controls'));
     if (!panel) return;
-    b.addEventListener('click', function () {
-      var open = b.getAttribute('aria-expanded') === 'true';
-      b.setAttribute('aria-expanded', String(!open));
-      panel.hidden = open;
-      if (!open) { var f = panel.querySelector('input:not([type=hidden])'); if (f) f.focus(); }
-    });
+    function show(open, focus) {
+      b.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+      if (open && focus) { var f = panel.querySelector('input:not([type=hidden])'); if (f) f.focus({ preventScroll: true }); }
+    }
+    b.addEventListener('click', function () { show(b.getAttribute('aria-expanded') !== 'true', true); });
+    function fromHash() {
+      if (location.hash !== '#' + panel.id) return;
+      show(true, true);
+      panel.scrollIntoView({ block: 'center' });
+    }
+    window.addEventListener('hashchange', fromHash);
+    document.querySelectorAll('a[href="#' + panel.id + '"]').forEach(function (a) { a.addEventListener('click', function () { setTimeout(fromHash); }); }); // the same link again
+    fromHash();
   });
 
   /* Quiet per-post view counts (GoatCounter public counter) */
@@ -83,16 +93,22 @@
     if (sum > 0) el.forEach(function (e) { e.textContent = sum.toLocaleString('en-US'); });
   });
   }
-  /* weeks so far: exact count from the /weeks app (number only, DOB stays server-side);
-     falls back to a month-level estimate (June 1998) offline or if the endpoint is unreachable */
+  /* weeks so far: the exact count from the /weeks app (the number only, the DOB stays server-side), the same number /weeks/
+     shows. Until it arrives the number is held invisible (class wk-wait, its width kept), so a visitor never sees a guess
+     change into the real number; offline or if the endpoint fails, a month-level estimate (June 1998) is shown instead. */
+  var weeksSet = false;
   function setWeeks(w) {
-    document.querySelectorAll('[data-weeks-live]').forEach(function (e) { e.textContent = w.toLocaleString('en-US'); });
+    if (weeksSet) return; weeksSet = true;
+    document.querySelectorAll('[data-weeks-live]').forEach(function (e) { e.textContent = w.toLocaleString('en-US'); e.classList.remove('wk-wait'); });
   }
-  setWeeks(Math.floor((new Date() - new Date(1998, 5, 1)) / 6048e5));
-  fetch('/weeks/api/weeks')
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) { if (d && d.weeks > 0) setWeeks(d.weeks); })
-    .catch(function () {});
+  function estimate() { setWeeks(Math.floor((new Date() - new Date(1998, 5, 1)) / 6048e5)); }
+  if (document.querySelector('[data-weeks-live]')) {
+    setTimeout(estimate, 4000);
+    fetch('/weeks/api/weeks', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.weeks > 0) setWeeks(d.weeks); else estimate(); })
+      .catch(estimate);
+  }
 })();
 
 /* Life-in-Weeks ruler.

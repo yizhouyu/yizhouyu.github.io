@@ -70,6 +70,7 @@ test('home: the footer button opens the dialog, checks the message, sends only t
   assert.equal(await page.textContent('dialog.fb .msg'), 'Please write a little more.');
   assert.equal(sent.length, 0);
   await page.fill('dialog.fb textarea', 'Hello from a test.');
+  assert.equal(await page.textContent('dialog.fb .msg'), '', 'the error goes away once the message is written');
   await page.fill('dialog.fb input[type=email]', 'a@example.com');
   await page.click('dialog.fb .go');
   await page.waitForSelector('dialog.fb .done');
