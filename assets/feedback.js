@@ -273,6 +273,9 @@ function build(o, lang, t, isRule) {
     f.replaceWith(done);
     c2.focus();
   });
+  // an error goes away as soon as the form is changed (it stayed under a long, valid message until the next Send)
+  const clearMsg = () => { if (!go.disabled) msg.textContent = ''; };
+  f.addEventListener('input', clearMsg); f.addEventListener('change', clearMsg);
   d.addEventListener('focusin', () => { if (!d.__seen) { d.__seen = 1; opened = Date.now(); } });
   return d;
 }

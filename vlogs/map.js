@@ -3,6 +3,7 @@
 // the pointer handling follows /trip/map.js so the two maps feel the same in the hand.
 
 const KMAX = 60;       // how far in, relative to the whole map
+const FOCUS_MAX = 8;   // how far in choosing a region goes, relative to the whole map
 const MERGE = 34;      // pins closer than this many screen pixels become one (about two of the biggest pins side by side)
 const FONT_NUM = '700 12px system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif';
 const FONT_LABEL = '600 11.5px system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif';
@@ -109,10 +110,10 @@ export function createPinMap(canvas, opt) {
     // pins, in screen pixels
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cluster();
-    // zoomed in, the inset boxes (Alaska, Hawaii, the Caribbean) say what they are, so they are not read as land next door; the
-    // name goes in the first inner corner of the box that no pin covers (bottom left first: Florida's pins sit by the Caribbean
-    // box's top left)
-    if (scene.frames && k > kMin * 1.25 && opt.frameName) {
+    // the inset boxes (Alaska, Hawaii, the Caribbean) say what they are at every zoom, so they are not read as land next door;
+    // the name goes in the first inner corner of the box that no pin covers (bottom left first: Florida's pins sit by the
+    // Caribbean box's top left), else just under or over the box
+    if (scene.frames && opt.frameName) {
       ctx.font = FONT_LABEL; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
       for (const f of scene.frames) {
         const nm = opt.frameName(f.id); if (!nm) continue;
@@ -177,12 +178,14 @@ export function createPinMap(canvas, opt) {
     cancelAnimationFrame(anim && anim.raf);
     if (ms <= 0 || opt.still) { k = target.k; tx = target.tx; ty = target.ty; clamp(); redraw(); return; }
     const from = { k, tx, ty }, t0 = performance.now();
-    // zoom in log space around the moving centre, so the motion looks straight
+    // zoom in log space; the place zoomed to slides in a straight line on screen to the middle (zooming out: the place left
+    // does), so the map never sweeps over empty sea on the way (China from the whole world crossed the Pacific)
     const step = now => {
       const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
       const lk = Math.log(from.k) + (Math.log(target.k) - Math.log(from.k)) * e; k = Math.exp(lk);
       const fx = (cw / 2 - from.tx) / from.k, fy = (ch / 2 - from.ty) / from.k, gx = (cw / 2 - target.tx) / target.k, gy = (ch / 2 - target.ty) / target.k;
-      const cx = fx + (gx - fx) * e, cy = fy + (gy - fy) * e; tx = cw / 2 - cx * k; ty = ch / 2 - cy * k;
+      const w = target.k >= from.k ? 1 - from.k * (1 - e) / k : target.k * e / k;
+      const cx = fx + (gx - fx) * w, cy = fy + (gy - fy) * w; tx = cw / 2 - cx * k; ty = ch / 2 - cy * k;
       coarse = u < 1; draw();
       if (u < 1) anim.raf = requestAnimationFrame(step); else { anim = null; redraw(); }
     };
@@ -283,12 +286,13 @@ export function createPinMap(canvas, opt) {
     return b[2] < b[0] ? null : b;
   }
   // bring these pins into view: fit their box with room around it. maxStep: zoom in at most this many times in one go
-  // (a numbered pin opens up in steps). A single pin is shown at four times the whole map, or closer if already closer.
+  // (a numbered pin opens up in steps). A single pin is shown at four times the whole map, or closer if already closer; a few
+  // pins close together (a region: Shanghai and Hangzhou) at most FOCUS_MAX times, so the coast and the neighbours still show.
   function focus(keys, maxStep, ms) {
     const b = boxOf(keys); if (!b) return;
     const { p, aw, ah } = area(), room = 56;
     const w = b[2] - b[0], h = b[3] - b[1];
-    let kk = w === 0 && h === 0 ? Math.max(k, kMin * 4) : Math.min((aw - 2 * room) / Math.max(w, 1e-6), (ah - 2 * room) / Math.max(h, 1e-6));
+    let kk = w === 0 && h === 0 ? Math.max(k, kMin * 4) : Math.min(kMin * FOCUS_MAX, (aw - 2 * room) / Math.max(w, 1e-6), (ah - 2 * room) / Math.max(h, 1e-6));
     if (maxStep) kk = Math.min(kk, k * maxStep);
     kk = Math.max(kMin, Math.min(KMAX * kMin, kk));
     view.touched = true;

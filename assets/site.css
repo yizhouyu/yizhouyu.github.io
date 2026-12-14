@@ -30,6 +30,8 @@ a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .zh { font-family: var(--cjk); }
 .cap { font: 600 12px/1.3 var(--font); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+/* a number that is still loading keeps its width but is not shown (the weeks count on the home page) */
+.wk-wait { visibility: hidden; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Display type: heavy, wide, uppercase */
@@ -38,14 +40,20 @@ a { color: inherit; }
 .frame { max-width: 1440px; margin: 0 auto; padding: 16px; }
 
 /* ---------- Nav: hairline cells ---------- */
-.nav { display: flex; border: 1px solid var(--line); background: var(--bg); position: relative; z-index: 3; }
+.nav { display: flex; border: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 30; }
+/* the nav stays at the top while the page scrolls; anchors land below it */
+:root { --nav-h: 62px; scroll-padding-top: var(--nav-h); }
 .nav .brand { flex: 1; display: flex; align-items: center; gap: 14px; padding: 0 20px; height: 60px; min-width: 0; }
 .nav .brand .yzy { font: 900 26px/1 var(--font); font-stretch: 112%; letter-spacing: .01em; }
 .nav .brand .who { font: 600 13px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .nav .cells { display: flex; }
+/* pages of their own (Writing, Demos, Vlogs, Weeks) | sections of the home page (Now, About, Work) */
+.nav .nav-sep { flex: none; width: 8px; border-left: 1px solid var(--line); background: var(--bg-2); }
 .nav .cells a, .nav .tt { display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 20px; border-left: 1px solid var(--line); font: 600 13px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; color: var(--ink); background: none; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
 .nav .cells a:hover, .nav .tt:hover { background: var(--accent); color: var(--on-accent); }
 .nav .cells a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--accent); }
+/* the theme button is the icon only (as on the maps): a word beside it ("Light") was read as the action, not the state */
+.tt [data-theme-label] { display: none; }
 .tt-icon { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
 .tt[data-state="dark"] .tt-icon { transform: rotate(180deg); }
 
@@ -53,7 +61,7 @@ a { color: inherit; }
 .page { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail); border: 1px solid var(--line); border-top: 0; }
 .main { min-width: 0; }
 .rail { border-left: 1px solid var(--line); }
-.rail-in { position: sticky; top: 0; padding: 22px 22px 28px; }
+.rail-in { position: sticky; top: var(--nav-h); padding: 22px 22px 28px; }
 .rail .cap { padding-bottom: 14px; border-bottom: 1px solid var(--line); display: block; }
 .proof { list-style: none; }
 .proof li { display: grid; grid-template-columns: 28px 1fr; padding: 18px 0; border-bottom: 1px solid var(--line); }
@@ -120,6 +128,7 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
   .nav .cells::-webkit-scrollbar { display: none; }
   .nav .cells a { height: 48px; padding: 0 16px; }
   .nav .cells a:first-child { border-left: 0; }
+  :root { --nav-h: 108px; }
   .page { display: flex; flex-direction: column; }
   .main { display: contents; }
   .main > * { order: 2; }
@@ -235,3 +244,8 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
   .pn a + a { border-left: 0; border-top: 1px solid var(--line); }
   .pn a.next { grid-column: 1; }
 }
+
+/* view counts arrive from GoatCounter after the page: they fade in rather than pop in */
+[data-gc-path]:not([hidden]) { animation: gc-in .4s ease both; }
+@keyframes gc-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { [data-gc-path]:not([hidden]) { animation: none; } }

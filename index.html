@@ -49,7 +49,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=%E4%B8%80%E4%B8%9C%E4%BD%9B%E4%BF%9E%E5%8A%A0%E5%8D%97%E5%91%A8%E5%9B%BD%E5%A5%95%E5%B7%9E%E7%9A%84%E7%BD%97%E7%BE%8E%E8%88%9F%E8%A5%BF%E8%BE%BE%E9%87%8C%EF%BC%9A" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=5cba94bc">
+<link rel="stylesheet" href="/assets/site.css?v=9596de26">
 <style>
 
 /* ---------- Hero ---------- */
@@ -78,7 +78,7 @@
 
 /* ---------- Writing ---------- */
 .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 36px; border: 1px solid var(--line); text-decoration: none; }
-.feature .media { border-right: 1px solid var(--line); overflow: hidden; background: #000; }
+.feature .media { border-right: 1px solid var(--line); overflow: hidden; background: var(--bg-2); }
 .feature .media img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 16 / 10; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
 .feature:hover .media img { transform: scale(1.03); }
 .feature .body { padding: 24px 26px; display: flex; flex-direction: column; gap: 14px; }
@@ -115,12 +115,14 @@
 .ruler { margin-top: 36px; border: 1px solid var(--line); padding: 22px 24px 24px; position: relative; }
 .ruler-grid { display: grid; gap: 3px; cursor: pointer; }
 .ruler-row { display: grid; grid-template-columns: 44px repeat(52, minmax(0, 1fr)) 260px; column-gap: 3px; align-items: center; }
-.ruler-yr { font: 600 10px/1 var(--font); color: var(--muted); opacity: .6; font-variant-numeric: tabular-nums; }
+.ruler-yr { font: 600 10px/1 var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
 .ruler-row.is-5 .ruler-yr { opacity: 1; color: var(--ink); }
 .c { display: block; aspect-ratio: 1; border: 0; padding: 0; border-radius: 2px; background: var(--ny); }
 .c.sh { background: var(--sh); } .c.it { background: var(--it); } .c.ny { background: var(--ny); }
 .c.x { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
-.c.m { background: var(--accent); cursor: pointer; }
+.c.m { background: var(--accent); cursor: pointer; position: relative; }
+/* a milestone is one small square: its target reaches a few px past it, so it is easy to hit with a mouse or a finger */
+.c.m::after { content: ""; position: absolute; inset: -6px; }
 .c.m:hover, .c.m:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .c.now { background: var(--bg); box-shadow: inset 0 0 0 2px var(--accent); }
 .ruler-note { padding-left: 16px; font: 500 12.5px/1.35 var(--font); color: var(--ink-2); }
@@ -213,6 +215,7 @@
   .links a, .links button { min-height: 92px; padding: 14px; }
 }
 </style>
+<noscript><style>.wk-wait { visibility: visible; }</style></noscript>
 </head>
 <body>
 <div class="frame">
@@ -221,12 +224,13 @@
       <a class="yzy" href="/" aria-label="YZY — Yizhou Yu, home"><span class="y1">Y</span><span class="z">Z</span><span class="y2">Y</span></a>
       <span class="who">Yizhou Yu · <span class="zh" lang="zh-Hans">俞奕舟</span></span>
     </div>
-    <nav class="cells" aria-label="Sections">
-      <a href="/#now">Now</a>
+    <nav class="cells" aria-label="Site">
       <a href="/blog/">Writing</a>
       <a href="/demo/">Demos</a>
-      <a href="/#vlogs">Vlogs</a>
-      <a href="/#weeks">Weeks</a>
+      <a href="/vlogs/">Vlogs</a>
+      <a href="/weeks/">Weeks</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a href="/#now">Now</a>
       <a href="/#contact-sec">About</a>
       <a href="/#work">Work</a>
     </nav>
@@ -246,7 +250,7 @@
           <p class="lede">I work on AI agents and generative AI at Meta, and I write down what I learn. Off the clock: travel vlogs and a cat named Humi.</p>
           <div class="btns">
             <a class="btn primary" href="/blog/">Read the essays <span class="arrow" aria-hidden="true">→</span></a>
-            <a class="btn" href="#contact-sec">Contact</a>
+            <a class="btn" href="#contact">Contact</a>
           </div>
         </div>
         <figure class="photo">
@@ -320,7 +324,7 @@
 
       <section class="sec" id="weeks" aria-labelledby="weeks-h">
         <div class="sec-top"><span class="n">04</span><span class="cap">Life in weeks</span></div>
-        <h2 class="d" id="weeks-h"><span data-weeks-live>1,479</span> weeks, indexed.</h2>
+        <h2 class="d" id="weeks-h"><span class="wk-wait" data-weeks-live>1,486</span> weeks, indexed.</h2>
         <div class="ruler" data-ruler data-href="https://yizhouyu.dev/weeks/">
           <div class="ruler-grid" role="group" aria-label="Every week since June 1998. Milestones are buttons."></div>
           <div class="ruler-foot">
@@ -329,7 +333,7 @@
               <span class="chip soft"><i style="background:var(--sh)"></i>Shanghai</span>
               <span class="chip soft"><i style="background:var(--it)"></i>Ithaca</span>
               <span class="chip soft"><i style="background:var(--ny)"></i>New York</span>
-              <a class="btn" style="height:34px;padding:0 12px;font-size:12px" href="https://yizhouyu.dev/weeks/">Life in Weeks ↗</a>
+              <a class="btn" style="height:34px;padding:0 12px;font-size:12px" href="https://yizhouyu.dev/weeks/">Life in Weeks →</a>
             </div>
           </div>
         </div>
@@ -351,7 +355,7 @@
             <li><a href="https://www.linkedin.com/in/yizhouyu/"><span class="k">LinkedIn <span aria-hidden="true">↗</span></span><span class="v">in/yizhouyu</span></a></li>
             <li><a href="https://www.youtube.com/@yizhou8888"><span class="k">YouTube <span aria-hidden="true">↗</span></span><span class="v">Yizhou的一周 · vlogs</span></a></li>
             <li><a href="https://www.instagram.com/yizhou8888"><span class="k">Instagram <span aria-hidden="true">↗</span></span><span class="v">@yizhou8888</span></a></li>
-            <li><a href="https://yizhouyu.dev/weeks/"><span class="k">Weeks <span aria-hidden="true">↗</span></span><span class="v">Life in Weeks, every week so far</span></a></li>
+            <li><a href="/weeks/"><span class="k">Weeks <span aria-hidden="true">→</span></span><span class="v">Life in Weeks, every week so far</span></a></li>
             <li><a href="https://www.instagram.com/little.humi/"><span class="k">Humi <span aria-hidden="true">↗</span></span><span class="v">@little.humi · the cat</span></a></li>
           </ul>
         </div>
@@ -397,7 +401,7 @@
         <span class="cap">At a glance</span>
         <ol class="proof">
           <li><span class="i">01</span><span class="v"><span data-meta-years>6</span><small>yrs</small></span><span class="l">At Meta · now Staff Software Engineer</span></li>
-          <li><span class="i">02</span><a class="v" href="#weeks" data-weeks-live>1,479</a><span class="l">Weeks lived, indexed</span></li>
+          <li><span class="i">02</span><a class="v wk-wait" href="#weeks" data-weeks-live>1,486</a><span class="l">Weeks lived, indexed</span></li>
           <li><span class="i">03</span><span class="v" data-vlogs-count>120+</span><span class="l">Travel vlogs on YouTube</span></li>
         </ol>
         <p class="now"><i aria-hidden="true"></i><span>Now: generative AI in Meta's New AI Bets group</span></p>
@@ -411,6 +415,6 @@
     <button class="lnk fbk" type="button" data-feedback>Feedback</button>
   </footer>
 </div>
-<script src="/assets/site.js?v=862bc5be"></script>
+<script src="/assets/site.js?v=32a48544"></script>
 </body>
 </html>

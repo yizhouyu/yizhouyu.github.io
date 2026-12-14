@@ -209,6 +209,7 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 .pc.on{color:var(--label);border-color:transparent}
 .pc.me.on{background:var(--w-me)}
 .pc.wife.on{background:var(--w-wife)}
+.pc[aria-disabled="true"]{cursor:default} /* the last person on: it stays on (its title says so) */
 #year{min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:0;background:var(--bg);font-size:13px;font-weight:600;color:var(--ink-2)}
 .flag{height:20px;width:auto;max-width:34px;margin-right:10px;vertical-align:-4px;border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
 #pick .flag{margin:0 8px 0 0;height:16px;vertical-align:-3px}

@@ -21,6 +21,7 @@ export function createMap(canvas, opt) {
   let intro = null, introSeen = -1;
   const KMAX = 40;
   const view = { touched: false };
+  let userMoves = 0; // how many times the visitor moved the map (drag, pinch, wheel, the zoom buttons, the keys)
   let zoomed = null;
 
   function area() {
@@ -337,7 +338,7 @@ export function createMap(canvas, opt) {
   function zoomAt(px, py, f) {
     const k2 = Math.max(kMin * 0.9, Math.min(KMAX * kMin, k * f));
     tx = px - (px - tx) * (k2 / k); ty = py - (py - ty) * (k2 / k); k = k2;
-    view.touched = true; clamp(); draw(); opt.onMove && opt.onMove();
+    view.touched = true; userMoves++; clamp(); draw(); opt.onMove && opt.onMove();
   }
   let anim = 0;
   function flyTo(box, margin) { // box in map units; lands in the middle of the padded area
@@ -345,10 +346,13 @@ export function createMap(canvas, opt) {
     const bw = Math.max(box[2] - box[0], 4), bh = Math.max(box[3] - box[1], 4);
     let k2 = Math.min((aw - 2 * m) / bw, (ah - 2 * m) / bh);
     k2 = Math.max(kMin, Math.min(KMAX * kMin * 0.5, k2));
-    const tx2 = p.l + aw / 2 - (box[0] + box[2]) / 2 * k2, ty2 = p.t + ah / 2 - (box[1] + box[3]) / 2 * k2;
+    flyView({ k: k2, tx: p.l + aw / 2 - (box[0] + box[2]) / 2 * k2, ty: p.t + ah / 2 - (box[1] + box[3]) / 2 * k2 });
+  }
+  function flyView(v) { // to a view taken earlier with getView() (closing a place's card goes back to where the map was)
+    const k2 = v.k, tx2 = v.tx, ty2 = v.ty;
     const k0 = k, x0 = tx, y0 = ty, t0 = performance.now(), dur = opt.reduced ? 0 : 460;
     cancelAnimationFrame(anim);
-    view.touched = k2 > kMin * 1.001;
+    view.touched = v.touched != null ? v.touched : k2 > kMin * 1.001;
     const step = now => {
       const u = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - u, 3);
       const kk = k0 * Math.pow(k2 / k0, e);
@@ -359,7 +363,7 @@ export function createMap(canvas, opt) {
     };
     anim = requestAnimationFrame(step);
   }
-  function home() { flyTo(scene.focus || [0, 0, scene.W, scene.H], 0); view.touched = false; }
+  function home() { flyTo(scene.focus || [0, 0, scene.W, scene.H], 0); view.touched = false; userMoves++; }
 
   // pointer handling: drag to pan, pinch to zoom, tap to pick (moved > 6 px = drag)
   const ptr = new Map();
@@ -381,7 +385,7 @@ export function createMap(canvas, opt) {
     const q = ptr.get(e.pointerId); ptr.set(e.pointerId, p);
     if (ptr.size === 1) {
       moved += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
-      if (moved > 6) { press = null; tx += p[0] - q[0]; ty += p[1] - q[1]; view.touched = true; clamp(); draw(); canvas.classList.add('drag'); opt.onHover && opt.onHover(null); opt.onMove && opt.onMove(); }
+      if (moved > 6) { press = null; tx += p[0] - q[0]; ty += p[1] - q[1]; view.touched = true; userMoves++; clamp(); draw(); canvas.classList.add('drag'); opt.onHover && opt.onHover(null); opt.onMove && opt.onMove(); }
     } else if (ptr.size === 2) {
       const a = [...ptr.values()], dist = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
       if (pinch > 0) zoomAt((a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2, dist / pinch);
@@ -416,7 +420,7 @@ export function createMap(canvas, opt) {
     else if (e.key === 'ArrowUp') { ty += s; view.touched = true; clamp(); draw(); }
     else if (e.key === 'ArrowDown') { ty -= s; view.touched = true; clamp(); draw(); }
     else return;
-    e.preventDefault(); opt.onMove && opt.onMove();
+    userMoves++; e.preventDefault(); opt.onMove && opt.onMove();
   });
   const ratio = () => opt.dpr || Math.min(window.devicePixelRatio || 1, 2); // opt.dpr: a fixed pixel ratio (the picture to save)
   new ResizeObserver(() => { dpr = ratio(); resize(); }).observe(canvas);
@@ -444,7 +448,9 @@ export function createMap(canvas, opt) {
     refit(keep) { if (!keep) view.touched = false; resize(); },
     redraw: () => draw(true),
     zoom: f => zoomAt(cw / 2, ch / 2, f),
-    flyTo, home,
+    flyTo, home, flyView,
+    getView: () => ({ k, tx, ty, touched: view.touched }),
+    moves: () => userMoves,
     state: () => ({ k, tx, ty, kMin, cw, ch, capSpot, waterSpot }),
     screen: (x, y) => [x * k + tx, y * k + ty],
     canvas,
