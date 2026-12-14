@@ -20,7 +20,7 @@ const T = {
     unit: '集旅行视频', sub: n => `在 ${n} 个地方拍的。点地图上的圆点，看在那里拍的几集。`,
     month: w => `${+w.slice(0, 4)}年${+w.slice(5)}月`, min: s => `${Math.max(1, Math.round(s / 60))} 分钟`,
     eps: n => `${n} 集`, also: '也去了', locate: '在地图上看', close: '关闭',
-    channel: '频道主页', loading: '地图加载中…', failed: '地图没有加载出来。下面的名单可以照常看。',
+    channel: '频道主页', byArea: ['/vlogs/zh/places/', '按州和国家看'], loading: '地图加载中…', failed: '地图没有加载出来。下面的名单可以照常看。',
     zin: '放大', zout: '缩小', whole: '看全图', theme: '浅色 / 深色', lang: 'EN', langLabel: 'English',
     about: '说明', share: '复制链接', copied: '已复制', places: n => `${n} 个地方`, split: '按国家：',
     insets: { ak: '阿拉斯加', hi: '夏威夷', pr: '波多黎各和美属维尔京群岛' }, countries: { USA: '美国', CHN: '中国', MEX: '墨西哥', GTM: '危地马拉', BLZ: '伯利兹' },
@@ -36,6 +36,7 @@ const T = {
 <li>选一个地区，只看那一趟旅行的视频；再点一下回到全部。点州或国家，看它的名字和在那里拍的视频，名字和「我们去过的地方」一致。</li>
 <li><b>复制链接</b>复制的是你现在看到的样子：哪张地图、哪个地区、打开的哪个地方。</li>
 <li>每个缩略图和标题都在 YouTube 上打开。</li>
+<li>拍过两集以上的州和国家各有一页，列出在那里拍的每一集：<a href="/vlogs/zh/places/">按州和国家看</a>。</li>
 </ul>
 <p>底图：<a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>、<a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>。</p>
 <p>这个页面会匿名统计访问次数和点了哪些功能，不记录个人信息。</p>`,
@@ -46,7 +47,7 @@ const T = {
     unit: 'travel vlogs', sub: n => `Filmed in ${n} ${n === 1 ? 'place' : 'places'}. Tap a pin to see the episodes made there.`,
     month: w => `${MON[+w.slice(5) - 1]} ${w.slice(0, 4)}`, min: s => `${Math.max(1, Math.round(s / 60))} min`,
     eps: n => n === 1 ? '1 episode' : `${n} episodes`, also: 'Also visited', locate: 'Show on the map', close: 'Close',
-    channel: 'The channel', loading: 'Loading the map…', failed: 'The map did not load. The list below works as usual.',
+    channel: 'The channel', byArea: ['/vlogs/places/', 'By state and country'], loading: 'Loading the map…', failed: 'The map did not load. The list below works as usual.',
     zin: 'Zoom in', zout: 'Zoom out', whole: 'Whole map', theme: 'Light / dark', lang: '中文', langLabel: '中文',
     about: 'About', share: 'Copy link', copied: 'Copied', places: n => `${n} ${n === 1 ? 'place' : 'places'}`, split: 'By country: ',
     insets: { ak: 'Alaska', hi: 'Hawaii', pr: 'Puerto Rico & USVI' }, countries: { USA: 'US', CHN: 'China', MEX: 'Mexico', GTM: 'Guatemala', BLZ: 'Belize' },
@@ -62,6 +63,7 @@ const T = {
 <li>Choose a region to see only that trip; tap it again for all of them. Tap a state or a country for its name and the episodes filmed there; the names are the ones on Where we've been.</li>
 <li><b>Copy link</b> copies the map as you see it: which map, which region and the place you opened.</li>
 <li>Every thumbnail and title opens the video on YouTube.</li>
+<li>Each state or country with two or more episodes has a page listing every episode filmed there: <a href="/vlogs/places/">by state and country</a>.</li>
 </ul>
 <p>Base maps: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a>, <a href="https://github.com/topojson/world-atlas" rel="noopener">world-atlas</a>.</p>
 <p>This page counts visits and which features are used, anonymously. It does not record any personal information.</p>`,
@@ -229,6 +231,7 @@ function setText() {
   $('#zi').setAttribute('aria-label', t.zin); $('#zo').setAttribute('aria-label', t.zout); $('#zh').setAttribute('aria-label', t.whole);
   $('#zi').title = t.zin; $('#zo').title = t.zout; $('#zh').title = t.whole;
   $('#chan').textContent = t.channel + ' ↗';
+  $('#bya').href = t.byArea[0]; $('#bya').textContent = t.byArea[1]; // the static pages per state or country (tools/build_vlogs.py)
   $('#aboutb').textContent = t.about; $('#fbb').textContent = t.feedback; $('#share .a').textContent = t.share; $('#share .b').textContent = t.copied; $('#aboutx').setAttribute('aria-label', t.close);
   // the other two maps, in the footer (and at the end of About)
   const more = $('#more'); more.textContent = ''; more.append(t.more + (S.lang === 'zh' ? '：' : ': '));

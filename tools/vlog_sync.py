@@ -7,6 +7,7 @@ The catalog (both files in tools/):
 
 What is generated from it:
   vlogs/episodes.js                the vlog map /vlogs/ (build_vlogs.py)
+  vlogs/<slug>/, vlogs/zh/<slug>/  a page per state or country with 2+ episodes, and their list and sitemap (build_vlogs.pages)
   index.html, the Vlogs section    playlist cards and chips between <!-- vlogs:home --> markers, the "N+ travel vlogs" counts
   the vlog links on /trip/         written into the rows of his own trips in scratch-map's visited.js (the template's code is
                                    not touched), then published here as usual with tools/sync_trip.py
@@ -231,7 +232,8 @@ def home_page(page, yt, pl, travel):
 
 def references():
     """{(kind, id): [files]} for every YouTube video and playlist the site links to or shows."""
-    files = [INDEX, os.path.join(ROOT, "404.html"), TRIP_JS, bv.OUT] + glob.glob(os.path.join(ROOT, "blog", "**", "index.html"), recursive=True)
+    files = [INDEX, os.path.join(ROOT, "404.html"), TRIP_JS, bv.OUT] + glob.glob(os.path.join(ROOT, "blog", "**", "index.html"), recursive=True) \
+        + glob.glob(os.path.join(ROOT, "vlogs", "**", "index.html"), recursive=True)
     out = {}
     for f in files:
         if not os.path.exists(f):
@@ -261,6 +263,8 @@ def check(yt, pl, shorts, travel, visited):
         js = bv.build()[0]  # an episode without a place is a question below, not an error
         if open(bv.OUT, encoding="utf-8").read() != js:
             errors.append("vlogs/episodes.js is out of date: run python3 tools/vlog_sync.py --offline")
+        for rel in bv.stale_pages():  # the pages per state or country, their sitemap and the text in the About of /vlogs/
+            errors.append("%s is out of date: run python3 tools/vlog_sync.py --offline" % rel)
         warnings += [w for w in bv.PENDING if w.startswith("row for")]
     except SystemExit as e:
         errors.append("build_vlogs.py: " + str(e))
@@ -343,6 +347,7 @@ def main(argv):
         open(bv.OUT, "w", encoding="utf-8").write(js)
         bv.stamp()
     print("vlogs/episodes.js:", n, "episodes in", nr, "playlists")
+    print("vlogs/ pages per state or country:", bv.write_pages())
     # home page
     page = open(INDEX, encoding="utf-8").read()
     new = home_page(page, yt, pl, travel)
