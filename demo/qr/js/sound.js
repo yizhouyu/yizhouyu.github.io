@@ -1,5 +1,5 @@
-let ac = null, out = null, noiseBuf = null; export const snd = { on: true };
-try { snd.on = localStorage.getItem("qr.sound") !== "0"; } catch {}
+let ac = null, out = null, noiseBuf = null; export const snd = { on: false };
+try { snd.on = localStorage.getItem("qr.sound") === "1"; } catch {} // quiet until the sound is switched on; the choice is remembered
 export function wake() { if (ac) { if (ac.state === "suspended") ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = snd.on ? .5 : 0; out.connect(ac.destination);
   noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch { ac = null; } }
 export function mute(on) { snd.on = on; try { localStorage.setItem("qr.sound", on ? "1" : "0"); } catch {} if (out) out.gain.value = on ? .5 : 0; }

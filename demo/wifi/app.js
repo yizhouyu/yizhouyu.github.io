@@ -35,7 +35,7 @@ const rb = (i) => { const d = S.vals[i], n = P.bars(d); S.held ||= []; const o =
 const both2 = () => S.dual && S.dual.mode === "x" && S.vals2.length === S.vals.length, mEff = (i) => both2() ? Math.max(P.mbps(S.vals[i], "5"), P.mbps(S.vals2[i], "2.4")) : P.mbps(S.vals[i], S.band), bEff = (i) => both2() ? Math.max(rb(i), P.bars(S.vals2[i])) : rb(i), weakNow = () => { if (!both2()) return weakestOf(S, S.vals); let k = -1; S.rooms.forEach((r, i) => { if (r.counted && (k < 0 || mEff(i) < mEff(k))) k = i; }); return k; };
 const wordOf = (m) => t.words[P.grade(m)], word = (i, d, b) => { const w = (S.heldW ||= {}), k = b + i, g = P.grade(P.mbps(d, b)), o = w[k]; if (o == null || (P.grade(P.mbps(d - 1.3, b)) !== o && P.grade(P.mbps(d + 1.3, b)) !== o)) w[k] = g; return t.words[w[k]]; };
 const ready = () => eng && eng.n - S.bornAt > 2900 && (!S.dual || !eng2 || eng2.n > 2300); // numbers are shown once the waves have filled the home
-const filled = () => !eng ? 0 : Math.floor(100 * Math.min(1, (eng.n - S.bornAt) / 2900, S.dual && eng2 ? eng2.n / 2300 : 1)); // how far the waves have got, for the words while they fill
+const filled = () => { const f = !eng ? 0 : Math.floor(100 * Math.min(1, (eng.n - S.bornAt) / 2900, S.dual && eng2 ? eng2.n / 2300 : 1)); return S.fill0 ? Math.floor(S.fill0 + (100 - S.fill0) * f / 100) : f; }; // how far the waves have got, for the words while they fill (never back down when a slow device switches to the light grid)
 const barsSVG = (n) => `<svg class="b" viewBox="0 0 23 18" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<rect x="${i * 6}" y="${12 - i * 4}" width="4" height="${6 + i * 4}" class="${i < n ? "on" : ""}"/>`).join("")}</svg>`;
 const join = (a) => a.length < 2 ? a.join("") : lang === "zh" ? a.join("、") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 const doorsAsBuilt = () => PLANS[S.planId] && S.plan.feats.every((f, i) => !!f.open === !!PLANS[S.planId].feats[i].open), known = (b = S.band) => ORDER.includes(S.planId) && doorsAsBuilt() ? (GOALS[S.planId] || {})[b] || null : null, goal = () => (GOALS[S.planId] || {})[S.band] || null, need = () => { const g = goal(); return g && g[0] - 1.2 > P.BAR_AT[3] ? 4 : 3; }, video = () => S.band === "5" && !S.dual && OPENERS.includes(S.planId), fine_ = (i) => video() ? P.grade(mEff(i)) >= 3 : bEff(i) >= need(), possible = () => { const g = goal(); return !g || P.bars(g[0] - .3) >= 3; }; // the goal fits the home: 4 bars where one router can do it, else 3
@@ -296,14 +296,14 @@ function moveThing(k, [x, y]) { // only a small rectangle of the wall map change
 function tapWall() { const w = S.plan.walls[0], s = S.sc; w.m = MATS[(MATS.indexOf(w.m) + 1) % MATS.length]; if (!s.tried.includes(w.m)) s.tried.push(w.m); s.held = 0; touched(); setWalls(); ink(); scenePanel(); saveHash(); }
 
 // ---------- the wave loop
-const SETTLE = 3400; let also = null, read2 = 0, last = 0, slow = 0, frames = 0, readAt = 0, tickAt = 0, numAt = 0, factAt = 0, stuck = 0, paintAt = 0; export const stats = { frames: 0, t0: performance.now() };
+const SETTLE = 3400; let also = null, read2 = 0, last = 0, slow = 0, frames = 0, readAt = 0, tickAt = 0, numAt = 0, factAt = 0, stuck = 0, paintAt = 0, slowRun = 0, slowMs = 0; export const stats = { frames: 0, t0: performance.now() };
 function wake() { if (eng) S.settledAt = eng.n + SETTLE; if (eng2) S.settled2 = eng2.n + SETTLE; }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(100, now - last || 16); last = now; frames++; stats.frames++; if (document.hidden || !eng || eng.lost) return;
+  requestAnimationFrame(frame); const raw = last ? now - last : 16, dt = Math.min(100, raw || 16); last = now; frames++; stats.frames++; if (document.hidden || !eng || eng.lost) return;
   if (!S.searching) {
     slow = slow * .9 + dt * .1; const cap = Math.max(4, Math.round(Math.min(40, dt) * (calm ? 2 : ready() ? .92 : 2))); // as many wave steps per frame as this device can afford
     // a slow device (drawing alone eats the frame): while the waves fill the home, or settle after a move, draw them a few times a second and spend the rest on the waves
-    if (!ready()) { if (!S.fillT) S.fillT = now; } else S.fillT = 0; if (!S.weak && slow > 30 && frames > 40) S.weak = true; const thin = S.weak && !drag && !S.glide && (!ready() || eng.n < S.settledAt - 2100);
+    if (!ready()) { if (!S.fillT) S.fillT = now; } else S.fillT = S.fill0 = 0; slowRun = raw > 50 ? slowRun + 1 : 0; slowMs = slowRun ? slowMs + raw : 0; if (!S.weak && (slow > 30 && frames > 40 || slowRun >= 10 || slowRun >= 3 && slowMs > 1500)) S.weak = true; /* slow frames in a row (ten, or three that took 1.5 s): no need to wait for 40 */ const thin = S.weak && !drag && !S.glide && (!ready() || eng.n < S.settledAt - 2100);
     if (thin) { if (dt > 70) S.stepsPF = Math.max(4, Math.round(S.stepsPF * .85)); else if (dt < 45 && S.stepsPF < 60) S.stepsPF += 2; }
     else { if (slow > 26) S.stepsPF = Math.max(4, S.stepsPF - 1); else if (frames % 6 === 0 && S.stepsPF < cap) S.stepsPF++; if (S.stepsPF > cap + 2) S.stepsPF = cap; }
     stuck = !thin && S.stepsPF <= 4 && slow > 34 ? stuck + 1 : 0; const fillMs = now - S.fillT, done = eng.n - S.bornAt, late = thin && !ready() && fillMs > 3000 && (2900 - done) * fillMs / Math.max(1, done) > 8000; // would still take more than 8 s at this pace
@@ -329,7 +329,7 @@ function got(r, now) {
 }
 function numbers() { const right = S.dual && S.dual.mode === "x" && S.area2 != null && (toView(...S.phone, V)[0] > S.dual.at * box.w) === portrait, d = right ? S.area2 : (S.sc && S.stage !== 4) || S.second || S.dual ? S.areaDb : S.phoneDb; if (d != null) { $("pv").textContent = S.dual ? (S.dual.mode === "py" ? "" : fmt(P.mbps(d, right ? "2.4" : "5")) + " " + t.mbps) : (S.stage === 4 && document.body.classList.contains("quiet")) || !S.sc ? speed(d) : ""; $("bars").setAttribute("class", "s" + P.bars(d)); } if (S.vals.length) { tagNumbers(); if (free() && S.mode === "play") { readout(); goalCheck(); } } }
 function makeEngine(tier) { const e = new Engine($("gl"), tier, { half: qs.get("half") === "1" }); return e; }
-function lighter() { try { const old = eng; if (eng2) { eng2.dispose(); eng2 = null; } eng = makeEngine(1); old.dispose && old.dispose(); applyPlan(true); layout(); } catch (e) { console.warn(String(e)); } }
+function lighter() { try { const old = eng, f0 = filled(); if (eng2) { eng2.dispose(); eng2 = null; } eng = makeEngine(1); old.dispose && old.dispose(); applyPlan(true); S.fill0 = f0; layout(); } catch (e) { console.warn(String(e)); } }
 
 // ---------- fingers
 const ptrs = new Map(); let pinch = null;
