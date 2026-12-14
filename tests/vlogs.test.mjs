@@ -584,3 +584,27 @@ test('the country line opens the country: China on the world map, then the US ma
   assert.deepEqual(await page.evaluate(() => [window.__vlogs.S.view, window.__vlogs.S.region]), ['us', -1]);
   await ctx.close();
 });
+// Muse 2026-12-14: China chosen, Shanghai and Hangzhou were one pin "5" and had no names. Zoomed in to a country (or a state),
+// every place has its own pin and its name beside it, in the page's language, on one line, over no pin and inside the map.
+test('China: Shanghai and Hangzhou each have their own pin and their name, on desktop and phone, in both languages', { skip }, async () => {
+  for (const [opts, w] of [[DESKTOP, 1440], [PHONE, 390]]) for (const lang of ['en', 'zh']) for (const theme of ['light', 'dark']) {
+    const { page, ctx, errors } = await open(opts, `lang=${lang}&theme=${theme}`);
+    if (w > 600) await page.click('#split .cty >> text=' + (lang === 'zh' ? '中国' : 'China'));
+    else await page.evaluate(i => window.__vlogs.setRegion(i), REGIONS_CHINA);
+    await page.waitForTimeout(900);
+    const st = await page.evaluate(() => window.__vlogs.map.state());
+    const where = `${w} ${lang} ${theme}`;
+    for (const key of ['shanghai', 'hangzhou']) {
+      const c = st.clusters.filter(c => c.keys.includes(key));
+      assert.equal(c.length, 1, where + ': ' + key + ' is on the map');
+      assert.deepEqual(c[0].keys, [key], where + ': ' + key + ' shares its pin with ' + c[0].keys.join(', '));
+      const l = st.labels.find(l => l.key === key);
+      assert.ok(l, where + ': no name beside ' + key);
+      assert.equal(l.name, STOPS[key][lang], where);
+      assert.ok(l.x >= 0 && l.y >= 0 && l.x + l.w <= st.cw && l.y + l.h <= st.ch, where + ': the name of ' + key + ' is cut off');
+      for (const p of st.clusters) assert.ok(!(p.x + p.r > l.x && p.x - p.r < l.x + l.w && p.y + p.r > l.y && p.y - p.r < l.y + l.h), where + ': the name of ' + key + ' covers a pin');
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});

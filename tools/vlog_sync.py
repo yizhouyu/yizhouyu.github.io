@@ -8,7 +8,7 @@ The catalog (both files in tools/):
 What is generated from it:
   vlogs/episodes.js                the vlog map /vlogs/ (build_vlogs.py)
   vlogs/<slug>/, vlogs/zh/<slug>/  a page per state or country with 2+ episodes, and their list and sitemap (build_vlogs.pages)
-  index.html, the Vlogs section    playlist cards and chips between <!-- vlogs:home --> markers, the "N+ travel vlogs" counts
+  index.html, the Vlogs section    playlist cards and chips between <!-- vlogs:home --> markers, the "N travel vlogs" counts (exact)
   the vlog links on /trip/         written into the rows of his own trips in scratch-map's visited.js (the template's code is
                                    not touched), then published here as usual with tools/sync_trip.py
 
@@ -218,8 +218,8 @@ def home_block(yt, pl, travel):
 
 
 def count(travel):
-    n = len(travel)
-    return "%d+" % (n // 10 * 10) if n >= 10 else str(n)
+    # the exact number, the same as the big number of /vlogs/ (his rule: every count of videos comes from the one catalog)
+    return str(len(travel))
 
 
 def home_page(page, yt, pl, travel):
