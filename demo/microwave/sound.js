@@ -1,5 +1,5 @@
 // A quiet hum while it heats and a bell when it is done. Off until the first touch.
-let ac = null, hum = null, muted = false; try { muted = localStorage.getItem("mw-mute") === "1"; } catch (e) {}
+let ac = null, hum = null, muted = true; try { muted = localStorage.getItem("mw-mute") !== "0"; } catch (e) {} // quiet until the sound is switched on
 export const isMuted = () => muted; export function setMuted(v) { muted = v; try { localStorage.setItem("mw-mute", v ? "1" : "0"); } catch (e) {} if (v) humOff(); }
 export function wake() { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (ac && ac.state === "suspended") ac.resume().catch(() => {}); }
 export function humOn() { if (muted || !ac || hum) return; const g = ac.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(.022, ac.currentTime + .4); g.connect(ac.destination); const os = [[60, 1], [120, .8], [180, .25], [300, .08]].map(([f, a]) => { const o = ac.createOscillator(), q = ac.createGain(); o.frequency.value = f; q.gain.value = a; o.connect(q); q.connect(g); o.start(); return o; }); hum = { g, os }; }

@@ -1,6 +1,6 @@
-import { T } from './i18n.js?v=3625fb19';
-import { createMap, project, W as MW, H as MH } from './map.js?v=3625fb19';
-import { track, visit } from './track.js?v=3625fb19';
+import { T } from './i18n.js?v=bd2166e2';
+import { createMap, project, W as MW, H as MH } from './map.js?v=bd2166e2';
+import { track, visit } from './track.js?v=bd2166e2';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -22,6 +22,7 @@ const pick = (v, list, d) => list.includes(v) ? v : d;
 const S = {
   lang: pick(qs.get('lang') || store.get('visa.lang') || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en'), ['zh', 'en'], 'en'),
   id: pick(qs.get('id'), IDS, 'gc'),
+  preset: !IDS.includes(qs.get('id')), // opened on the identity chosen for the visitor: say so until one is picked
   y: qs.get('y') === '3' ? 3 : 0,
   cmp: pick(qs.get('cmp'), IDS, null),
   reg: pick(qs.get('r'), REGS, 'all'),
@@ -144,7 +145,7 @@ function setText() {
 function chooseId(id) { // a new identity (or the compared one becoming the main one): count it, and the pair when comparing
   const changed = id !== S.id || S.cmp === id;
   if (S.cmp === id) S.cmp = null;
-  S.id = id; S.cat = null;
+  S.id = id; S.cat = null; S.preset = false;
   if (!changed) return;
   track('pick_identity', { identity: id, gc_years: id === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '' }, [idKey(id)]);
   if (S.cmp) noteCompare();
@@ -159,6 +160,7 @@ function renderControls() {
     b.onclick = () => { clearSearch(true); chooseId(id); update(); };
     ids.append(b);
   }
+  $('#prenote').hidden = !S.preset; $('#prenote').textContent = t.preNote;
   $('#yrs').hidden = !(S.id === 'gc' || S.cmp === 'gc');
   $('#y0').classList.toggle('on', S.y < 3); $('#y3').classList.toggle('on', S.y >= 3);
   $('#y0').setAttribute('aria-pressed', S.y < 3); $('#y3').setAttribute('aria-pressed', S.y >= 3);
@@ -642,7 +644,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=3625fb19').then(r => r.json()), fetch('data/world.json?v=3625fb19').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=bd2166e2').then(r => r.json()), fetch('data/world.json?v=bd2166e2').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {

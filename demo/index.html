@@ -112,7 +112,7 @@
           <h1 class="d" style="margin-top:14px">Demos.</h1>
           <p>Small things I built with AI agents. Each one is a page you can open and use.</p>
         </div>
-        <div class="count"><b>11</b><span class="cap">Live</span></div>
+        <div class="count"><b data-n="all">15</b><span class="cap">Live: <span data-n="demos">11</span> demos, <span data-n="guides">4</span> manuals</span></div>
       </header>
       <ol class="list" reversed>
         <li class="item"><a href="/demo/visa/">
@@ -195,7 +195,7 @@
       </ol>
       <header class="sec">
         <span class="cap">Manuals, rebuilt</span>
-        <p>Picture-only assembly manuals turned into guides you can follow step by step. Unofficial; not affiliated with IKEA.</p>
+        <p>Picture-only assembly manuals turned into guides you can follow step by step. Each comes in two versions: <b>step by step</b> plays a short film of every step and runs on any phone; <b>in 3D</b> draws the same steps live, so you can turn the model and zoom in, on a faster device. Unofficial; not affiliated with IKEA.</p>
       </header>
       <ol class="list guides" reversed>
         <li class="item"><a href="/demo/ikea-brimnes-3d/">
@@ -234,6 +234,9 @@
     <p><b>YZY reads the same both ways.</b></p>
   </footer>
 </div>
+<script>/* the numbers at the top are counted from the lists below, so they cannot drift */
+(function () { var d = document.querySelectorAll('ol.list:not(.guides) > li.item').length, g = document.querySelectorAll('ol.guides > li.item').length, n = { all: String(d + g).padStart(2, '0'), demos: d, guides: g };
+  document.querySelectorAll('.bh .count [data-n]').forEach(function (e) { e.textContent = n[e.dataset.n]; }); })();</script>
 <script src="/assets/site.js?v=32a48544"></script>
 </body>
 </html>
