@@ -1,5 +1,5 @@
 // The shape of the street for the water solver (shared by the page, its worker and the tests). One street, cut open like a doll's house: a hill, a low spot, a small rise, a river. Geometry, light, water, small things.
-import { Flow } from './flow.js';
+import { Flow } from './flow.js?v=b0fa7b37';
 export const X1 = 72, Z1 = 34, DX = .5, NX = X1 / DX, NZ = Z1 / DX;
 export const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const g = x => x < 31 ? 2.7 - .25 * ss(0, 10, x) - 2.05 * ss(10, 27, x) : x < 60 ? .4 + 1.65 * ss(34, 45, x) - 1.45 * ss(45.5, 53, x) : .6;
