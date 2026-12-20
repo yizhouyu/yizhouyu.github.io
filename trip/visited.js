@@ -126,7 +126,7 @@ export const TRIPS = [
   { when: '', where: ['US-PA'], who: 'me', zh: '费城', en: 'Philadelphia' },
   { when: '2022-06', where: ['US-LA'], who: 'wife', zh: '新奥尔良', en: 'New Orleans' },
   { when: '2015-07', to: '2015-08', where: ['US-MI'], who: 'me', zh: '在安娜堡的密歇根大学读夏校', en: 'Summer school at the University of Michigan in Ann Arbor' },
-  { when: '', where: ['US-MD', 'US-WY', 'US-ID', 'US-MT'], who: 'me', zh: '', en: '' },
+  { when: '', where: ['US-MD', 'US-WY', 'US-ID', 'US-MT', 'US-RI'], who: 'me', zh: '', en: '' },
   { when: '', where: ['US-ME', 'US-MD', 'US-PA'], who: 'wife', zh: '', en: '' },
   { when: '2024-08', where: ['CHN'], who: 'wife', zh: '回国', en: 'A trip back' },
 ];
