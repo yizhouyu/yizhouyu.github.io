@@ -41,6 +41,11 @@ def get(url):
         return b""
 
 
+def plain(html):
+    """A page without what Cloudflare changes on the way: its own script before </body>, and http:// links made https://."""
+    return html.rpartition(b"</body>")[0].replace(b"http://", b"https://")
+
+
 def main():
     a = argparse.ArgumentParser()
     g = a.add_mutually_exclusive_group(required=True)
@@ -57,9 +62,10 @@ def main():
         return
     # the key file and the last page must be live before anyone is told to come and look
     last = os.path.join(R, paths[-1].strip("/"), "index.html")
-    want = open(last, "rb").read()
+    want = plain(open(last, "rb").read())
+    assert want, "no </body> in " + last
     for _ in range(40):
-        if get(f"{ORIGIN}/{k}.txt").strip() == k.encode() and get(f"{ORIGIN}{paths[-1]}?v={int(time.time())}") == want:
+        if get(f"{ORIGIN}/{k}.txt").strip() == k.encode() and plain(get(f"{ORIGIN}{paths[-1]}?v={int(time.time())}")).startswith(want):
             break
         time.sleep(15)
     else:
