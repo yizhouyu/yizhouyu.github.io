@@ -1,0 +1,24 @@
+# After the visa pages change on master: tell Bing and the other IndexNow engines which addresses changed.
+# See tools/indexnow.py. "Run workflow" sends every visa page once.
+name: indexnow
+on:
+  push:
+    branches: [master]
+    paths: ["demo/visa/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 tools/indexnow.py --since "$BEFORE"
+      - if: github.event_name == 'workflow_dispatch'
+        run: python3 tools/indexnow.py --all

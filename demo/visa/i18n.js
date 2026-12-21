@@ -183,7 +183,7 @@ export const T = {
     sumCmp: (a, b, g, l, m, lt) => `Easier with "${b}": <b>${g.total}</b> places (${g.free === g.total ? 'all visa-free' : g.free + ' of them visa-free'}). Easier with "${a}": <b>${l}</b>${lt ? `. ${lt} more only after 3 years with the card` : ''}${m ? `. ${m} unverified, not counted` : ''}.`,
     regions: { all: 'All', na: 'North & Central America', carib: 'Caribbean', sa: 'South America', eu: 'Europe', as: 'Asia', me: 'West Asia', af: 'Africa', oc: 'Oceania' },
     search: 'Search a country or region', none: 'Nothing matches this filter.', count: n => `${n} countries and regions`,
-    back: '← Back to the list', stay: 'Stay', days: n => `${n} days`, months: n => `${n} months`, weeks: n => `${n} weeks`, years: n => `${n} years`, upto: 'up to ',
+    back: '← Back to the list', stay: 'Stay', days: n => `${n} day${n == 1 ? "" : "s"}`, months: n => `${n} month${n == 1 ? "" : "s"}`, weeks: n => `${n} week${n == 1 ? "" : "s"}`, years: n => `${n} year${n == 1 ? "" : "s"}`, upto: 'up to ',
     cond: 'Conditions and cautions', notes: 'Notes from Wikipedia', keyPts: 'Key points',
     uvNote: (a, b) => `Wikipedia says "${a}"; the Passport Index dataset (frozen January 2025) says "${b}". Sources draw the line between an eVisa and a visa differently, so until verified this page counts it as a visa in advance, not as "no consulate visit".`, srcs: 'Sources', chk: d => `Checked ${d}`,
     conf: {
