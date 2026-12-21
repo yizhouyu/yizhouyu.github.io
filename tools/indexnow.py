@@ -72,8 +72,9 @@ def get(url):
 
 
 def plain(html):
-    """A page without what Cloudflare changes on the way: its own script before </body>, and http:// links made https://."""
-    return html.rpartition(b"</body>")[0].replace(b"http://", b"https://")
+    """A page without what Cloudflare changes on the way: its own script before </body>, http:// links made https://, and
+    the comments that keep it from hiding an email address, which it takes out."""
+    return re.sub(rb"<!--/?email_off-->", b"", html.rpartition(b"</body>")[0].replace(b"http://", b"https://"))
 
 
 def live(paths):
