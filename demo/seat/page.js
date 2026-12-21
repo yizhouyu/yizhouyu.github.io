@@ -1,7 +1,7 @@
 // Airport pages: the two windows follow the chips; theme; copy link. Everything is already in the page without this script.
 (function () {
   var $ = function (s) { return document.querySelector(s); }, D = $('#data') && JSON.parse($('#data').textContent), S = { k: 'A', f: 'all' }, track = function (n, v) { if (window.seatTrack) window.seatTrack(n, v); };
-  $('#theme').addEventListener('click', function () { var d = document.documentElement, x = d.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); d.dataset.theme = x === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('theme', d.dataset.theme); } catch (e) { } });
+  $('#theme').addEventListener('click', function () { var d = document.documentElement, m = $('meta[name=theme-color]'); d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; if (m) m.content = d.dataset.theme === 'dark' ? '#10141b' : '#ffffff'; try { localStorage.setItem('theme', d.dataset.theme); } catch (e) { } });
   var c = $('#copy'); if (c) c.addEventListener('click', function () { var u = location.origin + location.pathname + '?utm_source=share&utm_medium=link', ok = function () { var t = c.textContent; c.textContent = 'Link copied'; setTimeout(function () { c.textContent = t; }, 1800); }; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(ok, function () { prompt('Copy this link', u); }); track('copy_link', [c.dataset.code]); });
   if (D) {
     S.v = Object.keys(D.names)[0]; S.f = (document.querySelector('.chip[data-f][aria-pressed=true]') || { dataset: { f: 'all' } }).dataset.f;

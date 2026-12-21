@@ -1,5 +1,5 @@
 // Which side of a plane gets the sun: great-circle route, steady speed, real sun position. Pure functions, no page.
-import { sunPos } from '../sun.js?v=23657199';
+import { sunPos } from '../sun.js?v=fb996d12';
 const R = Math.PI / 180, KM = 6371.0088;
 const vec = (la, lo) => [Math.cos(la * R) * Math.cos(lo * R), Math.cos(la * R) * Math.sin(lo * R), Math.sin(la * R)];
 export const distance = (a, b) => { const p = vec(...a), q = vec(...b); const c = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; return KM * Math.atan2(Math.hypot(...c), p[0] * q[0] + p[1] * q[1] + p[2] * q[2]); };
