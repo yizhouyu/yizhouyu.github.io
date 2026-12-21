@@ -85,6 +85,10 @@ class IndexNow(unittest.TestCase):
         ix.get = lambda url: b""
         self.assertFalse(ix.live(["/a/"]))
 
+    def test_live_without_the_email_comments(self):
+        want = b"<body><p>Ask <!--email_off-->visas@example.org<!--/email_off--> first.</p></body>"
+        self.assertEqual(ix.plain(want), ix.plain(b"<body><p>Ask visas@example.org first.</p></body>"))
+
 
 class ThisSite(unittest.TestCase):
     def test_every_sitemap_in_robots_is_read(self):
