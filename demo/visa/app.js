@@ -1,68 +1,61 @@
-import { T } from './i18n.js?v=57a8aea0';
-import { createMap, project, W as MW, H as MH } from './map.js?v=57a8aea0';
-import { track, visit } from './track.js?v=57a8aea0';
+import { T, LANGS, tr, guessLang } from './i18n.js?v=c1ccdc98';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity } from './model.js?v=c1ccdc98';
+import { CONFIG } from './passports.js?v=c1ccdc98';
+import { createMap, project, W as MW, H as MH } from './map.js?v=c1ccdc98';
+import { track, visit } from './track.js?v=c1ccdc98';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 // "Post on X" (next to the result and in every place card). Off since 2026-12-05 at the owner's request; set to true to bring it back:
 // the buttons, their links and the share_x event all come with it (the sentences are in i18n.js: shareX, xOne, xCmp, xPlace).
 const SHARE_X = false;
-const RANK = { home: -1, free: 0, voa: 1, eta: 2, visa: 3, no: 4 };
-const IDS = ['cn', 'vs', 'gc', 'us', 'sg'], CATS = ['free', 'voa', 'eta', 'visa', 'no'];
+const CATS = ['free', 'voa', 'eta', 'visa', 'no'];
 const REGS = ['all', 'na', 'carib', 'sa', 'eu', 'as', 'me', 'af', 'oc'];
 const REGBOX = { na: [-168, 7, -52, 72], carib: [-91, 9, -58, 28], sa: [-83, -56, -33, 13], eu: [-25, 34, 45, 71], as: [60, -11, 150, 55], me: [25, 12, 63, 43], af: [-20, -36, 53, 38], oc: [110, -48, 180, 22] };
-// document layers on top of the Chinese passport: US green card, US visa
-const DOC = { gc: { note: 'gcn', kind: 'gk', home: 'USA' }, vs: { note: 'vsn', kind: 'vk', home: '' } };
 const NOFLAG = { TWN: 1 }; // follows the naming the page uses: no separate flag here
 const compact = () => matchMedia('(max-width: 820px), (max-height: 520px)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 
 const qs = new URLSearchParams(location.search);
 const pick = (v, list, d) => list.includes(v) ? v : d;
+// who the visitor is: the address, else what they chose here before, else a guess from the browser's languages, else the default (model.js)
+const first = firstIdentity({ query: qs, stored: store.get('visa.id'), languages: navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language] });
 const S = {
-  lang: pick(qs.get('lang') || store.get('visa.lang') || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en'), ['zh', 'en'], 'en'),
-  id: pick(qs.get('id'), IDS, 'gc'),
-  preset: !IDS.includes(qs.get('id')), // opened on the identity chosen for the visitor: say so until one is picked
-  y: qs.get('y') === '3' ? 3 : 0,
+  lang: pick(qs.get('lang') || store.get('visa.lang') || guessLang(navigator.language), Object.keys(LANGS), 'en'),
+  id: first.id,
+  preset: first.how === 'guess' || first.how === 'default' ? first.how : '', // opened on an identity chosen for the visitor: say so until one is picked
+  y: qs.get('y') === '3' || (first.how === 'stored' && store.get('visa.y') === '3') ? 3 : 0,
   cmp: pick(qs.get('cmp'), IDS, null),
   reg: pick(qs.get('r'), REGS, 'all'),
   cat: pick(qs.get('c'), CATS.concat(['loss', 'maybe', 'easy', 'walk', 'later', 'home']), null),
   sel: qs.get('sel') || null,
   q: '',
 };
+S.home = DOCS(ID[S.id].pass).length ? ID[S.id].pass : ''; // the passport whose documents a place card compares
 if (S.cmp === S.id) S.cmp = null;
 const SITE_URL = 'https://yizhouyu.dev/demo/visa/', ISSUES = 'https://github.com/yizhouyu/yizhouyu.github.io', X_HANDLE = 'yizhou_yu';
 // how the visitor came in, counted once (before sync() rewrites the address): a shared link carries state, a plain one does not
 visit({ lang: S.lang, entry: ['id', 'y', 'cmp', 'r', 'c', 'sel'].some(k => qs.has(k)) ? 'state' : 'plain' });
-const idKey = (id = S.id) => id === 'gc' ? 'gc_' + (S.y >= 3 ? '3plus' : 'under3') : id; // which identity, with the green-card years where they matter
-const ctx = () => ({ identity: S.id, gc_years: S.id === 'gc' || S.cmp === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '', compare: S.cmp || 'none' });
+const yearsFor = id => !!id && ID[id].doc === 'gc' && (!DATA || DATA.places.some(p => byYears(p, id))); // does the time the card was held change anything for this identity?
+const years = (...ids) => ids.some(yearsFor) ? (S.y >= 3 ? '3plus' : 'under3') : '';
+const idKey = (id = S.id) => id + (years(id) ? '_' + years(id) : ''); // which identity, with the green-card years where they matter
+const ctx = () => ({ identity: S.id, gc_years: years(S.id, S.cmp), compare: S.cmp || 'none' });
+const full = id => t.ids[id] + (yearsFor(id) ? t.paren(S.y >= 3 ? t.y3 : t.y0) : '');
 let t = T[S.lang], DATA = null, map = null, byId = new Map(), byFeat = new Map(), points = [], theme = {};
 const touch = matchMedia('(pointer: coarse)').matches;
 
 /* ---------- model ---------- */
-function st(p, id) {
-  const base = (e, bid, extra) => Object.assign({ conf: 'wiki', base: bid, maybe: e.uv || '', uvBase: !!e.uv }, e, extra);
-  const D = DOC[id];
-  if (!D) return base(p[id], id);
-  const b = p.cn;
-  if (p.id === D.home) return { s: 'home', d: '', note: [], src: [], conf: 'wiki', gcHome: true, base: 'cn' };
-  const g = p[id];
-  if (!g) return base(b, 'cn', {});
-  const under = !!(g.minYears && S.y < g.minYears);
-  const gs = under ? g.under.s : g.s;
-  if (g.conf === 'unsure') return base(b, 'cn', { maybe: gs, uvBase: false, g });
-  if (RANK[gs] < RANK[b.s] || (gs === b.s && g.d && !under)) return { s: gs, d: under ? '' : g.d, note: [], src: [], conf: g.conf, g, viaGc: true, chip: g.chip };
-  return base(b, 'cn', { g });
-}
-const lab = (s, short) => s.chip ? s.chip[S.lang === 'zh' ? 'zh' : 'en'] : (short ? t.catShort : t.cat)[s.s];
+const st = (p, id) => rule(p, id, S.y);
+const lab = (s, short) => s.chip ? tr(s.chip, S.lang) : (short ? t.catShort : t.cat)[s.s];
 function delta(p) { // from S.cmp to S.id
   const a = st(p, S.cmp), b = st(p, S.id);
   if (RANK[b.s] < RANK[a.s]) return { kind: 'gain', a, b };
   if (RANK[b.s] > RANK[a.s]) return { kind: 'loss', a, b };
   if (b.maybe && b.maybe !== a.maybe && RANK[b.maybe] < RANK[a.s]) return { kind: 'maybe', a, b };
-  if (S.id === 'gc' && S.y < 3 && p.gc && p.gc.minYears && p.gc.conf !== 'unsure' && RANK[p.gc.s] < RANK[a.s]) return { kind: 'later', a, b };
+  if (byYears(p, S.id) && S.y < p[S.id].minYears && RANK[p[S.id].s] < RANK[a.s]) return { kind: 'later', a, b };
   return { kind: 'same', a, b };
 }
+const NAMES = Object.keys(LANGS); // a place is found by its name in any of the page's languages
 const inScope = p => (S.reg === 'all' || p.r === S.reg);
 const catHit = s => !S.cat || (S.cat === 'easy' ? RANK[s.s] >= 0 && RANK[s.s] <= 2 : S.cat === 'walk' ? RANK[s.s] >= 0 && RANK[s.s] <= 1 : S.cat === 'maybe' ? !!s.maybe : s.s === S.cat);
 const kindHit = d => !S.cat || (d.kind === 'gain' ? (S.cat === 'easy' ? RANK[d.b.s] <= 2 : S.cat === 'walk' ? RANK[d.b.s] <= 1 : d.b.s === S.cat) : d.kind === S.cat);
@@ -78,7 +71,7 @@ function tally() {
   for (const p of ps) { const d = delta(p); if (d.kind === 'gain') { g[d.b.s]++; g.total++; } else if (d.kind === 'loss') loss++; else if (d.kind === 'maybe') maybe++; else if (d.kind === 'later') later++; }
   return { g, loss, maybe, later };
 }
-const name = p => S.lang === 'zh' ? p.zh : p.en;
+const name = p => tr(p, S.lang);
 function dur(d) {
   if (!d) return '';
   return d.replace(/up to /i, t.upto).replace(/(\d+)\s*days?/gi, (m, n) => t.days(n)).replace(/(\d+)\s*months?/gi, (m, n) => t.months(n))
@@ -100,7 +93,7 @@ function styleFor(p) {
     if (d.kind === 'same' || (!kindHit(d) && !picked)) return picked ? { fill: theme[d.b.s] } : { fill: theme.ghost, skip: true };
     if (d.kind === 'gain') return { fill: theme[d.b.s] };
     if (d.kind === 'loss') return { fill: theme.loss };
-    if (d.kind === 'later') return { fill: theme.ghost, hatch: theme[p.gc.s] };
+    if (d.kind === 'later') return { fill: theme.ghost, hatch: theme[p[S.id].s] };
     return { fill: theme.ghost, hatch: theme.loss };
   }
   const s = st(p, S.id);
@@ -119,16 +112,16 @@ function selObj() {
   const p = byId.get(S.sel); if (!p) return null;
   const pt = points.find(q => q.id === p.id);
   // the capital(s): a star each, named after the place name; a city-state has none (its own dot is the capital); Hong Kong, Macao, Taiwan have no entry
-  const cap = p.cap && p.cap.k !== 'self' ? p.cap.c.map(c => ({ at: project(c.ll[0], c.ll[1]), label: c[S.lang] + (c.r ? t.paren(c.r[S.lang]) : '') })) : [];
+  const cap = p.cap && p.cap.k !== 'self' ? p.cap.c.map(c => ({ at: project(c.ll[0], c.ll[1]), label: tr(c, S.lang) + (c.r ? t.paren(tr(c.r, S.lang)) : '') })) : [];
   return { pid: p.id, path: pt.f ? pt.f.path : null, label: name(p), lx: pt.x, ly: pt.y, cap };
 }
 
 /* ---------- UI ---------- */
 function setText() {
-  document.documentElement.lang = S.lang === 'zh' ? 'zh-Hans' : 'en';
-  document.title = t.pageTitle;
-  for (const [sel, val] of [['meta[name="description"]', t.pageDesc], ['meta[property="og:title"]', t.pageTitle], ['meta[property="og:description"]', t.pageDesc]]) { const m = document.querySelector(sel); if (m) m.setAttribute('content', val); }
-  $('#home').textContent = t.home; $('#aboutb').textContent = t.about; $('#fbb').textContent = t.feedback; $('#lang').textContent = t.lang;
+  document.documentElement.lang = LANGS[S.lang].html;
+  document.title = t.pageTitle; const desc = t.pageDesc(CONFIG.passports.map(p => t.P[p.id]));
+  for (const [sel, val] of [['meta[name="description"]', desc], ['meta[property="og:title"]', t.pageTitle], ['meta[property="og:description"]', desc]]) { const m = document.querySelector(sel); if (m) m.setAttribute('content', val); }
+  $('#home').textContent = t.home; $('#aboutb').textContent = t.about; $('#fbb').textContent = t.feedback; langButton();
   $('#theme').title = t.theme; $('#theme').setAttribute('aria-label', t.theme);
   $('#h').textContent = t.h; $('#warnt').textContent = narrow820() ? t.warnShort : t.warnTop; $('#warnmore').textContent = t.warnMore; $('#map').setAttribute('aria-label', t.mapLabel);
   $('#zi').title = t.zoomIn; $('#zo').title = t.zoomOut; $('#zh').title = t.zoomHome;
@@ -138,39 +131,66 @@ function setText() {
   for (const b of document.querySelectorAll('.act-share')) b.textContent = t.share; for (const b of document.querySelectorAll('.act-save')) b.textContent = t.save;
   $('#yl').textContent = narrow820() && t.yrsS ? t.yrsS : t.yrs; $('#y0').textContent = t.y0S || t.y0; $('#y3').textContent = t.y3S || t.y3;
   $('#yinfo').title = t.yInfo; $('#yinfo').setAttribute('aria-label', t.yInfo);
-  $('#cmpl').textContent = t.cmpL; $('#regl').textContent = t.regL;
+  $('#passl').textContent = t.passL; $('#docl').textContent = t.docL; $('#cmpl').textContent = t.cmpL; $('#regl').textContent = t.regL;
   const mp = $('#maps'); mp.textContent = t.mapsLead; for (const [i, [h, l]] of [['/trip/', t.mapTrip], ['/vlogs/', t.mapVlogs]].entries()) { if (i) mp.append(' · '); const a = el('a', '', l); a.href = h; mp.append(a); }
-  { mp.append(' · '); const a = el('a', '', t.byPlace); a.href = t.byPlaceUrl; mp.append(a); } // the static page per destination (crawlable)
+  { mp.append(' · '); const a = el('a', '', t.byPlace); const h = hubFor(ID[S.id].pass); a.href = h.url; if (h.other) a.append(t.inEnglish); mp.append(a); } // the static page per destination (crawlable)
 }
+// the search pages of a passport (one per destination) in the page language where they exist, else the English ones, else those of the default passport
+function hubFor(pass) {
+  const p = PASS[pass].pages ? PASS[pass] : PASS[ID[CONFIG.default].pass], L = p.pages.langs.includes(S.lang) ? S.lang : 'en';
+  return { url: '/demo/visa/' + (L === 'en' ? '' : L + '/') + p.pages.dir + '/', other: L !== S.lang, name: t.P[p.id].n };
+}
+// two languages: one button that says the other; more: the button steps to a list
+const nextLang = () => { const k = Object.keys(LANGS); return k[(k.indexOf(S.lang) + 1) % k.length]; };
+function langButton() {
+  const b = $('#lang'), k = Object.keys(LANGS);
+  if (k.length === 2) { b.textContent = LANGS[nextLang()].btn; return; }
+  let s = $('#langsel');
+  if (!s) { b.hidden = true; s = el('select'); s.id = 'langsel'; for (const x of k) s.append(Object.assign(el('option', '', LANGS[x].btn), { value: x, lang: LANGS[x].html })); s.onchange = () => setLang(s.value); b.after(s); }
+  s.value = S.lang; s.setAttribute('aria-label', 'Language');
+}
+function setLang(L) { S.lang = L; store.set('visa.lang', L); track('switch_lang', { to: L }, [L]); update(); if ($('#about').open) fillAbout(); }
+function remember() { store.set('visa.id', S.id); store.set('visa.y', S.y >= 3 ? '3' : '0'); } // only in this browser; never sent
 function chooseId(id) { // a new identity (or the compared one becoming the main one): count it, and the pair when comparing
   const changed = id !== S.id || S.cmp === id;
   if (S.cmp === id) S.cmp = null;
-  S.id = id; S.cat = null; S.preset = false;
+  S.id = id; S.cat = null; S.preset = ''; if (DOCS(ID[id].pass).length) S.home = ID[id].pass; remember();
   if (!changed) return;
-  track('pick_identity', { identity: id, gc_years: id === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '' }, [idKey(id)]);
+  track('pick_identity', { identity: id, passport: ID[id].pass, document: ID[id].doc || 'none', gc_years: years(id) }, [idKey(id)]);
   if (S.cmp) noteCompare();
 }
-function noteCompare() { track('compare', { from: S.cmp, to: S.id, gc_years: S.id === 'gc' || S.cmp === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '' }, [S.cmp, idKey(S.id)]); }
+// another passport: keep what the visitor said about US papers where the new one has the same choice (once they said it), else its own start
+function choosePass(pass) { const said = !S.preset && ID[S.id].doc; chooseId(said && PASS[pass].docs[said] ? idOf(pass, said) : pass); }
+function noteCompare() { track('compare', { from: S.cmp, to: S.id, gc_years: years(S.id, S.cmp) }, [S.cmp, idKey(S.id)]); }
 function renderControls() {
-  const ids = $('#ids'); ids.textContent = '';
-  for (const id of IDS) {
-    const b = el('button', 'id' + (S.id === id ? ' on' : '') + (S.cmp === id ? ' from' : ''), t.idsS ? t.idsS[id] : t.ids[id]);
-    b.title = t.ids[id];
-    b.dataset.id = id; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.id === id);
+  // step 1: the passport (a list, so another one costs no room); step 2: what the holder has from the US, for the passports where that was looked into
+  const me = ID[S.id], ps = $('#passsel'), ds = $('#docs'); ps.textContent = '';
+  for (const p of CONFIG.passports) ps.append(Object.assign(el('option', '', t.P[p.id].c), { value: p.id }));
+  ps.value = me.pass;
+  const fl = $('#passflag'), src = 'flags/' + byId.get(PASS[me.pass].iso).a2 + '.svg'; if (fl.getAttribute('src') !== src) fl.src = src;
+  $('#docrow').hidden = !DOCS(me.pass).length; ds.textContent = '';
+  if (!$('#docrow').hidden) for (const doc of [''].concat(DOCS(me.pass))) {
+    const id = idOf(me.pass, doc), b = el('button', S.id === id ? 'on' : '', t.docPick[doc]);
+    b.type = 'button'; b.dataset.id = id; b.title = t.ids[id]; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.id === id);
     b.onclick = () => { clearSearch(true); chooseId(id); update(); };
-    ids.append(b);
+    ds.append(b);
   }
-  $('#prenote').hidden = !S.preset; $('#prenote').textContent = t.preNote;
-  $('#yrs').hidden = !(S.id === 'gc' || S.cmp === 'gc');
+  $('#prenote').hidden = !S.preset; $('#prenote').textContent = S.preset ? t.preNote(t.ids[S.id], S.preset === 'guess') : '';
+  $('#yrs').hidden = !years(S.id, S.cmp);
   $('#y0').classList.toggle('on', S.y < 3); $('#y3').classList.toggle('on', S.y >= 3);
   $('#y0').setAttribute('aria-pressed', S.y < 3); $('#y3').setAttribute('aria-pressed', S.y >= 3);
-  const yn = DATA ? DATA.places.filter(p => p.gc && p.gc.minYears && p.gc.conf !== 'unsure').map(p => ({ name: name(p), years: p.gc.minYears, cat: t.catShort[p.gc.s] })) : []; // the places that depend on the years held, from the data
+  const yid = [S.id, S.cmp].find(yearsFor), yn = yid ? DATA.places.filter(p => byYears(p, yid)).map(p => ({ name: name(p), years: p[yid].minYears, cat: t.catShort[p[yid].s] })) : []; // the places that depend on the years held, from the data
   $('#yinfo').hidden = !yn.length; $('#ynote').textContent = yn.length ? t.yNote(yn) : ''; // the sentence opens from the (i) next to the switch, over the panel
   if ($('#yrs').hidden || !yn.length) yInfo(false);
-  $('#vsnote').hidden = !(S.id === 'vs' || S.cmp === 'vs'); $('#vsnote').textContent = t.vsNote;
+  $('#vsnote').hidden = ![S.id, S.cmp].some(id => id && ID[id].doc === 'vs'); $('#vsnote').textContent = t.vsNote;
   const cs = $('#cmpsel'); cs.textContent = '';
   cs.append(Object.assign(el('option', '', t.cmpNone), { value: 'none' }));
-  for (const id of IDS) if (id !== S.id) cs.append(Object.assign(el('option', '', t.idShort[id]), { value: id }));
+  // the same passport with another document first, then the other passports, one group each
+  for (const p of [PASS[me.pass]].concat(CONFIG.passports.filter(p => p.id !== me.pass))) {
+    const ids = IDS.filter(id => ID[id].pass === p.id && id !== S.id); if (!ids.length) continue;
+    const g = ids.length > 1 ? el('optgroup') : cs; if (g !== cs) { g.label = t.P[p.id].n; cs.append(g); }
+    for (const id of ids) g.append(Object.assign(el('option', '', t.idShort[id]), { value: id }));
+  }
   cs.value = S.cmp || 'none';
   cs.classList.toggle('set', !!S.cmp);
 }
@@ -214,7 +234,7 @@ function renderLegend() {
     const A = t.idShort[S.cmp], B = t.idShort[S.id];
     sum.innerHTML = t.sumCmp(esc(A), esc(B), n.g, n.loss, n.maybe, n.later);
     head(t.better(B));
-    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, c === 'visa' ? (narrow ? t.gainVisaS : t.gainVisa) : c === 'home' ? (S.id === 'vs' ? t.inHand : t.catShort.home) : t.catShort[c], n.g[c]);
+    for (const c of CATS.concat(['home'])) if (n.g[c]) row(c, `var(--${c})`, c === 'visa' ? (narrow ? t.gainVisaS : t.gainVisa) : c === 'home' ? (ID[S.id].doc === 'vs' ? t.inHand : t.catShort.home) : t.catShort[c], n.g[c]);
     if (n.later) row('later', 'var(--free)', narrow ? t.laterS : t.later, n.later, true);
     if (n.maybe) row('maybe', 'var(--loss)', narrow ? t.legendUnsureS : t.maybe, n.maybe, true);
     head(t.better(A) + (n.loss ? '' : t.zero));
@@ -248,8 +268,9 @@ function flyRegion() {
   for (const lon of [b[0], (b[0] + b[2]) / 2, b[2]]) for (const lat of [b[1], (b[1] + b[3]) / 2, b[3]]) { const p = project(lon, lat); xs.push(p[0]); ys.push(p[1]); }
   map.flyTo([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 16);
 }
+const isSchengen = q => /申根|schengen/i.test(q);
 function searchHits(q) { // every place whose name, code or alias matches; best match first
-  if (/申根|schengen/.test(q)) return DATA.meta.schengen.map(id => ({ p: byId.get(id), score: 0, via: '', group: 'schengen' }));
+  if (isSchengen(q)) return DATA.meta.schengen.map(id => ({ p: byId.get(id), score: 0, via: '', group: 'schengen' }));
   const out = [];
   for (const p of DATA.places) {
     let best = 9, via = '';
@@ -258,9 +279,9 @@ function searchHits(q) { // every place whose name, code or alias matches; best 
       // Latin text matches at the start of a word only ("uk" must not find Phuket); Chinese matches anywhere
       if (v === q) sc = 0; else if (v.startsWith(q)) sc = 1;
       else if (q.length > 1 && (/[^\x00-\x7f]/.test(q) ? v.includes(q) : new RegExp('(^|[\\s\\-(,.\'’])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(v))) sc = 2;
-      if (sc < best) { best = sc; via = isAlias && !p.zh.includes(str) && !p.en.toLowerCase().includes(v) ? str : ''; }
+      if (sc < best) { best = sc; via = isAlias && !NAMES.some(L => p[L] && p[L].toLowerCase().includes(v)) ? str : ''; }
     };
-    test(p.zh); test(p.en); if (p.id.toLowerCase() === q) best = Math.min(best, 0);
+    for (const L of NAMES) if (p[L]) test(p[L]); if (p.id.toLowerCase() === q) best = Math.min(best, 0);
     for (const al of p.al || []) test(al, true);
     if (best < 9) out.push({ p, score: best, via });
   }
@@ -268,7 +289,7 @@ function searchHits(q) { // every place whose name, code or alias matches; best 
 }
 function listRows() {
   const q = S.q.trim().toLowerCase();
-  const cmpName = (a, b) => name(a).localeCompare(name(b), S.lang === 'zh' ? 'zh-Hans-u-co-pinyin' : 'en');
+  const cmpName = (a, b) => name(a).localeCompare(name(b), LANGS[S.lang].collate);
   if (q) return searchHits(q).map(h => Object.assign({ p: h.p, via: h.via, found: true }, S.cmp ? { d: delta(h.p) } : { s: st(h.p, S.id) }));
   const ps = DATA.places.filter(inScope);
   if (S.cmp) {
@@ -280,9 +301,9 @@ function listRows() {
     .sort((x, y) => RANK[x.s.s] - RANK[y.s.s] || cmpName(x.p, y.p));
 }
 function tags(p, s) { // at most one marker per row: unverified > conditions > end date
-  const D = DOC[S.id];
+  const D = ID[S.id].doc ? ID[S.id] : null;
   if (s.maybe) return [['unsure', t.tagUnsure]];
-  if (s.viaGc && s.conf === 'secondary') return [['sec', t.tagSecondary(t.docShort[S.id])]];
+  if (s.viaGc && s.conf === 'secondary') return [['sec', t.tagSecondary(t.docShort[D.doc])]];
   if (s.viaGc && !s.chip) return [['cond', t.tagCond]];
   if (!s.viaGc && s.g) return [['cond', s.g.minYears && S.y < s.g.minYears ? t.tagLater : t.tagCond]];
   if (D && !s.g && p[D.note] && p[D.note].k === 'info') return [['cond', t.tagCond]];
@@ -299,7 +320,7 @@ function renderList() {
   const frag = document.createDocumentFragment();
   const A = S.cmp && t.idShort[S.cmp], B = t.idShort[S.id];
   if (S.cmp) frag.append(el('li', 'cmphead', t.cmpHead(A, B)));
-  if (q) { if (/申根|schengen/i.test(q)) frag.append(el('li', 'gnote', t.schengenLine)); frag.append(el('li', 'grp', t.found)); }
+  if (q) { if (isSchengen(q)) frag.append(el('li', 'gnote', (st(byId.get('FRA'), S.id).s === 'visa' ? t.schengenLine : t.schengenFree)(t.P[ID[S.id].pass]))); frag.append(el('li', 'grp', t.found)); }
   for (const r of rows) {
     const s = S.cmp ? r.d.b : r.s, kind = S.cmp ? r.d.kind : '';
     if (!q) {
@@ -313,7 +334,7 @@ function renderList() {
     b.dataset.id = r.p.id;
     const hatch = s.maybe || kind === 'later';
     const sw = el('i', 'sw' + (hatch ? ' hatch' + (kind ? ' cmp' : '') : ''));
-    sw.style.setProperty('--c', kind === 'loss' || kind === 'maybe' ? 'var(--loss)' : `var(--${kind === 'later' ? r.p.gc.s : s.s})`);
+    sw.style.setProperty('--c', kind === 'loss' || kind === 'maybe' ? 'var(--loss)' : `var(--${kind === 'later' ? r.p[S.id].s : s.s})`);
     const nm = el('span', 'nm', name(r.p));
     for (const [cls, txt] of tags(r.p, s)) nm.append(el('em', 'tag t-' + cls, txt));
     if (r.found) {
@@ -324,7 +345,7 @@ function renderList() {
     }
     b.append(sw, nm);
     const meta = s.s === 'home' && !S.cmp ? lab(s)
-      : S.cmp ? (kind === 'same' ? (lab(r.d.a, true) === lab(s, true) ? t.sameAs(lab(s, true) + (s.d ? ' ' + dur(s.d) : '')) : t.same + ' · ' + lab(r.d.a, true) + ' → ' + lab(s, true)) : `${lab(r.d.a, true)} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p.gc.s] : lab(s, true)}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
+      : S.cmp ? (kind === 'same' ? (lab(r.d.a, true) === lab(s, true) ? t.sameAs(lab(s, true) + (s.d ? ' ' + dur(s.d) : '')) : t.same + ' · ' + lab(r.d.a, true) + ' → ' + lab(s, true)) : `${lab(r.d.a, true)} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p[S.id].s] : lab(s, true)}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
       : (q || s.chip ? lab(s, true) + (s.d ? ' · ' : '') : '') + dur(s.d);
     b.append(el('span', 'mt', meta));
     b.onclick = () => select(r.p.id, true);
@@ -332,15 +353,15 @@ function renderList() {
   }
   ol.append(frag);
 }
-function coverage(doc) { // per-region table for the About layer, counted from the data itself
+function coverage(id) { // per-region table for the About layer, counted from the data itself
   const cols = ['official', 'secondary', 'unsure', 'none', 'free', 'unchecked'], wrap = el('div', 'covwrap'), tb = el('table', 'cov');
   const head = el('tr'); head.append(el('th', '', t.cov.region), el('th', '', t.cov.n)); for (const c of cols) head.append(el('th', '', t.cov[c])); head.append(el('th', '', t.cov.diff)); tb.append(head);
   const tot = { n: 0, diff: 0 }; for (const c of cols) tot[c] = 0;
   for (const r of REGS.slice(1).concat(['*'])) {
     const row = { n: 0, diff: 0 }; for (const c of cols) row[c] = 0;
     if (r !== '*') for (const p of DATA.places) if (p.r === r) {
-      row.n++; if (p.cn.x) row.diff++;
-      const kk = p[DOC[doc].kind], k = kk === 'rule' ? (p[doc].conf === 'firsthand' ? 'official' : p[doc].conf) : kk;
+      row.n++; if (p[ID[id].pass].x) row.diff++;
+      const kk = p[ID[id].kind], k = kk === 'rule' ? (p[id].conf === 'firsthand' ? 'official' : p[id].conf) : kk;
       if (k in row) row[k]++;
     }
     const src = r === '*' ? tot : row, tr = el('tr');
@@ -382,7 +403,7 @@ function saveImage() { // the map with a title, who it is for, the legend with n
   g.fillStyle = v('--bg'); g.fillRect(0, 0, W, H);
   g.fillStyle = v('--ink'); g.textBaseline = 'alphabetic'; g.font = '600 52px ' + font; g.fillText(t.saveTitle, pad, pad + 52);
   g.fillStyle = v('--ink2'); g.font = '400 30px ' + font;
-  g.fillText(S.cmp ? t.saveVs(t.ids[S.cmp], t.ids[S.id]) : t.ids[S.id] + (S.id === 'gc' ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : ''), pad, pad + 104);
+  g.fillText(S.cmp ? t.saveVs(t.ids[S.cmp], t.ids[S.id]) : t.ids[S.id] + (years(S.id) ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : ''), pad, pad + 104);
   g.font = '400 26px ' + font; g.fillStyle = v('--ink'); g.fillText($('#sum').textContent, pad, pad + 146, W - 2 * pad);
   g.drawImage(src, x0 * sc, y0 * sc, (x1 - x0) * sc, (y1 - y0) * sc, pad, pad + 170, W - 2 * pad, mh);
   g.strokeStyle = v('--line'); g.lineWidth = 2; g.strokeRect(pad, pad + 170, W - 2 * pad, mh);
@@ -419,7 +440,7 @@ function linkList(srcs) {
   const ul = el('ul', 'srcl');
   for (const s of srcs) {
     const li = el('li');
-    const title = S.lang === 'zh' ? (s.tz || s.t) : (s.te || s.t); // source titles follow the page language where a version exists
+    const title = s[LANGS[S.lang].title] || s.t; // source titles follow the page language where a version exists
     if (s.u) { const a = el('a', '', title); a.href = s.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); } else li.textContent = title;
     ul.append(li);
   }
@@ -429,7 +450,7 @@ const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } ca
 // "★ Capital · Warsaw". Several capitals say what each does; a city-state says that it is one; a territory says "首府".
 function capLine(p) {
   const k = p.cap, L = S.lang;
-  return '★ ' + t.capital(k.k, k.c.length) + ' · ' + k.c.map(c => c[L] + (c.r ? t.paren(c.r[L]) : '')).join(' · ') + (k.k === 'self' ? t.paren(t.cityState) : '');
+  return '★ ' + t.capital(k.k, k.c.length) + ' · ' + k.c.map(c => tr(c, L) + (c.r ? t.paren(tr(c.r, L)) : '')).join(' · ') + (k.k === 'self' ? t.paren(t.cityState) : '');
 }
 function renderDetail() {
   const d = $('#detail'), p = byId.get(S.sel);
@@ -445,51 +466,51 @@ function renderDetail() {
   if (p.a2 && !NOFLAG[p.id]) { const fl = el('img', 'flag'); fl.src = 'flags/' + p.a2 + '.svg'; fl.alt = ''; fl.width = 28; fl.height = 21; fl.loading = 'lazy'; fl.onerror = () => fl.remove(); pn.append(fl); }
   pn.append(document.createTextNode(name(p)));
   d.append(pn);
-  if (S.lang === 'zh') d.append(el('p', 'pn2', p.en)); // the English name helps when booking; the English page shows no Chinese at all
+  if (LANGS[S.lang].under) d.append(el('p', 'pn2', p.en)); // the English name helps when booking; the English page shows no Chinese at all
   if (p.cap) d.append(el('p', 'capl', capLine(p))); // "★ Capital · Warsaw"; no entry, no line (Hong Kong, Macao, Taiwan, a few territories)
   const line = el('p', 'stline');
   const chip = el('span', 'cat'); const sw = el('i', 'sw'); sw.style.setProperty('--c', `var(--${s.s})`); chip.append(sw, el('span', '', lab(s)));
   line.append(chip);
   if (s.d) line.append(el('span', 'stay', t.stay + ' ' + dur(s.d)));
   d.append(line);
-  d.append(el('p', 'idline', t.ids[S.id] + (S.id === 'gc' ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : '')));
-  const L = S.lang === 'zh' ? 'zh' : 'en', D = DOC[S.id], dn = D ? t.docName[S.id] : '', dnote = D ? p[D.note] : null, dkind = D ? p[D.kind] : '';
-  const later = !!(S.id === 'gc' && p.gc && p.gc.minYears && S.y < p.gc.minYears && p.gc.conf !== 'unsure');
-  if (s.s !== 'home' || s.chip) d.append(el('p', 'concl', s.chip && s.g ? s.g[L][0] : !s.viaGc && s.cc && !s.maybe ? s.cc[L]
-    : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: S.id, dn, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase, lim: !s.viaGc && s.lim ? s.lim[L] : '', later })
+  d.append(el('p', 'idline', t.ids[S.id] + (years(S.id) ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : '')));
+  const L = S.lang, D = ID[S.id].doc ? ID[S.id] : null, P = t.P[ID[S.id].pass], dn = D ? t.docName[D.doc] : '', dnote = D ? p[D.note] : null, dkind = D ? p[D.kind] : '';
+  const later = byYears(p, S.id) && S.y < p[S.id].minYears;
+  if (s.s !== 'home' || s.chip) d.append(el('p', 'concl', s.chip && s.g ? tr(s.g, L)[0] : !s.viaGc && s.cc && !s.maybe ? tr(s.cc, L)
+    : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: D ? D.doc : '', dn, P, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase, lim: !s.viaGc && s.lim ? tr(s.lim, L) : '', later })
       + (D && !s.g && dnote && dnote.k === 'info' ? t.seeBelow : '')));
   const say = txt => d.append(el('p', 'say', txt));
-  if (s.s === 'home' && !s.chip) say(s.gcHome ? t.homeGc : S.id === 'us' ? t.homeUs : S.id === 'sg' ? t.homeSg : t.homeCn);
+  if (s.s === 'home' && !s.chip) say(s.gcHome ? t.homeGc : DOCS(ID[S.id].pass).length ? t.homeOn(P) : t.homeHere);
   if (s.via === 'schengen') say(t.viaSchengen);
   if (s.via === 'agency') say(t.viaAgency);
   if (s.inh) say(t.inh(name(byId.get(s.inh))));
   // document column (green card or US visa): a concession, a checked 'no', already visa-free, or not looked into
-  if (D && (s.s !== 'home' || s.chip) && p.id !== 'CHN') {
+  if (D && (s.s !== 'home' || s.chip) && p.id !== PASS[D.pass].iso) {
     const g = p[S.id], n = dnote, sec = el('section', 'gc');
     const h = el('h3', '', (g ? t.docApplies(dn) : t.dk(dn, n && n.k === 'info' && dkind !== 'free' ? 'info' : dkind)) + ' '); sec.append(h);
     const lines = (arr) => { const ul = el('ul', 'cond'); for (const l of arr) ul.append(el('li', '', l)); return ul; };
     if (g) {
       h.append(badge(g.conf));
-      sec.append(lines(g[L].concat(g.under ? g.under[L] : [])));
+      sec.append(lines(tr(g, L).concat(g.under ? tr(g.under, L) : [])));
       if (g.need) {
         const dl = el('dl', 'need');
-        for (const k of ['cls', 'multi', 'used', 'valid']) dl.append(el('dt', '', t.need[k]), el('dd', '', g.need[k][L]));
+        for (const k of ['cls', 'multi', 'used', 'valid']) dl.append(el('dt', '', t.need[k]), el('dd', '', tr(g.need[k], L)));
         sec.append(el('p', 'fine key', t.needH), dl);
       }
       sec.append(el('p', 'fine', t.confLong[g.conf]), linkList(g.src), el('p', 'fine', t.chk(g.chk)));
     } else {
-      if (dkind === 'free') sec.append(el('p', 'fine', t.dkFreeLong(dn)));
-      if (dkind === 'unchecked') sec.append(el('p', 'fine', t.dkUncheckedLong(S.id)));
+      if (dkind === 'free') sec.append(el('p', 'fine', t.dkFreeLong(dn, P)));
+      if (dkind === 'unchecked') sec.append(el('p', 'fine', t.dkUncheckedLong(D.doc, P)));
       if (n) {
         if (n.conf) h.append(badge(n.conf));
-        sec.append(lines(n[L]), linkList(n.src), el('p', 'fine', t.chk(n.chk || DATA.meta.checked)));
+        sec.append(lines(tr(n, L)), linkList(n.src), el('p', 'fine', t.chk(n.chk || DATA.meta.checked)));
       }
     }
     d.append(sec);
   }
   // base passport row
   if (s.s !== 'home' || !s.gcHome) {
-    const bid = D ? 'cn' : S.id, b = p[bid];
+    const bid = ID[S.id].pass, b = p[bid], w = DATA.meta.wiki[bid], bchk = (b && b.cc && b.cc.chk) || w.chk;
     if (b && b.s !== 'home') {
       const sec = el('section', 'base');
       const h = el('h3', '', t.ids[bid] + ' '); h.append(badge(b.cc && b.cc.conf ? b.cc.conf : 'wiki')); sec.append(h);
@@ -497,25 +518,26 @@ function renderDetail() {
       if (b.d) l2.append(el('span', 'stay', t.stay + ' ' + dur(b.d)));
       sec.append(l2);
       if (b.uv) sec.append(el('p', 'conflict', t.stricter));
-      const nz = S.lang === 'zh' && b.nz;
+      const nz = LANGS[L].notes && b[LANGS[L].notes]; // hand-written notes in this language
       const det = el('details', 'notes'); det.append(el('summary', '', t.details));
       const above = s.viaGc && (s.conf === 'official' || s.conf === 'firsthand');
       if (nz) { const ul = el('ul', 'cond'); for (const n of nz) ul.append(el('li', '', n)); if (above) det.append(el('p', 'fine key', t.keyOld), ul); else sec.append(ul); }
       if (b.t) det.append(el('p', 'fine', t.wikiRow + ': ' + b.t));
       if (b.x) det.append(el('p', 'conflict soft', b.uv ? t.uvNote(b.t, b.x) : t.xNote(b.t || t.cat[b.s], b.x)));
       if (b.note && b.note.length) { const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(el('p', 'fine key', t.notes), ul); }
-      if (!nz && !above && b.note && b.note.length && S.lang !== 'zh') { const ul = el('ul', 'cond'); for (const n of b.note.slice(0, 3)) ul.append(el('li', '', n)); sec.append(ul); }
-      const w = DATA.meta.wiki[bid];
+      if (!nz && !above && b.note && b.note.length && LANGS[L].own) { const ul = el('ul', 'cond'); for (const n of b.note.slice(0, 3)) ul.append(el('li', '', n)); sec.append(ul); }
       const srcs = (b.cc && b.cc.src ? b.cc.src : []).concat([{ t: 'Wikipedia: ' + w.title, u: w.url }], (b.src || []).map(u => ({ t: host(u), u })));
       if (b.x) srcs.push({ t: DATA.meta.pi.title, u: DATA.meta.pi.url });
-      sec.append(el('p', 'fine', b.cc && b.cc.conf === 'official' ? t.confLong.official : t.confLong.wiki), linkList(srcs), el('p', 'fine', t.chk((b.cc && b.cc.chk) || DATA.meta.checked)));
+      sec.append(el('p', 'fine', b.cc && b.cc.conf === 'official' ? t.confLong.official : t.confLong.wiki), linkList(srcs), el('p', 'fine', t.chk(bchk)));
       if (b.t || b.x || (b.note && b.note.length) || (above && nz)) sec.append(det);
       d.append(sec);
     }
   }
   // all four
   const four = el('section', 'four'); four.append(el('h3', '', t.four));
-  for (const id of IDS) {
+  // the visitor's passport with each document, then the passports kept as a yardstick (refs); every passport alone when none with documents was picked
+  const mine = S.home ? IDS.filter(id => ID[id].pass === S.home).concat(CONFIG.refs) : CONFIG.passports.map(p => p.id);
+  for (const id of mine) {
     const q = st(p, id), b = el('button', 'frow' + (id === S.id ? ' on' : ''));
     const sw4 = el('i', 'sw' + (q.maybe ? ' hatch' : '')); sw4.style.setProperty('--c', `var(--${q.s})`);
     if (q.maybe) sw4.style.setProperty('--c2', `var(--${q.s})`);
@@ -534,16 +556,16 @@ function renderDetail() {
 // the rule report: identity, years, place and what the card says go with it, never the address or anything typed elsewhere.
 function feedback(p, s) {
   const ver = new URL(import.meta.url).searchParams.get('v') || '';
-  const idl = t.ids[S.id] + (S.id === 'gc' ? t.paren(S.y >= 3 ? t.y3 : t.y0) : '');
+  const idl = full(S.id);
   const view = { identity: S.id, years: S.y >= 3 ? 3 : 0, region: S.reg };
   if (S.cmp) view.compare = S.cmp;
   if (S.sel) view.place = S.sel;
   const o = { page: 'visa', lang: S.lang, ver, view, where: [t.fbWhere, idl, S.sel ? name(byId.get(S.sel)) : ''].filter(Boolean).join(' · '),
     track: (n, q) => track(n, Object.assign(q, ctx()), [q.kind]) };
   if (p) {
-    let chk = s.chk || (s.g && s.g.chk) || (s.cc && s.cc.chk) || DATA.meta.checked; if (!/^\d{4}-\d{2}-\d{2}$/.test(chk || '')) chk = '';
+    let chk = s.chk || (s.g && s.g.chk) || (s.cc && s.cc.chk) || DATA.meta.wiki[ID[S.id].pass].chk; if (!/^\d{4}-\d{2}-\d{2}$/.test(chk || '')) chk = '';
     Object.assign(o, {
-      rule: { identity: S.id, years: S.id === 'gc' ? (S.y >= 3 ? 3 : 0) : null, country: p.id, shown: { s: s.s, d: String(s.d || '').slice(0, 40), chk } },
+      rule: { identity: S.id, years: years(S.id) ? (S.y >= 3 ? 3 : 0) : null, country: p.id, shown: { s: s.s, d: String(s.d || '').slice(0, 40), chk } },
       context: [idl + ' → ' + name(p), t.fbSays + lab(s) + (s.d && s.s !== 'home' ? ' · ' + dur(s.d) : '') + (chk ? t.fbChk(chk) : '')],
       choices: ['free', 'voa', 'eta', 'visa', 'no'].map(k => [k, t.catShort[k]]).concat([['unsure', t.fbUnsure]]),
       issueUrl: reportUrl(p, s),
@@ -554,7 +576,7 @@ function feedback(p, s) {
 }
 // a pre-filled GitHub issue (no server of ours): the place, the identity, what the card says and its sources, then room for what the reporter knows
 function reportUrl(p, s) {
-  const d = $('#detail'), L = [], idl = t.ids[S.id] + (S.id === 'gc' ? t.paren(S.y >= 3 ? t.y3 : t.y0) : '');
+  const d = $('#detail'), L = [], idl = full(S.id);
   const title = t.reportTitle(name(p), idl);
   const shown = [];
   const c = d.querySelector('.concl'); if (c) shown.push('> ' + c.textContent.trim());
@@ -564,7 +586,7 @@ function reportUrl(p, s) {
     for (const a of sec.querySelectorAll('.srcl a')) shown.push('- ' + a.textContent.trim() + ': ' + a.href);
     const k = sec.querySelector('.srcl + p.fine'); if (k) shown.push(k.textContent.trim());
   }
-  const head = t.reportHead(name(p), p.id, idl, lab(s), SITE_URL + '?' + stateQuery(true)), tail = t.reportTail;
+  const head = t.reportHead(name(p), p.id, idl, lab(s), SITE_URL + '?' + stateQuery(true, true)), tail = t.reportTail;
   // GitHub takes about 8 KB of address; Chinese costs 9 bytes a character, so drop lines from the end of the quoted part until it fits
   const make = () => 'https://github.com/yizhouyu/yizhouyu.github.io/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(head + '\n' + shown.join('\n') + '\n' + tail);
   let u = make(); while (u.length > 7000 && shown.length > 3) { shown.pop(); u = make(); }
@@ -577,7 +599,7 @@ function select(id, fromList) {
   document.documentElement.classList.remove('searching');
   S.fromSearch = !!(S.sel && fromList && S.q.trim());
   if (S.sel && S.sel !== prev) {
-    track('open_place', { code: S.sel, identity: S.id, gc_years: S.id === 'gc' ? (S.y >= 3 ? '3plus' : 'under3') : '', via: S.fromSearch ? 'search' : fromList ? 'list' : 'map' }, [S.sel, idKey()]);
+    track('open_place', { code: S.sel, identity: S.id, gc_years: years(S.id), via: S.fromSearch ? 'search' : fromList ? 'list' : 'map' }, [S.sel, idKey()]);
     if (S.fromSearch) { track('search_pick', { code: S.sel }, [S.sel]); searching = missed = false; clearTimeout(missTimer); }
   }
   renderDetail(); renderList(); map.setSel(selObj()); sync();
@@ -594,9 +616,9 @@ function select(id, fromList) {
     if (fromList && matchMedia('(max-width: 820px)').matches) $('#back').focus({ preventScroll: true });
   }
 }
-function stateQuery(pinLang) {
+function stateQuery(pinLang, share) {
   const q = new URLSearchParams();
-  if (S.id !== 'gc') q.set('id', S.id);
+  if (share || S.id !== CONFIG.default || !S.preset) q.set('id', S.id); // left out only on the untouched default view: an old address without an identity means the default
   if (S.y >= 3) q.set('y', '3');
   if (S.cmp) q.set('cmp', S.cmp);
   if (S.reg !== 'all') q.set('r', S.reg);
@@ -607,7 +629,7 @@ function stateQuery(pinLang) {
 }
 // the address of the current view for someone else; utm_* says it came from a share (the owner's own posts use their own utm_*)
 function shareUrl(medium, toX) {
-  const q = stateQuery(toX); q.set('utm_source', 'share'); q.set('utm_medium', medium);
+  const q = stateQuery(toX, true); q.set('utm_source', 'share'); q.set('utm_medium', medium);
   return (toX ? SITE_URL : location.origin + location.pathname) + '?' + q;
 }
 function sync() {
@@ -617,7 +639,7 @@ function sync() {
 }
 // "Post on X": the intent address opens X's own compose box with this text and link; nothing is read from the visitor
 function xMessage(pid) {
-  const reg = S.reg !== 'all' ? t.regions[S.reg] : '', idl = t.ids[S.id] + (S.id === 'gc' ? t.paren(S.y >= 3 ? t.y3 : t.y0) : '');
+  const reg = S.reg !== 'all' ? t.regions[S.reg] : '', idl = full(S.id);
   const num = c => String(c);
   if (pid) { const p = byId.get(pid), s = st(p, S.id); return { scope: 'place', text: t.xPlace(name(p), idl, lab(s), s.d && s.s !== 'home' ? dur(s.d) : '') }; }
   const n = tally();
@@ -637,6 +659,19 @@ function update() {
 }
 const narrow820 = () => matchMedia('(max-width: 820px)').matches;
 
+function fillAbout() { // the two tables follow the passport on show (the default one when it has no US documents to add)
+  const pass = DOCS(ID[S.id].pass).length ? ID[S.id].pass : ID[CONFIG.default].pass, all = CONFIG.passports, hubs = all.filter(p => p.pages).map(p => hubFor(p.id));
+  $('#aboutbody').innerHTML = t.aboutHtml({ passes: all.map(p => t.P[p.id].n), docPasses: all.filter(p => DOCS(p.id).length).map(p => t.P[p.id].a || t.P[p.id].n), gc: t.ids[idOf(pass, 'gc')], vs: t.ids[idOf(pass, 'vs')], total: DATA.places.length,
+    wiki: all.map(p => ({ url: DATA.meta.wiki[p.id].url, name: t.P[p.id].n, chk: DATA.meta.wiki[p.id].chk })), hubs });
+  for (const dc of ['gc', 'vs']) { const cv = $('#cov-' + dc); if (cv) cv.replaceWith(coverage(idOf(pass, dc))); }
+  $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', t.close);
+  // the readers thanked for a reported change (names as text, only those the owner approved)
+  if (DATA.meta.thanks && DATA.meta.thanks.length) $('#aboutbody').append(el('p', 'src', t.thanksLine(DATA.meta.thanks)));
+  // the last line of About: feedback (every width; the top-bar button is there only from 900 px)
+  const f = el('p', 'fbl'), b = el('button', '', t.feedback); b.type = 'button'; b.onclick = () => { $('#about').close(); feedback(); };
+  f.append(t.fbLine + t.sp, b); $('#aboutbody').append(f);
+}
+
 /* ---------- boot ---------- */
 async function boot() {
   if (SHARE_X) { const a = el('a', 'actx'); a.id = 'sharex'; a.target = '_blank'; a.rel = 'noopener noreferrer'; $('#acts').append(a); }
@@ -644,9 +679,9 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=57a8aea0').then(r => r.json()), fetch('data/world.json?v=57a8aea0').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=c1ccdc98').then(r => r.json()), fetch('data/world.json?v=c1ccdc98').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
-  for (const p of DATA.places) { byId.set(p.id, p); for (const k of ['gcn', 'vsn']) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
+  for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
     inset: () => narrow820() ? [0, 0] : [0, $('#warn').offsetHeight],
@@ -677,7 +712,7 @@ async function boot() {
   new ResizeObserver(() => { $('#stage').style.setProperty('--warnh', $('#warn').offsetHeight + 'px'); map.refit(); }).observe($('#warn'));
   document.documentElement.classList.add('ready');
 
-  const setYears = y => { if (S.y !== y) track('pick_gc_years', { gc_years: y >= 3 ? '3plus' : 'under3', compare: S.cmp ? 'yes' : 'no' }, [y >= 3 ? '3plus' : 'under3']); S.y = y; update(); };
+  const setYears = y => { if (S.y !== y) track('pick_gc_years', { gc_years: y >= 3 ? '3plus' : 'under3', compare: S.cmp ? 'yes' : 'no' }, [y >= 3 ? '3plus' : 'under3']); S.y = y; if (!S.preset) remember(); update(); };
   $('#y0').onclick = () => setYears(0); $('#y3').onclick = () => setYears(3);
   $('#q').oninput = e => {
     S.q = e.target.value; renderList(); if (document.documentElement.classList.contains('searching')) toSearch();
@@ -690,21 +725,14 @@ async function boot() {
   $('#lgt').onclick = () => { const o = $('#stage').classList.toggle('lgopen'); $('#lgt').setAttribute('aria-expanded', o); $('#lgt').textContent = o ? t.lgClose : t.lgOpen; };
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6);
   $('#zh').onclick = () => { clearSearch(); S.reg = 'all'; S.sel = null; S.fromSearch = false; update(); map.home(); };
-  $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('visa.lang', S.lang); track('switch_lang', { to: S.lang }, [S.lang]); update(); if ($('#about').open) fillAbout(); };
+  $('#lang').onclick = () => setLang(nextLang());
+  $('#passsel').onchange = e => { clearSearch(true); choosePass(e.target.value); update(); };
   $('#theme').onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const nx = cur === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = nx; store.set('theme', nx); try { localStorage.removeItem('visa.theme'); } catch (e) { } restyle();
   };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => restyle());
-  const fillAbout = () => {
-    $('#aboutbody').innerHTML = t.aboutHtml; for (const dc of ['gc', 'vs']) { const cv = $('#cov-' + dc); if (cv) cv.replaceWith(coverage(dc)); } $('#aboutx').textContent = '×'; $('#aboutx').setAttribute('aria-label', S.lang === 'zh' ? '关闭' : 'Close');
-    // the readers thanked for a reported change (names as text, only those the owner approved)
-    if (DATA.meta.thanks && DATA.meta.thanks.length) $('#aboutbody').append(el('p', 'src', t.thanksLine(DATA.meta.thanks)));
-    // the last line of About: feedback (every width; the top-bar button is there only from 900 px)
-    const f = el('p', 'fbl'), b = el('button', '', t.feedback); b.type = 'button'; b.onclick = () => { $('#about').close(); feedback(); };
-    f.append(t.fbLine + (S.lang === 'zh' ? '' : ' '), b); $('#aboutbody').append(f);
-  };
   $('#fbb').onclick = () => feedback();
   const openAbout = from => () => { track('open_about', { from }, [from]); fillAbout(); $('#about').showModal(); };
   $('#aboutb').onclick = openAbout('nav'); $('#warnmore').onclick = openAbout('notice');
@@ -731,6 +759,6 @@ async function boot() {
   $('#q').addEventListener('blur', () => setTimeout(() => { if (!S.q.trim()) { document.documentElement.classList.remove('searching'); map.refit(); } }, 250));
   matchMedia('(max-width: 820px)').addEventListener('change', () => { update(); map.refit(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ynote').hidden) { yInfo(false); $('#yinfo').focus(); return; } if (e.key === 'Escape' && S.sel && !$('#about').open) { const fs = S.fromSearch; select(null); if (fs) { clearSearch(true); renderList(); } } });
-  window.__visa = { shareX: SHARE_X, reportUrl: () => S.sel ? reportUrl(byId.get(S.sel), st(byId.get(S.sel), S.id)) : null, S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; update(); } };
+  window.__visa = { shareX: SHARE_X, reportUrl: () => S.sel ? reportUrl(byId.get(S.sel), st(byId.get(S.sel), S.id)) : null, S, st, delta, tally, select, map, data: DATA, styleFor, theme: () => theme, set: (id, y) => { S.id = id; S.y = y || 0; S.cmp = null; S.preset = ''; if (DOCS(ID[id].pass).length) S.home = ID[id].pass; update(); } };
 }
 boot();

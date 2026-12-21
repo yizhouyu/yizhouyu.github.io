@@ -101,7 +101,10 @@ test('static texts: inside the closed About dialogs, with the numbers the maps s
   const v = about(read('vlogs/index.html'), 'vlogs:static');
   assert.ok(v.includes(`${EPISODES.length} 集，${Object.keys(STOPS).length} 个地方`) && v.includes(`${EPISODES.length} episodes in ${Object.keys(STOPS).length} places`), 'the vlog numbers');
   const s = about(read('demo/visa/index.html'), 'visa:static');
-  assert.match(s, /中国护照 \d+ 个[\s\S]*Chinese passport \d+;/);
+  assert.match(s, /中国护照 \d+ 个[\s\S]*Chinese passport \d+, with a US visa \d+/);
+  for (const [zh, en] of [['印度', 'Indian'], ['菲律宾', 'Philippine'], ['美国', 'US'], ['新加坡', 'Singapore']]) { // every passport of the map, the same number in both languages
+    const a = s.match(new RegExp(`${zh}护照 (\\d+) 个`)), b = s.match(new RegExp(`[;:,] (?:and )?${en} passport (\\d+)`)); assert.ok(a && b && a[1] === b[1], `${en}: ${a && a[1]} / ${b && b[1]}`);
+  }
   const t = about(read('trip/index.html'), 'site:about');
   const { TRIPS } = await import(pathToFileURL(join(ROOT, 'trip/visited.js')).href);
   const codes = new Set(TRIPS.flatMap(r => Array.isArray(r.where) ? r.where : Object.keys(r.where)));

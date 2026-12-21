@@ -63,8 +63,16 @@ describe('visa reports', () => {
   it('is only for the visa page', () => {
     expect(code(() => checkFeedback(visa({ page: 'trip' })))).toBe('page');
   });
+  it('takes any passport by its two-letter code, alone or with a US visa or green card', () => {
+    for (const identity of ['cn', 'vs', 'us', 'sg', 'in', 'in-vs', 'ph']) {
+      expect(checkFeedback(visa({}, { identity, years: null })).rule).toMatchObject({ identity, years: null });
+      expect(code(() => checkFeedback(visa({}, { identity, years: 3 })))).toBe('rule'); // the 3 years are about a green card
+    }
+    for (const identity of ['gc', 'in-gc', 'ph-gc']) for (const years of [0, 3, null])
+      expect(checkFeedback(visa({}, { identity, years })).rule).toMatchObject({ identity, years });
+  });
   it('checks identity, years, country and the statuses', () => {
-    expect(code(() => checkFeedback(visa({}, { identity: 'uk' })))).toBe('rule');
+    for (const identity of ['', 'uk1', 'IN', 'in-us', 'in-', 'xgc', 'india', null, 3]) expect(code(() => checkFeedback(visa({}, { identity })))).toBe('rule');
     expect(code(() => checkFeedback(visa({}, { identity: 'us', years: 3 })))).toBe('rule');
     expect(code(() => checkFeedback(visa({}, { country: 'mx' })))).toBe('rule');
     expect(code(() => checkFeedback(visa({}, { shown: { s: 'maybe' } })))).toBe('rule');
