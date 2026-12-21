@@ -1,8 +1,8 @@
-import { T, LANGS, tr, guessLang } from './i18n.js?v=84079e4c';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity } from './model.js?v=84079e4c';
-import { CONFIG } from './passports.js?v=84079e4c';
-import { createMap, project, W as MW, H as MH } from './map.js?v=84079e4c';
-import { track, visit } from './track.js?v=84079e4c';
+import { T, LANGS, tr, guessLang } from './i18n.js?v=c1ccdc98';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity } from './model.js?v=c1ccdc98';
+import { CONFIG } from './passports.js?v=c1ccdc98';
+import { createMap, project, W as MW, H as MH } from './map.js?v=c1ccdc98';
+import { track, visit } from './track.js?v=c1ccdc98';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -679,7 +679,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=84079e4c').then(r => r.json()), fetch('data/world.json?v=84079e4c').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=c1ccdc98').then(r => r.json()), fetch('data/world.json?v=c1ccdc98').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
