@@ -95,6 +95,10 @@ The interactive New York page, one English search page per airport (`/demo/seat/
 
 A bag dropped into an airline's size box in 3D. Home in English and Chinese, 22 English search pages (per airline, per liters, a few questions), own `sitemap.xml` (in robots.txt). Everything in `demo/bag/` is generated: source, tests and notes are in `~/Desktop/main/demos/bag` (read its CHECKPOINT.md), shipped by `deploy.py bag`; never edit it here. Airline limits live in one file there (`data/data.json`); `node build/check_sources.mjs` re-reads the airlines' pages when the owner wants it (no schedule, his call). No prices on the pages, only links. A visitor's own bag size never enters the address bar or the counters.
 
+## How big is a bed (`/demo/bed/`)
+
+US mattress sizes in 3D with people, children, cats and dogs to scale: inches for each sleeper, two beds compared, a bed in a bedroom, and one simulated night. Home in English and Chinese, 18 English search pages, own `sitemap.xml` (in robots.txt). Everything in `demo/bed/` is generated: source, tests and notes are in `~/Desktop/main/demos/bed` (read its CHECKPOINT.md), shipped by `deploy.py bed`; never edit it here. Every number is computed by one model or has a source in `data/sources.json` there. No baby can be added to the bed, on purpose. Heights never enter the counts.
+
 ## How big is an acre (`/demo/acre/`)
 
 Any area to scale on a real map (OpenFreeMap tiles, MapLibre), against a football field, Central Park or Texas; below 3,000 sq ft a furnished room instead. Home in English and Chinese, 18 English search pages, own `sitemap.xml` (in robots.txt). Everything in `demo/acre/` is generated: source, tests and notes are in `~/Desktop/main/demos/acre` (read its CHECKPOINT.md), shipped by `deploy.py acre`; never edit it here. The visitor's position never goes into an address, a link (unless they choose it) or the counts.

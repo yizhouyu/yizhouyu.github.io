@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bed size comparison with people, dogs and cats in 3D</title>
+<meta name="description" content="See twin, full, queen, king and Cal king beds with two people, a kid, a cat or a dog in them, to scale. How much width each of you gets, and whether the bed fits the room.">
+<link rel="canonical" href="https://yizhouyu.dev/demo/bed/">
+<meta property="og:title" content="How big is a bed, with everyone in it?"><meta property="og:description" content="Twin, full, queen, king: put two people, a kid, a cat and a dog in and let them sleep one night. Who gets the bed?"><meta property="og:url" content="https://yizhouyu.dev/demo/bed/"><meta property="og:type" content="website">
+<meta property="og:image" content="https://yizhouyu.dev/demo/bed/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A queen bed from above: two people on the edges, a cat and a dog in the middle">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@yizhou_yu"><meta name="twitter:image" content="https://yizhouyu.dev/demo/bed/og.jpg">
+<meta name="theme-color" content="#FBF9F5">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"How big is a bed, with everyone in it?","url":"https://yizhouyu.dev/demo/bed/","description":"A 3D comparison of US mattress sizes with people, children, cats and dogs drawn to scale: the width each sleeper gets, two beds compared, and the space left in a bedroom.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["en","zh-Hans"],"image":"https://yizhouyu.dev/demo/bed/og.jpg","author":{"@type":"Person","name":"Yizhou Yu","url":"https://yizhouyu.dev/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"yizhouyu.dev","item":"https://yizhouyu.dev/"},{"@type":"ListItem","position":2,"name":"Demos","item":"https://yizhouyu.dev/demo/"},{"@type":"ListItem","position":3,"name":"Bed sizes","item":"https://yizhouyu.dev/demo/bed/"}]}]</script>
+<link rel="icon" href="favicon.svg"><link rel="preload" as="image" href="poster.webp?v=4f22ae6b" media="(min-width:641px)" fetchpriority="high"><link rel="preload" as="image" href="poster-m.webp?v=4f22ae6b" media="(max-width:640px)" fetchpriority="high"><link rel="stylesheet" href="style.css?v=4f22ae6b"><link rel="modulepreload" href="app.js?v=4f22ae6b"><link rel="modulepreload" href="model.js?v=4f22ae6b"><link rel="modulepreload" href="rig.js?v=4f22ae6b">
+</head><body class="home">
+<nav id="top"><a id="home" href="/demo/">← All demos</a><span class="sp"></span><button id="aboutb" type="button">About</button><button id="share" type="button">Copy link</button><button id="lang" type="button">中文</button></nav>
+<main>
+<section id="app">
+  <div id="say"><h1 id="h">How big is a bed, with everyone in it?</h1><p id="big"><b id="num">25″</b> <span id="unitw">each</span></p><p id="sub">Queen · 60 × 80 in</p><p id="ver" aria-live="polite">Narrower than a crib mattress (27″)</p></div>
+  <div id="clock" hidden><b id="time"></b><p id="capt" aria-live="polite"></p></div>
+  <div id="stage" role="img" aria-label="A bed drawn to scale with the people and animals you choose in it"><picture id="poster"><source media="(max-width:640px)" srcset="poster-m.webp?v=4f22ae6b"><img src="poster.webp?v=4f22ae6b" alt="" width="1200" height="1000"></picture></div>
+  <p id="hint" hidden></p><button id="skip" type="button" hidden>Skip</button>
+  <div id="dock">
+    <div id="beds" role="radiogroup" aria-label="Bed"></div>
+    <div id="who"></div>
+    <div id="acts"><button id="play" class="pri" type="button">Sleep one night</button><label class="pk"><span id="cmpl">Compare with</span><select id="cmp"></select></label><label class="pk"><span id="rooml">Put it in a room</span><select id="room"></select></label><span id="extra"></span><span class="seg" id="unit"><button type="button" data-u="in">in</button><button type="button" data-u="cm">cm</button></span></div>
+  </div>
+  <div id="result" hidden><p id="rh"></p><div id="rbar"></div><ul id="rlist"></ul><div class="btns"><button id="save" class="pri" type="button"></button><button id="rshare" type="button"></button><button id="again" type="button"></button><button id="rback" type="button"></button></div><p id="rnote"></p></div>
+  <div id="pop" hidden></div>
+</section>
+<section id="below">
+<!-- bed:static (build/pages.mjs) -->
+<section><h2 data-t="more1">Mattress sizes</h2><div class="wide"><table><thead><tr><th data-t="thBed">Size</th><th data-t="thIn">Inches</th><th data-t="thCm">Centimeters</th><th data-t="thTwo">Two people get</th></tr></thead><tbody><tr><td>Twin</td><td>38 × 75</td><td>97 × 191</td><td>19″ / 48 cm</td></tr><tr><td>Twin XL</td><td>38 × 80</td><td>97 × 203</td><td>19″ / 48 cm</td></tr><tr><td>Full</td><td>54 × 75</td><td>137 × 191</td><td>27″ / 69 cm</td></tr><tr><td>Queen</td><td>60 × 80</td><td>152 × 203</td><td>30″ / 76 cm</td></tr><tr><td>Cal King</td><td>72 × 84</td><td>183 × 213</td><td>36″ / 91 cm</td></tr><tr><td>King</td><td>76 × 80</td><td>193 × 203</td><td>38″ / 97 cm</td></tr></tbody></table></div><p class="mut" data-t="foot">Mattress only; a frame adds a few inches. Sources are in About.</p></section>
+<section><h2><span data-t="q">Questions people ask</span> <small class="qn mut"></small></h2><ul class="links"><li><a href="full-vs-queen/">Full vs queen</a></li><li><a href="queen-vs-king/">Queen vs king</a></li><li><a href="twin-vs-full/">Twin vs full</a></li><li><a href="twin-vs-twin-xl/">Twin vs twin XL</a></li><li><a href="king-vs-california-king/">King vs California king</a></li><li><a href="two-twins-make-a-king/">Do two twins make a king?</a></li><li><a href="how-big-is-a-queen-bed/">How big is a queen bed?</a></li><li><a href="how-big-is-a-king-bed/">How big is a king bed?</a></li><li><a href="can-two-people-sleep-in-a-full-bed/">Can two people sleep in a full bed?</a></li><li><a href="what-size-bed-for-a-couple/">What size bed for a couple?</a></li><li><a href="can-3-people-sleep-in-a-queen-or-king-bed/">Can 3 people sleep in a queen or king bed?</a></li><li><a href="my-dog-takes-up-the-whole-bed/">My dog (or cat) takes up the whole bed</a></li><li><a href="king-bed-in-a-10x10-room/">Will a king bed fit in a 10 × 10 room?</a></li><li><a href="king-bed-in-a-12x12-room/">Will a king bed fit in a 12 × 12 room?</a></li><li><a href="queen-bed-in-a-10x10-room/">Will a queen bed fit in a 10 × 10 room?</a></li><li><a href="bedroom-size-for-king-and-queen-beds/">How big a room do you need for a king or queen bed?</a></li><li><a href="bed-size-for-tall-people/">What size bed for your height?</a></li><li><a href="mattress-sizes/">Mattress sizes, smallest to largest</a></li></ul></section>
+<!-- /bed:static -->
+</section>
+</main>
+<dialog id="about"><button id="aboutx" type="button" aria-label="Close">×</button><div id="aboutt"></div></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js?v=4f22ae6b"></script>
+</body></html>
