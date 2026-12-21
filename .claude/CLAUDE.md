@@ -31,6 +31,7 @@ tests/                  Browser and data checks for /vlogs/ (node --test tests/*
 tools/vlog_sync.py      The video catalog: every YouTube video the site shows comes from it; see "YouTube videos" below
 assets/feedback.js      The Feedback dialog of every page; see "Feedback" below (workers/site-feedback is its Worker)
 tools/stamp_assets.py   Cache-busting for site.css, site.js, feedback.js
+tools/indexnow.py       Tells Bing and others which visa pages changed; see "Visa map search pages"
 ```
 
 **Cache-busting:** pages link `/assets/site.css?v=<hash>` and `/assets/site.js?v=<hash>` (GitHub Pages caches assets ~10 min); `site.js` and `vlogs/app.js` import `/assets/feedback.js?v=<hash>`. After editing any of the three, run `python3 tools/stamp_assets.py` (stamps every page and the blog template; `--check` only reports), then `python3 tools/build_vlogs.py` if `vlogs/app.js` changed.
@@ -81,6 +82,9 @@ The repo is public, so private pages are encrypted locally and only ciphertext i
 ## Visa map search pages (`/demo/visa/cn/`, `/demo/visa/zh/cn/`)
 
 One static page per destination (Chinese passport, + US visa, + US green card on one page), English and Chinese with hreflang, plus three list pages per language and `demo/visa/sitemap.xml` (listed in `robots.txt`). Pilot since 2026-12-05: only the destinations where the US visa or green card was looked into by hand. Generated from the visa data by `build/pages.mjs` in the visa source folder (run by its `build_data.py`; checks in its `tests/pages.mjs`) and shipped with the rest of `demo/visa/` by `deploy.py visa`: never edit them here. They count page views through `demo/visa/pages.js`, host-gated like the maps. The same build writes the text for crawlers inside the closed About dialog of `demo/visa/index.html` (between `<!-- visa:static -->` markers) and the map's JSON-LD sits in its `<head>` there.
+
+- Each destination page opens with one sentence that answers the question (also its meta description), the official source and the date it was checked. The sentences are by hand in `build/answers.json` of the visa source; each carries a fingerprint of the data it was written from, and the build stops when that data changes: read the official page again, rewrite the sentence, then update its `sig`. The Schengen places share one template. The green card and US visa lists show every visa-free, on-arrival and eVisa place, with counts taken from the data.
+- After a push to `master` that changes `demo/visa/**`, `.github/workflows/indexnow.yml` runs `tools/indexnow.py`, which sends the changed addresses to IndexNow (Bing and others; Google does not take part). `a7275d3e6b891fb501db69dca4e03f42.txt` at the root is its public key file, not a secret: keep it. "Run workflow" sends every visa page once.
 
 ## Vlog map (`/vlogs/`)
 
