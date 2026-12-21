@@ -1,39 +1,66 @@
 #!/usr/bin/env python3
-"""Tell Bing and the other IndexNow engines which visa and plane-seat pages changed (Google does not take part).
+"""Tell Bing and the other IndexNow engines which pages changed (Google does not take part).
 
-  python3 tools/indexnow.py --since <rev> [--dry-run]   # pages whose index.html differs from that git revision
-  python3 tools/indexnow.py --all [--dry-run]           # every page in the sitemaps of demo/visa/ and demo/seat/, and their main pages
+  python3 tools/indexnow.py --since <rev> [--dry-run]     # pages changed since that git revision, or listed since then
+  python3 tools/indexnow.py --all [folder] [--dry-run]    # every listed page, or those under a folder such as demo/acre
+
+The pages are those in the sitemaps that robots.txt names, so a new part of the site needs its Sitemap line there and
+nothing here. A page counts as changed when more than its ?v= stamps or its font subset differ: a new style sheet
+re-stamps every page and changes none of them.
 
 Run by .github/workflows/indexnow.yml after a push to master. It waits until GitHub Pages serves the new version, then
 sends the public addresses to api.indexnow.org: nothing else, no account. The key is not a secret: IndexNow asks for it
-in a public file at the root of the site (<key>.txt), which proves the sender controls the site.
-Only addresses in demo/visa/sitemap.xml and demo/seat/sitemap.xml (and those two main pages) are ever sent. Standard library only.
+in a public file at the root of the site (<key>.txt), which proves the sender controls the site. Standard library only.
+Tests: python3 -m unittest tests/test_indexnow.py
 """
 import argparse, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HOST, ORIGIN, FOLDERS = "yizhouyu.dev", "https://yizhouyu.dev", ("demo/visa", "demo/seat")
+HOST, ORIGIN = "yizhouyu.dev", "https://yizhouyu.dev"
 UA = {"User-Agent": "indexnow-ping/1.0"}
 
 
 def key():
     ks = [f[:-4] for f in os.listdir(R) if re.fullmatch(r"[0-9a-f]{32}\.txt", f)]
-    assert len(ks) == 1 and open(os.path.join(R, ks[0] + ".txt")).read().strip() == ks[0], "one <key>.txt holding its own name must be at the root"
+    assert len(ks) == 1 and read(ks[0] + ".txt").strip() == ks[0].encode(), "one <key>.txt holding its own name must be at the root"
     return ks[0]
 
 
-def listed():
+def read(path, rev=None):
+    """A file of the repository, now or at a revision; b"" when it is not there."""
+    if rev:
+        return subprocess.run(["git", "show", f"{rev}:{path}"], cwd=R, capture_output=True).stdout
+    try:
+        with open(os.path.join(R, path), "rb") as f:
+            return f.read()
+    except (FileNotFoundError, IsADirectoryError):
+        return b""
+
+
+def file(path):
+    return path[1:] + "index.html" if path.endswith("/") else path[1:]
+
+
+def listed(rev=None):
+    """The addresses in the sitemaps that robots.txt names, each once, without those this repository does not hold."""
     out = []
-    for d in FOLDERS:
-        sm = open(os.path.join(R, d, "sitemap.xml"), encoding="utf-8").read()
-        out += [f"/{d}/"] + re.findall(rf"<loc>https://yizhouyu\.dev(/{d}/[^<]*)</loc>", sm)
-    return out
+    for sm in re.findall(rf"^Sitemap:\s*{ORIGIN}/(\S+)", read("robots.txt", rev).decode(), re.M | re.I):
+        xml = read(sm, rev).decode()
+        if not xml and not rev:
+            print("not in this repository, skipped:", sm)
+        out += re.findall(rf"<loc>\s*{ORIGIN}(/[^<\s]*)\s*</loc>", xml)
+    return [p for p in dict.fromkeys(out) if rev or read(file(p))]
+
+
+def words(html):
+    return re.sub(rb"([?&]v=)[\w.-]+|(&(?:amp;)?text=)[^\"'&]*", rb"\1\2", html)
 
 
 def changed(rev):
-    out = subprocess.run(["git", "diff", "--name-only", rev, "HEAD", "--", *FOLDERS], cwd=R, capture_output=True, text=True, check=True).stdout.split()
-    ds = {"/" + f[: -len("index.html")] for f in out if f.endswith("/index.html")}
-    return [u for u in listed() if u in ds]
+    subprocess.run(["git", "rev-parse", "--verify", "--quiet", rev + "^{commit}"], cwd=R, check=True, stdout=subprocess.DEVNULL)
+    diff = set(subprocess.run(["git", "diff", "--name-only", "-z", rev, "HEAD"], cwd=R, capture_output=True, text=True, check=True).stdout.split("\0"))
+    before = set(listed(rev))
+    return [p for p in listed() if p not in before or file(p) in diff and words(read(file(p))) != words(read(file(p), rev))]
 
 
 def get(url):
@@ -49,26 +76,37 @@ def plain(html):
     return html.rpartition(b"</body>")[0].replace(b"http://", b"https://")
 
 
+def live(paths):
+    """GitHub Pages publishes a commit as a whole, so one page in its new version is enough. A few are looked at: a later
+    push may have changed one of them again, or Cloudflare may have touched one in a way plain() does not know."""
+    for p in dict.fromkeys(paths[i * (len(paths) - 1) // 4] for i in range(5)):
+        want = plain(read(file(p)))
+        if want and plain(get(f"{ORIGIN}{p}?v={int(time.time())}")).startswith(want):
+            return True
+    return False
+
+
 def main():
     a = argparse.ArgumentParser()
     g = a.add_mutually_exclusive_group(required=True)
     g.add_argument("--since")
-    g.add_argument("--all", action="store_true")
+    g.add_argument("--all", nargs="?", const="", metavar="FOLDER")
     a.add_argument("--dry-run", action="store_true")
     a = a.parse_args()
-    k, paths = key(), listed() if a.all else changed(a.since)
+    under = "/" + (a.all or "").strip("/") + "/"
+    paths = changed(a.since) if a.since is not None else [p for p in listed() if under == "//" or p.startswith(under)]
+    k = key()
     print(len(paths), "page(s)")
     if not paths:
+        if a.all:
+            sys.exit(f"no listed page under {under}")
         return
+    print("\n".join(ORIGIN + p for p in paths))
     if a.dry_run:
-        print("\n".join(ORIGIN + p for p in paths))
         return
-    # the key file and the last page must be live before anyone is told to come and look
-    last = os.path.join(R, paths[-1].strip("/"), "index.html")
-    want = plain(open(last, "rb").read())
-    assert want, "no </body> in " + last
+    # the key file and the new version must be live before anyone is told to come and look
     for _ in range(40):
-        if get(f"{ORIGIN}/{k}.txt").strip() == k.encode() and plain(get(f"{ORIGIN}{paths[-1]}?v={int(time.time())}")).startswith(want):
+        if get(f"{ORIGIN}/{k}.txt").strip() == k.encode() and live(paths):
             break
         time.sleep(15)
     else:
@@ -82,4 +120,5 @@ def main():
         sys.exit(f"IndexNow answered {e.code}: {e.read()[:300]!r}")
 
 
-main()
+if __name__ == "__main__":
+    main()

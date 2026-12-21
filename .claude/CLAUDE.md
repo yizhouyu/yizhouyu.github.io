@@ -31,7 +31,7 @@ tests/                  Browser and data checks for /vlogs/ (node --test tests/*
 tools/vlog_sync.py      The video catalog: every YouTube video the site shows comes from it; see "YouTube videos" below
 assets/feedback.js      The Feedback dialog of every page; see "Feedback" below (workers/site-feedback is its Worker)
 tools/stamp_assets.py   Cache-busting for site.css, site.js, feedback.js
-tools/indexnow.py       Tells Bing and others which visa pages changed; see "Visa map search pages"
+tools/indexnow.py       Tells Bing and others which pages changed, for every sitemap in robots.txt; see "IndexNow"
 ```
 
 **Cache-busting:** pages link `/assets/site.css?v=<hash>` and `/assets/site.js?v=<hash>` (GitHub Pages caches assets ~10 min); `site.js` and `vlogs/app.js` import `/assets/feedback.js?v=<hash>`. After editing any of the three, run `python3 tools/stamp_assets.py` (stamps every page and the blog template; `--check` only reports), then `python3 tools/build_vlogs.py` if `vlogs/app.js` changed.
@@ -85,11 +85,10 @@ One static page per destination (Chinese passport, + US visa, + US green card on
 
 - Passports on the map: China, India, the Philippines, the US, Singapore; the visitor picks the passport, then none / US visa / green card. A passport or a language is data in the visa source (`build/passports.json`, `site/lang/`), no page code; its CHECKPOINT.md (last section) has the steps. India and the Philippines (2026-12-21) have search pages in English only (no Chinese hreflang), with one page for the whole Schengen area, and their sentences in `build/answers/{in,ph}.json`. Old addresses (`?id=vs`, `?id=gc`, no `id` = Chinese passport + green card) keep their meaning.
 - Each destination page opens with one sentence that answers the question (also its meta description), the official source and the date it was checked. The sentences are by hand in `build/answers.json` of the visa source; each carries a fingerprint of the data it was written from, and the build stops when that data changes: read the official page again, rewrite the sentence, then update its `sig`. The Schengen places share one template. The green card and US visa lists show every visa-free, on-arrival and eVisa place, with counts taken from the data.
-- After a push to `master` that changes `demo/visa/**` or `demo/seat/**`, `.github/workflows/indexnow.yml` runs `tools/indexnow.py`, which sends the changed addresses to IndexNow (Bing and others; Google does not take part). `a7275d3e6b891fb501db69dca4e03f42.txt` at the root is its public key file, not a secret: keep it. "Run workflow" sends every page of both once.
 
 ## Left or right side of the plane (`/demo/seat/`)
 
-The interactive New York page, one English search page per airport (`/demo/seat/seattle/` and so on), the list `/demo/seat/airports/`, the sun calculator `/demo/seat/sun/` and `demo/seat/sitemap.xml` (in `robots.txt`). All of it is a copy: the source is `~/Desktop/main/demos/seat` (not in git), shipped by `_tasks/deploy.py seat`; never edit it here. The airport pages are generated from real flight tracks and airport weather by `airports/pages.py` there, which stops when a sentence no longer fits the numbers; how to add an airport, the tests and the weak spots are in its CHECKPOINT.md (last section), the counting in its ANALYTICS.md (no typed text, no chosen airports, dates or times). Changed pages go to IndexNow with the visa pages.
+The interactive New York page, one English search page per airport (`/demo/seat/seattle/` and so on), the list `/demo/seat/airports/`, the sun calculator `/demo/seat/sun/` and `demo/seat/sitemap.xml` (in `robots.txt`). All of it is a copy: the source is `~/Desktop/main/demos/seat` (not in git), shipped by `_tasks/deploy.py seat`; never edit it here. The airport pages are generated from real flight tracks and airport weather by `airports/pages.py` there, which stops when a sentence no longer fits the numbers; how to add an airport, the tests and the weak spots are in its CHECKPOINT.md (last section), the counting in its ANALYTICS.md (no typed text, no chosen airports, dates or times).
 
 ## Will your bag fit (`/demo/bag/`)
 
@@ -98,6 +97,15 @@ A bag dropped into an airline's size box in 3D. Home in English and Chinese, 22 
 ## How big is an acre (`/demo/acre/`)
 
 Any area to scale on a real map (OpenFreeMap tiles, MapLibre), against a football field, Central Park or Texas; below 3,000 sq ft a furnished room instead. Home in English and Chinese, 18 English search pages, own `sitemap.xml` (in robots.txt). Everything in `demo/acre/` is generated: source, tests and notes are in `~/Desktop/main/demos/acre` (read its CHECKPOINT.md), shipped by `deploy.py acre`; never edit it here. The visitor's position never goes into an address, a link (unless they choose it) or the counts.
+
+## IndexNow (every page in a sitemap)
+
+After a push to `master` that changes a page, a sitemap or `robots.txt`, `.github/workflows/indexnow.yml` runs `tools/indexnow.py`, which sends the changed and newly listed addresses to IndexNow (Bing and others; Google does not take part).
+
+- It reads every sitemap named in `robots.txt`: a new demo needs only its `Sitemap:` line there, no code. Pages in no sitemap are never sent.
+- Only new `?v=` stamps or a new font subset do not count as a change. Before sending it waits until the new version is live, compared without what Cloudflare changes in a page (its script, `http://` links).
+- `a7275d3e6b891fb501db69dca4e03f42.txt` at the root is its public key file, not a secret: keep it. "Run workflow" sends one folder (such as `demo/acre`) or, left empty, every page once.
+- Tests: `python3 -m unittest tests/test_indexnow.py` (run on every pull request by `vlogs.yml`).
 
 ## Vlog map (`/vlogs/`)
 
