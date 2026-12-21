@@ -19,7 +19,11 @@ export const MAX_MESSAGE = 2000;
 export const MIN_MS = 3000; // a person takes longer than this to open the form, type and send
 
 const PAGES = ['home', 'trip', 'trip-make', 'vlogs', 'visa'];
-const IDENTITIES = ['cn', 'vs', 'gc', 'us', 'sg'];
+// Who the visa page was answering for: 'vs' and 'gc' (a Chinese passport with a US visa / green card, the first names),
+// else a passport's two-letter code, alone or with '-vs' / '-gc' (in, in-vs, ph-gc …). By shape, not by list, so that a
+// new passport on the visa map needs no deploy here.
+const IDENTITY = /^(vs|gc|[a-z]{2}(-(vs|gc))?)$/;
+const GREEN_CARD = /(^|-)gc$/;
 const SHOWN = ['free', 'voa', 'eta', 'visa', 'no', 'home', ''];   // the statuses the visa page uses
 const CLAIMED = ['free', 'voa', 'eta', 'visa', 'no', 'unsure'];
 
@@ -73,8 +77,8 @@ export function cleanView(v) {
 
 function cleanRule(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) bad('rule');
-  const identity = IDENTITIES.includes(r.identity) ? r.identity : bad('rule');
-  const years = r.years == null ? null : [0, 3].includes(r.years) && identity === 'gc' ? r.years : bad('rule');
+  const identity = typeof r.identity === 'string' && IDENTITY.test(r.identity) ? r.identity : bad('rule');
+  const years = r.years == null ? null : [0, 3].includes(r.years) && GREEN_CARD.test(identity) ? r.years : bad('rule');
   const country = typeof r.country === 'string' && /^[A-Z]{3}$/.test(r.country) ? r.country : bad('rule');
   const sh = r.shown && typeof r.shown === 'object' ? r.shown : {};
   const shown = {
