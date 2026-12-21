@@ -1,11 +1,15 @@
-# After the visa or plane-seat pages change on master: tell Bing and the other IndexNow engines which addresses changed.
-# See tools/indexnow.py. "Run workflow" sends every one of them once.
+# After pages change on master: tell Bing and the other IndexNow engines which addresses changed.
+# See tools/indexnow.py: it covers every sitemap named in robots.txt. "Run workflow" sends one folder, or every page, once.
 name: indexnow
 on:
   push:
     branches: [master]
-    paths: ["demo/visa/**", "demo/seat/**"]
+    paths: ["**.html", "**sitemap.xml", "robots.txt"]
   workflow_dispatch:
+    inputs:
+      folder:
+        description: "Folder to send, such as demo/acre (empty = every page)"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -21,4 +25,6 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: python3 tools/indexnow.py --since "$BEFORE"
       - if: github.event_name == 'workflow_dispatch'
-        run: python3 tools/indexnow.py --all
+        env:
+          FOLDER: ${{ inputs.folder }}
+        run: python3 tools/indexnow.py --all "$FOLDER"
