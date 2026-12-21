@@ -7,7 +7,7 @@ export default {
   home: '← yizhouyu.dev', about: '说明', theme: '浅色 / 深色', h: '这本护照，能去哪儿？', yrs: '绿卡拿了多久', y0: '不满 3 年', y3: '满 3 年', yrsS: '绿卡拿了多久', y0S: '不满 3 年', y3S: '满 3 年', cmpNone: '不比较',
   cat: { free: '免签', voa: '落地签', eta: '电子签或电子许可', visa: '要提前办签证', no: '去不了或不明', home: '本国或居住地' }, catShort: { free: '免签', voa: '落地签', eta: '电子签', visa: '要签证', no: '去不了', home: '本国' }, maybe: '可能可以，未核实',
   later: '绿卡满 3 年以后才有', better: x => `「${x}」更方便`, qEasy: '不用提前跑使领馆', qWalk: '拿着证件直接走', tagUnsure: '未核实', tagSecondary: d => `${d}：二手来源`, tagCond: '有条件', tagLater: '满 3 年才免签',
-  concl: (c, stay, o) => o.uvBase ? `两个来源说法不同，这里按更严的算：${c}。（维基百科写${o.maybe}，旧数据集写要签证。）`
+  concl: (c, stay, o) => o.uvBase ? `两个来源说法不同，这里按更严的算：${c}。（维基百科写${o.maybe}，${o.x ? '旧数据集写要签证' : '存疑的原因见下'}。）`
       : o.maybe ? `按${o.P.n}本身的规定：${c}。有说法称凭${o.dn || '绿卡'}可以${o.maybe}，但没有核实，这里不算。`
       : o.later ? `现在：${c}。绿卡满 3 年以后才免签。`
       : o.gc && o.doc === 'vs' ? `凭美国签证：${c}${stay ? '，可停留 ' + stay : ''}。对签证的要求见下。${o.secondary ? '这一条只有二手来源。' : ''}`
@@ -46,7 +46,7 @@ export default {
   keyOld: '维基百科这一行的写法（可能是旧说法，以上面的官方来源为准）', sharing: '已打开分享', shared: '已分享', pageTitle: '护照、美签和绿卡能去哪儿', pageDesc: Ps => `${Ps.map(P => P.c).join('、')}护照，单独用或加上美国签证、美国绿卡：哪些地方不用提前办签证，差别在哪，每条有出处。`, qEasySub: '含电子签',
   qWalkSub: '只算免签和落地签', gainVisa: '去不了 → 能办签证', gainVisaS: '能办签证了', laterS: '满 3 年后', lossAll: '各类合计', zero: '：0 个', cmpHead: (a, b) => `每行：${a} → ${b}`,
   capital: (kind, n) => kind === 'terr' ? '首府' : kind === 'seat' ? '政府所在地' : '首都', cityState: '城邦', cmpL: '和谁比', regL: '地区', yInfo: '哪些地方看持卡年限', mapsLead: '更多地图：', mapTrip: '我们去过的地方',
-  mapVlogs: '旅行视频地图', byPlace: '按目的地看规定', inEnglish: '（英文）', shareX: '发到 X', paren: x => `（${x}）`, madeBy: '做的人', report: '这条规则变了？', thanksLine: names => `感谢报告规则变化的读者：${names.join('、')}。`,
+  mapVlogs: '旅行视频地图', byPlace: '按目的地看规定', inEnglish: '（英文）', autoLang: '已按护照换了语言。', shareX: '发到 X', paren: x => `（${x}）`, madeBy: '做的人', report: '这条规则变了？', thanksLine: names => `感谢报告规则变化的读者：${names.join('、')}。`,
   feedback: '反馈', fbLine: '哪里不对或缺了什么？', fbWhere: '护照地图', fbSays: '页面现在写的：', fbUnsure: '不确定', fbChk: d => `（${d} 核对）`,
   xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? '，' + reg : ''}：不用提前跑使领馆的有 ${easy} 个（免签 ${free}、落地签 ${voa}、电子签 ${eta}）。`,
   xCmp: (a, b, g, l, reg) => `${reg ? reg + '，' : ''}和「${a}」比，「${b}」多了 ${g} 个更方便的地方${+l ? `，也有 ${l} 个更不方便` : ''}。`,

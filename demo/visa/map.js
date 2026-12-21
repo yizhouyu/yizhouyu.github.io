@@ -90,9 +90,9 @@ function spaced(ctx, text, x, y, sp) {
 }
 const spacedWidth = (ctx, text, sp) => [...text].reduce((a, c) => a + ctx.measureText(c).width, 0) + sp * ([...text].length - 1);
 const OCEANS = [
-  { zh: '太平洋', en: ['PACIFIC', 'OCEAN'], at: [-128, 6] }, { zh: '太平洋', en: ['PACIFIC', 'OCEAN'], at: [166, 31] },
-  { zh: '大西洋', en: ['ATLANTIC', 'OCEAN'], at: [-40, 30] }, { zh: '印度洋', en: ['INDIAN', 'OCEAN'], at: [80, -27] },
-  { zh: '北冰洋', en: ['ARCTIC', 'OCEAN'], at: [-152, 77.5] }, { zh: '南冰洋', en: ['SOUTHERN', 'OCEAN'], at: [22, -60] },
+  { zh: '太平洋', en: ['PACIFIC', 'OCEAN'], es: ['OCÉANO', 'PACÍFICO'], at: [-128, 6] }, { zh: '太平洋', en: ['PACIFIC', 'OCEAN'], es: ['OCÉANO', 'PACÍFICO'], at: [166, 31] },
+  { zh: '大西洋', en: ['ATLANTIC', 'OCEAN'], es: ['OCÉANO', 'ATLÁNTICO'], at: [-40, 30] }, { zh: '印度洋', en: ['INDIAN', 'OCEAN'], es: ['OCÉANO', 'ÍNDICO'], at: [80, -27] },
+  { zh: '北冰洋', en: ['ARCTIC', 'OCEAN'], es: ['OCÉANO', 'ÁRTICO'], at: [-152, 77.5] }, { zh: '南冰洋', en: ['SOUTHERN', 'OCEAN'], es: ['OCÉANO', 'ANTÁRTICO'], at: [22, -60] },
 ];
 function graticule(step) { // every 30 degrees, one path in map units
   const p = new Path2D();
@@ -103,7 +103,7 @@ function graticule(step) { // every 30 degrees, one path in map units
 
 export function createMap(canvas, topo, opt) {
   const ctx = canvas.getContext('2d');
-  const feats = decode(topo), grat = graticule(30), waters = OCEANS.map(o => { const q = project(o.at[0], o.at[1]); return { zh: o.zh, en: o.en, x: q[0], y: q[1] }; });
+  const feats = decode(topo), grat = graticule(30), waters = OCEANS.map(o => { const q = project(o.at[0], o.at[1]); return { names: o, x: q[0], y: q[1] }; });
   let cw = 300, ch = 200, dpr = 1, k = 1, tx = 0, ty = 0, kMin = 1;
   let capStars = 0, capNames = 0; // what the last paint drew for the selected place (read by the tests)
   let style = null, sel = null, hover = null, pressed = null, dots = [], raf = 0, coarse = false, idle = 0, hatch = {};
@@ -262,7 +262,7 @@ export function createMap(canvas, topo, opt) {
     ctx.font = `500 ${size}px ${style.font}`; ctx.fillStyle = th.seaLabel;
     const top = style.insetTop ? style.insetTop() : 0, bottom = ib;
     for (const wl of waters) {
-      const x = wl.x * k + tx, y = wl.y * k + ty, lines = zh ? [wl.zh] : wl.en;
+      const x = wl.x * k + tx, y = wl.y * k + ty, lines = [].concat(wl.names[style.lang] || wl.names.en);
       const w = Math.max(...lines.map(l => spacedWidth(ctx, l, sp))) / 2 + 6, h = lines.length * lh / 2 + 3;
       if (x < w - 4 || x > cw - w + 4 || y < h + top || y > ch - h - bottom) continue;
       if (placed.some(q => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < (q.h || 9) + h)) continue;

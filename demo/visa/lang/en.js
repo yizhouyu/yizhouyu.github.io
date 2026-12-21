@@ -11,7 +11,7 @@ export default {
   catShort: { free: 'Visa-free', voa: 'On arrival', eta: 'eVisa', visa: 'Visa', no: 'No entry', home: 'Home' }, maybe: 'Possibly, unverified', later: 'Only after 3 years with the card',
   better: x => `Easier with: ${x}`, qEasy: 'No consulate visit', qWalk: 'Just turn up', tagUnsure: 'unverified', tagSecondary: d => `${d}: secondary source`, tagCond: 'conditions',
   tagLater: 'free after 3 years',
-  concl: (c, stay, o) => o.uvBase ? `Two sources differ; counted the stricter way: ${lc(c)}. (Wikipedia says ${lc(o.maybe)}, the older dataset says a visa is required.)`
+  concl: (c, stay, o) => o.uvBase ? `Two sources differ; counted the stricter way: ${lc(c)}. (Wikipedia says ${lc(o.maybe)}, ${o.x ? 'the older dataset says a visa is required' : 'the reason for the doubt is below'}.)`
       : o.maybe ? `By the ${o.P.a}-passport rule: ${lc(c)}. A waiver with ${o.dn || 'a green card'} (${lc(o.maybe)}) is claimed but unverified, so it is not counted here.`
       : o.later ? `For now: ${lc(c)}. Visa-free only once the green card is 3 years old.`
       : o.gc && o.doc === 'vs' ? `With the US visa: ${lc(c)}${stay ? ', stay ' + stay : ''}. What the visa must satisfy is listed below.${o.secondary ? ' Secondary sources only.' : ''}`
@@ -68,6 +68,7 @@ export default {
   qEasySub: 'eVisa included', qWalkSub: 'visa-free and on arrival only', gainVisa: 'no entry → visa possible', gainVisaS: 'Visa possible', laterS: 'After 3 yrs', lossAll: 'all classes', zero: ': none',
   cmpHead: (a, b) => `Each row: ${a} → ${b}`, capital: (kind, n) => kind === 'seat' ? 'Seat of government' : n > 1 ? 'Capitals' : 'Capital', cityState: 'city-state', cmpL: 'Compare with',
   regL: 'Region', yInfo: 'Which places depend on the years', mapsLead: 'More maps: ', mapTrip: 'Where we\'ve been', mapVlogs: 'Vlog map', byPlace: 'Rules by destination', inEnglish: '',
+  autoLang: 'The language follows the passport you picked.',
   shareX: 'Post on X', paren: x => ` (${x})`, madeBy: 'Made by', report: 'This rule changed?', thanksLine: names => `Thanks to the readers who reported a change: ${names.join(', ')}.`,
   feedback: 'Feedback', fbLine: 'Something wrong or missing?', fbWhere: 'Visa map', fbSays: 'This page says: ', fbUnsure: 'Not sure', fbChk: d => ` (checked ${d})`,
   xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? ' in ' + reg : ''}: ${easy} places need no consulate visit first (${free} visa-free, ${voa} on arrival, ${eta} eVisa).`,
