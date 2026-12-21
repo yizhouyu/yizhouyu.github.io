@@ -1,5 +1,5 @@
 // A few places people know, built from their published main dimensions (metres).
-import { BRIDGES, RW, LM } from './pts.js';
+import { BRIDGES, RW, LM } from './pts.js?v=fb996d12';
 export const RUNWAYS = new Float32Array(RW);
 export function landmarkMesh() {
   const o = [], N = (a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; return n.map(x => x / l); };

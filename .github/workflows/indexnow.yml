@@ -1,10 +1,10 @@
-# After the visa pages change on master: tell Bing and the other IndexNow engines which addresses changed.
-# See tools/indexnow.py. "Run workflow" sends every visa page once.
+# After the visa or plane-seat pages change on master: tell Bing and the other IndexNow engines which addresses changed.
+# See tools/indexnow.py. "Run workflow" sends every one of them once.
 name: indexnow
 on:
   push:
     branches: [master]
-    paths: ["demo/visa/**"]
+    paths: ["demo/visa/**", "demo/seat/**"]
   workflow_dispatch:
 permissions:
   contents: read

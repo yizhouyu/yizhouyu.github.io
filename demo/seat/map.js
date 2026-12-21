@@ -1,5 +1,5 @@
 // The quiet map on the cabin wall. True to scale, north up. Frame = the page's own (metres, x east, y north).
-import { RW, LM } from './pts.js';
+import { RW, LM } from './pts.js?v=fb996d12';
 // where the map sits for each airport: centre of the picture (km) and the width that has to fit between the windows (km)
 export const VIEWS = { EWR: { x: -7.6, y: 3.2, span: 25 }, JFK: { x: 8.0, y: -1.2, span: 30 }, LGA: { x: 4.2, y: 5.6, span: 21 } };
 export const AIRPORT = { EWR: [-15.95, -3.38], JFK: [17.05, -8.75], LGA: [8.95, 6.35] };   // replaced below by the mean of the runway ends
