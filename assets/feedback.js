@@ -4,7 +4,7 @@
 //   import { openFeedback } from '/assets/feedback.js?v=…';
 //   openFeedback({
 //     page: 'vlogs',                       // home | trip | trip-make | vlogs | visa
-//     lang: 'en',                          // en | zh: the dialog's language (all of it)
+//     lang: 'en',                          // en | zh | es: the dialog's language (all of it)
 //     ver: '48756890',                     // the page's asset version (hex), optional
 //     view: { map: 'world', place: 'kyoto' },  // short codes only: never typed text, never the # part of the address
 //     where: 'Vlog map · World',           // the same, in words, shown under the form ("Sent with it: …")
@@ -73,7 +73,30 @@ const T = {
       busy: '反馈暂时关闭了，请明天再试。',
     },
   },
+  es: {
+    title: 'Comentarios', ruleTitle: '¿Cambió esta regla?',
+    message: 'Tu mensaje', ruleMessage: 'Algo más (opcional)',
+    email: 'Correo electrónico (opcional)', emailHint: 'Solo para responderte. Se borra a los 90 días.',
+    now: '¿Cómo es ahora?', days: 'Días permitidos (opcional)',
+    source: 'Enlace a la fuente (opcional; mejor si es una página oficial)',
+    credit: 'Nombre para el agradecimiento (opcional)', creditHint: 'Es público. Aparece solo después de comprobar el cambio.',
+    sentWith: 'Se envía también: ', device: { phone: 'teléfono', tablet: 'tableta', desktop: 'computadora' }, langName: 'Español', version: 'versión de la página',
+    send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', close: 'Cerrar',
+    thanks: 'Recibido, gracias.', ruleThanks: 'Gracias. Lo voy a comprobar en una fuente oficial antes de cambiar el mapa.',
+    github: '¿Prefieres GitHub? Abre un issue',
+    err: {
+      message: 'Escribe un poco más, por favor.', email: 'Ese correo no parece correcto.',
+      source: 'La fuente debe ser un enlace que empiece con https://', credit: 'El nombre no puede llevar un enlace ni un correo.',
+      empty: 'Elige cómo es ahora o escribe unas palabras.', days: 'Los días deben ser un número entero desde 1.',
+      limit: 'Hoy ya se enviaron demasiados mensajes desde aquí. Inténtalo más tarde.',
+      challenge: 'La verificación contra spam no cargó o no se completó. Inténtalo de nuevo.',
+      net: 'No se pudo enviar. Inténtalo más tarde.',
+      busy: 'Los comentarios están en pausa. Inténtalo mañana.',
+    },
+  },
 };
+const HTML_LANG = { en: 'en', zh: 'zh-Hans', es: 'es' }, TS_LANG = { en: 'en', zh: 'zh-cn', es: 'es' };
+const WORKER_LANGS = ['en', 'zh']; // what the Worker takes as `lang`; another language goes as 'en' with its code in view.lang
 
 const CSS = `
 dialog.fb{box-sizing:border-box;width:min(520px,calc(100vw - 32px));max-width:none;max-height:min(88vh,760px);overflow:auto;margin:auto;
@@ -153,7 +176,7 @@ function challenge(box, lang) {
   const give = v => { waiters.splice(0).forEach(w => w(v)); };
   loadTurnstile().then(ts => {
     wid = ts.render(box, {
-      sitekey: CFG.sitekey, language: lang === 'zh' ? 'zh-cn' : 'en', theme: darkNow() ? 'dark' : 'light',
+      sitekey: CFG.sitekey, language: TS_LANG[lang], theme: darkNow() ? 'dark' : 'light',
       appearance: 'interaction-only', size: 'flexible',
       callback: t => { tok = t; failed = false; give(t); },
       'expired-callback': () => { tok = ''; },
@@ -173,7 +196,7 @@ const dialogs = new Map(); // one per page + language + kind (+ place for a rule
 
 export function openFeedback(o) {
   if (!styled) { const s = el('style'); s.textContent = CSS; document.head.append(s); styled = true; }
-  const lang = o.lang === 'zh' ? 'zh' : 'en', t = T[lang], isRule = !!o.rule;
+  const lang = T[o.lang] ? o.lang : 'en', t = T[lang], isRule = !!o.rule;
   const key = [o.page, lang, isRule ? `${o.rule.identity}.${o.rule.years ?? ''}.${o.rule.country}` : 'general'].join('|');
   let d = dialogs.get(key);
   if (!d || d.dataset.done) { if (d) d.remove(); d = build(o, lang, t, isRule); dialogs.set(key, d); }
@@ -187,7 +210,7 @@ export function openFeedback(o) {
 
 function build(o, lang, t, isRule) {
   const d = el('dialog', 'fb');
-  d.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+  d.lang = HTML_LANG[lang];
   d.setAttribute('aria-labelledby', 'fbt' + (++uid));
   const x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', t.close); x.onclick = () => d.close();
   const h = el('h2', '', isRule ? t.ruleTitle : t.title); h.id = 'fbt' + uid;
@@ -245,7 +268,8 @@ function build(o, lang, t, isRule) {
     if (local) { msg.textContent = t.err[local]; return; }
     go.disabled = true; go.textContent = t.sending;
     const body = {
-      kind: isRule ? 'visa_rule' : 'general', page: o.page, lang, ver: o.ver || '', device: deviceKind(), view: o.view || null,
+      kind: isRule ? 'visa_rule' : 'general', page: o.page, lang: WORKER_LANGS.includes(lang) ? lang : 'en', ver: o.ver || '', device: deviceKind(),
+      view: WORKER_LANGS.includes(lang) ? o.view || null : { ...o.view, lang },
       message: ctl.message.value, email: ctl.email.value.trim(), hp: ctl.hp.value, t: Date.now() - opened,
     };
     if (isRule) {

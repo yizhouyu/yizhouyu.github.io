@@ -213,3 +213,20 @@ test('trip: Feedback in the top bar from 900 px and in About; own map sends the 
   assert.equal(await ph.page.evaluate(() => getComputedStyle(document.querySelector('#fbb')).display), 'none', 'no Feedback in the phone bar');
   await ph.ctx.close();
 });
+
+test('visa in Spanish: the whole dialog in Spanish; the message goes to the Worker as lang en with the language in view.lang', { skip }, async () => {
+  const { ctx, page, sent, errors } = await open(DESKTOP, '/demo/visa/?id=mx-vs&lang=es&sel=CAN');
+  await page.waitForSelector('#detail .report button');
+  await page.click('#detail .report button'); await page.waitForSelector('dialog.fb[open]');
+  assert.equal(await page.getAttribute('dialog.fb', 'lang'), 'es');
+  const txt = await dialogText(page);
+  assert.ok(!CJK.test(txt), txt); assert.match(txt, /Pasaporte mexicano \+ visa de EE\. UU\. → Canadá/); assert.ok(!/\b(the|This|Send|your|page)\b/.test(txt), 'English in the Spanish dialog: ' + txt);
+  await page.click('dialog.fb .go');
+  assert.equal(await page.textContent('dialog.fb .msg'), 'Elige cómo es ahora o escribe unas palabras.');
+  await page.check('dialog.fb input[value=visa]');
+  await page.click('dialog.fb .go'); await page.waitForSelector('dialog.fb .done');
+  const b = sent[0];
+  assert.equal(b.lang, 'en'); assert.deepEqual(b.view, { identity: 'mx-vs', years: 0, region: 'all', place: 'CAN', lang: 'es' });
+  assert.equal(b.rule.identity, 'mx-vs'); assert.equal(b.rule.country, 'CAN');
+  assert.deepEqual(errors, []); await ctx.close();
+});

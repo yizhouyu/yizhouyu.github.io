@@ -15,14 +15,17 @@ export const CONFIG = {
    ],
    "name": {
     "zh": "中国护照",
-    "en": "Chinese passport"
+    "en": "Chinese passport",
+    "es": "Pasaporte chino"
    },
    "country": {
     "zh": "中国",
-    "en": "China"
+    "en": "China",
+    "es": "China"
    },
    "adj": {
-    "en": "Chinese"
+    "en": "Chinese",
+    "es": "chino"
    },
    "docs": {
     "vs": "vs",
@@ -47,14 +50,17 @@ export const CONFIG = {
    ],
    "name": {
     "zh": "印度护照",
-    "en": "Indian passport"
+    "en": "Indian passport",
+    "es": "Pasaporte indio"
    },
    "country": {
     "zh": "印度",
-    "en": "India"
+    "en": "India",
+    "es": "India"
    },
    "adj": {
-    "en": "Indian"
+    "en": "Indian",
+    "es": "indio"
    },
    "docs": {
     "vs": "in-vs",
@@ -79,14 +85,17 @@ export const CONFIG = {
    ],
    "name": {
     "zh": "菲律宾护照",
-    "en": "Philippine passport"
+    "en": "Philippine passport",
+    "es": "Pasaporte filipino"
    },
    "country": {
     "zh": "菲律宾",
-    "en": "Philippines"
+    "en": "Philippines",
+    "es": "Filipinas"
    },
    "adj": {
-    "en": "Philippine"
+    "en": "Philippine",
+    "es": "filipino"
    },
    "docs": {
     "vs": "ph-vs",
@@ -101,20 +110,163 @@ export const CONFIG = {
    }
   },
   {
+   "id": "mx",
+   "iso": "MEX",
+   "start": "mx",
+   "guess": [
+    "es-mx"
+   ],
+   "lang": "es",
+   "name": {
+    "zh": "墨西哥护照",
+    "en": "Mexican passport",
+    "es": "Pasaporte mexicano"
+   },
+   "country": {
+    "zh": "墨西哥",
+    "en": "Mexico",
+    "es": "México"
+   },
+   "adj": {
+    "en": "Mexican",
+    "es": "mexicano"
+   },
+   "docs": {
+    "vs": "mx-vs",
+    "gc": "mx-gc"
+   },
+   "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_Mexican_citizens",
+   "pages": {
+    "dir": "mx",
+    "langs": [
+     "es",
+     "en"
+    ]
+   }
+  },
+  {
+   "id": "co",
+   "iso": "COL",
+   "start": "co",
+   "guess": [
+    "es-co"
+   ],
+   "lang": "es",
+   "name": {
+    "zh": "哥伦比亚护照",
+    "en": "Colombian passport",
+    "es": "Pasaporte colombiano"
+   },
+   "country": {
+    "zh": "哥伦比亚",
+    "en": "Colombia",
+    "es": "Colombia"
+   },
+   "adj": {
+    "en": "Colombian",
+    "es": "colombiano"
+   },
+   "docs": {
+    "vs": "co-vs",
+    "gc": "co-gc"
+   },
+   "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_Colombian_citizens",
+   "pages": {
+    "dir": "co",
+    "langs": [
+     "es",
+     "en"
+    ]
+   }
+  },
+  {
+   "id": "do",
+   "iso": "DOM",
+   "start": "do",
+   "guess": [
+    "es-do"
+   ],
+   "lang": "es",
+   "name": {
+    "zh": "多米尼加护照",
+    "en": "Dominican passport",
+    "es": "Pasaporte dominicano"
+   },
+   "country": {
+    "zh": "多米尼加共和国",
+    "en": "Dominican Republic",
+    "es": "Rep. Dominicana"
+   },
+   "adj": {
+    "en": "Dominican",
+    "es": "dominicano"
+   },
+   "docs": {
+    "vs": "do-vs",
+    "gc": "do-gc"
+   },
+   "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_Dominican_Republic_citizens",
+   "pages": {
+    "dir": "do",
+    "langs": [
+     "es",
+     "en"
+    ]
+   }
+  },
+  {
+   "id": "es",
+   "iso": "ESP",
+   "start": "es",
+   "guess": [
+    "es-es"
+   ],
+   "lang": "es",
+   "name": {
+    "zh": "西班牙护照",
+    "en": "Spanish passport",
+    "es": "Pasaporte español"
+   },
+   "country": {
+    "zh": "西班牙",
+    "en": "Spain",
+    "es": "España"
+   },
+   "adj": {
+    "en": "Spanish",
+    "es": "español"
+   },
+   "docs": {},
+   "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_Spanish_citizens",
+   "pages": {
+    "dir": "spain",
+    "dirs": {
+     "es": "espana"
+    },
+    "langs": [
+     "es",
+     "en"
+    ]
+   }
+  },
+  {
    "id": "us",
    "iso": "USA",
    "start": "us",
    "guess": [],
    "name": {
     "zh": "美国护照",
-    "en": "US passport"
+    "en": "US passport",
+    "es": "Pasaporte estadounidense"
    },
    "country": {
     "zh": "美国",
-    "en": "United States"
+    "en": "United States",
+    "es": "Estados Unidos"
    },
    "adj": {
-    "en": "US"
+    "en": "US",
+    "es": "estadounidense"
    },
    "docs": {},
    "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
@@ -127,14 +279,17 @@ export const CONFIG = {
    "guess": [],
    "name": {
     "zh": "新加坡护照",
-    "en": "Singapore passport"
+    "en": "Singapore passport",
+    "es": "Pasaporte singapurense"
    },
    "country": {
     "zh": "新加坡",
-    "en": "Singapore"
+    "en": "Singapore",
+    "es": "Singapur"
    },
    "adj": {
-    "en": "Singapore"
+    "en": "Singapore",
+    "es": "singapurense"
    },
    "docs": {},
    "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_Singapore_citizens",

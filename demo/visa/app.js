@@ -1,8 +1,8 @@
-import { T, LANGS, tr, guessLang } from './i18n.js?v=c1ccdc98';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity } from './model.js?v=c1ccdc98';
-import { CONFIG } from './passports.js?v=c1ccdc98';
-import { createMap, project, W as MW, H as MH } from './map.js?v=c1ccdc98';
-import { track, visit } from './track.js?v=c1ccdc98';
+import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=1e96d9b1';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf } from './model.js?v=1e96d9b1';
+import { CONFIG } from './passports.js?v=1e96d9b1';
+import { createMap, project, W as MW, H as MH } from './map.js?v=1e96d9b1';
+import { track, visit } from './track.js?v=1e96d9b1';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -20,8 +20,10 @@ const qs = new URLSearchParams(location.search);
 const pick = (v, list, d) => list.includes(v) ? v : d;
 // who the visitor is: the address, else what they chose here before, else a guess from the browser's languages, else the default (model.js)
 const first = firstIdentity({ query: qs, stored: store.get('visa.id'), languages: navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language] });
+const browserLang = guessLang(navigator.language);
 const S = {
-  lang: pick(qs.get('lang') || store.get('visa.lang') || guessLang(navigator.language), Object.keys(LANGS), 'en'),
+  lang: pick(qs.get('lang') || store.get('visa.lang') || (/^(address|stored)$/.test(first.how) ? langFor(first.id, browserLang) : browserLang), Object.keys(LANGS), 'en'),
+  langSet: !!(qs.get('lang') || store.get('visa.lang')), // the address or the visitor said which language: from then on a passport no longer changes it
   id: first.id,
   preset: first.how === 'guess' || first.how === 'default' ? first.how : '', // opened on an identity chosen for the visitor: say so until one is picked
   y: qs.get('y') === '3' || (first.how === 'stored' && store.get('visa.y') === '3') ? 3 : 0,
@@ -71,11 +73,9 @@ function tally() {
   for (const p of ps) { const d = delta(p); if (d.kind === 'gain') { g[d.b.s]++; g.total++; } else if (d.kind === 'loss') loss++; else if (d.kind === 'maybe') maybe++; else if (d.kind === 'later') later++; }
   return { g, loss, maybe, later };
 }
-const name = p => tr(p, S.lang);
+const name = p => placeName(p, S.lang);
 function dur(d) {
-  if (!d) return '';
-  return d.replace(/up to /i, t.upto).replace(/(\d+)\s*days?/gi, (m, n) => t.days(n)).replace(/(\d+)\s*months?/gi, (m, n) => t.months(n))
-    .replace(/(\d+)\s*weeks?/gi, (m, n) => t.weeks(n)).replace(/(\d+)\s*years?/gi, (m, n) => t.years(n));
+  return stayText(d, S.lang);
 }
 
 /* ---------- theme ---------- */
@@ -138,7 +138,7 @@ function setText() {
 // the search pages of a passport (one per destination) in the page language where they exist, else the English ones, else those of the default passport
 function hubFor(pass) {
   const p = PASS[pass].pages ? PASS[pass] : PASS[ID[CONFIG.default].pass], L = p.pages.langs.includes(S.lang) ? S.lang : 'en';
-  return { url: '/demo/visa/' + (L === 'en' ? '' : L + '/') + p.pages.dir + '/', other: L !== S.lang, name: t.P[p.id].n };
+  return { url: '/demo/visa/' + (L === 'en' ? '' : L + '/') + ((p.pages.dirs || {})[L] || p.pages.dir) + '/', other: L !== S.lang, name: t.P[p.id].n };
 }
 // two languages: one button that says the other; more: the button steps to a list
 const nextLang = () => { const k = Object.keys(LANGS); return k[(k.indexOf(S.lang) + 1) % k.length]; };
@@ -149,11 +149,12 @@ function langButton() {
   if (!s) { b.hidden = true; s = el('select'); s.id = 'langsel'; for (const x of k) s.append(Object.assign(el('option', '', LANGS[x].btn), { value: x, lang: LANGS[x].html })); s.onchange = () => setLang(s.value); b.after(s); }
   s.value = S.lang; s.setAttribute('aria-label', 'Language');
 }
-function setLang(L) { S.lang = L; store.set('visa.lang', L); track('switch_lang', { to: L }, [L]); update(); if ($('#about').open) fillAbout(); }
+function setLang(L) { S.lang = L; S.langSet = true; store.set('visa.lang', L); track('switch_lang', { to: L }, [L]); update(); if ($('#about').open) fillAbout(); }
 function remember() { store.set('visa.id', S.id); store.set('visa.y', S.y >= 3 ? '3' : '0'); } // only in this browser; never sent
 function chooseId(id) { // a new identity (or the compared one becoming the main one): count it, and the pair when comparing
   const changed = id !== S.id || S.cmp === id;
   if (S.cmp === id) S.cmp = null;
+  if (!S.langSet && ID[id].pass !== ID[S.id].pass) S.lang = langFor(id, browserLang);
   S.id = id; S.cat = null; S.preset = ''; if (DOCS(ID[id].pass).length) S.home = ID[id].pass; remember();
   if (!changed) return;
   track('pick_identity', { identity: id, passport: ID[id].pass, document: ID[id].doc || 'none', gc_years: years(id) }, [idKey(id)]);
@@ -175,6 +176,9 @@ function renderControls() {
     b.onclick = () => { clearSearch(true); chooseId(id); update(); };
     ds.append(b);
   }
+  // the language came with the passport: say so, with one click back to the browser's own
+  const al = $('#autolang'); al.hidden = S.langSet || S.lang === browserLang; al.textContent = '';
+  if (!al.hidden) { const b = el('button', '', LANGS[browserLang].name); b.type = 'button'; b.lang = LANGS[browserLang].html; b.onclick = () => setLang(browserLang); al.append(t.autoLang + ' ', b); }
   $('#prenote').hidden = !S.preset; $('#prenote').textContent = S.preset ? t.preNote(t.ids[S.id], S.preset === 'guess') : '';
   $('#yrs').hidden = !years(S.id, S.cmp);
   $('#y0').classList.toggle('on', S.y < 3); $('#y3').classList.toggle('on', S.y >= 3);
@@ -269,19 +273,21 @@ function flyRegion() {
   map.flyTo([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], 16);
 }
 const isSchengen = q => /申根|schengen/i.test(q);
+const fold = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // "mexico" finds México, "panama" Panamá
 function searchHits(q) { // every place whose name, code or alias matches; best match first
+  q = fold(q);
   if (isSchengen(q)) return DATA.meta.schengen.map(id => ({ p: byId.get(id), score: 0, via: '', group: 'schengen' }));
   const out = [];
   for (const p of DATA.places) {
     let best = 9, via = '';
     const test = (str, isAlias) => {
-      const v = str.toLowerCase(); let sc = 9;
+      const v = fold(str); let sc = 9;
       // Latin text matches at the start of a word only ("uk" must not find Phuket); Chinese matches anywhere
       if (v === q) sc = 0; else if (v.startsWith(q)) sc = 1;
       else if (q.length > 1 && (/[^\x00-\x7f]/.test(q) ? v.includes(q) : new RegExp('(^|[\\s\\-(,.\'’])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(v))) sc = 2;
-      if (sc < best) { best = sc; via = isAlias && !NAMES.some(L => p[L] && p[L].toLowerCase().includes(v)) ? str : ''; }
+      if (sc < best) { best = sc; via = isAlias && !NAMES.some(L => fold(placeName(p, L)).includes(v)) ? str : ''; }
     };
-    for (const L of NAMES) if (p[L]) test(p[L]); if (p.id.toLowerCase() === q) best = Math.min(best, 0);
+    for (const L of NAMES) test(placeName(p, L)); if (p.id.toLowerCase() === q) best = Math.min(best, 0);
     for (const al of p.al || []) test(al, true);
     if (best < 9) out.push({ p, score: best, via });
   }
@@ -477,7 +483,7 @@ function renderDetail() {
   const L = S.lang, D = ID[S.id].doc ? ID[S.id] : null, P = t.P[ID[S.id].pass], dn = D ? t.docName[D.doc] : '', dnote = D ? p[D.note] : null, dkind = D ? p[D.kind] : '';
   const later = byYears(p, S.id) && S.y < p[S.id].minYears;
   if (s.s !== 'home' || s.chip) d.append(el('p', 'concl', s.chip && s.g ? tr(s.g, L)[0] : !s.viaGc && s.cc && !s.maybe ? tr(s.cc, L)
-    : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: D ? D.doc : '', dn, P, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase, lim: !s.viaGc && s.lim ? tr(s.lim, L) : '', later })
+    : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: D ? D.doc : '', dn, P, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase, x: !!s.x, lim: !s.viaGc && s.lim ? tr(s.lim, L) : '', later })
       + (D && !s.g && dnote && dnote.k === 'info' ? t.seeBelow : '')));
   const say = txt => d.append(el('p', 'say', txt));
   if (s.s === 'home' && !s.chip) say(s.gcHome ? t.homeGc : DOCS(ID[S.id].pass).length ? t.homeOn(P) : t.homeHere);
@@ -522,14 +528,15 @@ function renderDetail() {
       const det = el('details', 'notes'); det.append(el('summary', '', t.details));
       const above = s.viaGc && (s.conf === 'official' || s.conf === 'firsthand');
       if (nz) { const ul = el('ul', 'cond'); for (const n of nz) ul.append(el('li', '', n)); if (above) det.append(el('p', 'fine key', t.keyOld), ul); else sec.append(ul); }
-      if (b.t) det.append(el('p', 'fine', t.wikiRow + ': ' + b.t));
-      if (b.x) det.append(el('p', 'conflict soft', b.uv ? t.uvNote(b.t, b.x) : t.xNote(b.t || t.cat[b.s], b.x)));
-      if (b.note && b.note.length) { const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(el('p', 'fine key', t.notes), ul); }
+      const quiet = LANGS[L].quiet, bt = quiet ? t.cat[b.uv || b.s] : b.t || t.cat[b.s], bx = b.x && (quiet ? t.cat[catOf(b.x)] : b.x); // a language that leaves out the tables' English wording says what it means
+      if (b.t && !quiet) det.append(el('p', 'fine', t.wikiRow + ': ' + b.t));
+      if (b.x) det.append(el('p', 'conflict soft', b.uv ? t.uvNote(bt, bx) : t.xNote(bt, bx)));
+      if (b.note && b.note.length && !quiet) { const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(el('p', 'fine key', t.notes), ul); }
       if (!nz && !above && b.note && b.note.length && LANGS[L].own) { const ul = el('ul', 'cond'); for (const n of b.note.slice(0, 3)) ul.append(el('li', '', n)); sec.append(ul); }
       const srcs = (b.cc && b.cc.src ? b.cc.src : []).concat([{ t: 'Wikipedia: ' + w.title, u: w.url }], (b.src || []).map(u => ({ t: host(u), u })));
       if (b.x) srcs.push({ t: DATA.meta.pi.title, u: DATA.meta.pi.url });
       sec.append(el('p', 'fine', b.cc && b.cc.conf === 'official' ? t.confLong.official : t.confLong.wiki), linkList(srcs), el('p', 'fine', t.chk(bchk)));
-      if (b.t || b.x || (b.note && b.note.length) || (above && nz)) sec.append(det);
+      if (det.children.length > 1) sec.append(det);
       d.append(sec);
     }
   }
@@ -679,7 +686,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=c1ccdc98').then(r => r.json()), fetch('data/world.json?v=c1ccdc98').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=1e96d9b1').then(r => r.json()), fetch('data/world.json?v=1e96d9b1').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {

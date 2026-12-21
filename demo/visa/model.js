@@ -1,6 +1,6 @@
 // Which identities exist and what the entry rule is for one of them. Used by the page (app.js), by the search pages (build/pages.mjs) and by their tests.
 // An identity = a passport, alone or with a US document ('vs' a US visa, 'gc' a US green card). The list comes from passports.js.
-import { CONFIG } from './passports.js?v=c1ccdc98';
+import { CONFIG } from './passports.js?v=1e96d9b1';
 export const RANK = { home: -1, free: 0, voa: 1, eta: 2, visa: 3, no: 4 };
 export const PASS = {}, ID = {}, IDS = [];
 for (const p of CONFIG.passports) {
@@ -38,10 +38,15 @@ export function firstIdentity({ query, stored, languages }) {
   const g = guess(languages);
   return g ? { id: g, how: g === CONFIG.default ? 'default' : 'guess' } : std;
 }
-export function guess(languages) { // 'en-IN' has the region -in; 'hi' is a language; the first language that says something decides
+export function guess(languages) { // 'en-IN' has the region -in; 'hi' is a language; 'es-mx' is a language in one country only; the first language that says something decides
   for (const l of languages || []) {
-    const tag = String(l).toLowerCase(), sub = tag.split(/[-_]/);
-    for (const p of CONFIG.passports) if (p.guess.some(g => g[0] === '-' ? sub.slice(1).includes(g.slice(1)) : sub[0] === g)) return p.start;
+    const tag = String(l).toLowerCase().replace(/_/g, '-'), sub = tag.split('-');
+    for (const p of CONFIG.passports) if (p.guess.some(g => g[0] === '-' ? sub.slice(1).includes(g.slice(1)) : g.includes('-') ? tag === g || tag.startsWith(g + '-') : sub[0] === g)) return p.start;
   }
   return null;
 }
+// The page language: an address that names one wins, then the one picked by hand here before; without either, a passport the visitor chose (or a link to it)
+// brings its own language where it has one (Spanish for Mexico, Colombia, the Dominican Republic, Spain), else the browser's.
+export const langFor = (id, browser) => PASS[ID[id].pass].lang || browser;
+// what the older dataset's words mean, as one of the five categories (for the languages that do not show the English wording)
+export const catOf = x => /^visa free/.test(x) ? 'free' : /arrival/.test(x) ? 'voa' : /^(e-visa|eta)/.test(x) ? 'eta' : /no admission/.test(x) ? 'no' : 'visa';

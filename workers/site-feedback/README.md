@@ -17,6 +17,8 @@ One row per message: kind (`general` | `visa_rule`), page, view (short codes: ma
 asset version, device class, the message, the optional email, and for a visa report the rule (identity, years,
 country, what the card said, what the visitor says, source link, optional name for thanks). See `migrations/0001_init.sql`.
 
+The Worker takes `lang` en or zh. A message written in the Spanish dialog of the visa map arrives as `lang: en` with `lang: "es"` among its view codes, so a new page language needs no new Worker version.
+
 Never: the IP address (rate limits use `SHA-256(IP_SALT | UTC day | IP)`, and that table is emptied daily), the
 user-agent string, cookies, the URL or its `#` part. Workers Logs is off. Emails are deleted 90 days after a message
 is closed, and in any case 180 days after it was sent; spam and held rows go after 30 days (`src/retention.js`).
