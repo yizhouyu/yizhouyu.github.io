@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Tell Bing and the other IndexNow engines which visa pages changed (Google does not take part).
+"""Tell Bing and the other IndexNow engines which visa and plane-seat pages changed (Google does not take part).
 
   python3 tools/indexnow.py --since <rev> [--dry-run]   # pages whose index.html differs from that git revision
-  python3 tools/indexnow.py --all [--dry-run]           # every page in demo/visa/sitemap.xml, and the map
+  python3 tools/indexnow.py --all [--dry-run]           # every page in the sitemaps of demo/visa/ and demo/seat/, and their main pages
 
 Run by .github/workflows/indexnow.yml after a push to master. It waits until GitHub Pages serves the new version, then
 sends the public addresses to api.indexnow.org: nothing else, no account. The key is not a secret: IndexNow asks for it
 in a public file at the root of the site (<key>.txt), which proves the sender controls the site.
-Only addresses in demo/visa/sitemap.xml (and the map itself) are ever sent. Standard library only.
+Only addresses in demo/visa/sitemap.xml and demo/seat/sitemap.xml (and those two main pages) are ever sent. Standard library only.
 """
 import argparse, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HOST, ORIGIN, MAP = "yizhouyu.dev", "https://yizhouyu.dev", "/demo/visa/"
+HOST, ORIGIN, FOLDERS = "yizhouyu.dev", "https://yizhouyu.dev", ("demo/visa", "demo/seat")
 UA = {"User-Agent": "indexnow-ping/1.0"}
 
 
@@ -23,12 +23,15 @@ def key():
 
 
 def listed():
-    sm = open(os.path.join(R, "demo/visa/sitemap.xml"), encoding="utf-8").read()
-    return [MAP] + re.findall(r"<loc>https://yizhouyu\.dev(/demo/visa/[^<]*)</loc>", sm)
+    out = []
+    for d in FOLDERS:
+        sm = open(os.path.join(R, d, "sitemap.xml"), encoding="utf-8").read()
+        out += [f"/{d}/"] + re.findall(rf"<loc>https://yizhouyu\.dev(/{d}/[^<]*)</loc>", sm)
+    return out
 
 
 def changed(rev):
-    out = subprocess.run(["git", "diff", "--name-only", rev, "HEAD", "--", "demo/visa"], cwd=R, capture_output=True, text=True, check=True).stdout.split()
+    out = subprocess.run(["git", "diff", "--name-only", rev, "HEAD", "--", *FOLDERS], cwd=R, capture_output=True, text=True, check=True).stdout.split()
     ds = {"/" + f[: -len("index.html")] for f in out if f.endswith("/index.html")}
     return [u for u in listed() if u in ds]
 

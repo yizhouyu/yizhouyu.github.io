@@ -1,10 +1,10 @@
-import { World, seatCamera, project, light, V } from './gl.js';
-import { Cabin } from './cabin.js';
-import * as E from './engine.js';
-import { LM } from './pts.js';
-import { T, LMN, RANK, fmt } from './i18n.js';
-import { sunAt, nyNow } from './sun.js';
-import { WallMap, VIEWS, AIRPORT as AIRP } from './map.js';
+import { World, seatCamera, project, light, V } from './gl.js?v=23657199';
+import { Cabin } from './cabin.js?v=23657199';
+import * as E from './engine.js?v=23657199';
+import { LM } from './pts.js?v=23657199';
+import { T, LMN, RANK, fmt } from './i18n.js?v=23657199';
+import { sunAt, nyNow } from './sun.js?v=23657199';
+import { WallMap, VIEWS, AIRPORT as AIRP } from './map.js?v=23657199';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -134,7 +134,7 @@ const bar = $('bar'); let dragBar = false; const setBar = e => { const r = bar.g
 
 // ---------- steps ----------
 function dots() { const d = $('dots'); d.innerHTML = ''; const sn = $('stepn'); sn.textContent = `${S.step} / 5`; sn.title = fmt(t().stepOf || '{n} / {m}', { n: S.step, m: 5 }); sn.setAttribute('aria-label', sn.title); for (let i = 1; i <= 5; i++) { const l = document.createElement('li'); if (i < S.step) l.className = 'on'; if (i === S.step) l.className = 'now'; d.append(l); } }
-function setStep(n) { S.windShow = null; S.closed = { L: 0, R: 0 }; S.step = n; document.body.className = 'st' + n + (S.shown ? ' drawn' : '') + (S.gl ? '' : ' nogl'); S.token++; S.flying = 0; S.loop = null; S.speed = 0; S.done = null; S.both = false; S.pick = null; S.game = null; S.labels = true; S.hold = false; $('tool').hidden = n !== 5; $('foot').hidden = n === 5; $('head').hidden = n === 5; S.want.L = S.want.R = 0; $('aisle').innerHTML = ''; say(''); go(); bar.classList.remove('on'); S.lit = 'story'; dots(); resize(); ({ 1: step1, 2: step2, 3: step3, 4: () => step4(0), 5: step5 })[n](); layout(); if (n < 5) history.replaceState(null, '', location.pathname + location.search + '#s=' + n); }
+function setStep(n) { track('step', [n]); S.windShow = null; S.closed = { L: 0, R: 0 }; S.step = n; document.body.className = 'st' + n + (S.shown ? ' drawn' : '') + (S.gl ? '' : ' nogl'); S.token++; S.flying = 0; S.loop = null; S.speed = 0; S.done = null; S.both = false; S.pick = null; S.game = null; S.labels = true; S.hold = false; $('tool').hidden = n !== 5; $('foot').hidden = n === 5; $('head').hidden = n === 5; S.want.L = S.want.R = 0; $('aisle').innerHTML = ''; say(''); go(); bar.classList.remove('on'); S.lit = 'story'; dots(); resize(); ({ 1: step1, 2: step2, 3: step3, 4: () => step4(0), 5: step5 })[n](); layout(); if (n < 5) history.replaceState(null, '', location.pathname + location.search + '#s=' + n); }
 const skipBtn = () => ({ t: t().skip, cls: 'txt', f: () => setStep(5) });
 function step1() { head(t().s1h, t().s1p); plates(); S.tr = ew('22'); S.sec = S.tr.T - 228; snapGaze(); S.windShow = 200; $('aisle').innerHTML = ''; go(skipBtn()); S.choose = s => guess(1, s); }
 function step2() { head(t().s2h, t().s2p); plates(); S.tr = ew('4'); S.sec = S.tr.T - 180; snapGaze(); S.windShow = 20; $('aisle').innerHTML = ''; S.choose = s => guess(2, s); }
@@ -196,9 +196,9 @@ function tool(restart) {
   const w = (id) => `<button class="word" data-w="${id}" aria-haspopup="menu" aria-expanded="false">${word[id](q[id])}</button>`;
   const ask = lang === 'zh' ? `${t().sayA}${(q.k === 'A' ? '在' : '从') + w('ap') + w('k')}，${w('w')}，${q.g ? (q.k === 'A' ? '从' : '飞往') : ''}${w('g')}${q.k === 'A' && q.g ? '来' : ''}，${w('d')}，坐${w('r')}。` : `I’m ${w('k')} ${w('ap')}, ${q.w === null || q.w === 'calm' ? '' : 'with a '}${w('w')}, ${q.k === 'A' ? 'coming from' : 'heading to'} ${w('g')}, ${q.d === 'noon' ? 'around' : q.d === 'night' ? 'after' : 'in the'} ${w('d')}, sitting ${w('r')}.`;
   const ps = passList(tr, side); const line = { L: t().ansL, R: t().ansR, N: t().ansN, B: t().ansB }[a];
-  $('tool').innerHTML = `<div>${board()}<p class="rule">${t().s5w}</p><p class="ask">${ask}</p><p class="ans">${line}</p><p class="odds">${fmt(t().oddsN, { L: c.L, R: c.R, o: c.O ? fmt(t().oddsO, { O: c.O }) : '' })}${a === 'N' ? ' ' + t().aheadNote : ''}</p><p class="note">${t().tip.replace('{when}', t().when[q.k])}</p><div class="row"><button class="btn" id="b-play">${t().play}</button><button class="txt" id="b-game" ${ps.filter(p => p.b - p.a > 16 && LM[p.id].top / p.km > 11).length < 2 ? 'disabled' : ''}>${t().game}</button><button class="txt" id="b-save">${t().save}</button><button class="txt" id="b-link">${t().link}</button><button class="txt" id="b-about">${t().about}</button><button class="txt" id="b-again">${t().again}</button></div>${ps.length ? `<ol class="see" aria-label="${fmt(t().see, { s: side === 'L' ? t().left : t().right })}"><li class="hd"><span>${t()['hd' + q.k]}</span><span>${fmt(t().see, { s: side === 'L' ? t().left : t().right })}</span><span>${t().dist}</span></li>${ps.map(p => `<li><span>${whenS(tr, p)}</span><span>${lmName(p.id)}</span><span>${fmt(t().km, { n: p.km < 10 ? p.km.toFixed(1) : Math.round(p.km) })}</span></li>`).join('')}</ol>` : `<p class="note">${t().seeNone}</p>`}</div>`;
+  $('tool').innerHTML = `<div>${board()}<p class="rule">${t().s5w}</p><p class="ask">${ask}</p><p class="ans">${line}</p><p class="odds">${fmt(t().oddsN, { L: c.L, R: c.R, o: c.O ? fmt(t().oddsO, { O: c.O }) : '' })}${a === 'N' ? ' ' + t().aheadNote : ''}</p><p class="note">${t().tip.replace('{when}', t().when[q.k])}</p><div class="row"><button class="btn" id="b-play">${t().play}</button><button class="txt" id="b-game" ${ps.filter(p => p.b - p.a > 16 && LM[p.id].top / p.km > 11).length < 2 ? 'disabled' : ''}>${t().game}</button><button class="txt" id="b-save">${t().save}</button><button class="txt" id="b-link">${t().link}</button><button class="txt" id="b-about">${t().about}</button><button class="txt" id="b-ports">${t().ports}</button><button class="txt" id="b-again">${t().again}</button></div>${ps.length ? `<ol class="see" aria-label="${fmt(t().see, { s: side === 'L' ? t().left : t().right })}"><li class="hd"><span>${t()['hd' + q.k]}</span><span>${fmt(t().see, { s: side === 'L' ? t().left : t().right })}</span><span>${t().dist}</span></li>${ps.map(p => `<li><span>${whenS(tr, p)}</span><span>${lmName(p.id)}</span><span>${fmt(t().km, { n: p.km < 10 ? p.km.toFixed(1) : Math.round(p.km) })}</span></li>`).join('')}</ol>` : `<p class="note">${t().seeNone}</p>`}</div>`;
   for (const b of $('tool').querySelectorAll('.word')) b.onclick = () => menu(b, b.dataset.w);
-  $('b-play').onclick = playTool; $('b-save').onclick = saveCard; $('b-link').onclick = copyLink; $('b-about').onclick = about; $('b-again').onclick = () => { S.booked = {}; setStep(1); }; $('b-game').onclick = game;
+  $('b-play').onclick = playTool; $('b-save').onclick = saveCard; $('b-link').onclick = copyLink; $('b-about').onclick = about; $('b-ports').onclick = () => ports('answer'); $('b-again').onclick = () => { S.booked = {}; setStep(1); }; $('b-game').onclick = game;
   const h = new URLSearchParams({ ap: q.ap, k: q.k, w: q.w ?? 'any', g: q.g ?? 'any', d: q.d, r: q.r }); history.replaceState(null, '', location.pathname + location.search + '#' + h); S.game = null;
   if (restart) idle(); layout();
 }
@@ -247,8 +247,15 @@ for (const s of 'LR') { const b = $('w' + s); let st = null;
 addEventListener('keydown', e => { if (e.target.closest?.('input,.menu,dialog,svg')) return; if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && S.choose && !S.pick) { e.preventDefault(); S.choose(e.key === 'ArrowLeft' ? 'L' : 'R'); } if (e.key === ' ' && S.step === 5 && e.target === document.body) { e.preventDefault(); playTool(); } });
 
 // ---------- chrome ----------
-function words() { root.lang = lang === 'zh' ? 'zh-Hans' : 'en'; document.title = t().title; $('lang').textContent = t().lang; $('home').textContent = t().all; { const th = lang === 'zh' ? '浅色 / 深色' : 'Light / dark'; $('light').setAttribute('aria-label', th); $('light').title = th; } cv.setAttribute('aria-label', t().desc); for (const s of 'LR') $('w' + s).setAttribute('aria-label', (s === 'L' ? t().seatL : t().seatR) + ' · ' + t().tapWin); }
-$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); words(); relabel(); };
+function words() { root.lang = lang === 'zh' ? 'zh-Hans' : 'en'; document.title = t().title; $('lang').textContent = t().lang; $('home').textContent = t().all; $('ports').textContent = innerWidth <= 760 ? t().portsM : t().ports; $('apq').placeholder = t().portq; { const th = lang === 'zh' ? '浅色 / 深色' : 'Light / dark'; $('light').setAttribute('aria-label', th); $('light').title = th; } cv.setAttribute('aria-label', t().desc); for (const s of 'LR') $('w' + s).setAttribute('aria-label', (s === 'L' ? t().seatL : t().seatR) + ' · ' + t().tapWin); }
+// other airports: a list to search; what is typed stays in the page
+const track = (n, v) => window.seatTrack && window.seatTrack(n, v);
+const ports = from => { const d = $('airports'); d.showModal(); (phone() ? $('aph') : $('apq')).focus({ focusVisible: false }); track('open_airports', [from, lang]); };
+$('ports').onclick = () => ports('top');
+for (const [id, name] of [['b-play', 'watch_flight'], ['b-save', 'save_card'], ['b-link', 'copy_link'], ['b-about', 'open_about'], ['b-game', 'spot_game']]) $('tool').addEventListener('click', e => { if (e.target.closest('#' + id)) track(name, ['nyc']); });
+$('airports').onclick = e => { if (e.target === $('airports')) $('airports').close(); };
+$('apq').oninput = () => { const q = $('apq').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); let n = 0; for (const li of $('apl').children) { const on = q.split(/\s+/).every(w => li.dataset.k.includes(w)); li.hidden = !on; n += on; } $('apl').hidden = !n; $('ap0').hidden = n > 0; };
+$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); words(); relabel(); track('switch_lang', [lang]); };
 $('light').onclick = () => { root.dataset.theme = isDark() ? 'light' : 'dark'; store.set('theme', root.dataset.theme); };
 function relabel() { // same moment, other language
   closeMenu(); const n = S.step; if (n === 5) { if (S.game) S.game = null; for (const s of 'LR') plate(s, `<b>${s === 'L' ? t().left : t().right}</b>`); tool(false); return; } if (n === 3) { const w = S.wind, seen = S.seen, d3 = S.done3; $('aisle').innerHTML = ''; head(t().s3h, d3 ? '' : t().s3p); dial(w, true); setWind(w, true); goals(); if (d3) { S.say3 = ''; say3(E.pct(E.odds(S.data, 'A', 'EWR', w))); go({ t: t().n3, f: () => setStep(4) }); } return; }
@@ -258,8 +265,8 @@ function relabel() { // same moment, other language
 async function boot() {
   words(); $('boot').textContent = t().load; resize();
   gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  let data; try { data = await (await fetch('data/flights.json')).json(); } catch { $('boot').textContent = t().err; return; }
-  S.data = E.prepare(data); fetch('data/coast.json').then(r => r.json()).then(j => wall.data(j)).catch(() => { });
+  let data; try { data = await (await fetch('data/flights.json?v=23657199')).json(); } catch { $('boot').textContent = t().err; return; }
+  S.data = E.prepare(data); fetch('data/coast.json?v=23657199').then(r => r.json()).then(j => wall.data(j)).catch(() => { });
   if (!gl) { S.gl = false; document.body.classList.add('nogl'); cv.hidden = true; S.step = 5; readHash(); setStep(5); $('boot').textContent = t().noGL; return; }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('boot').textContent = t().err; $('boot').style.opacity = 1; });
   cabin = new Cabin(gl); world = new World(gl); window.__world = world; resize(); const h = readHash(); requestAnimationFrame(frame); setStep(h);

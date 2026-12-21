@@ -1,19 +1,21 @@
 <!doctype html>
-<html lang="zh-Hans"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="canonical" href="https://yizhouyu.dev/demo/seat/">
-<title>飞进飞出纽约，坐左边还是右边 · Left or right?</title>
-<meta name="description" content="Landing at Newark, Kennedy or LaGuardia: which window gets Manhattan? 降落纽约，曼哈顿在哪一边？">
-<meta property="og:title" content="Flying in and out of New York: left or right? 坐左边还是右边">
-<meta property="og:description" content="Which window gets Manhattan? Worked out from 14 days of real flights and a year of runway records.">
-<meta property="og:image" content="cover.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<title>Flying to New York: which side of the plane to sit on?</title>
+<meta name="description" content="Which window gets Manhattan when you land at Newark, JFK or LaGuardia? Turn the wind and see. Plus the best side of the plane at Seattle, SFO, Honolulu, Heathrow and more.">
+<meta property="og:title" content="Flying to New York: left or right side of the plane? 坐左边还是右边">
+<meta property="og:description" content="Guess which window gets Manhattan, then turn the wind yourself. Real flights, real runways, and eight more airports.">
+<meta property="og:image" content="https://yizhouyu.dev/demo/seat/cover.jpg"><meta property="og:url" content="https://yizhouyu.dev/demo/seat/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@yizhou_yu"><meta name="twitter:image" content="https://yizhouyu.dev/demo/seat/cover.jpg">
 <meta name="theme-color" content="#e4e9ee" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141b" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css?v=23657199">
 <script>try{var t=localStorage.getItem('seat.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Flying in and out of New York: left or right?","url":"https://yizhouyu.dev/demo/seat/","description":"Which window gets Manhattan when you land at Newark, JFK or LaGuardia? Turn the wind and see. Plus the best side of the plane at Seattle, SFO, Honolulu, Heathrow and more.","applicationCategory":"TravelApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"inLanguage":["en","zh"],"author":{"@type":"Person","name":"Yizhou Yu","url":"https://yizhouyu.dev/"}}</script>
+<script defer src="track.js?v=23657199"></script>
 </head><body>
 <canvas id="c" role="img" aria-label=""></canvas><canvas id="map" aria-hidden="true"></canvas>
 <div id="ui">
-  <nav id="top"><a id="home" href="/demo/"></a><ol id="dots" aria-hidden="true"></ol><span id="stepn" class="stepn"></span><span class="sp"></span><button id="light" class="ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang"></button></nav>
+  <nav id="top"><a id="home" href="/demo/"></a><ol id="dots" aria-hidden="true"></ol><span id="stepn" class="stepn"></span><span class="sp"></span><button id="ports" type="button" aria-haspopup="dialog"></button><button id="light" class="ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang"></button></nav>
   <header id="head"><h1 id="h"></h1><p id="p"></p></header>
   <button class="win" id="wL"></button><button class="win" id="wR"></button>
   <div class="plate" id="pL"></div><div class="plate" id="pR"></div>
@@ -24,6 +26,11 @@
   <div id="boot"></div>
 </div>
 <dialog id="about"></dialog>
-<noscript><p style="padding:2em">LaGuardia: sit left. Kennedy: sit right. Newark: left to land, right to take off. 拉瓜迪亚坐左，肯尼迪坐右；纽瓦克降落坐左，起飞坐右。</p></noscript>
-<script type="module" src="app.js"></script>
+<dialog id="airports" aria-labelledby="aph"><form method="dialog"><button class="x" aria-label="Close">×</button></form><h2 id="aph" tabindex="-1"><span lang="en">Which airport?</span><span lang="zh-Hans">去哪个机场？</span></h2>
+<input id="apq" type="search" autocomplete="off" spellcheck="false" aria-label="Find an airport">
+<ul id="apl"><!--ap--><li data-k="sea seattle tacoma seatac washington 西雅图 塔科马 华盛顿州"><a href="seattle/" data-ev="open_airport/sea"><b><span lang="en">Seattle</span><span lang="zh-Hans">西雅图</span></b><span lang="en">Skyline on the right</span><span lang="zh-Hans">降落：城市在右边。雷尼尔山看你从哪来</span></a></li><li data-k="sfo san francisco sf california bay area 旧金山 湾区 三藩市"><a href="san-francisco/" data-ev="open_airport/sfo"><b><span lang="en">San Francisco</span><span lang="zh-Hans">旧金山</span></b><span lang="en">Skyline on the right</span><span lang="zh-Hans">降落：城市在右边。起飞往东看左边，往南往西看右边</span></a></li><li data-k="las las vegas nevada harry reid 拉斯维加斯 赌城 内华达"><a href="las-vegas/" data-ev="open_airport/las"><b><span lang="en">Las Vegas</span><span lang="zh-Hans">拉斯维加斯</span></b><span lang="en">Right, but left from Los Angeles</span><span lang="zh-Hans">降落：大道在右边；从加州来看左边</span></a></li><li data-k="hnl honolulu hawaii oahu waikiki 檀香山 夏威夷 火奴鲁鲁 欧胡岛"><a href="honolulu/" data-ev="open_airport/hnl"><b><span lang="en">Honolulu</span><span lang="zh-Hans">檀香山</span></b><span lang="en">Left from the mainland, right from other islands</span><span lang="zh-Hans">从美国本土来坐左边，从别的岛来坐右边，起飞坐左边</span></a></li><li data-k="lhr london heathrow england uk 伦敦希思罗 英国 希斯罗"><a href="london-heathrow/" data-ev="open_airport/lhr"><b><span lang="en">London Heathrow</span><span lang="zh-Hans">伦敦希思罗</span></b><span lang="en">London on the right</span><span lang="zh-Hans">降落：伦敦在右边</span></a></li><li data-k="dxb dubai uae emirates 迪拜 阿联酋"><a href="dubai/" data-ev="open_airport/dxb"><b><span lang="en">Dubai</span><span lang="zh-Hans">迪拜</span></b><span lang="en">From Europe right, from Asia left</span><span lang="zh-Hans">从欧洲来坐右边，从亚洲来坐左边，起飞坐左边</span></a></li><li data-k="sin singapore changi 新加坡樟宜 樟宜"><a href="singapore/" data-ev="open_airport/sin"><b><span lang="en">Singapore</span><span lang="zh-Hans">新加坡樟宜</span></b><span lang="en">City on the left, when you see it</span><span lang="zh-Hans">降落：能看到时在左边</span></a></li><li data-k="syd sydney australia 悉尼 澳大利亚 澳洲"><a href="sydney/" data-ev="open_airport/syd"><b><span lang="en">Sydney</span><span lang="zh-Hans">悉尼</span></b><span lang="en">Harbour on the left</span><span lang="zh-Hans">降落：海港在左边；起飞说不准</span></a></li><li data-k="jfk new york jfk kennedy nyc 纽约肯尼迪 纽约 曼哈顿"><a href="new-york-jfk/" data-ev="open_airport/jfk"><b><span lang="en">New York JFK</span><span lang="zh-Hans">纽约肯尼迪</span></b><span lang="en">Manhattan on the right, if at all</span><span lang="zh-Hans">降落、起飞都坐右边，降落常常两边都看不到</span></a></li><li data-k="lga new york laguardia nyc la guardia 纽约拉瓜迪亚 纽约 拉瓜地亚 曼哈顿"><a href="new-york-laguardia/" data-ev="open_airport/lga"><b><span lang="en">New York LaGuardia</span><span lang="zh-Hans">纽约拉瓜迪亚</span></b><span lang="en">Manhattan on the left</span><span lang="zh-Hans">降落、起飞都坐左边</span></a></li><li data-k="ewr new york newark ewr nyc new jersey 纽约纽瓦克 纽约 新泽西 曼哈顿"><a href="newark/" data-ev="open_airport/ewr"><b><span lang="en">Newark</span><span lang="zh-Hans">纽约纽瓦克</span></b><span lang="en">Land left, take off right</span><span lang="zh-Hans">降落坐左边，起飞坐右边，各六成</span></a></li><!--/ap--></ul>
+<p id="ap0" role="status" hidden><span lang="en">Not worked out yet. The sun calculator below knows more than 3,000 airports.</span><span lang="zh-Hans">这个机场还没算。下面的太阳计算器认得三千多个机场。</span></p>
+<p class="apf"><a href="sun/" data-ev="open_sun/dialog"><span lang="en">Which side gets the sun? Any two airports →</span><span lang="zh-Hans">哪边晒太阳？任意两个机场（英文页）→</span></a><a href="airports/" data-ev="open_list/dialog"><span lang="en">Which side of the plane to sit on, all airports →</span><span lang="zh-Hans">全部机场的答案（英文页）→</span></a></p></dialog>
+<noscript><p style="padding:2em">LaGuardia: sit left. Kennedy: sit right. Newark: left to land, right to take off. 拉瓜迪亚坐左，肯尼迪坐右；纽瓦克降落坐左，起飞坐右。 <a href="airports/">More airports</a></p></noscript>
+<script type="module" src="app.js?v=23657199"></script>
 </body></html>
