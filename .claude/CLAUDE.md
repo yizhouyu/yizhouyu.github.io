@@ -91,6 +91,10 @@ One static page per destination (Chinese passport, + US visa, + US green card on
 
 The interactive New York page, one English search page per airport (`/demo/seat/seattle/` and so on), the list `/demo/seat/airports/`, the sun calculator `/demo/seat/sun/` and `demo/seat/sitemap.xml` (in `robots.txt`). All of it is a copy: the source is `~/Desktop/main/demos/seat` (not in git), shipped by `_tasks/deploy.py seat`; never edit it here. The airport pages are generated from real flight tracks and airport weather by `airports/pages.py` there, which stops when a sentence no longer fits the numbers; how to add an airport, the tests and the weak spots are in its CHECKPOINT.md (last section), the counting in its ANALYTICS.md (no typed text, no chosen airports, dates or times). Changed pages go to IndexNow with the visa pages.
 
+## Will your bag fit (`/demo/bag/`)
+
+A bag dropped into an airline's size box in 3D. Home in English and Chinese, 22 English search pages (per airline, per liters, a few questions), own `sitemap.xml` (in robots.txt). Everything in `demo/bag/` is generated: source, tests and notes are in `~/Desktop/main/demos/bag` (read its CHECKPOINT.md), shipped by `deploy.py bag`; never edit it here. Airline limits live in one file there (`data/data.json`); `node build/check_sources.mjs` re-reads the airlines' pages when the owner wants it (no schedule, his call). No prices on the pages, only links. A visitor's own bag size never enters the address bar or the counters.
+
 ## How big is an acre (`/demo/acre/`)
 
 Any area to scale on a real map (OpenFreeMap tiles, MapLibre), against a football field, Central Park or Texas; below 3,000 sq ft a furnished room instead. Home in English and Chinese, 18 English search pages, own `sitemap.xml` (in robots.txt). Everything in `demo/acre/` is generated: source, tests and notes are in `~/Desktop/main/demos/acre` (read its CHECKPOINT.md), shipped by `deploy.py acre`; never edit it here. The visitor's position never goes into an address, a link (unless they choose it) or the counts.

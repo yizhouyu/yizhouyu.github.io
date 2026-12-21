@@ -5,4 +5,5 @@ Sitemap: https://yizhouyu.dev/sitemap.xml
 Sitemap: https://yizhouyu.dev/demo/visa/sitemap.xml
 Sitemap: https://yizhouyu.dev/demo/seat/sitemap.xml
 Sitemap: https://yizhouyu.dev/demo/acre/sitemap.xml
+Sitemap: https://yizhouyu.dev/demo/bag/sitemap.xml
 Sitemap: https://yizhouyu.dev/vlogs/sitemap.xml
