@@ -411,11 +411,15 @@ def _url(lang, page):
     return "/vlogs/" + ("zh/" if lang == "zh" else "") + page + "/"
 
 
+# ?notrack=1: stop Cloudflare's injected visitor beacon (the same snippet is on every page of the site)
+NOTRACK = r'''<script>/* ?notrack=1 (kept in this browser, ?notrack=0 undoes it): Cloudflare adds its own visitor beacon to every page on the way; tell it it already ran, and drop anything it would send */(function(){try{var m=location.search.match(/[?&]notrack=([01])/);if(m)localStorage.setItem('visa.notrack',m[1]);if(localStorage.getItem('visa.notrack')!=='1')return;window.__cfBeacon={load:'single'};var r=/\/cdn-cgi\/rum/,n=navigator,b=n.sendBeacon,f=window.fetch,x=XMLHttpRequest.prototype,o=x.open,s=x.send;if(b)n.sendBeacon=function(u,d){return r.test(String(u))||b.call(n,u,d)};if(f)window.fetch=function(u){return r.test(String(u&&u.url||u))?Promise.resolve(new Response(null,{status:204})):f.apply(this,arguments)};x.open=function(a,u){this._nt=r.test(String(u));return o.apply(this,arguments)};x.send=function(){if(!this._nt)return s.apply(this,arguments)}}catch(e){}})();</script>'''
+
+
 def _head(lang, page, title, desc, ld):
     w = W[lang]
     en, zh = SITE + _url("en", page), SITE + _url("zh", page)
     me = zh if lang == "zh" else en
-    return ("<!doctype html>\n<html lang=\"%s\"><head><meta charset=\"utf-8\">\n%s\n"
+    return ("<!doctype html>\n<html lang=\"%s\"><head><meta charset=\"utf-8\">\n" + NOTRACK + "\n%s\n"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n"
             "<title>%s</title>\n<meta name=\"description\" content=\"%s\">\n"
             "<link rel=\"canonical\" href=\"%s\">\n"

@@ -10,6 +10,7 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
 <head>
   <!-- analytics block (GA, Cloudflare, GoatCounter): copy verbatim from an existing post -->
   <meta charset="UTF-8">
+  <!-- ?notrack=1 guard against Cloudflare's injected beacon (inline <script>): copy verbatim from an existing post -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>POST TITLE - Yizhou Yu</title>
   <meta name="description" content="ONE-SENTENCE DEK">

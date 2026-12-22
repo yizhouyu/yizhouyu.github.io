@@ -1,5 +1,5 @@
 // facts about the model that do not need the GPU: names, tide and storm, doors, walls, links
-import { U0, V0, W, H, NX, NY, DX, MHHW } from './data.js?v=93672fa7';
+import { U0, V0, W, H, NX, NY, DX, MHHW } from './data.js?v=2750c82a';
 export const SANDY = 2.743, FT = 0.3048;
 export class World {
   constructor(names, bed, thr, zone, bld) { Object.assign(this, names); this.bed = bed; this.thr = thr; this.zone = zone; this.bld = bld; this.seg = [];
