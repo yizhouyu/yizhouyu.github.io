@@ -29,11 +29,11 @@ const best = () => { try { return JSON.parse(store.get("best") || "{}"); } catch
 
 // ---------- text helpers
 const roomName = (r) => { if (!r.key) return t.room(r.num); const same = S.rooms.filter((x) => x.key === r.key); return same.length > 1 ? t.rooms[r.key] + " " + (same.indexOf(r) + 1) : t.rooms[r.key]; };
-const fmt = (m) => m >= 100 ? String(Math.round(m / 5) * 5) : m >= 10 ? String(Math.round(m)) : m >= .95 ? m.toFixed(0) : m > .05 ? "<1" : "0";
-const speed = (d) => fmt(P.mbps(d, S.band)) + " " + t.mbps;
+const fmt = (m) => m >= 100 ? String(Math.round(m / 5) * 5) : m >= 10 ? String(Math.round(m)) : m >= 1 ? m.toFixed(0) : "0"; // under 1 Mbps is the lowest tier ("no usable Wi-Fi"): 0 bars, "off", 0 Mbps everywhere
+const speed = (d) => fmt(P.mbps(d, S.band)) + " " + t.mbps, shown = (d, b = S.band, n = P.bars(d)) => P.mbps(d, b) < 1 ? 0 : Math.max(1, n);
 const rb = (i) => { const d = S.vals[i], n = P.bars(d); S.held ||= []; const o = S.held[i]; if (o == null || Math.abs(n - o) > 1 || P.bars(d - .6) > o || P.bars(d + .6) < o) S.held[i] = n; return S.held[i]; };
 const both2 = () => S.dual && S.dual.mode === "x" && S.vals2.length === S.vals.length, mEff = (i) => both2() ? Math.max(P.mbps(S.vals[i], "5"), P.mbps(S.vals2[i], "2.4")) : P.mbps(S.vals[i], S.band), bEff = (i) => both2() ? Math.max(rb(i), P.bars(S.vals2[i])) : rb(i), weakNow = () => { if (!both2()) return weakestOf(S, S.vals); let k = -1; S.rooms.forEach((r, i) => { if (r.counted && (k < 0 || mEff(i) < mEff(k))) k = i; }); return k; };
-const wordOf = (m) => t.words[P.grade(m)], word = (i, d, b) => { const w = (S.heldW ||= {}), k = b + i, g = P.grade(P.mbps(d, b)), o = w[k]; if (o == null || (P.grade(P.mbps(d - 1.3, b)) !== o && P.grade(P.mbps(d + 1.3, b)) !== o)) w[k] = g; return t.words[w[k]]; };
+const wordOf = (m) => t.words[P.grade(m)], heldG = (i, d, b) => { const w = (S.heldW ||= {}), k = b + i, g = P.grade(P.mbps(d, b)), o = w[k]; if (o == null || (P.grade(P.mbps(d - 1.3, b)) !== o && P.grade(P.mbps(d + 1.3, b)) !== o)) w[k] = g; return w[k]; }, word = (i, d, b) => t.words[heldG(i, d, b)], barsAt = (i, d, b, n) => heldG(i, d, b) === 0 ? 0 : Math.max(1, n);
 const ready = () => eng && eng.n - S.bornAt > 2900 && (!S.dual || !eng2 || eng2.n > 2300); // numbers are shown once the waves have filled the home
 const filled = () => { const f = !eng ? 0 : Math.floor(100 * Math.min(1, (eng.n - S.bornAt) / 2900, S.dual && eng2 ? eng2.n / 2300 : 1)); return S.fill0 ? Math.floor(S.fill0 + (100 - S.fill0) * f / 100) : f; }; // how far the waves have got, for the words while they fill (never back down when a slow device switches to the light grid)
 const barsSVG = (n) => `<svg class="b" viewBox="0 0 23 18" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<rect x="${i * 6}" y="${12 - i * 4}" width="4" height="${6 + i * 4}" class="${i < n ? "on" : ""}"/>`).join("")}</svg>`;
@@ -46,7 +46,7 @@ const planName = () => S.planId === "custom" ? t.plans.custom : t.plans[S.planId
 function num(v, m) { const x = parseFloat(v); return Number.isFinite(x) ? Math.max(.3, Math.min(m - .3, x)) : null; }
 const pair = (s) => { const [a, b] = (s || "").split(","), x = num(a, P.W), y = num(b, P.H); return x && y ? [x, y] : null; };
 function readHash() {
-  const h = new URLSearchParams(location.hash.slice(1)), st = parseInt(h.get("s")); const stage = st >= 0 && st <= 6 ? st : h.get("h") ? 6 : 0; S.stage = stage;
+  const h = new URLSearchParams(location.hash.slice(1)); if (!h.has("s") && !h.has("h")) for (const [k, v] of qs) if (/^[a-z]$/.test(k) && !h.has(k)) h.set(k, v); const st = parseInt(h.get("s")); const stage = st >= 0 && st <= 6 ? st : h.get("h") ? (OPENERS.includes(h.get("h")) ? 0 : 6) : 0; S.stage = stage;
   S.dual = S.second = null; if (stage >= 1 && stage <= 5) { enterScene(stage, h); return; }
   let id = h.get("h"), plan = null; if (id === "custom" && h.get("w")) { try { plan = decodePlan(h.get("w")); } catch { plan = null; } if (!plan) id = null; }
   if (!plan) { id = PLANS[id] && id !== "own" ? id : stage === 6 ? "onebed" : opener(); plan = clone(PLANS[id]); }
@@ -116,7 +116,7 @@ function panel() {
     const n = S.stage === EXTRA ? 4 : FLOW[FLOW.indexOf(S.stage) + 1]; if (S.stage === 3 && dn) A.append(btn("text", t.extra, () => go(EXTRA), "extra2")); if (dn) A.append(btn("solid", n === 6 ? t.toHome : t.next, () => go(n), "next")); else A.append(btn("text", t.later, () => go(n), "skip"));
     return;
   }
-  if (S.second) { const k = S.vals.length ? weakestOf(S, S.vals) : -1, c = counted(), nd = need(), all = c.length && S.vals.length && c.every((r) => P.bars(S.vals[r.index]) >= nd); $("ask").textContent = t.twoH; say(all ? t.twoAll(c.length, nd) : k >= 0 ? t.twoT(roomName(S.rooms[k]), t.bars(P.bars(S.vals[k]))) : "", 1); X.append(el("p", "fine", t.twoP)); A.append(btn("solid", t.oneAgain, () => { S.second = null; S.vals2 = []; S.held = []; words(); layout(); saveHash(); }, "one"), btn("line", t.save, keep, "keep")); readout(); return; }
+  if (S.second) { const k = S.vals.length ? weakestOf(S, S.vals) : -1, c = counted(), nd = need(), all = c.length && S.vals.length && c.every((r) => P.bars(S.vals[r.index]) >= nd); $("ask").textContent = t.twoH; say(all ? t.twoAll(c.length, nd) : k >= 0 ? t.twoT(roomName(S.rooms[k]), t.bars(shown(S.vals[k]))) : "", 1); X.append(el("p", "fine", t.twoP)); A.append(btn("solid", t.oneAgain, () => { S.second = null; S.vals2 = []; S.held = []; words(); layout(); saveHash(); }, "one"), btn("line", t.save, keep, "keep")); readout(); return; }
   const a = S.answer;
   if (a) { answerPanel(a); return; }
   const nC = counted().length; say(S.bandNote ? S.bandNote : S.sent ? t.sent : S.did ? (video() ? t.didV(nC) : t.did(nC, need())) : S.allOk && !S.moves ? t.already(nC, need()) : S.stage === 0 || S.planId !== "onebed" || S.moves ? (video() ? t.sayV(weakNow() >= 0 && ready() && P.grade(mEff(weakNow())) < 3 ? roomName(S.rooms[weakNow()]) : "") : possible() ? t.ch[0].say(nC, need()) : t.hard(nC)) : ch.say, S.did); if (S.stage === 6 && !S.did && (S.planId !== "onebed" || S.sent)) $("ask").textContent = planName();
@@ -125,7 +125,7 @@ function panel() {
   readout();
 }
 function answerPanel(a) {
-  const A = $("acts"), X = $("extra"), r1 = S.rooms[a.mine.k], n1 = roomName(r1), was = P.bars(a.mine.lo), nowLv = a.top.lv[a.mine.k], now = P.bars(nowLv), sp = lang === "zh" && /\d$/.test(n1) ? n1 + " " : n1;
+  const A = $("acts"), X = $("extra"), r1 = S.rooms[a.mine.k], n1 = roomName(r1), was = shown(a.mine.lo), nowLv = a.top.lv[a.mine.k], now = shown(nowLv), sp = lang === "zh" && /\d$/.test(n1) ? n1 + " " : n1;
   if (a.at === "free") freeLine();
   else if (a.byCount && !a.won) { $("ask").textContent = t.put; say(t.countT(a.mine.n, a.top.n, a.rooms), 1); }
   else if (a.byCount) { $("ask").textContent = t.won; say(t.countWon(a.mine.n, a.rooms), 1); }
@@ -141,7 +141,7 @@ function answerPanel(a) {
   const row = el("div", "row"); if (!a.won) row.append(btn("text", a.at === "best" ? t.backYou : t.toBest, () => { const to = a.at === "best" ? a.you : a.best; a.at = a.at === "best" ? "you" : "best"; glideTo(to); panel(); }, "swap")); row.append(btn("text", t.again, search, "best")); A.append(row); if (S.stage === 6) { A.append(btn("text", t.edit, () => editor.open(), "edit")); homesGrid($("more")); }
   readout();
 }
-function freeLine() { const a = S.answer; if (a && a.byCount) { const nn = reached(S, S.vals, 3); $("ask").textContent = nn > a.top.n ? t.won : t.freeH; say(t.countFree(nn, a.rooms, a.top.n), 1); return; } const k = S.vals.length ? weakestOf(S, S.vals) : -1; if (!a || k < 0) return; const m = P.mbps(S.vals[k], S.band), q = Math.round(100 * m / Math.max(a.mB, .1)), n = roomName(S.rooms[k]); if (q > 102 && !S.glide && standable(S, ...S.router)) { a.mB = m; a.best = [...S.router]; a.beaten = 1; pencil(); cheer(); } $("ask").textContent = a.beaten && q >= 99 ? t.beatH : q >= 100 ? t.won : t.freeH; say(t.freeT(lang === "zh" && /\d$/.test(n) ? n + " " : n, t.bars(rb(k)), q < 1 ? "<1" : Math.min(q, 100)), 1); }
+function freeLine() { const a = S.answer; if (a && a.byCount) { const nn = reached(S, S.vals, 3); $("ask").textContent = nn > a.top.n ? t.won : t.freeH; say(t.countFree(nn, a.rooms, a.top.n), 1); return; } const k = S.vals.length ? weakestOf(S, S.vals) : -1; if (!a || k < 0) return; const m = P.mbps(S.vals[k], S.band), q = Math.round(100 * m / Math.max(a.mB, .1)), n = roomName(S.rooms[k]); if (q > 102 && !S.glide && standable(S, ...S.router)) { a.mB = m; a.best = [...S.router]; a.beaten = 1; pencil(); cheer(); } $("ask").textContent = a.beaten && q >= 99 ? t.beatH : q >= 100 ? t.won : t.freeH; say(t.freeT(lang === "zh" && /\d$/.test(n) ? n + " " : n, t.bars(barsAt(k, S.vals[k], S.band, rb(k))), q < 1 ? "<1" : Math.min(q, 100)), 1); }
 // a red tick, drawn by hand over the print
 function cheer() { const e = $("tick"); e.innerHTML = ""; const w = Math.min(box.w, box.h) * .42, x = box.w / 2, y = box.h / 2; e.setAttribute("viewBox", `0 0 ${box.w} ${box.h}`); const d = `M${x - w * .42} ${y + w * .02}Q${x - w * .24} ${y + w * .14} ${x - w * .12} ${y + w * .36}Q${x + w * .06} ${y - w * .16} ${x + w * .5} ${y - w * .42}`; e.innerHTML = `<path d="${d}" pathLength="1"/>`; e.classList.remove("go"); void e.getBoundingClientRect(); e.classList.add("go"); }
 let pressing = false; // never swap the buttons under a finger
@@ -153,7 +153,7 @@ function goalCheck() { // the small game: every room at 3 bars, by hand. The wor
 function readout() { // one small square per room, and the weakest room
   const R = $("read"); if (!S.vals.length || S.searching || S.mode === "edit") { if (S.mode === "edit" || S.searching) R.innerHTML = ""; return; } const g = need(), vd = video(), c = counted(), put = (h) => { if (R._h !== h || !R.firstChild) { R.innerHTML = h; R._h = h; } };
   const pips = (f) => `<div class="pips" aria-hidden="true">${c.map((r) => `<i class="${f(r) ? "on" : ""}"></i>`).join("")}</div>`; if (!ready()) return put(`${pips(() => 0)}<div class="sub prog"><span>${t.arriving} ${filled()}%</span></div><div class="big"><span>&nbsp;</span></div><div class="sub"><span>&nbsp;</span></div>`);
-  const k = weakNow(); if (k < 0) return put(""); const n = bEff(k), m = mEff(k), ok = c.filter((r) => fine_(r.index)).length, a = S.answer, gr = P.grade(m), live = a && !a.won && a.at === "free" ? Math.round(100 * m / Math.max(a.mB, .1)) : 0, lt = (x) => x.replace("<", "&lt;"), by = both2() ? (P.mbps(S.vals[k], "5") >= P.mbps(S.vals2[k], "2.4") ? t.b5 : t.b24) : "";
+  const k = weakNow(); if (k < 0) return put(""); const m0 = mEff(k), gr = both2() ? P.grade(m0) : heldG(k, S.vals[k], S.band), n = gr ? Math.max(1, bEff(k)) : 0, m = gr ? Math.max(1, m0) : 0, ok = c.filter((r) => fine_(r.index)).length, a = S.answer, live = a && !a.won && a.at === "free" ? Math.round(100 * m0 / Math.max(a.mB, .1)) : 0, lt = (x) => x.replace("<", "&lt;"), by = both2() ? (P.mbps(S.vals[k], "5") >= P.mbps(S.vals2[k], "2.4") ? t.b5 : t.b24) : "";
   put(`${pips((r) => fine_(r.index))}<div class="sub prog"><span>${vd ? t.goalV(ok, c.length) : t.goal(ok, c.length, g)}</span></div><div class="big"><span>${roomName(S.rooms[k])}<small>${t.weakest}</small></span><em class="${gr < 2 ? "low" : ""}">${barsSVG(n)}${t.bars(n)}</em></div><div class="sub"><span>${t.grades[gr]}${by ? `, ${by}` : ""}</span><b>${lt(fmt(m))} ${t.mbps}${live ? ` (${live >= 97 ? t.found : t.live(live)})` : ""}</b></div>`);
 }
 function thumb(pl, w = 320) { // a small plan
@@ -187,7 +187,7 @@ function setBand(b) {
 }
 function reset() { if (S.searching) return; stopAlso(); S.second = null; if (S.sc) { if (whole5()) { S.sc = null; enterScene(5, new URLSearchParams("k=" + S.bandK)); } else enterScene(S.stage); } else { const id = S.planId; if (id !== "custom") { S.plan = clone(PLANS[id]); S.router = [...PLANS[id].router]; S.phone = [...PLANS[id].phone]; } else { S.router = [...(middleOf() || PLANS.own.router)]; } S.answer = null; S.sent = 0; S.view = whole(); } S.did = false; S.moves = 0; applyPlan(true); words(); layout(); saveHash(); }
 const middleOf = () => S.rooms.length ? S.rooms[0].at : null;
-function facts() { const F = $("facts"); F.innerHTML = ""; if (!eng || !ready()) return; F.setAttribute("aria-label", t.stateL); if (!S.vals.length) return; S.rooms.forEach((r, i) => F.append(el("li", "", `${roomName(r)}: ${t.bars(P.bars(S.vals[i]))}, ${speed(S.vals[i])}`))); }
+function facts() { const F = $("facts"); F.innerHTML = ""; if (!eng || !ready()) return; F.setAttribute("aria-label", t.stateL); if (!S.vals.length) return; S.rooms.forEach((r, i) => F.append(el("li", "", `${roomName(r)}: ${t.bars(barsAt(i, S.vals[i], S.band, P.bars(S.vals[i])))}, ${heldG(i, S.vals[i], S.band) ? fmt(Math.max(1, P.mbps(S.vals[i], S.band))) : "0"} ${t.mbps}`))); }
 
 // ---------- the panels of the five experiments
 function scenePanel() {
@@ -196,7 +196,7 @@ function scenePanel() {
   if (S.stage === 4) { const c = el("canvas"); c.id = "trace"; const l = el("div", "tl"); l.innerHTML = `<span>${t.within}</span><b id="ratio"></b>`; const bx = el("div", "tracebox"); bx.append(c, el("small", "hi", t.here), el("small", "lo", t.there)); X.append(bx, l); drawTrace(); }
   phoneLine();
 }
-function phoneLine() { if (!S.sc || S.stage === 5) return; const d = S.stage === 4 ? S.phoneDb : S.areaDb; if (d == null) return; const n = P.bars(d), html = `<small>${t.phoneGets}</small><div class="big"><em class="${n < 2 ? "low" : ""}">${barsSVG(n)}${t.bars(n)}</em><span>${speed(d).replace("<", "&lt;")}</span></div>`; const R = $("read"); if (R._h !== html) { R.innerHTML = html; R._h = html; } }
+function phoneLine() { if (!S.sc || S.stage === 5) return; const d = S.stage === 4 ? S.phoneDb : S.areaDb; if (d == null) return; const n = shown(d), html = `<small>${t.phoneGets}</small><div class="big"><em class="${n < 2 ? "low" : ""}">${barsSVG(n)}${t.bars(n)}</em><span>${speed(d).replace("<", "&lt;")}</span></div>`; const R = $("read"); if (R._h !== html) { R.innerHTML = html; R._h = html; } }
 function drawTrace() {
   const c = $("trace"); if (!c) return; const w = Math.round(c.clientWidth * dpr) || 300, h = Math.round((c.clientHeight || 86) * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext("2d"), tr = S.sc.trace, col = css("--ink"), N = 150; g.clearRect(0, 0, w, h); const Y = (d) => h - 4 * dpr - Math.max(0, Math.min(1, (d + 90) / 30)) * (h - 10 * dpr);
   g.strokeStyle = css("--hair"); g.lineWidth = 1; g.beginPath(); for (let k = 0; k < 3; k++) { const y = Math.round(h * (k + .5) / 3) + .5; g.moveTo(0, y); g.lineTo(w, y); } g.stroke();
@@ -209,10 +209,10 @@ function bandDone(k) { cheer(); bandSet.add(k); store.set("bands", [...bandSet].
 function sceneTick(dt) { // called with every reading
   const s = S.sc; if (!s) return; if (s.stage5) return bands.tick(dt); const st = S.stage, settled = eng.n > 2600;
   if (st === 1 && s.tried.length === 3 && !drag) { s.held += dt; if (s.held > 900) win({ c: in1000(share("concrete", "5")), d: in1000(share("drywall", "5")), x: farther("concrete", "5") }); }
-  if (st === 2 || st === 3) { if (s.base == null) { if (settled) s.base = S.areaDb; } else { const gain = (S.areaDb - s.base) * (st === 2 ? 1 : -1), n0 = P.bars(s.base), n1 = P.bars(S.areaDb); if (gain > 9 && (st === 2 ? n1 > n0 : n1 < n0)) { s.held += dt; if (s.held > 700 && !drag) win({ a: t.bars(n0), b: t.bars(n1), a0: n0, b0: n1 }); } else s.held = 0; } }
+  if (st === 2 || st === 3) { if (s.base == null) { if (settled) s.base = S.areaDb; } else { const gain = (S.areaDb - s.base) * (st === 2 ? 1 : -1), n0 = P.bars(s.base), n1 = P.bars(S.areaDb); const now = performance.now(); if (!s.calm || Math.abs(S.areaDb - s.calm.d) > .75) s.calm = { d: S.areaDb, t: now }; if (gain > 9 && (st === 2 ? n1 > n0 : n1 < n0) && (eng.n >= S.settledAt || now - s.calm.t > 800)) { s.held += dt; if (s.held > 700 && !drag) win({ a: t.bars(shown(s.base)), b: t.bars(shown(S.areaDb)), a0: n0, b0: n1 }); } else s.held = 0; } }
   if (st === 4 && settled && S.phoneDb != null) { const q = { x: S.readAt[0], y: S.readAt[1], d: S.phoneDb }, l = s.trace[s.trace.length - 1];
     if (!l || Math.hypot(l.x - q.x, l.y - q.y) > .0015) { s.trace.push(q); if (s.trace.length > 600) s.trace.shift(); let b = s.pair; for (const o of s.trace) { const D = Math.hypot(o.x - q.x, o.y - q.y); if (D < HAND && D > .02) { const r = Math.abs(o.d - q.d); if (!b || r > b.r + .2) { const hi = o.d > q.d ? o : q, lo = hi === o ? q : o; b = { r, hi, lo, cm: D * 100, x: Math.round(10 ** (r / 10)) }; } } } if (b !== s.pair) { s.pair = b; pencil(); } drawTrace(); }
-    const D = Math.hypot(S.phone[0] - s.home[0], S.phone[1] - s.home[1]); if (D < HAND && P.bars(S.phoneDb) <= 1 && S.readAt && Math.hypot(S.readAt[0] - S.phone[0], S.readAt[1] - S.phone[1]) < .004) { s.held += dt; if (s.held > 250) win({ cm: (D * 100).toFixed(1), hi: t.bars(3), lo: t.bars(P.bars(S.phoneDb)) }); } else if (!s.won) s.held = 0; }
+    const D = Math.hypot(S.phone[0] - s.home[0], S.phone[1] - s.home[1]); if (D < HAND && P.bars(S.phoneDb) <= 1 && S.readAt && Math.hypot(S.readAt[0] - S.phone[0], S.readAt[1] - S.phone[1]) < .004) { s.held += dt; if (s.held > 250) win({ cm: (D * 100).toFixed(1), hi: t.bars(3), lo: t.bars(shown(S.phoneDb)) }); } else if (!s.won) s.held = 0; }
   phoneLine();
 }
 
@@ -250,7 +250,7 @@ function makeTags() {
   tags.extra = null; if (S.planId === "concrete" && S.mode !== "edit" && !S.sc) { const e = el("div", "tag small", t.cabinet); e.dataset.at = "3.72,1.42"; L.append(e); tags.extra = e; }
   if (S.vals.length) tagNumbers(); place(true);
 }
-function tagNumbers() { const k = weakNow(), rd = ready(), du = both2(); S.rooms.forEach((r, i) => { const e = tags[i]; if (!e || S.vals[i] == null) return; const n = rb(i), row = (bars, d, b, pre) => `<em>${pre ? `<i>${pre}</i>` : ""}${barsSVG(bars)}<span>${word(i, d, b)}</span></em>`, v = !rd ? "-" : du ? row(n, S.vals[i], "5", "5") + row(P.bars(S.vals2[i]), S.vals2[i], "2.4", "2.4") : row(n, S.vals[i], S.band); if (e._v !== v) { e.lastChild.innerHTML = rd ? v : `<em>${barsSVG(0)}<span>&nbsp;</span></em>`; e._v = v; } e.classList.toggle("weak", rd && i === k && free()); }); }
+function tagNumbers() { const k = weakNow(), rd = ready(), du = both2(); S.rooms.forEach((r, i) => { const e = tags[i]; if (!e || S.vals[i] == null) return; const n = rb(i), row = (bars, d, b, pre) => `<em>${pre ? `<i>${pre}</i>` : ""}${barsSVG(barsAt(i, d, b, bars))}<span>${word(i, d, b)}</span></em>`, v = !rd ? "-" : du ? row(n, S.vals[i], "5", "5") + row(P.bars(S.vals2[i]), S.vals2[i], "2.4", "2.4") : row(n, S.vals[i], S.band); if (e._v !== v) { e.lastChild.innerHTML = rd ? v : `<em>${barsSVG(0)}<span>&nbsp;</span></em>`; e._v = v; } e.classList.toggle("weak", rd && i === k && free()); }); }
 // where a room's name goes: near the middle, clear of walls, door swings, the phone and the router
 function spotFor(r, i, w, h) {
   const G = rg(), k = V.k, hw = (portrait ? h : w) / 2 / k + .05, hh = (portrait ? w : h) / 2 / k + .04, in_ = (x, y) => S.map[Math.floor(y / G) * Math.round(P.W / G) + Math.floor(x / G)] === i; let best = null, bd = 1e9;
@@ -327,7 +327,7 @@ function got(r, now) {
   let ad = around(eng, r.p); if (S.second && S.area2 != null) ad = Math.max(ad, S.area2); S.areaDb = S.areaDb == null ? ad : S.areaDb + (ad - S.areaDb) * .5;
   sceneTick(Math.min(200, now - tickAt)); tickAt = now; if (now - numAt > 130) { numAt = now; numbers(); } if (now - factAt > 2500) { factAt = now; facts(); place(true); }
 }
-function numbers() { const right = S.dual && S.dual.mode === "x" && S.area2 != null && (toView(...S.phone, V)[0] > S.dual.at * box.w) === portrait, d = right ? S.area2 : (S.sc && S.stage !== 4) || S.second || S.dual ? S.areaDb : S.phoneDb; if (d != null) { $("pv").textContent = S.dual ? (S.dual.mode === "py" ? "" : fmt(P.mbps(d, right ? "2.4" : "5")) + " " + t.mbps) : (S.stage === 4 && document.body.classList.contains("quiet")) || !S.sc ? speed(d) : ""; $("bars").setAttribute("class", "s" + P.bars(d)); } if (S.vals.length) { tagNumbers(); if (free() && S.mode === "play") { readout(); goalCheck(); } } }
+function numbers() { const right = S.dual && S.dual.mode === "x" && S.area2 != null && (toView(...S.phone, V)[0] > S.dual.at * box.w) === portrait, d = right ? S.area2 : (S.sc && S.stage !== 4) || S.second || S.dual ? S.areaDb : S.phoneDb; if (d != null) { $("pv").textContent = S.dual ? (S.dual.mode === "py" ? "" : fmt(P.mbps(d, right ? "2.4" : "5")) + " " + t.mbps) : (S.stage === 4 && document.body.classList.contains("quiet")) || !S.sc ? speed(d) : ""; $("bars").setAttribute("class", "s" + shown(d, right ? "2.4" : S.band)); } if (S.vals.length) { tagNumbers(); if (free() && S.mode === "play") { readout(); goalCheck(); } } }
 function makeEngine(tier) { const e = new Engine($("gl"), tier, { half: qs.get("half") === "1" }); return e; }
 function lighter() { try { const old = eng, f0 = filled(); if (eng2) { eng2.dispose(); eng2 = null; } eng = makeEngine(1); old.dispose && old.dispose(); applyPlan(true); S.fill0 = f0; layout(); } catch (e) { console.warn(String(e)); } }
 

@@ -1,5 +1,5 @@
 // runs the water of the street away from the page's own thread
-import { makeFlow, setBoard, COURT } from './streetflow.js?v=b0fa7b37';
+import { makeFlow, setBoard, COURT } from './streetflow.js?v=93672fa7';
 let f = makeFlow(), gen = 0, speed = 0, last = 0, on = false, posted = 0; f.court = { cells: f.cells(COURT.x0 + 1, COURT.x1 - 1, COURT.z0 + 1, COURT.z1 - 1), cap: 0 }; f.sinks = [...f.drain, f.court]; const z0sea = f.h.slice();
 const post = () => { const h = f.h.slice(), x = f.qx.slice(), y = f.qy.slice(); posted = performance.now(); postMessage({ gen, t: f.t, h, x, y }, [h.buffer, x.buffer, y.buffer]); };
 function loop() { if (!(speed > 0)) { on = false; return; } const now = performance.now(), T1 = f.t + speed * Math.min(.12, (now - last) / 1000); last = now; while (f.t < T1 - 1e-4 && performance.now() - now < 40) f.step(Math.min(f.dt(), T1 - f.t)); if (performance.now() - posted > 28) post(); setTimeout(loop, 6); }
