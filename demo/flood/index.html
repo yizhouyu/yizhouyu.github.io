@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<script>/* ?notrack=1 (kept in this browser, ?notrack=0 undoes it): Cloudflare adds its own visitor beacon to every page on the way; tell it it already ran, and drop anything it would send */(function(){try{var m=location.search.match(/[?&]notrack=([01])/);if(m)localStorage.setItem('visa.notrack',m[1]);if(localStorage.getItem('visa.notrack')!=='1')return;window.__cfBeacon={load:'single'};var r=/\/cdn-cgi\/rum|cloudflareinsights\.com/,n=navigator,b=n.sendBeacon,f=window.fetch,x=XMLHttpRequest.prototype,o=x.open,s=x.send;if(b)n.sendBeacon=function(u,d){return r.test(String(u))||b.call(n,u,d)};if(f)window.fetch=function(u){return r.test(String(u&&u.url||u))?Promise.resolve(new Response(null,{status:204})):f.apply(this,arguments)};x.open=function(a,u){this._nt=r.test(String(u));return o.apply(this,arguments)};x.send=function(){if(!this._nt)return s.apply(this,arguments)}}catch(e){}})();</script>
+<script>/* ?notrack=1 (kept in this browser, ?notrack=0 undoes it): Cloudflare adds its own visitor beacon to every page on the way; tell it it already ran, and drop anything it would send */(function(){try{var m=location.search.match(/[?&]notrack=([01])/);if(m)localStorage.setItem('visa.notrack',m[1]);if(localStorage.getItem('visa.notrack')!=='1')return;window.__cfBeacon={load:'single'};var r=/\/cdn-cgi\/rum/,n=navigator,b=n.sendBeacon,f=window.fetch,x=XMLHttpRequest.prototype,o=x.open,s=x.send;if(b)n.sendBeacon=function(u,d){return r.test(String(u))||b.call(n,u,d)};if(f)window.fetch=function(u){return r.test(String(u&&u.url||u))?Promise.resolve(new Response(null,{status:204})):f.apply(this,arguments)};x.open=function(a,u){this._nt=r.test(String(u));return o.apply(this,arguments)};x.send=function(){if(!this._nt)return s.apply(this,arguments)}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="canonical" href="https://yizhouyu.dev/demo/flood/">
 <title>往纽约倒水</title>
@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#e6e6e4">
 <link rel="icon" href="favicon.svg">
 <link rel="preload" href="font/jost.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=93672fa7">
+<link rel="stylesheet" href="style.css?v=2750c82a">
 <script>try{var t=localStorage.getItem('flood.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -32,6 +32,6 @@
 <footer id="bot"></footer>
 <dialog id="about"><button class="x" data-x></button><div id="aboutt"></div></dialog>
 <div id="load"><div><p id="loadt"></p><i><b id="loadb"></b></i></div></div>
-<script type="module" src="game.js?v=93672fa7"></script>
+<script type="module" src="game.js?v=2750c82a"></script>
 </body>
 </html>

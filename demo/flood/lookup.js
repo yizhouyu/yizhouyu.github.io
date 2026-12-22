@@ -1,6 +1,6 @@
 // The map of all five boroughs (a flat plaster relief drawn from the city's own layers) and the search box above it.
-import { loadPlaces, X0, Y0, S, C, N, N2, BORO, norm, sx } from './places.js?v=93672fa7';
-import { gz } from './data.js?v=93672fa7';
+import { loadPlaces, X0, Y0, S, C, N, N2, BORO, norm, sx } from './places.js?v=2750c82a';
+import { gz } from './data.js?v=2750c82a';
 const $ = s => document.querySelector(s);
 export class Lookup {
   constructor(cv) { this.cv = cv; this.on = false; this.v = { x: X0 + S / 2, y: Y0 + S / 2, w: S }; this.pick = null; }

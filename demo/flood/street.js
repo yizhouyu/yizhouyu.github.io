@@ -1,7 +1,7 @@
 // What you see of the street: geometry, light, water, small things.
 import * as T from './lib/three.module.min.js';
-import { HOUSES, inPit, ss, CAP, COURT, DRAINS, DX, LOW, NX, NZ, Q, RIVER, ROOMS, SLOPE, X1, Z1, g, ground, makeFlow, setBoard, slopeLine } from './streetflow.js?v=93672fa7';
-export * from './streetflow.js?v=93672fa7';
+import { HOUSES, inPit, ss, CAP, COURT, DRAINS, DX, LOW, NX, NZ, Q, RIVER, ROOMS, SLOPE, X1, Z1, g, ground, makeFlow, setBoard, slopeLine } from './streetflow.js?v=2750c82a';
+export * from './streetflow.js?v=2750c82a';
 
 // ------------------------------------------------------------------ picture
 const C = c => new T.Color(c);
