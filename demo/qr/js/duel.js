@@ -11,7 +11,7 @@ export class Duel extends Level {
   fine = true; kills = true;
   constructor(S) { super(S, "duel"); this.probe = new Print("probe", document.createElement("canvas")); }
   start() { this.turn = 0; this.spared = 0; this.heat = null; this.fresh(); this.S.over.style.cursor = "crosshair"; }
-  fresh() { this.ops = []; this.left = STROKES; this.op = null; this.dead = false; this.make(); }
+  fresh() { this.ops = []; this.before = 0; this.left = STROKES; this.op = null; this.dead = false; this.make(); }
   make() { const S = this.S; this.e = encode(S.T.ruin.def, "H", { byte: true }); this.map = mapOf(this.e); this.look = new Print("look", S.look); this.look.setCode(this.e, Math.max(6, Math.floor(S.px / 33))); this.probe.setCode(this.e, 8); this.look.replay(this.ops); this.probe.replay(this.ops); S.paper.dirtyTex = S.paper.dirty = true; this.check(); }
   resize() { this.make(); }
   words() { if (this.e && this.e.text !== this.S.T.ruin.def && !this.won) { this.make(); } super.words(); }
@@ -24,12 +24,12 @@ export class Duel extends Level {
   controls() { this.msg = el("div", { class: "msg" }); this.coins = el("div", { class: "coins", role: "img" }); setTimeout(() => this.show()); return [this.msg, this.coins]; }
   show() { if (!this.msg) return; const set = new Set(this.wrong); this.msg.replaceChildren(...this.map.letters.map(l => el("span", { class: !this.alive ? "gone" : l.cells.some(c => set.has(c)) ? "fix" : "" }, l.ch))); this.coins.replaceChildren(...Array.from({ length: STROKES }, (_, i) => el("i", { class: i < this.left ? "on" : "" })), el("span", {}, this.won ? "" : this.T.left(this.left))); this.coins.style.visibility = this.won ? "hidden" : "visible"; }
   sentence() {
-    const t = this.T, w = this.wrong.length, c = this.dataWrong.length; if (this.won) return this.lost ? t.whyCorner(w, this.spared) : t.whyMany(this.places);
+    const t = this.T, w = this.wrong.length, c = this.dataWrong.length; if (this.won) return this.lost ? t.whyCorner(Math.max(1, w - (this.before || 0)), Math.max(this.spared, this.before || 0)) : t.whyMany(this.places);
     if (this.tapped) return t.tapped; if (this.left === 0 && w > c) return t.stillCorner; if (this.left === 0) return t.out(c) + " " + (this.turn ? t.hint2 : t.hint1); return (this.full && !this.op ? t.full + " " : "") + (w > c ? t.stillCorner : c ? t.still(c) : this.turn ? t.again : t.say);
   }
   nextWord() { return this.S.T.next; }
   talk() { super.talk(); if (!this.won && this.left === 0 && !this.op) this.S.next(this.T.more, () => { this.turn++; this.spared = Math.max(this.spared, this.wrong.length); this.fresh(); this.talk(); }, true); }
-  down(p) { if (this.won || this.left === 0) return; this.tapped = false; this.full = null; const x = quant(clamp(p[0])), y = quant(clamp(p[1])); this.op = { k: "s", seed: Math.floor(Math.random() * 65535), p: [[x, y]] }; this.len = 0; this.ops.push(this.op); this.look.apply(this.op); this.probe.apply(this.op); this.S.paper.dirtyTex = this.S.paper.dirty = true; }
+  down(p) { if (this.won || this.left === 0) return; this.before = this.wrong.length; this.tapped = false; this.full = null; const x = quant(clamp(p[0])), y = quant(clamp(p[1])); this.op = { k: "s", seed: Math.floor(Math.random() * 65535), p: [[x, y]] }; this.len = 0; this.ops.push(this.op); this.look.apply(this.op); this.probe.apply(this.op); this.S.paper.dirtyTex = this.S.paper.dirty = true; }
   move(p) {
     if (!this.op) return; const o = this.op, a = o.p[o.p.length - 1], x = quant(clamp(p[0])), y = quant(clamp(p[1])), d = Math.hypot(x - a[0], y - a[1]); if (d < .003) return; const k = Math.ceil(d / .05), from = o.p.length; for (let i = 1; i <= k; i++) { if (this.len + d * i / k > LONG) { this.grow(from); this.full = [x, y]; this.up(); return; } o.p.push([quant(a[0] + (x - a[0]) * i / k), quant(a[1] + (y - a[1]) * i / k)]); } this.len += d; this.grow(from); this.drain();
     if (performance.now() - (this.sn || 0) > 45) { this.sn = performance.now(); play.scratch(Math.min(1, d * 20)); this.check(); }

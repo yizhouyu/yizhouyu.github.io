@@ -1,8 +1,8 @@
-import { Street, ROOMS, Q, CAP, LOW, g, DRAINS, setBoard, COURT } from './street.js?v=b0fa7b37';
-import { T, pickLang } from './words.js?v=b0fa7b37';
-import { City } from './city.js?v=b0fa7b37';
-import { Lookup } from './lookup.js?v=b0fa7b37';
-import { sx } from './places.js?v=b0fa7b37';
+import { Street, ROOMS, Q, CAP, LOW, g, DRAINS, setBoard, COURT } from './street.js?v=93672fa7';
+import { T, pickLang } from './words.js?v=93672fa7';
+import { City } from './city.js?v=93672fa7';
+import { Lookup } from './lookup.js?v=93672fa7';
+import { sx } from './places.js?v=93672fa7';
 const $ = s => document.querySelector(s), ls = { get(k) { try { return localStorage.getItem('flood.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('flood.' + k, v); } catch { } } };
 let lang = pickLang(), t = T[lang], S, st, f, last = 0, need = true, speed = 0, onTick = null, fly = null, tags = [], rule = null, level = 0, gen = 0;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = () => innerWidth <= 760, small = Math.min(screen.width, screen.height) < 600;
@@ -38,7 +38,7 @@ function loop(now) {
 }
 // the solver lives in a worker; f is its mirror. without workers it runs here
 let W = null, wgen = 0, sent = '';
-function startWorker() { try { W = new Worker(new URL('./flow-worker.js?v=b0fa7b37', import.meta.url), { type: 'module' }); W.onmessage = e => { const m = e.data; if (m.gen !== wgen) return; f.h.set(m.h); f.qx.set(m.x); f.qy.set(m.y); f.t = m.t; S.fresh = true; G.worker = true; }; W.onerror = e => { console.warn('worker', e.message); W = null; sent = ''; }; } catch { W = null; } }
+function startWorker() { try { W = new Worker(new URL('./flow-worker.js?v=93672fa7', import.meta.url), { type: 'module' }); W.onmessage = e => { const m = e.data; if (m.gen !== wgen) return; f.h.set(m.h); f.qx.set(m.x); f.qy.set(m.y); f.t = m.t; S.fresh = true; G.worker = true; }; W.onerror = e => { console.warn('worker', e.message); W = null; sent = ''; }; } catch { W = null; } }
 function pump(dt) { S.speed = speed * .12; if (!W) { if (speed > 0) { const t0 = performance.now(), T1 = f.t + speed * dt; while (f.t < T1 - 1e-4 && performance.now() - t0 < 12) f.step(Math.min(f.dt(), T1 - f.t)); S.fresh = true; } return; } const c = S.courtSink && f.sinks.includes(S.courtSink) ? S.courtSink.cap : 0, m = { q: f.hill.q, sea: f.seaLevel, caps: f.drain.map(d => d.cap), court: c, speed }, k = JSON.stringify(m); if (k !== sent) { sent = k; W.postMessage(m); } }
 const board = w => { setBoard(f, w); if (W) W.postMessage({ board: w }); };
 function resize() { const w = innerWidth, h = innerHeight; let d = Math.min(devicePixelRatio || 1, 2); if (w * h * d * d > 5.5e6) d = Math.sqrt(5.5e6 / w / h); S.size(w, h, d); cam(shot, 0); if (lk && lk.on) lk.size(); if (city && city.view) { city.size(); if (level === 5 && city.on) setTimeout(() => placeCity(cityCam, SPOTS), 60); } }
