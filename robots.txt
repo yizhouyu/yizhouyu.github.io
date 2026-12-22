@@ -7,4 +7,5 @@ Sitemap: https://yizhouyu.dev/demo/seat/sitemap.xml
 Sitemap: https://yizhouyu.dev/demo/acre/sitemap.xml
 Sitemap: https://yizhouyu.dev/demo/bag/sitemap.xml
 Sitemap: https://yizhouyu.dev/demo/bed/sitemap.xml
+Sitemap: https://yizhouyu.dev/demo/fit/sitemap.xml
 Sitemap: https://yizhouyu.dev/vlogs/sitemap.xml
