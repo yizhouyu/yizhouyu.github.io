@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=851f8d94';
-import { T } from './i18n.js?v=851f8d94';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=851f8d94';
-import { createMap } from './map.js?v=851f8d94';
-import * as M from './mine.js?v=851f8d94';
-import { SITE } from './site.js?v=851f8d94';
-import { track, visit, configured } from './track.js?v=851f8d94';
+import { TRIPS, HOME } from './visited.js?v=c3c1dedf';
+import { T } from './i18n.js?v=c3c1dedf';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=c3c1dedf';
+import { createMap } from './map.js?v=c3c1dedf';
+import * as M from './mine.js?v=c3c1dedf';
+import { SITE } from './site.js?v=c3c1dedf';
+import { track, visit, configured } from './track.js?v=c3c1dedf';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -245,15 +245,35 @@ function rows() {
   return sc.feats.filter(f => f.pid && !f.part && shown(f.pid)).map(f => f.pid)
     .sort((a, b) => { const ka = lastKey(a), kb = lastKey(b); const rank = { tog: 0, each: 1, me: 2, wife: 3 }; return (rank[cur(a).kind] - rank[cur(b).kind]) || (ka > kb ? -1 : ka < kb ? 1 : name(a).localeCompare(name(b))); });
 }
-// What one visit says on the card of `id`, as [{ text, vlog }]: only what was in that place.
+// The videos of a row or of one place of it, as [{ url, zh, en }]: `vlogs` (several, each with a short title) when it has any,
+// otherwise the one `vlog` (a video or a playlist), otherwise none
+const eps = o => { const l = o && Array.isArray(o.vlogs) ? o.vlogs.map(v => typeof v === 'string' ? { url: v } : v).filter(v => v && v.url) : []; return l.length ? l : o && o.vlog ? [{ url: o.vlog }] : []; };
+// What one visit says on the card of `id`, as [{ text, vlogs }]: only what was in that place.
 // On a country's card every part starts with the name of its state, province or territory.
 function parts(r, id) {
   const colon = S.lang === 'zh' ? '：' : ': ';
-  const own = w => r.by ? r.by[w][S.lang] : r[S.lang], link = w => (r.by ? r.by[w].vlog : null) || r.vlog || null;
-  if (r.where.includes(id)) return [{ text: own(id), vlog: link(id) }];
-  return r.where.filter(w => parent(w) === id && shown(w)).map(w => ({ w, text: name(w) + (own(w) ? colon + own(w) : ''), vlog: link(w) }));
+  const own = w => r.by ? r.by[w][S.lang] : r[S.lang], link = w => { const l = r.by ? eps(r.by[w]) : []; return l.length ? l : eps(r); };
+  if (r.where.includes(id)) return [{ text: own(id), vlogs: link(id) }];
+  return r.where.filter(w => parent(w) === id && shown(w)).map(w => ({ w, text: name(w) + (own(w) ? colon + own(w) : ''), vlogs: link(w) }));
 }
-const bare = r => !when(r) && !r.by && !r[S.lang] && !r.vlog; // a row that says only who has been where
+const bare = r => !when(r) && !r.by && !r[S.lang] && !eps(r).length; // a row that says only who has been where
+// The links to the videos of one part of a card. One video: "Watch the vlog ↗". Several: "Watch the vlogs:" and one link for each,
+// with its short title; more than four: the first three and "N more", which shows the rest in place (the card stays short).
+function vlogLinks(l) {
+  const a = (v, text) => { const x = el('a', 'vl', text + ' ↗'); x.href = v.url; x.target = '_blank'; x.rel = 'noopener'; return x; };
+  if (l.length === 1) return a(l[0], t.vlog);
+  const box = el('span', 'vls'), dot = () => el('span', 'vd', ' · ');
+  box.append(el('span', 'vlh', t.vlogs));
+  const one = (v, i) => { const x = a(v, v[S.lang] || t.vlogN(i + 1)); x.setAttribute('aria-label', t.vlog + ': ' + (v[S.lang] || t.vlogN(i + 1))); return x; };
+  const first = l.length > 4 ? 3 : l.length;
+  l.slice(0, first).forEach((v, i) => { if (i) box.append(dot()); box.append(one(v, i)); });
+  if (first < l.length) {
+    const b = el('button', 'go vmore', t.vlogMore(l.length - first)); b.type = 'button';
+    b.onclick = () => { const rest = l.slice(first).flatMap((v, i) => i ? [dot(), one(v, first + i)] : [one(v, first + i)]); b.replaceWith(...rest); rest[0].focus(); }; // (the dot before the button stays)
+    box.append(dot(), b);
+  }
+  return box;
+}
 // rows worth a line on the card of `id`: on a place's own card a bare row adds nothing; on a country's card it names
 // its states or provinces, unless every one of them already has a fuller row
 const covered = id => { const c = new Set(); for (const r of visits(id)) if (!bare(r)) for (const w of r.where) c.add(w); return c; };
@@ -385,7 +405,7 @@ function detail(id) {
     for (const p of parts(r, id).filter(p => !(bare(r) && p.w && cov.has(p.w)))) { // a bare row does not repeat a place that has a fuller row
       const seg = el('span', 'seg');
       if (p.text) seg.append(el('span', 'what', p.text));
-      if (p.vlog) { const a = el('a', 'vl', t.vlog + ' ↗'); a.href = p.vlog; a.target = '_blank'; a.rel = 'noopener'; seg.append(a); }
+      if (p.vlogs.length) seg.append(vlogLinks(p.vlogs));
       li.append(seg);
     }
     ol.append(li);
@@ -1173,7 +1193,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=851f8d94', 'data/places.json?v=851f8d94', 'data/us-states.json?v=851f8d94', 'data/cn-provinces.json?v=851f8d94', 'data/capitals.json?v=851f8d94', 'data/aliases.json?v=851f8d94'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=c3c1dedf', 'data/places.json?v=c3c1dedf', 'data/us-states.json?v=c3c1dedf', 'data/cn-provinces.json?v=c3c1dedf', 'data/capitals.json?v=c3c1dedf', 'data/aliases.json?v=c3c1dedf'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;

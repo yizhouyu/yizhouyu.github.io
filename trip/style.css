@@ -182,6 +182,11 @@ button.lg.on{background:var(--bg-2);border-color:var(--line)}
 .go.all{display:block;margin-top:8px}
 .vl{display:inline-block;margin-top:2px;font-weight:600;white-space:nowrap;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 .vl:hover{color:var(--accent)}
+.vls{display:block;margin-top:2px}
+.vls .vl{margin-top:0}
+.vlh{color:var(--ink-2)}
+.vd{color:var(--muted)}
+.go.vmore{font-weight:600;min-height:0;text-underline-offset:3px;white-space:nowrap}
 .none{padding:20px 28px;color:var(--muted)}
 #filters{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px}
 /* the search box: a row of its own on a computer; on a phone a button at the end of the row that opens the box over the row (nothing moves).
@@ -423,6 +428,7 @@ body.mk #pick{display:none} /* making: the card over the map names the place */
   .ch{gap:6px}
   .rh{padding:8px 14px 8px 16px;min-height:48px}
   .vl{display:inline-flex;align-items:center;min-height:40px;margin-top:0}
+  .go.vmore{display:inline-flex;align-items:center;min-height:40px}
   .trips li{padding:6px 0}
   .go{min-height:40px}
   #src{padding:6px 16px 4px}
