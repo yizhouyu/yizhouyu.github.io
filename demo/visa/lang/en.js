@@ -5,6 +5,7 @@ const an = x => (/^[AEIO]/.test(x) ? 'An ' : 'A ') + x;
 export default {
   // the two steps of the identity: the passport, then what the holder has from the US
   passL: 'Passport', docL: 'US status', docPick: { '': 'None', vs: 'US visa', gc: 'Green card' }, close: 'Close', sp: ' ',
+  noDocs: { free: 'No US visa or green card option: this passport already gets into most places without a visa.', us: 'No US visa or green card option: US citizens need neither.' },
   idFull: (P, doc) => doc ? `${P.n} + ${doc === 'gc' ? 'US green card' : 'US visa'}` : P.n, idBrief: (P, doc) => doc ? `${P.a} + ${doc === 'gc' ? 'green card' : 'US visa'}` : P.n, idTag: (P, doc) => doc ? `+ ${doc === 'gc' ? 'green card' : 'US visa'}` : P.a,
   home: '← yizhouyu.dev', about: 'About', theme: 'Light / dark', h: 'Where can this passport go?', yrs: 'Green card held for', y0: 'under 3 years', y3: '3 years or more', cmpNone: 'None',
   cat: { free: 'Visa-free', voa: 'Visa on arrival', eta: 'eVisa or e-authorisation', visa: 'Visa in advance', no: 'Not possible or unclear', home: 'Home or residence' },

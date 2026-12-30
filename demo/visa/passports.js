@@ -236,6 +236,7 @@ export const CONFIG = {
     "en": "Spanish",
     "es": "español"
    },
+   "nodocs": "free",
    "docs": {},
    "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_Spanish_citizens",
    "pages": {
@@ -246,6 +247,70 @@ export const CONFIG = {
     "langs": [
      "es",
      "en"
+    ]
+   }
+  },
+  {
+   "id": "fr",
+   "iso": "FRA",
+   "start": "fr",
+   "guess": [
+    "fr-fr"
+   ],
+   "name": {
+    "zh": "法国护照",
+    "en": "French passport",
+    "es": "Pasaporte francés"
+   },
+   "country": {
+    "zh": "法国",
+    "en": "France",
+    "es": "Francia"
+   },
+   "adj": {
+    "en": "French",
+    "es": "francés"
+   },
+   "nodocs": "free",
+   "docs": {},
+   "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_French_citizens",
+   "pages": {
+    "dir": "france",
+    "langs": [
+     "en",
+     "zh"
+    ]
+   }
+  },
+  {
+   "id": "ca",
+   "iso": "CAN",
+   "start": "ca",
+   "guess": [
+    "-ca"
+   ],
+   "name": {
+    "zh": "加拿大护照",
+    "en": "Canadian passport",
+    "es": "Pasaporte canadiense"
+   },
+   "country": {
+    "zh": "加拿大",
+    "en": "Canada",
+    "es": "Canadá"
+   },
+   "adj": {
+    "en": "Canadian",
+    "es": "canadiense"
+   },
+   "nodocs": "free",
+   "docs": {},
+   "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_Canadian_citizens",
+   "pages": {
+    "dir": "canada",
+    "langs": [
+     "en",
+     "zh"
     ]
    }
   },
@@ -268,6 +333,7 @@ export const CONFIG = {
     "en": "US",
     "es": "estadounidense"
    },
+   "nodocs": "us",
    "docs": {},
    "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_United_States_citizens",
    "pages": null
@@ -291,6 +357,7 @@ export const CONFIG = {
     "en": "Singapore",
     "es": "singapurense"
    },
+   "nodocs": "free",
    "docs": {},
    "wiki": "https://en.wikipedia.org/wiki/Visa_requirements_for_Singapore_citizens",
    "pages": null

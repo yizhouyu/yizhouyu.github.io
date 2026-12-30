@@ -1,6 +1,6 @@
 // Which identities exist and what the entry rule is for one of them. Used by the page (app.js), by the search pages (build/pages.mjs) and by their tests.
 // An identity = a passport, alone or with a US document ('vs' a US visa, 'gc' a US green card). The list comes from passports.js.
-import { CONFIG } from './passports.js?v=400a0a75';
+import { CONFIG } from './passports.js?v=0a48132c';
 export const RANK = { home: -1, free: 0, voa: 1, eta: 2, visa: 3, no: 4 };
 export const PASS = {}, ID = {}, IDS = [];
 for (const p of CONFIG.passports) {
