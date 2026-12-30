@@ -1,6 +1,6 @@
 // Anonymous usage counts for the demo pages of yizhouyu.dev (owner, 2026-12-29: 「那些匿名统计…as a rule，所有都可以加」).
-// ONE file: demos/_shared/track.js is the source; `python3 demos/_shared/sync.py` copies it unchanged into every page that uses it
-// (`--check` says when a copy is stale). Same rules as visa/site/track.js and bed/site/track.js; see demos/_shared/ANALYTICS.md.
+// ONE file: demos/_shared/track.js is the source; `python3 demos/_shared/sync.py` copies it, and send.js (what actually talks to the
+// services), unchanged into every page that uses them (`--check` says when a copy is stale). See demos/_shared/ANALYTICS.md.
 //
 // What is sent: the page was opened (language, phone or computer, how it was reached, utm_* of the link, the referrer's host),
 // and which features were used, as short codes. What is never sent: anything typed, names, places, addresses, photos or any
@@ -19,7 +19,8 @@
 //   reach_end/<what>                 reached a result / an ending (once per visit; later endings use the page's own event)
 //   open_page/<path>, open_source/<host>   a link to another page of this site / to an outside source (filled in automatically)
 //   copy_link, save_image, share_native, switch_lang/<to>, open_about
-const SITE = { host: 'yizhouyu.dev', ga: 'G-T39LJ72QFL', cf: '8502e35b873b4becad641200564f6c41', gc: 'https://yizhouyu.goatcounter.com/count' };
+import { SITE, count, load, prepare, refHost } from './send.js?v=b219df81'; // the sending part, shared with the older counters (send.js)
+prepare(); // Cloudflare's beacons: one report per visit, the referrer's origin only (send.js); on every visit, it sends nothing
 
 // one short code: letters, digits, _ . - ; anything else is dropped
 export const val = (v, keepCase) => { let s = String(v == null ? '' : v); if (!keepCase) s = s.toLowerCase(); return s.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40); };
@@ -32,34 +33,7 @@ let optout = false; try { const m = location.search.match(/[?&]notrack=([01])/);
 export const live = decide({ host: location.hostname, ua: navigator.userAgent, webdriver: !!navigator.webdriver, dnt: navigator.doNotTrack === '1' || window.doNotTrack === '1', gpc: navigator.globalPrivacyControl === true, optout });
 const state = window.__track = { live, map: '', log: [] }; // what the page decided to count (memory only, so a test can read it)
 
-// GoatCounter is called directly at its /count address (what its count.js does), because count.js always adds the whole
-// ?query of the page and the full referrer: here the path is the bare page path, the query holds only the utm_* codes, the
-// referrer is a host. sendBeacon, else an image; a blocked request simply fails.
-const utm = () => { const q = new URLSearchParams(location.search), u = new URLSearchParams(); for (const k of ['utm_source', 'utm_medium', 'utm_campaign']) { const v = val(q.get(k)); if (v) u.set(k, v); } const s = u.toString(); return s ? '?' + s : ''; };
-let refHost = ''; try { refHost = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) { }
-if (refHost === location.hostname.replace(/^www\./, '')) refHost = '';
-refHost = val(refHost);
-function gc(d) {
-  try {
-    const o = Object.assign({ s: screen.width, b: 0, rnd: Math.random().toString(36).slice(2, 7) }, d);
-    const url = SITE.gc + '?' + Object.keys(o).filter(k => o[k] !== '' && o[k] != null).map(k => k + '=' + encodeURIComponent(o[k])).join('&');
-    if (!(navigator.sendBeacon && navigator.sendBeacon(url))) new Image().src = url;
-  } catch (e) { }
-}
-
-function boot() {
-  if (!live) return;
-  try {
-    const add = (src, attrs) => { const s = document.createElement('script'); s.async = true; s.src = src; for (const k in attrs || {}) s.setAttribute(k, attrs[k]); document.head.appendChild(s); return s; };
-    window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
-    window.gtag('js', new Date());
-    // the page address without its state (#…) or unknown ?parameters, the referrer as a host
-    window.gtag('config', SITE.ga, { allow_google_signals: false, allow_ad_personalization_signals: false, page_location: location.origin + location.pathname + utm(), page_referrer: refHost ? 'https://' + refHost + '/' : '' });
-    add('https://www.googletagmanager.com/gtag/js?id=' + SITE.ga);
-    // spa: false: these pages rewrite their address while you play (the state after #), which would otherwise count as a new page each time
-    add('https://static.cloudflareinsights.com/beacon.min.js', { 'data-cf-beacon': JSON.stringify({ token: SITE.cf, spa: false }) });
-  } catch (e) { }
-}
+function boot() { if (live) load(); }
 
 // params: every value passes val(); path: the values that also go into the GoatCounter row (in order)
 export function track(name, params = {}, path = []) {
@@ -70,7 +44,7 @@ export function track(name, params = {}, path = []) {
     state.log.push({ name: val(name), params: p, gc: row });
     if (state.log.length > 300) state.log.shift();
     if (!live) return;
-    gc({ p: row, t: row.replace(/\//g, ' '), e: 'true' });
+    count({ path: row, title: row.replace(/\//g, ' '), event: true });
     if (typeof window.gtag === 'function') window.gtag('event', val(name), p);
   } catch (e) { }
 }
@@ -91,7 +65,7 @@ export function start(map, { lang = '', entry } = {}) {
     const ref = refHost;
     const coarse = matchMedia('(pointer: coarse)').matches, device = !coarse ? 'desktop' : Math.min(innerWidth, innerHeight) <= 820 ? 'mobile' : 'tablet';
     const source = g('utm_source'), medium = g('utm_medium'), campaign = g('utm_campaign');
-    if (live) gc({ p: location.pathname, t: 'demo ' + state.map, r: refHost ? 'https://' + refHost + '/' : '', q: utm() }); // the page view: bare path, utm_* codes, referrer host
+    if (live) count({ path: location.pathname, title: 'demo ' + state.map }); // the page view: bare path, utm_* codes, referrer host (send.js)
     track('visit', { lang, device, entry, source, medium, campaign, ref, has_utm: source || medium || campaign ? 'yes' : 'no' }, [lang, device, entry]);
     if (source || medium || campaign) track('campaign', { source, medium, campaign }, [source || 'none', medium || 'none', campaign || 'none']);
     if (ref) track('referrer', { ref }, [ref]);
