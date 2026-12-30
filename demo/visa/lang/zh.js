@@ -3,6 +3,7 @@
 export default {
   // the two steps of the identity: the passport, then what the holder has from the US
   passL: '护照', docL: '美国证件', docPick: { '': '没有', vs: '有美签', gc: '有绿卡' }, close: '关闭', sp: '',
+  noDocs: { free: '这本护照去大多数地方本来就免签，所以没有列美签和绿卡。', us: '美国公民用不上美签和绿卡，所以没有这一项。' },
   idFull: (P, doc) => doc ? `${P.n} + ${doc === 'gc' ? '美国绿卡' : '美国签证'}` : P.n, idBrief: (P, doc) => doc ? `${P.n}+${doc === 'gc' ? '绿卡' : '美签'}` : P.n, idTag: (P, doc) => doc ? `＋${doc === 'gc' ? '绿卡' : '美签'}` : P.n,
   home: '← yizhouyu.dev', about: '说明', theme: '浅色 / 深色', h: '这本护照，能去哪儿？', yrs: '绿卡拿了多久', y0: '不满 3 年', y3: '满 3 年', yrsS: '绿卡拿了多久', y0S: '不满 3 年', y3S: '满 3 年', cmpNone: '不比较',
   cat: { free: '免签', voa: '落地签', eta: '电子签或电子许可', visa: '要提前办签证', no: '去不了或不明', home: '本国或居住地' }, catShort: { free: '免签', voa: '落地签', eta: '电子签', visa: '要签证', no: '去不了', home: '本国' }, maybe: '可能可以，未核实',

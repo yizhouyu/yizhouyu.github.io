@@ -5,6 +5,7 @@ const day = d => d.replace(/^(\d{4})-(\d\d)-(\d\d)$/, '$3/$2/$1'); // 2026-12-21
 const and = xs => xs.join(', ').replace(/, ([^,]*)$/, ' y $1');
 export default {
   passL: 'Pasaporte', docL: 'Doc. de EE. UU.', docPick: { '': 'Ninguno', vs: 'Visa', gc: 'Green card' }, close: 'Cerrar', sp: ' ',
+  noDocs: { free: 'Sin opción de visa americana o green card: con este pasaporte ya se entra sin visa a la mayoría de los lugares.', us: 'Sin opción de visa americana o green card: los ciudadanos de EE. UU. no necesitan ninguna de las dos.' },
   idFull: (P, doc) => doc ? `${P.n} + ${doc === 'gc' ? 'green card' : 'visa de EE. UU.'}` : P.n, idBrief: (P, doc) => doc ? `${cap(P.a)} + ${doc === 'gc' ? 'green card' : 'visa de EE. UU.'}` : P.n, idTag: (P, doc) => doc ? `+ ${doc === 'gc' ? 'green card' : 'visa de EE. UU.'}` : cap(P.a),
   home: '← yizhouyu.dev', about: 'Acerca de', theme: 'Claro / oscuro', h: '¿A dónde puedo viajar con este pasaporte?', yrs: 'Tiempo con la green card', y0: 'menos de 3 años', y3: '3 años o más', cmpNone: 'Ninguno',
   cat: { free: 'Sin visa', voa: 'Visa a la llegada', eta: 'Visa electrónica o autorización en línea', visa: 'Visa previa', no: 'No se puede o no está claro', home: 'Tu país o tu residencia' },

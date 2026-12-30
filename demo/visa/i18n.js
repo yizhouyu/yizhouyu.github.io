@@ -1,10 +1,10 @@
 // Languages and strings. To add a language (Portuguese, Vietnamese …): write lang/<code>.js, import it here, add a line to LANGS, put its place names in
 // data/raw/cldr_<code>.json and the translations of the data's own sentences in build/lang/<code>.json (build_data.py picks both up). Whatever it lacks falls back to English.
-import { CONFIG } from './passports.js?v=400a0a75';
-import { ID } from './model.js?v=400a0a75';
-import zh from './lang/zh.js?v=400a0a75';
-import en from './lang/en.js?v=400a0a75';
-import es from './lang/es.js?v=400a0a75';
+import { CONFIG } from './passports.js?v=c245b1f7';
+import { ID } from './model.js?v=c245b1f7';
+import zh from './lang/zh.js?v=c245b1f7';
+import en from './lang/en.js?v=c245b1f7';
+import es from './lang/es.js?v=c245b1f7';
 
 // btn = what the language button says when it leads here; html = the lang attribute; match = browser languages; collate = sort order;
 // title = the key of a source title written in this language; notes = the key of hand-written notes on a passport row in this language;

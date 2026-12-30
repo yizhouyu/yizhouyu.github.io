@@ -1,8 +1,8 @@
-import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=400a0a75';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf } from './model.js?v=400a0a75';
-import { CONFIG } from './passports.js?v=400a0a75';
-import { createMap, project, W as MW, H as MH } from './map.js?v=400a0a75';
-import { track, visit } from './track.js?v=400a0a75';
+import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=c245b1f7';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf } from './model.js?v=c245b1f7';
+import { CONFIG } from './passports.js?v=c245b1f7';
+import { createMap, project, W as MW, H as MH } from './map.js?v=c245b1f7';
+import { track, visit } from './track.js?v=c245b1f7';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -169,8 +169,10 @@ function renderControls() {
   for (const p of CONFIG.passports) ps.append(Object.assign(el('option', '', t.P[p.id].c), { value: p.id }));
   ps.value = me.pass;
   const fl = $('#passflag'), src = 'flags/' + byId.get(PASS[me.pass].iso).a2 + '.svg'; if (fl.getAttribute('src') !== src) fl.src = src;
-  $('#docrow').hidden = !DOCS(me.pass).length; ds.textContent = '';
-  if (!$('#docrow').hidden) for (const doc of [''].concat(DOCS(me.pass))) {
+  // a passport without that choice says why, in its place (Spain, Singapore, Canada, France: visa-free almost everywhere; the US: its citizens need neither)
+  const nd = !DOCS(me.pass).length && PASS[me.pass].nodocs; $('#docrow').hidden = !DOCS(me.pass).length && !nd; ds.textContent = '';
+  ds.hidden = !!nd; $('#nodocs').hidden = !nd; $('#nodocs').textContent = nd ? t.noDocs[nd] : '';
+  if (!nd && !$('#docrow').hidden) for (const doc of [''].concat(DOCS(me.pass))) {
     const id = idOf(me.pass, doc), b = el('button', S.id === id ? 'on' : '', t.docPick[doc]);
     b.type = 'button'; b.dataset.id = id; b.title = t.ids[id]; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.id === id);
     b.onclick = () => { clearSearch(true); chooseId(id); update(); };
@@ -686,7 +688,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=400a0a75').then(r => r.json()), fetch('data/world.json?v=400a0a75').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=c245b1f7').then(r => r.json()), fetch('data/world.json?v=c245b1f7').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {

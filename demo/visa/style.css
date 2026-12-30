@@ -130,6 +130,8 @@ html[lang="en"] #h{font-family:var(--disp);font-weight:900;font-stretch:112%;fon
 /* who: 1 the passport (a list), 2 what the holder has from the US (three buttons); captions on the left as in #pick */
 #who{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 12px;align-items:center}
 #docrow[hidden]{display:none}
+#nodocs{font-size:12.5px;line-height:1.4;color:var(--muted)}
+#nodocs[hidden],#docs[hidden]{display:none}
 #who .selw select{min-height:36px;padding-left:42px;font-size:14px;font-weight:600}
 #passflag{position:absolute;left:10px;top:50%;width:22px;height:16px;margin-top:-8px;object-fit:cover;box-shadow:0 0 0 1px var(--line);pointer-events:none;z-index:1}
 #docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
