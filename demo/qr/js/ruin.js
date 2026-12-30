@@ -1,3 +1,4 @@
+import { track } from "./track.js";
 import { el, store, vib, clamp } from "./util.js";
 import { encode, mapOf, LEVELS, MAX_VERSION } from "./core.js";
 import { decodeImage, decodeGrid, sample, threshold } from "./decode.js";
@@ -53,6 +54,8 @@ export class Ruin {
     this.S.mark(); this.render();
   }
   onDeath() {
+    if (this.free && this.game) { const n = this.game === "few" ? this.ev.wrong.length : this.most || 0; track("end_game", { game: this.game, n }, [this.game, "n" + n]); }
+    if (!this.free) { const p = Math.round(this.ev.wrong.length / this.code.n ** 2 * 100); track("kill_code", { cause: this.ev.cause, game: this.game || "free", pct: p }, [this.game || "free", this.ev.cause, "p" + Math.min(100, Math.ceil(p / 10) * 10)]); }
     if (!this.free) { this.free = true; this.firstKill = { n: this.ev.wrong.length, p: Math.round(this.ev.wrong.length / this.code.n ** 2 * 100), cause: this.ev.cause }; this.S.tick(); this.wonNow = true; setTimeout(() => this.S.mode === this && this.build()); } else if (this.game) this.S.tick();
     if (this.game === "few" && this.ev.cause !== "corners") { const n = this.ev.wrong.length, b = store.get("kill", 0); if (!b || n < b) store.set("kill", n); }
     this.S.finish("ruin");
@@ -132,7 +135,7 @@ export class Ruin {
     const t = this.T; if (this.text === null && !this.ops.length && this.code && this.code.text !== this.defText) this.make();
     this.S.aria(t.canvas); if (!this.ops.length) this.S.hint(""); this.toolsOn = this.toolsOn || this.ops.length > 0 || this.S.phone; this.build();
   }
-  pick(k) { this.tool = k; this.dot = null; this.S.mark(); this.build(); if (this.S.phone) this.S.hint(this.T.toolHint[k]); }
+  pick(k) { if (k !== this.tool) track("pick_tool", { tool: k }, [k]); this.tool = k; this.dot = null; this.S.mark(); this.build(); if (this.S.phone) this.S.hint(this.T.toolHint[k]); }
   build() {
     const t = this.T, S = this.S; this.ui = {};
     const ui = this.ui; ui.msg = el("div", { class: "msg", lang: "" }); ui.meter = el("div", { class: "meter" });
@@ -177,7 +180,7 @@ export class Ruin {
   }
   help() { this.assist = true; this.S.mark(); this.render(); play.alive(); }
   type(v) { const text = v || " "; const e = encode(text, this.level, { byte: true }); this.ui.note.textContent = e ? "" : this.T.tooLongNote; if (!e) return; this.text = v || null; this.make(); this.render(); this.S.save(); }
-  play(g) { this.game = g; this.free = true; this.most = 0; if (g) { this.text = null; this.level = "H"; this.tool = g === "few" ? "d" : "s"; } this.open = false; this.toolsOn = true; this.fresh(); this.S.hint(""); this.build(); if (g && this.S.phone) scrollTo({ top: 0, behavior: "smooth" }); }
+  play(g) { if (g) track("play_game", { game: g }, [g]); this.game = g; this.free = true; this.most = 0; if (g) { this.text = null; this.level = "H"; this.tool = g === "few" ? "d" : "s"; } this.open = false; this.toolsOn = true; this.fresh(); this.S.hint(""); this.build(); if (g && this.S.phone) scrollTo({ top: 0, behavior: "smooth" }); }
   async pickLogo(f) { if (!f) return; try { this.img = await createImageBitmap(f); this.S.toast(this.T.logoIn); } catch { this.S.toast(this.T.logoBad); } }
   async keep() {
     this.due = 0; this.check(true); const t = this.T, ev = this.ev, total = this.code.n ** 2, url = await poster(this.S, { src: this.S.look, marks: c => this.paintMarks(c, false), head: ev.alive ? t.pAlive : t.pDead, lines: [t.pSaid(this.code.text.length > 40 ? this.code.text.slice(0, 39) + "…" : this.code.text), t.pCount(ev.wrong.length, total, Math.max(...ev.used), ev.t)] });

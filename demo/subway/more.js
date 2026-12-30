@@ -1,3 +1,4 @@
+import { track } from "./track.js";
 // The ending, the challenge, the print.
 export function initMore(A, core, ui) {
   const { $, S, E, D, net } = A, z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -75,7 +76,7 @@ export function initMore(A, core, ui) {
     if (G.phase === "show") { const mins = Math.ceil(G.a / 60), nm = A.tag(G.pick), d = T.dist(A.dist(G.pick, S.cx)); return `${x}<p class="sm">${T.gRound(G.i + 1)}</p><p class="big s">${G.a >= E.INF ? T.gNever(nm) : G.a <= 1800 ? T.gHit(nm, mins, d) : T.gMiss(nm, mins)}</p><p class="bd">${T.gBest(A.tag(G.b), T.dist(G.bd))}</p><div class="pts"><b>${T.gPts(G.p)}</b><span>${T.gTotal(sum)}</span></div><div class="row"><button type="button" class="main" data-a="gNext">${G.i < 4 ? T.gNextR : T.gSeeEnd}</button></div>`; }
     return `${x}<p class="sm">${T.gTitle}</p><p class="big">${T.gTotal(sum)}</p><p class="bd">${T.gEnd(sum)}</p><ol class="gl">${G.deck.map((q, i) => `<li><span>${A.tag(q.cx)}, ${T.time(q.m)}</span><em>${G.pts[i]}</em></li>`).join("")}</ol><div class="row"><button type="button" class="main" data-a="gShare">${T.gShare}</button><button type="button" data-a="gNew">${T.gAgain}</button><button type="button" data-a="gx">${T.free}</button></div>`;
   };
-  ui.act.gGo = begin; ui.act.gToday = () => ui.gameOpen(); ui.act.gNext = () => { const G = S.game; if (G.i < 4) { G.i++; round(); } else { G.phase = "end"; S.dest = -1; A.legs = null; const n = G.pts.reduce((a, b) => a + b, 0); const bst = Math.max(n, +A.store.get("best") || 0); A.store.set("best", bst); ui.render(); } };
+  ui.act.gGo = begin; ui.act.gToday = () => ui.gameOpen(); ui.act.gNext = () => { const G = S.game; if (G.i < 4) { G.i++; round(); } else { G.phase = "end"; S.dest = -1; A.legs = null; const n = G.pts.reduce((a, b) => a + b, 0); track("end_game", { game: "guess", n }, ["guess", "n" + n]); const bst = Math.max(n, +A.store.get("best") || 0); A.store.set("best", bst); ui.render(); } };
   ui.act.gNew = () => { ui.gameOpen(Math.random().toString(36).slice(2, 8)); S.game.link = false; begin(); };
   ui.act.gShare = () => { const u = new URL(location.href); u.hash = "g=" + S.game.seed; const tx = z().gShareText(S.game.pts.reduce((a, b) => a + b, 0)); if (navigator.share && matchMedia("(pointer:coarse)").matches) navigator.share({ text: tx, url: u.href }).catch(() => { }); else copy(tx + " " + u.href); };
   ui.act.gx = () => { S.game = null; S.hide = false; S.dest = -1; A.legs = null; A.moved = false; ui.render(); A.numbers(); A.recentre(); A.saveURL(); A.pokeStrip(); };

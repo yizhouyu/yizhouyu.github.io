@@ -17,6 +17,7 @@ import { Flip } from "./flip.js";
 import { Path } from "./path.js";
 import { Spare } from "./spare.js";
 import { Make } from "./make.js";
+import { start, track, once, first, reached as reachedEnd } from "./track.js";
 
 const glc = $("#gl"), over = $("#over"), sheet = $("#sheet"), plane = $("#plane");
 export const S = {
@@ -80,7 +81,7 @@ S.aria = text => over.setAttribute("aria-label", text);
 const ORDER = ["duel", "quiz", "letter", "path", "mend", "own", "end"], RAIL = ["duel", "quiz", "letter", "mend", "own", "end"], EXTRA = ["ruin", "find", "flip", "guess", "spare", "make"];
 S.modes = { duel: new Duel(S), quiz: new Quiz(S), mend: new Mend(S), own: new Own(S), ruin: new Ruin(S), letter: new Letter(S), path: new Path(S), flip: new Flip(S), make: new Make(S), end: new End(S), find: new Find(S), guess: new Flip(S, "guess", ["score", "strip"]), spare: new Spare(S) };
 const done = new Set(); let reached = 0;
-S.finish = id => { if (!done.has(id)) { done.add(id); rail(); } };
+S.finish = id => { once("finish_step", { step: id }, [id], id); if (!done.has(id)) { done.add(id); rail(); } };
 S.after = id => EXTRA.includes(id) ? "end" : ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(id) + 1)];
 function rail() {
   $("#rail").setAttribute("aria-label", S.T.chapters);
@@ -88,6 +89,7 @@ function rail() {
 }
 S.go = (id, state = null, { push = true } = {}) => {
   S.mode?.leave?.(); S.hint(""); plane.style.transform = ""; over.style.cursor = ""; S.ctl(); S.next("");
+  once("open_step", { step: id }, [id], id); if (id === "end") reachedEnd("end");
   reached = Math.max(reached, ORDER.indexOf(id)); S.mode = S.modes[id]; document.body.dataset.mode = id; S.touched = performance.now() - 700; S.sealAt = -1e9; S.setLook(S.px); S.mode.enter(state); rail(); S.paint(); S.mark(); if (!still.matches) S.paper.light = [1.05, -.45];
   if (push) { try { history.pushState(null, "", "#" + S.mode.hash()); } catch {} }
   if (S.phone && push) scrollTo({ top: 0 });
@@ -103,11 +105,12 @@ function words() {
   $("#home").textContent = t.home; $("#lang").textContent = t.other; $("#lang").setAttribute("aria-label", t.otherLong); chrome(); rail();
 }
 function chrome() { const t = S.T; $("#mute").textContent = sound.snd.on ? t.mute : t.unmute; $("#mute").setAttribute("aria-pressed", String(!sound.snd.on)); }
-$("#lang").onclick = () => { S.lang = S.lang === "zh" ? "en" : "zh"; try { localStorage.setItem("demo.lang", S.lang); } catch {} const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", S.lang); history.replaceState(null, "", u); } words(); S.mode.words(); S.save(); };
+$("#lang").onclick = () => { S.lang = S.lang === "zh" ? "en" : "zh"; track("switch_lang", { to: S.lang }, [S.lang]); try { localStorage.setItem("demo.lang", S.lang); } catch {} const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", S.lang); history.replaceState(null, "", u); } words(); S.mode.words(); S.save(); };
 S.light = () => { S.lights = S.lights === "off" ? "on" : "off"; document.documentElement.dataset.lights = S.lights; store.set("lights", S.lights); chrome(); S.mark(); S.mode.words?.(); };
 $("#mute").onclick = () => { sound.wake(); sound.mute(!sound.snd.on); chrome(); };
 addEventListener("pointerdown", () => sound.wake(), { capture: true });
 const box = $("#aboutBox"); S.about = () => {
+  track("open_about", { from: S.mode?.id }, [S.mode?.id]);
   const a = ABOUT[S.lang], own = S.modes.ruin.code, e = own && own.n >= 25 && own.n <= 45 ? own : encode(S.T.ruin.def, "H", { byte: true }), map = mapOf(e), n = e.n, piece = k => map.pieceAt[k] >= 0 ? map.pieces[map.pieceAt[k]] : null;
   const is = [k => map.roles[k] === 1, k => map.roles[k] === 2, k => map.roles[k] === 3, k => map.roles[k] === 4 || map.roles[k] === 6, k => !!piece(k) && !piece(k).spare, k => !!piece(k)?.spare];
   const fig = el("div", { class: "parts" }, ...a.parts.map(([h, p], i) => { const c = el("canvas", { width: n * 8, height: n * 8, "aria-hidden": "true" }), x = c.getContext("2d"); for (let k = 0; k < n * n; k++) if (e.modules[k]) { x.fillStyle = is[i](k) ? "#161817" : "#dcdedb"; x.fillRect(k % n * 8, Math.floor(k / n) * 8, 8, 8); } return el("figure", {}, el("div", { class: "pp" }, c), el("figcaption", {}, el("b", {}, h), p)); }));
@@ -118,12 +121,12 @@ S.poster = (url, name, acts) => {
   const p = $("#poster"), old = $("#posterImg").src; if (old.startsWith("blob:")) URL.revokeObjectURL(old); $("#posterImg").src = url; $("#posterImg").alt = name;
   $("#posterActs").replaceChildren(...acts.map(([tx, fn]) => el("button", { class: "btn", type: "button", onclick: e => fn(e.currentTarget) }, tx)), el("button", { class: "btn", type: "button", onclick: () => p.close() }, S.T.close)); if (!p.open) p.showModal();
 };
-S.copy = async text => { try { await navigator.clipboard.writeText(text); S.toast(S.T.copied); } catch { const a = el("textarea", {}); a.value = text; document.body.append(a); a.select(); try { document.execCommand("copy"); S.toast(S.T.copied); } catch { prompt("", text); } a.remove(); } };
-S.download = (url, name) => { const a = el("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove(); };
+S.copy = async text => { track("copy_link", { from: S.mode?.id }, [S.mode?.id]); try { await navigator.clipboard.writeText(text); S.toast(S.T.copied); } catch { const a = el("textarea", {}); a.value = text; document.body.append(a); a.select(); try { document.execCommand("copy"); S.toast(S.T.copied); } catch { prompt("", text); } a.remove(); } };
+S.download = (url, name) => { track("save_image", { from: S.mode?.id, kind: /svg/.test(url.slice(0, 30)) ? "svg" : "png" }, [S.mode?.id, /svg/.test(url.slice(0, 30)) ? "svg" : "png"]); const a = el("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove(); };
 
 /* ---- fingers and keys ---- */
 const at = e => { const r = over.getBoundingClientRect(); return S.mode.point ? S.mode.point(e, r) : [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
-over.addEventListener("pointerdown", e => { if (e.button) return; if (held !== null) return; held = e.pointerId; S.touched = performance.now(); try { over.setPointerCapture(held); } catch {} e.preventDefault(); S.hint(""); S.mode.down?.(at(e), e); });
+over.addEventListener("pointerdown", e => { if (e.button) return; if (held !== null) return; held = e.pointerId; S.touched = performance.now(); try { over.setPointerCapture(held); } catch {} e.preventDefault(); S.hint(""); first(S.mode.id); S.mode.down?.(at(e), e); });
 over.addEventListener("pointermove", e => {
   if (held === null) { S.mode.hover?.(at(e), e); return; }
   if (e.pointerId !== held) return; const list = e.getCoalescedEvents?.() || []; if (S.mode.fine && list.length > 1) list.forEach(x => S.mode.move?.(at(x), e)); else S.mode.move?.(at(e), e);
@@ -134,9 +137,9 @@ over.addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("pointermove", e => { if (e.pointerType === "touch") return; const x = e.clientX / innerWidth, y = e.clientY / innerHeight; S.paper.goal = [lerp(-.05, 1.05, x) * .9 + .05, lerp(-.3, .5, y)]; }, { passive: true });
 addEventListener("keydown", e => { S.touched = performance.now();
   if (e.target.closest?.("input,textarea,dialog")) return; if (e.metaKey || e.ctrlKey) { if (e.key === "z" && S.mode.undo) { e.preventDefault(); S.mode.undo(); } return; }
-  if (S.mode.key?.(e.key, e)) { e.preventDefault(); return; }
+  if (S.mode.key?.(e.key, e)) { first(S.mode.id); e.preventDefault(); return; }
   if (e.key === "[" || e.key === "PageUp") { const i = ORDER.indexOf(S.mode.id); if (i > 0) S.go(ORDER[i - 1]); e.preventDefault(); }
   if (e.key === "]" || e.key === "PageDown") { const i = ORDER.indexOf(S.mode.id); if (i < ORDER.length - 1) S.go(ORDER[i + 1]); e.preventDefault(); }
 });
-words(); layout(); route(); requestAnimationFrame(loop);
+words(); layout(); start("qr", { lang: S.lang }); route(); requestAnimationFrame(loop);
 document.fonts?.ready.then(() => { S.paint(); S.mark(); });

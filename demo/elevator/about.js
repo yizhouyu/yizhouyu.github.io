@@ -12,7 +12,7 @@ export const aboutHTML = (l, t) => l === "zh" ? `
 <p>6 根钢缆加 1 根管刹车的绳，是${A(L.gwr, "吉尼斯世界纪录")}的说法；${A(L.wein, "另一篇报道")}说是 8 根。她原来不在这部电梯里：撞击把她抛出自己的电梯，救援的人把她放进另一部送下楼，那一部掉了。</p>
 <h3>出处</h3>
 <p class="s">${A(L.asme, "ASME A17.1-2004 电梯安全规范")}：限速装置至少到 115% 才动作，9 公里/小时的电梯最高 11.3 公里/小时；夹钳的制停距离表；往上超速的保护（2.19）；铁块落地后钢缆必须打滑。${A(L.up, "往上冲的电梯：5 年至少 18 部")}（美国矿山安全与健康管理局论文）。${A(L.msha, "同一机构的试验")}：满载、刹车失灵、断电，马达自己把 600 英尺/分降到 300。${A(L.otis, "奥的斯 1854 年的演示")}，他让人砍断绳子，平台只掉了几英寸。</p>
-<p class="s">字体 ${A(L.goudy, "Sorts Mill Goudy")}、${A(L.noto, "Noto Serif SC")}（OFL）；3D 用 ${A(L.three, "three.js")}（MIT）。没有跟踪，没有 cookie，没有联网请求。</p>
+<p class="s">字体 ${A(L.goudy, "Sorts Mill Goudy")}、${A(L.noto, "Noto Serif SC")}（OFL）；3D 用 ${A(L.three, "three.js")}（MIT）。页面只匿名统计访问次数和用了哪些部分（短代码，不含个人信息），用的是本站其他页面也在用的 GoatCounter、Google Analytics（它会写一个 cookie）和 Cloudflare。</p>
 <p class="s">${t.drag} ${t.keys}</p>` : `
 <h2>${t.aboutH}</h2>
 <p>${t.take}</p><p class="s">From the ${A(L.eesf, "Elevator Escalator Safety Foundation")} (the inside of a stopped elevator is the safest place to be) and ${A(L.bc, "Technical Safety BC")} (it may move again at any time; climbing out on your own can kill).</p>
@@ -25,5 +25,5 @@ export const aboutHTML = (l, t) => l === "zh" ? `
 <p>Six cables plus the one that works the brake is how ${A(L.gwr, "Guinness World Records")} tells it; ${A(L.wein, "another account")} says eight. Oliver was not in that car when the plane struck: she was thrown out of her own, and rescuers put her into another to take her down. That one fell.</p>
 <h3>Sources</h3>
 <p class="s">${A(L.asme, "ASME A17.1-2004, Safety Code for Elevators")}: the governor acts at 115 % of the normal speed or more, and by 3.15 m/s for a 2.5 m/s car; the table of stopping distances; protection against overspeed upward (2.19); the ropes must slip once the weight has landed. ${A(L.up, "Elevators that ran up: at least 18 in five years")} (Mine Safety and Health Administration paper). ${A(L.msha, "A test by the same agency")}: full load, brakes failed, power cut: the motor alone held 600 ft/min down to 300. ${A(L.otis, "Otis in 1854")}: the platform dropped only a few inches.</p>
-<p class="s">Type: ${A(L.goudy, "Sorts Mill Goudy")}, ${A(L.noto, "Noto Serif SC")} (OFL). 3D: ${A(L.three, "three.js")} (MIT). No tracking, no cookies, no requests to anyone.</p>
+<p class="s">Type: ${A(L.goudy, "Sorts Mill Goudy")}, ${A(L.noto, "Noto Serif SC")} (OFL). 3D: ${A(L.three, "three.js")} (MIT). The page only counts visits and which parts are used, anonymously, as short codes with nothing personal in them, through the counters the rest of this site uses: GoatCounter, Google Analytics (which sets a cookie) and Cloudflare.</p>
 <p class="s">${t.drag} ${t.keys}</p>`;

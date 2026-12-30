@@ -5,6 +5,7 @@ import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, G
 import { Rail } from './rail.js';
 import { about } from './about.js';
 import { poster } from './poster.js';
+import { start, track, once, first, reached } from './track.js';
 
 const $ = id => document.getElementById(id), doc = document.documentElement, store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -49,6 +50,7 @@ const STEP = {};
 let cur = null;
 function go(s, opt = {}) { if (!STEP[s]) s = 'near'; st.step = s; st.enter = true; if (opt.fresh) delete st.done[s]; build(); hash(!opt.silent); if (phone()) $('say').scrollTop = 0; }
 function build() {
+  once('open_step', { step: st.step }, [st.step], st.step); if (st.step === 'end') reached('end');
   views = []; rail = null; anim && anim(); anim = null; const stage = $('stage'); stage.replaceChildren(); document.body.classList.toggle('eye', st.step === 'eye'); $('after').dataset.html = ''; $('after').innerHTML = ''; $('acts').replaceChildren(); meter(null);
   if (phone()) stage.style.height = { why: '54dvh', zoom: '53dvh', group: '48dvh', end: '36dvh', eye: '100%' }[st.step] || '52dvh'; else stage.style.height = '';
   nav(); cur = STEP[st.step](stage); st.enter = false; layout(); refresh();
@@ -77,7 +79,7 @@ function photoAndRail(stage, r, o = {}) {
 STEP.near = stage => {
   const G = 1500; let th = null; if (st.enter && !st.done.near) st.d = Math.min(st.d, 320);
   const goal = { d: G, text: T.cm(G) + ' · ' + T.s1.goal, done: !!st.done.near };
-  const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, goal, lines: 'fov', get: () => st.d, set: d => { st.d = d; if (!st.done.near && d >= G - 12) { st.done.near = true; goal.done = true; st.d = G; flash(); finish(); } refresh(); }, end: () => hash() }, { room: true });
+  const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, goal, lines: 'fov', get: () => st.d, set: d => { st.d = d; if (!st.done.near && d >= G - 12) { once("finish_step", { step: "near" }, ["near"], "near"); st.done.near = true; goal.done = true; st.d = G; flash(); finish(); } refresh(); }, end: () => hash() }, { room: true });
   const sit = dots(stage, ALL, () => st.head, n => { st.head = n; hash(); });
   const finish = () => { const h = human(); after(`<p class="ok">${T.s1.ok}</p><p>${T.s1.why(T.p0(O.noseGrowth(h, 200)), T.p0(-O.growth(h, 200, 'sh') / (1 + O.growth(h, 200, 'sh'))), T.p0(O.noseGrowth(h, G)))}</p>`, [btn('next', T.s1.next, () => go('why'), 'next')]); $('do').classList.add('done'); if (th) th.style.display = ''; };
   // the first print stays pinned next to the live one, so the two can be compared
@@ -100,7 +102,7 @@ function aria(el, d) { el.setAttribute('role', 'img'); el.setAttribute('aria-lab
 STEP.why = stage => {
   if (st.head === 'cat') st.head = 'plaster'; const h = human(); gl.earTable(h); let target = 1000; for (let d = 1000; d > 150; d -= 5) if (gl.earShare(h, d) < .12) { target = d; break; } st.target = target; if (!st.d2 || (st.enter && !st.done.why)) st.d2 = 950;
   const goal = { d: target, text: T.s2.goal, done: !!st.done.why };
-  rail = new Rail(stage, { min: 150, max: 1050, head: human, aria: T.railAria, label: T.cm, goal, lines: 'why', ring: () => gl.earShare(human(), st.d2) > .12, ringText: T.s2.hidden, bars: () => [[T.s2.toNose, 'nose'], [T.s2.toEar, 'ear']].map(([t, k]) => [t + ' ' + T.cm(O.reach(human(), st.d2, k)), k]), get: () => st.d2, set: d => { st.d2 = d; if (!st.done.why && d <= target) { st.done.why = true; goal.done = true; flash(); finish(); } refresh(); }, end: () => hash() });
+  rail = new Rail(stage, { min: 150, max: 1050, head: human, aria: T.railAria, label: T.cm, goal, lines: 'why', ring: () => gl.earShare(human(), st.d2) > .12, ringText: T.s2.hidden, bars: () => [[T.s2.toNose, 'nose'], [T.s2.toEar, 'ear']].map(([t, k]) => [t + ' ' + T.cm(O.reach(human(), st.d2, k)), k]), get: () => st.d2, set: d => { st.d2 = d; if (!st.done.why && d <= target) { once("finish_step", { step: "why" }, ["why"], "why"); st.done.why = true; goal.done = true; flash(); finish(); } refresh(); }, end: () => hash() });
   const mini = div('photo', stage), mcap = div('cap', stage);
   views.push(() => rail.view({ left: 0, top: 0 }, LOOK(), { head: human(), pos: [0, 0, O.lensZ(human(), st.d2)], acc: rgb('--accFill').map(x => x * 1.1), amount: 1 })); views.push(portraitView(mini, human, () => st.d2));
   const cmr = (d, k) => Math.round(O.reach(h, d, k) / 10), ratio = d => cmr(d, 'ear') / cmr(d, 'nose');
@@ -124,7 +126,7 @@ function slider(host, o) { // {min,max,get,set,l,r,log}
 STEP.zoom = stage => {
   if (st.head === 'cat') st.head = 'plaster'; const h = human(), Z = zoomFor(h); if (st.enter && !st.done.zoom) { st.zoomA = FAR; st.zoomB = 1; st.lockA = st.lockB = false; }
   const A = div('photo', stage), B = div('photo', stage), oa = div('oval', stage), ob = div('oval', stage), ca = div('cap', stage), cb = div('cap', stage);
-  const check = () => { const want = faceShare(h, WALK, 1); if (!st.lockA && Math.abs(faceShare(h, st.zoomA, 1) / want - 1) < .06) { st.lockA = true; st.zoomA = WALK; flash(); } if (!st.lockB && Math.abs(faceShare(h, FAR, st.zoomB) / want - 1) < .06) { st.lockB = true; st.zoomB = Z; flash(); } if (st.lockA && st.lockB && !st.done.zoom) { st.done.zoom = true; finish(); } refresh(); };
+  const check = () => { const want = faceShare(h, WALK, 1); if (!st.lockA && Math.abs(faceShare(h, st.zoomA, 1) / want - 1) < .06) { st.lockA = true; st.zoomA = WALK; flash(); } if (!st.lockB && Math.abs(faceShare(h, FAR, st.zoomB) / want - 1) < .06) { st.lockB = true; st.zoomB = Z; flash(); } if (st.lockA && st.lockB && !st.done.zoom) { once("finish_step", { step: "zoom" }, ["zoom"], "zoom"); st.done.zoom = true; finish(); } refresh(); };
   // both sliders move in equal steps of face size, so they feel the same
   const ul = (v, a, b) => Math.log(v / a) / Math.log(b / a), vl = (u, a, b) => a * (b / a) ** u;
   const DA = d => O.lensZ(h, d) - h.zy[2], dA = D => D - h.nose[2] + h.zy[2];
@@ -170,9 +172,9 @@ STEP.group = stage => {
   function reflow() { let i = idx(); while (i > 0 && pos[i] < (SLOT[i - 1] + SLOT[i]) / 2) { swap(i, i - 1); slideTo(i); i--; } while (i < 4 && pos[i] > (SLOT[i + 1] + SLOT[i]) / 2) { swap(i, i + 1); slideTo(i); i++; } refresh(); }
   const slideTo = k => { const n = st.order[k], a = pos[k]; tween(0, 1, 260, u => { const j = st.order.indexOf(n); if (st.step === 'group') { pos[j] = a + (SLOT[j] - a) * u; refresh(); } }); };
   const goalD = () => { for (let d = GD; d < 4000; d += 10) if (Math.max(...[0, 4].map(k => pulled(gl.heads[st.order[k]], SLOT[k], d + 46))) <= .05) return d; return 3000; };
-  function finishA() { st.done.group = true; flash(); hash(); const far = st.order[4] === 'honey' ? 0 : 4; after(`<p class="ok">${T.s4.ok(T.p0(edgeOf(far)))}</p><p>${T.s4.why}</p>`, [btn('next', T.s4.next, partB, 'next')]); $('do').classList.add('done'); refresh(); }
+  function finishA() { once("finish_step", { step: "group" }, ["group"], "group"); st.done.group = true; flash(); hash(); const far = st.order[4] === 'honey' ? 0 : 4; after(`<p class="ok">${T.s4.ok(T.p0(edgeOf(far)))}</p><p>${T.s4.why}</p>`, [btn('next', T.s4.next, partB, 'next')]); $('do').classList.add('done'); refresh(); }
   function partB() { st.groupB = true; hash(); say({ kick: kicker(4), h: T.s4b.h, d: T.s4b.do }); after(''); const gd = goalD(), max = Math.max(3000, gd + 500), goal = { d: gd, text: T.cm(gd) + ' · ' + T.s1.goal, done: !!st.done.groupB };
-    rail = rl = new Rail(stage, { min: GD, max, head: () => gl.heads[st.order[2]], aria: T.railAria, label: T.cm, goal, lines: '', get: () => st.gd, set: d => { st.gd = d; if (!st.done.groupB && d >= gd - 10) { st.done.groupB = true; goal.done = true; st.gd = gd; flash(); finishB(); } refresh(); }, end: () => hash() });
+    rail = rl = new Rail(stage, { min: GD, max, head: () => gl.heads[st.order[2]], aria: T.railAria, label: T.cm, goal, lines: '', get: () => st.gd, set: d => { st.gd = d; if (!st.done.groupB && d >= gd - 10) { once("finish_step", { step: "groupB" }, ["groupB"], "groupB"); st.done.groupB = true; goal.done = true; st.gd = gd; flash(); finishB(); } refresh(); }, end: () => hash() });
     views.push(() => rl.view({ left: 0, top: 0 }, LOOK())); if (st.done.groupB) finishB(); layout(); refresh(); }
   function finishB() { after(`<p class="ok">${T.s4b.ok(T.cm(st.gd))}</p><p>${T.s4b.why}</p>`, [btn('next', T.s4b.next, () => go('end'), 'next')]); $('do').classList.add('done'); }
   say({ kick: kicker(4), h: T.s4.h, d: T.s4.do });
@@ -202,7 +204,7 @@ STEP.end = stage => {
   return { layout(W, H) { const p = phone(), gap = p ? 2 : 10, cap = p ? 36 : 54, w = Math.min((W - gap) / 2, (H - cap) * .8), hh = w / .8, x = (W - 2 * w - gap) / 2, y = p ? 0 : Math.max(0, (H - hh - cap) / 2);[[A, ca, 0, 300], [B, cb, 1, 1500]].forEach(([e, c, i, d]) => { put(e, x + i * (w + gap), y, w, hh); put(c, x + i * (w + gap) + (p ? 10 : 0), y + hh + (p ? 4 : 14), w); c.innerHTML = `<b>${T.cm(d)}</b> &nbsp;${T.s3.nose(T.pc(O.noseGrowth(head(), d)))}`; }); }, refresh() { aria(A, 300); aria(B, 1500); } };
 };
 function restart() { Object.assign(st, { done: {}, d: 200, head: 'plaster', groupB: false, lockA: false, lockB: false, gd: GD, d2: 950 }); go('near'); }
-async function save() { const c = poster(gl, head(), T, { portrait: O.portrait, lensZ: O.lensZ, look: LOOK(), dark: dark(), lift: lift(st.head), growth: O.noseGrowth, lang }); kick(); dl(c, 'selfie-30cm-150cm'); }
+async function save() { track('save_image', { step: st.step }, [st.step]); const c = poster(gl, head(), T, { portrait: O.portrait, lensZ: O.lensZ, look: LOOK(), dark: dark(), lift: lift(st.head), growth: O.noseGrowth, lang }); kick(); dl(c, 'selfie-30cm-150cm'); }
 function dl(canvas, name) { canvas.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(T.saved); }, 'image/png'); }
 
 // extra: the picture is not lying ------------------------------------
@@ -224,7 +226,7 @@ STEP.guess = stage => {
   const err = (a, t) => Math.abs(a - t) / t, avg = () => g.ans.reduce((s, a, i) => s + err(a, g.list[i].d), 0) / g.ans.length;
   const thumbs = []; const sheet = () => { if (thumbs.length) return; p.ph.style.display = 'none'; rail.el.style.display = 'none'; g.list.forEach((x, i) => { const t = div('photo', stage), c = div('cap', stage, `<b>${T.cm(x.d)}</b><br>${T.guess.you(T.cm(g.ans[i]))}`); thumbs.push([t, c]); views.push(portraitView(t, () => gl.heads[x.h], () => x.d)); }); rail = null; layout(); };
   const ui = () => {
-    if (g.i >= 5) { const e = T.cm(g.ans.reduce((x, a, i) => x + Math.abs(a - g.list[i].d), 0) / 5); say({ kick: '', h: T.guess.end(e), d: T.guess.grade[avg() < .15 ? 0 : avg() < .35 ? 1 : 2] }); sheet(); after('', [btn('next', T.guess.share, () => copy(T.guess.shareText(e) + ' ' + url('guess'))), btn('lnk', T.guess.again, () => { st.seed = (seed * 7 + 13) % 100000000; st.guess = null; build(); hash(); })]); return; }
+    if (g.i >= 5) { const e = T.cm(g.ans.reduce((x, a, i) => x + Math.abs(a - g.list[i].d), 0) / 5); { const gr = avg() < .15 ? 'close' : avg() < .35 ? 'near' : 'far'; once('end_game', { game: 'guess', grade: gr }, ['guess', gr], 'guess'); } say({ kick: '', h: T.guess.end(e), d: T.guess.grade[avg() < .15 ? 0 : avg() < .35 ? 1 : 2] }); sheet(); after('', [btn('next', T.guess.share, () => copy(T.guess.shareText(e) + ' ' + url('guess'))), btn('lnk', T.guess.again, () => { st.seed = (seed * 7 + 13) % 100000000; st.guess = null; build(); hash(); })]); return; }
     say({ kick: T.guess.n(g.i + 1, 5), h: T.guess.h, d: g.shown ? '' : T.guess.do });
     if (g.shown) after(`<p class="big">${T.guess.res(T.cm(q().d), T.cm(g.d))}</p>${g.i === 0 ? `<p>${T.guess.tip}</p>` : ''}`, [btn('next', g.i < 4 ? T.guess.next : T.guess.last, () => { g.i++; g.shown = false; g.d = 600; if (rail) rail.moved = false; ui(); refresh(); }, 'next')]);
     else after(g.i === 0 ? `<p class="kick" style="display:block">${T.guess.today}</p>` : '', [btn('next', T.guess.btn, () => { g.ans.push(g.d); g.shown = true; g.moved = false; flash(); ui(); refresh(); hash(); }, 'next')]);
@@ -240,7 +242,7 @@ STEP.studio = stage => {
   views.push(() => { const b = box(p.ph); return { ...b, ...cam(b), look: LOOK(), items: [{ head: head(), expo: lift(st.head) }] }; }); p.ph.classList.add('drag'); let a = null;
   p.ph.addEventListener('pointerdown', e => { a = [e.clientX, e.clientY, st.az, st.el]; p.ph.setPointerCapture(e.pointerId); e.preventDefault(); }); p.ph.addEventListener('pointermove', e => { if (!a) return; st.az = Math.max(-75, Math.min(75, a[2] + (e.clientX - a[0]) * .3)); st.el = Math.max(-40, Math.min(50, a[3] - (e.clientY - a[1]) * .25)); refresh(); }); for (const n of ['pointerup', 'pointercancel']) p.ph.addEventListener(n, () => { if (a) { a = null; hash(); } });
   p.ph.tabIndex = 0; p.ph.addEventListener('keydown', e => { const k = { ArrowLeft: ['az', -3], ArrowRight: ['az', 3], ArrowUp: ['el', 3], ArrowDown: ['el', -3] }[e.key]; if (k) { st[k[0]] = Math.max(k[0] === 'az' ? -75 : -40, Math.min(k[0] === 'az' ? 75 : 50, st[k[0]] + k[1])); refresh(); e.preventDefault(); } });
-  say({ h: T.studio.h, d: T.studio.do }); $('acts').replaceChildren(btn('next', T.studio.save, () => { const W = 1600, H = 2000; dl(poster(gl, head(), T, { single: true, W, H, cam, d: st.sd, look: LOOK(), dark: dark(), lift: lift(st.head), lang, growth: O.noseGrowth }), 'portrait'); kick(); }), btn('lnk', T.end.link, () => copy(url('studio'))), btn('lnk', T.studio.reset, () => { st.az = st.el = 0; st.sd = 500; refresh(); hash(); }));
+  say({ h: T.studio.h, d: T.studio.do }); $('acts').replaceChildren(btn('next', T.studio.save, () => { const W = 1600, H = 2000; track('save_image', { step: 'studio' }, ['studio']); dl(poster(gl, head(), T, { single: true, W, H, cam, d: st.sd, look: LOOK(), dark: dark(), lift: lift(st.head), lang, growth: O.noseGrowth }), 'portrait'); kick(); }), btn('lnk', T.end.link, () => copy(url('studio'))), btn('lnk', T.studio.reset, () => { st.az = st.el = 0; st.sd = 500; refresh(); hash(); }));
   return { layout(W, H) { p.layout(W, H); const b = p.box; if (phone()) { sit.style.left = '14px'; sit.style.top = b.h - 40 + 'px'; } else { sit.style.left = Math.max(0, b.x - 46) + 'px'; sit.style.top = '6px'; sit.style.flexDirection = 'column'; } }, refresh() { p.setMast(st.sd); meter(Math.abs(st.az) < 12 && Math.abs(st.el) < 12 ? T.pc(O.noseGrowth(head(), st.sd)) : null, T.studio.cap); const s = T.studio.say(st.el); after(`<p>${s}</p>`, [...$('acts').children]); aria(p.ph, st.sd); } };
 };
 
@@ -249,18 +251,19 @@ function url(step) { const q = new URLSearchParams(); q.set('s', step); if (step
 let pushed = '';
 function hash(push) { const f = url(st.step), u = location.pathname + location.search + f.slice(f.indexOf('#')); /* keep ?utm_…, ?lang and ?notrack in the address; only shared links leave them out */ if (push && pushed && pushed !== st.step) history.pushState(null, '', u); else history.replaceState(null, '', u); pushed = st.step; }
 function readHash() { const q = new URLSearchParams(location.hash.slice(1)), s = q.get('s'), n = (k, a, b, def) => { const v = parseFloat(q.get(k)); return isFinite(v) ? Math.min(b, Math.max(a, v)) : def; }; if (STEP[s]) st.step = s; if (ALL.includes(q.get('h'))) st.head = q.get('h'); if (s === 'near' && q.has('d')) { st.d = n('d', 15, 180, 25) * 10; st.shared = st.d; if (st.d > 320) st.done.near = true; } if (s === 'why') st.d2 = n('d', 15, 105, 95) * 10; if (s === 'group' && q.get('p') === '2') { st.done.group = true; st.groupB = true; st.order = ['terracotta', 'basalt', 'honey', 'child', 'plaster']; } if (s === 'studio') { st.sd = n('d', 15, 180, 50) * 10; st.az = n('a', -75, 75, 0); st.el = n('e', -40, 50, 0); } if (s === 'guess') st.seed = n('g', 1, 99999999, 0) || undefined; }
-async function copy(t) { try { await navigator.clipboard.writeText(t); toast(T.copied); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { document.execCommand('copy'); toast(T.copied); } catch { toast(t); } a.remove(); } }
+async function copy(t) { track('copy_link', { step: st.step }, [st.step]); try { await navigator.clipboard.writeText(t); toast(T.copied); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { document.execCommand('copy'); toast(T.copied); } catch { toast(t); } a.remove(); } }
 let tt; function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); }
 function chrome() { document.title = T.title; doc.lang = lang === 'zh' ? 'zh-CN' : 'en'; $('home').textContent = T.home; $('lang').textContent = T.lang; $('about').textContent = T.about; { const th = lang === 'zh' ? '浅色 / 深色' : 'Light / dark'; $('light').setAttribute('aria-label', th); $('light').title = th; } }
-$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; T = S[lang]; store.set('demo.lang', lang); chrome(); if (ready) build(); else boot0(); };
+$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; track('switch_lang', { to: lang }, [lang]); T = S[lang]; store.set('demo.lang', lang); chrome(); if (ready) build(); else boot0(); };
 $('light').onclick = () => { doc.dataset.light = dark() ? 'on' : 'off'; store.set('selfie.light', doc.dataset.light); chrome(); kick(); };
-$('about').onclick = () => { about($('aboutPage'), lang, T, meta); $('aboutBox').showModal(); $('aboutBox').scrollTop = 0; };
+$('about').onclick = () => { track('open_about', { step: st.step }, [st.step]); about($('aboutPage'), lang, T, meta); $('aboutBox').showModal(); $('aboutBox').scrollTop = 0; };
 let wasPhone = null; addEventListener('resize', () => { if (!ready) return; const p = phone(); if (wasPhone === null) wasPhone = cur && $('stage').style.height !== ''; if (p !== wasPhone) { wasPhone = p; build(); } else { layout(); refresh(); } }); addEventListener('popstate', () => { if (!ready) return; readHash(); pushed = st.step; build(); }); addEventListener('hashchange', () => { if (!ready || url(st.step).endsWith(location.hash)) return; readHash(); build(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
 $('say').addEventListener('scroll', kick);
 addEventListener('keydown', e => { if (e.target.closest?.('[role=slider],.photo')) return; if (e.key === 'Enter' && document.activeElement === document.body) $('next')?.click(); });
 function fail(msg) { $('stage').replaceChildren(); const l = div('load', $('stage')); l.style.padding = '24px'; l.textContent = msg; say({ h: T.title, d: '' }); $('steps').style.display = 'none'; }
 function boot0() { say({ kick: kicker(1), h: T.s1.h, d: T.s1.do }); meter(null); }
 async function main() {
+  start('selfie', { lang }); $('stage').addEventListener('pointerdown', () => first(st.step), true); $('stage').addEventListener('keydown', () => first(st.step), true);
   chrome(); readHash(); boot0(); let l = div('load', $('stage'), T.loading);
   try { gl = new GL($('gl')); } catch (e) { console.info(e.message); return fail(T.nogl); } gl.onrestore = kick;
   try { meta = await (await fetch('assets/meta.json')).json(); await gl.load('plaster', meta.plaster); if (st.head !== 'plaster') await gl.load(st.head, meta[st.head]); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
