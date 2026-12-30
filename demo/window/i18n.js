@@ -87,7 +87,8 @@ export const about = () => lang === 'zh' ? `
 <h3>拳头有多高</h3>
 <p>伸直手臂，一个拳头大约10°（也有人量出8°），大人小孩都差不多，因为手大的人手臂也长。正午太阳的高度 = 90° − 纬度 + 23.4°（夏至）或 − 23.4°（冬至）。</p>
 <h3>来源</h3>
-<p class="src">${src()}</p>` : `
+<p class="src">${src()}</p>
+<p>页面只匿名统计访问次数和用了哪些功能，记的是短代码；你找的楼和选的窗都不统计。</p>` : `
 <h2>When does the sun come in this window?</h2>
 <p>This page works out the sun for one window: every 5 minutes of a year, where the sun is, and whether something in front stands higher.</p>
 <h3>How it is worked out</h3>
@@ -98,6 +99,7 @@ export const about = () => lang === 'zh' ? `
 <h3>How high is a fist</h3>
 <p>At arm's length a fist is about 10° (some measure 8°), for children and adults alike: bigger hands come with longer arms. The noon sun stands 90° − your latitude, plus 23.4° at midsummer, minus 23.4° at midwinter.</p>
 <h3>Sources</h3>
-<p class="src">${src()}</p>`;
+<p class="src">${src()}</p>
+<p>The page only counts visits and which tools are used, anonymously, as short codes; the building you look up and the window you pick are never counted.</p>`;
 const A = (u, s) => `<a href="${u}" target="_blank" rel="noopener">${s}</a>`;
 const src = () => [A('https://www.nyc.gov/content/oti/pages/nyc-3d-model-download', 'NYC 3-D Building Model (2014)'), A('https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue', 'NYC Building Footprints'), A('https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks', 'NYC PLUTO'), A('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors, ODbL'), A('https://gml.noaa.gov/grad/solcalc/calcdetails.html', 'NOAA solar equations (Meeus)'), A('https://ssd.jpl.nasa.gov/horizons/', 'JPL Horizons'), A('https://earthsky.org/astronomy-essentials/sky-measurements-degrees-arc-minutes-arc-seconds/', 'EarthSky: measuring the sky with your hand'), A('https://www.courtlistener.com/?q=%22Parker+v.+Foote%22+1838', 'Parker v. Foote, 19 Wend. 309 (N.Y. 1838)'), A('https://www.nanjing.gov.cn/xxgkn/zfgb/202401/P020240129392274760617.doc', '南京市建筑日照分析技术细则 (2024)'), A('https://github.com/mapbox/earcut', 'earcut (ISC)'), 'Marcellus (OFL), ' + A('https://github.com/TrionesType/zhuque', 'Zhuque Fangsong (OFL)')].join('<br>');

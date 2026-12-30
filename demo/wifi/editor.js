@@ -1,5 +1,6 @@
 // Draw your own home: boxes become rooms, lines become walls, taps add doors and windows; a photo can lie underneath.
 import * as P from "./physics.js";
+import { track, once } from "./track.js";
 import { clone, wallRect, gapRect, mirrorEnds, addRoom, NAMES, RNX, rg } from "./plans.js";
 import { toView, toPlan } from "./ink.js";
 
@@ -86,7 +87,7 @@ export function createEditor(A) {
     if (!hint.parentNode) box.append(hint); box.append(chips); const row = el("div", "row"), U = btn("line", t.undo, () => restore(undo, redo), "undo"), Q = btn("line", t.redo, () => restore(redo, undo), "redo"), D = btn("solid", t.done, () => close()); U.disabled = !undo.length; U.style.opacity = undo.length ? 1 : .45; D.id = "done"; D.style.flex = 1; Q.hidden = !redo.length; row.append(U, Q, D); box.append(row);
   }
   function clampAll() { const c = (v, m) => Math.max(.4, Math.min(m - .4, v)); for (const s of S.plan.walls) { s.x1 = c(s.x1, P.W); s.x2 = c(s.x2, P.W); s.y1 = c(s.y1, P.H); s.y2 = c(s.y2, P.H); } S.plan.walls = S.plan.walls.filter((s) => Math.hypot(s.x2 - s.x1, s.y2 - s.y1) > .2); tidy(); S.router = [c(S.router[0], P.W), c(S.router[1], P.H)]; S.phone = [c(S.phone[0], P.W), c(S.phone[1], P.H)]; }
-  function open(blank) { if (S.searching) return; S.mode = "edit"; undo = []; redo = []; dirty = false; S.sel = null; S.answer = null; tool = "room"; if (blank) { S.plan = clone({ walls: [], feats: [], boxes: [], mirrors: [], labels: [], size: 1 }); P.setSize(1); S.planId = "custom"; A.applyPlan(true); } print.classList.add("drawing"); document.body.classList.add("editing", "quiet"); S.touched = true; A.words(); A.layout(); ui(); scrollTo({ top: 0 }); }
+  function open(blank) { if (S.searching) return; track("draw_plan", { how: blank ? "blank" : "edit" }, [blank ? "blank" : "edit"]); S.mode = "edit"; undo = []; redo = []; dirty = false; S.sel = null; S.answer = null; tool = "room"; if (blank) { S.plan = clone({ walls: [], feats: [], boxes: [], mirrors: [], labels: [], size: 1 }); P.setSize(1); S.planId = "custom"; A.applyPlan(true); } print.classList.add("drawing"); document.body.classList.add("editing", "quiet"); S.touched = true; A.words(); A.layout(); ui(); scrollTo({ top: 0 }); }
   function close(silent) {
     S.mode = "play"; S.sel = null; ed = null; print.classList.remove("drawing", "tracing"); img.hidden = true; document.body.classList.remove("editing"); box.hidden = true; S.view = A.whole(); if (silent) return;
     if (!S.plan.walls.length) { if (S.mineId) A.saveMine(); A.loadPlan("onebed"); return; } if (dirty && !S.mineId) S.mineId = Date.now().toString(36); S.moves = 0; S.did = S.allOk = false; A.applyPlan(true); // the router and the phone must stand inside
@@ -97,7 +98,7 @@ export function createEditor(A) {
     else if (S.sel && /^Arrow/.test(e.key) && (S.sel.kind === "box" || S.sel.kind === "mirror")) { e.preventDefault(); push(); const d = { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key], v = A.portrait ? [d[1], -d[0]] : d, it = S.sel.it; it[0] += v[0]; it[1] += v[1]; if (S.sel.kind === "box") { it[2] += v[0]; it[3] += v[1]; } changed(); } }
 
   // ---- the photo underneath (stays in this page's memory, nowhere else)
-  file.addEventListener("change", () => { const f = file.files[0]; file.value = ""; if (!f || !/^image\//.test(f.type)) return; usePhoto(URL.createObjectURL(f)); });
+  file.addEventListener("change", () => { const f = file.files[0]; file.value = ""; if (!f || !/^image\//.test(f.type)) return; once("add_photo"); usePhoto(URL.createObjectURL(f)); }); // only that a photo was added: nothing of the picture is counted or sent
   function usePhoto(url) { dropPhoto(); img.onload = () => { const wide = A.portrait ? P.H : P.W; ph = { url, nw: img.naturalWidth, nh: img.naturalHeight, x: P.W / 2, y: P.H / 2, rot: A.portrait ? -90 : 0, w: 0 }; ph.w = Math.min(wide * .92, (A.portrait ? P.W : P.H) * .92 * ph.nw / ph.nh); tool = "photo"; S.sel = null; A.ink(); img.hidden = false; print.classList.add("tracing"); place(); ui(); }; img.onerror = () => { ph = null; img.hidden = true; ui(); }; img.src = url; }
   function dropPhoto() { if (ph) URL.revokeObjectURL(ph.url); ph = null; img.hidden = true; img.removeAttribute("src"); print.classList.remove("tracing"); $("pencil").innerHTML = ""; }
   function zoomPhoto(w, at) { const nw = Math.max(2, Math.min(60, w)); if (at) { ph.x = at[0] + (ph.x - at[0]) * nw / ph.w; ph.y = at[1] + (ph.y - at[1]) * nw / ph.w; } ph.w = nw; place(); }

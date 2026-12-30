@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* ?notrack=1 (kept in this browser, ?notrack=0 undoes it): Cloudflare adds its own visitor beacon to every page on the way; tell it it already ran, and drop anything it would send */(function(){try{var m=location.search.match(/[?&]notrack=([01])/);if(m)localStorage.setItem('visa.notrack',m[1]);if(localStorage.getItem('visa.notrack')!=='1')return;window.__cfBeacon={load:'single'};var r=/\/cdn-cgi\/rum/,n=navigator,b=n.sendBeacon,f=window.fetch,x=XMLHttpRequest.prototype,o=x.open,s=x.send;if(b)n.sendBeacon=function(u,d){return r.test(String(u))||b.call(n,u,d)};if(f)window.fetch=function(u){return r.test(String(u&&u.url||u))?Promise.resolve(new Response(null,{status:204})):f.apply(this,arguments)};x.open=function(a,u){this._nt=r.test(String(u));return o.apply(this,arguments)};x.send=function(){if(!this._nt)return s.apply(this,arguments)}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -216,7 +217,7 @@ function labels() {   // everything that does not depend on the step
   $("lk-product").textContent = t.product; $("lk-manual").textContent = t.manual;
   $("ai").textContent = t.ai; $("keys").textContent = t.keys;
   $("resetview").textContent = t.reset; $("hint").textContent = t.hint; $("nogl-t").textContent = t.nogl; $("nogl-a").textContent = t.noglLink;
-  $("foot").innerHTML = t.foot.map(p => `<p>${p}</p>`).join("");
+  $("foot").innerHTML = t.foot.concat(lang === "zh" ? "这个页面只匿名统计访问次数和看了哪些步骤，记的是短代码，不含个人信息。" : "This page only counts visits and which steps are opened, anonymously, as short codes with nothing personal in them.").map(p => `<p>${p}</p>`).join("");
   $("l-en").setAttribute("aria-pressed", lang === "en"); $("l-zh").setAttribute("aria-pressed", lang === "zh");
   [...$("dots").children].forEach((b, n) => b.title = S()[n].title);
   if (hands) $("vstat").textContent = t.listening;
@@ -244,7 +245,7 @@ function toggle() {
   if (v.paused) { v.play().catch(() => {}); startVoice(); } else { v.pause(); a.pause(); clearTimeout(timer); }
 }
 function go(n, hold) {
-  i = Math.max(0, Math.min(N - 1, n));
+  i = Math.max(0, Math.min(N - 1, n)); if (window.__step) window.__step(i);
   const s = S()[i], t = T();
   clearTimeout(timer);
   $("num").textContent = s.num ?? (i === 0 ? t.first : t.last);
@@ -355,6 +356,17 @@ $("ccbtn").setAttribute("aria-pressed", captions);
 labels();
 go(Math.max(0, Math.min(N - 1, parseInt(q.get("step") || "0", 10) || 0)), q.get("autoplay") !== "1");
 if (q.get("show") === "finished") $("done").showModal();
+</script>
+<script type="module" data-track>
+// anonymous counts (scripts/track_page.py): the steps opened, never anything typed or said
+import { start, track, once, first, reached } from "./track.js";
+const slug = location.pathname.split("/").filter(Boolean).pop() || "ikea";
+start(/^ikea/.test(slug) ? slug : "ikea", { lang, entry: new URLSearchParams(location.search).has("step") ? "step" : undefined });
+window.__step = k => { const s = DATA[lang][k]; if (!s) return; once("open_step", { step: s.key }, [s.key], s.key); if (k === N - 1) reached("end"); };
+window.__step(i);
+document.querySelector("main").addEventListener("pointerdown", () => first("step"), true);
+$("showdone").addEventListener("click", () => once("see_finished", {}, [], "f"));
+for (const l of ["en", "zh"]) $("l-" + l).addEventListener("click", () => { if (l !== lang) track("switch_lang", { to: l }, [l]); }, true);
 </script>
 
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>

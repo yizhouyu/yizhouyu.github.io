@@ -6,6 +6,7 @@ import { T } from "./i18n.js";
 import * as sky from "./sky.js";
 import { initUI } from "./ui.js";
 import { makeLabels } from "./labels.js";
+import { start, first } from "./track.js";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -311,7 +312,7 @@ var drag = { on: false, strip: false, pts: new Map(), moved: 0, pin: false };
 const near = (x, y, r) => { let best = r, bk = -1; for (let k = 0; k < nC; k++) { const p0 = cxPos(k); if (p0[2]) continue; const p = G.project(p0[0], p0[1]), d = Math.hypot(p[0] - x, p[1] - y); if (d < best) { best = d; bk = k; } } return bk; };
 A.near = near;
 const map = $("#map"); let last = null, pinch = 0, tapT = 0, tapXY = [0, 0];
-map.addEventListener("pointerdown", e => {
+map.addEventListener("pointerdown", e => { first("s" + (S.step || 0));
   if (!G) return; map.setPointerCapture(e.pointerId); drag.pts.set(e.pointerId, [e.clientX, e.clientY]); if (drag.pts.size === 1) { drag.moved = 0; last = [e.clientX, e.clientY]; const y = G.project(...cxPos(S.cx)), pb = A.plateBox; drag.pin = !S.follow && !S.hide && !S.pick && (Math.hypot(y[0] - e.clientX, y[1] - e.clientY) < (e.pointerType === "touch" ? 26 : 18) || !!pb && e.clientX > pb[0] && e.clientX < pb[2] && e.clientY > pb[1] && e.clientY < pb[3]); } else { drag.pin = false; const [a, b] = [...drag.pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); last = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; drag.moved = 99; } hideTip();
 });
 const zoomAt = (x, y, f) => { const p = G.unproject(x, y); const old = goal.mpp; goal.mpp *= f; clampCam(); if (!p) return; const q = goal.mpp / old; if (S.view === "min") return; goal.x = p[0] + (goal.x - p[0]) * q; goal.y = p[1] + (goal.y - p[1]) * q; clampCam(); A.setMoved(); dirty = true; };
@@ -358,7 +359,7 @@ addEventListener("resize", () => { clearTimeout(A.rz); A.rz = setTimeout(resize,
 document.addEventListener("visibilitychange", () => { lastT = performance.now(); });
 map.addEventListener("webglcontextlost", e => { e.preventDefault(); A.lost = true; G = A.G = null; document.body.classList.add("nogl"); }); map.addEventListener("webglcontextrestored", () => location.reload());
 const restored = A.fromURL(); F = A.palette()[2] ? 1 : 0; A.isDark = !!F;
-initUI(A, { solve, numbers, frameFor });
+start("subway", { lang: A.lang }); initUI(A, { solve, numbers, frameFor });
 try { await document.fonts.load("16px OST"); } catch { }
 solve(); resize(); load.remove(); document.body.classList.add("ready"); if (S.view === "min") { A.warpT = 1; A.warp = 1; warpGoals(); wp.set(wg); A.recentre(true); }
 A.startReveal(); A.ui.start(restored); requestAnimationFrame(frame); A.ready = true;

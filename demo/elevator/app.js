@@ -4,6 +4,7 @@ import { Game, verdict, MIN, PART, CODE, isBreak } from "./core.js";
 import { T, pickLang } from "./i18n.js";
 import { Sound } from "./sound.js";
 import { aboutHTML } from "./about.js";
+import { start, track, once, first, reached } from "./track.js";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const ls = { get(k) { try { return localStorage.getItem("elevator." + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("elevator." + k, v); } catch { } } };
@@ -26,7 +27,7 @@ const spd1 = v => lang === "zh" ? (v * 3.6).toFixed(1) + " 公里/小时" : (v *
 // ---------- chapters
 const setup = { 1: () => new Game({ floor: 6, people: 1 }), 2: () => { const g = new Game({ floor: 8, people: 1 }), s = g.sim; for (let i = 0; i < 6; i++) g.apply("r" + i + "a" + Math.round((s.y + 4.2 + i * .02) * 10), -10, false); s.hand = 0; for (let i = 0; i < 12000; i++) s.step(); s.events.length = 0; s.k = 0; return g; }, 3: () => new Game({ floor: 5, people: 1 }), 4: () => { const g = new Game({ floor: 4, people: 1 }); g.sim.settle(4); g.apply("b", -10, false); g.sim.k = 0; g.sim.events.length = 0; return g; }, 5: () => new Game({ floor: 10, people: 1 }), 6: () => { const g = new Game({ floor: 6, people: 1 }); g.sim.go(8); for (let i = 0; i < 5900; i++) g.sim.step(); g.sim.run = null; for (let i = 0; i < 6000; i++) g.sim.step(); g.sim.k = 0; g.sim.events.length = 0; return g; }, 7: () => new Game(START[S.goal]) };
 function go(ch, { game, push = true } = {}) {
-  ch = Math.max(1, Math.min(GAME, ch)); S.ch = ch; S.stage = 0; S.pending = null; S.ended = null; S.tag = null; S.lit = {}; S.hot = false; S.hand = null; S.handV = 0; S.slow = 1; S.kick = 0; S.zoom = null; S.up = S.down = false; S.stageDir = 0; S.lock = null; S.lock2 = null; S.miss = 0; S.alarm = null; S.force = null; S.reply = 0; S.guess = 0; S.tries = 0; S.hints = 0; S.moved = 0; S.slowDone = false; S.pk = 0; S.creep = false; S.live = null; S.guest = false; S.idle = S.now; S.target = null; S.k4 = null; S.pan = 0;
+  ch = Math.max(1, Math.min(GAME, ch)); once("open_step", { step: "ch" + ch }, ["ch" + ch], ch); S.ch = ch; S.stage = 0; S.pending = null; S.ended = null; S.tag = null; S.lit = {}; S.hot = false; S.hand = null; S.handV = 0; S.slow = 1; S.kick = 0; S.zoom = null; S.up = S.down = false; S.stageDir = 0; S.lock = null; S.lock2 = null; S.miss = 0; S.alarm = null; S.force = null; S.reply = 0; S.guess = 0; S.tries = 0; S.hints = 0; S.moved = 0; S.slowDone = false; S.pk = 0; S.creep = false; S.live = null; S.guest = false; S.idle = S.now; S.target = null; S.k4 = null; S.pan = 0;
   if (ch === GAME && !game) S.goal = S.goalNext || ROUTES.find(r => !S.best[r]) || "cables"; S.goalNext = null; if (ch === GAME && game) S.goal = S.goal || "cables"; use(game || setup[ch]());   document.body.classList.toggle("hand", ch === 2); document.body.classList.remove("ending");
   S.head = null; S.say = [["s" + ch]]; words(); if (push) hash(true); if (snd.on) snd.hush();
 }
@@ -48,6 +49,7 @@ function act(code, { live } = {}) {
   const g = S.g, s = g.sim; if (S.ended || (S.auto && !live)) return false; S.idle = S.now; if (!live && S.guest) S.guest = false; if (g.log.length > 390) return false;
   const before = { y: s.y, n: s.n, ev: s.events.length, hits: s.hits.length, run: !!s.run, t: s.t };
   if (!g.apply(code, S.now)) return false; s.quiet = 0; S.dirty = true;
+  if (!S.auto) { first("ch" + S.ch); if (isBreak(code)) { const part = code[0] === "r" ? "rope" : PART[code[0]]; once("break_part", { part, step: "ch" + S.ch }, [part], part); } }
   if (code[0] === "p") view.setRiders(s.people);
   S.pending = { code, before, t: S.now }; S.ghost = 1; $("#sc").classList.remove("idle"); snd.play(code[0] === "r" || code[0] === "w" || code[0] === "m" ? "snip" : isBreak(code) ? "break" : "tick");
   if (code[0] === "m" && before.run || code[0] === "f" || /[UD]/.test(code)) snd.play("brake");
@@ -68,7 +70,7 @@ function judge(p) {
   if (S.ch === END) { if (v.k === "gripUp") { if (!S.up) { S.up = true; S.head = "a5"; S.say = [["w5"]]; find(["grip"], ["wheel", "cwBuf"]); } words(); } else if (v.k === "cushion" || v.k === "soft") { S.down = true; win("a5b", [["w5b", P.bufS, g.sim.landV]], ["cushion"], ["buf"]); } return; }
   S.creep = /^motor/.test(v.k) ? p : false; S.say = [["v", v.k, v.a]]; const nd = nudge(v); if (nd) S.say.push([nd]); find(v.found, v.lit); words();
 }
-function win(head, say, found, lit) { S.head = head; S.say = say; S.hot = true; S.done.add(S.ch); snd.play("found"); if (found.length) find(found, lit); words(); }
+function win(head, say, found, lit) { once("finish_step", { step: "ch" + S.ch }, ["ch" + S.ch], S.ch); S.head = head; S.say = say; S.hot = true; S.done.add(S.ch); snd.play("found"); if (found.length) find(found, lit); words(); }
 // in the game: after a try that did not work, one line about what to try next
 function nudge(v) {
   const s = S.g.sim, o = s.ok, watch = o.gov && o.govRope, go = S.goal;
@@ -77,7 +79,8 @@ function nudge(v) {
   return /^(clamp|still)/.test(v.k) || s.set ? "n_noticed" : !o.brake && o.motor ? "n_motor" : o.brake && !o.motor ? "n_brake" : o.brake ? "n_wheel" : /^(soft|rest)/.test(v.k) ? "n_high" : null;
 }
 function finish() {
-  const g = S.g, way = g.way(), n = g.count(); S.ended = { way, n, v: g.sim.out.v, dir: g.sim.out.dir }; S.pending = null; if (!S.guest && !(S.best[way] <= n)) { S.best[way] = n; ls.set("best", JSON.stringify(S.best)); }
+  const g = S.g, way = g.way(), n = g.count(); S.ended = { way, n, v: g.sim.out.v, dir: g.sim.out.dir };
+  if (!S.auto && !S.guest) { reached("fall"); track("end_game", { way, n, dir: g.sim.out.dir }, [way, "n" + n]); } S.pending = null; if (!S.guest && !(S.best[way] <= n)) { S.best[way] = n; ls.set("best", JSON.stringify(S.best)); }
   if (g.sim.out.dir === "up") find(["weight"], ["cw"], false); document.body.classList.add("ending"); document.body.classList.remove("over"); words(); hash();
 }
 function undo() { const g = S.g; if (!g.log.length) return; let cut = g.log.length - 1; const kind = c => /^[fUD]/.test(c) ? "f" : c[0] === "p" ? "p" : ""; while (cut > 0 && kind(g.log[cut][1]) && kind(g.log[cut - 1][1]) === kind(g.log[cut][1])) cut--; const log = g.log.slice(0, cut); S.ended = null; S.pending = null; S.auto = null; document.body.classList.remove("ending"); const n = Game.replay(g.floor, g.people, log); n.settle(); use(n); S.lit = {}; S.tag = null; S.say = [["goal"]]; words(); hash(); }
@@ -85,8 +88,8 @@ function nextGoal() { S.goalNext = ROUTES.find(r => !S.best[r]) || "cables"; S.a
 function reset() { S.auto = null; if (S.ch !== GAME) return go(S.ch); if (S.ended || S.guest) return go(GAME, { game: new Game(START[S.goal]) }); const g = S.g, f = { floor: g.floor, people: S.guest ? 1 : g.sim.people }; for (const [, c] of g.log) if (c[0] === "f") f.floor = +c.slice(1); go(GAME, { game: new Game(f) }); glow(); }
 function floorStep(d) { const s = S.g.sim, cur = S.target ?? Math.round((s.y - P.y1) / P.floorH) + 1, f = cur + d; if (f > 12) return act("U") && (S.target = 13, tools()); if (f < 1) return act("D") && (S.target = 0, tools()); if (act("f" + f)) { S.target = f; tools(); } }
 function sendTo(f) { if (S.ch === GAME && act("f" + f)) { S.target = f; tools(); } }
-async function share() { const u = location.href; try { if (navigator.share && touchy) { await navigator.share({ title: t.title, url: u }); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(u); toast(t.copied); } catch { prompt(t.copyFail, u); } }
-async function save() { const { poster } = await import("./poster.js"); const c = await poster({ view, S, t, lang, dist, spd, frame: draw1 }); c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "elevator.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); S.savedBytes = b.size; toast(t.saved); }, "image/png"); }
+async function share() { const u = location.href; track(navigator.share && touchy ? "share_native" : "copy_link", { step: "ch" + S.ch }, ["ch" + S.ch]); try { if (navigator.share && touchy) { await navigator.share({ title: t.title, url: u }); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(u); toast(t.copied); } catch { prompt(t.copyFail, u); } }
+async function save() { track("save_image", { step: "ch" + S.ch }, ["ch" + S.ch]); const { poster } = await import("./poster.js"); const c = await poster({ view, S, t, lang, dist, spd, frame: draw1 }); c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "elevator.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); S.savedBytes = b.size; toast(t.saved); }, "image/png"); }
 let toastT; function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 2400); }
 
 // ---------- words on the page
@@ -266,9 +269,9 @@ function bind() {
   $("#next").onclick = () => go(S.ch + 1); $("#prev").onclick = () => go(S.ch - 1); $("#skip").onclick = () => go(S.ch === GAME ? 1 : GAME);
   $("#tools").onclick = e => { const a = e.target.closest("button")?.dataset.a; if (!a) return; if (a === "p-") act("p" + (S.g.sim.people - 1)); else if (a === "p+") act("p" + (S.g.sim.people + 1)); else if (a === "f-") floorStep(-1); else if (a === "f+") floorStep(1); else if (a === "undo") undo(); else if (a === "reset") reset(); else if (a === "share") share(); };
   let rp; $("#tools").addEventListener("pointerdown", e => { const q = e.target.closest(".st button"); if (!q) return; clearTimeout(rp); const again = () => { if (q.disabled) return; q.click(); rp = setTimeout(again, 110); }; rp = setTimeout(again, 420); }); for (const k of ["pointerup", "pointercancel", "pointerleave"]) addEventListener(k, () => clearTimeout(rp));
-  $("#lang").onclick = () => { lang = lang === "en" ? "zh" : "en"; t = T[lang]; ls.set("lang", lang); const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", lang); try { history.replaceState(null, "", u); } catch { } } words(); if ($("#about").open) about(); };
+  $("#lang").onclick = () => { lang = lang === "en" ? "zh" : "en"; track("switch_lang", { to: lang }, [lang]); t = T[lang]; ls.set("lang", lang); const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", lang); try { history.replaceState(null, "", u); } catch { } } words(); if ($("#about").open) about(); };
   $("#theme").onclick = () => { document.documentElement.dataset.theme = isDark() ? "light" : "dark"; ls.set("theme", document.documentElement.dataset.theme); theme(); words(); }; mq("(prefers-color-scheme:dark)").addEventListener?.("change", () => { theme(); words(); });
-  $("#sound").onclick = () => { snd.toggle(!snd.on); words(); if (snd.on) snd.play("tick"); }; $("#aboutb").onclick = about; $("#ledgerh").onclick = () => { { const o = $("#ledger").classList.toggle("open"); $("#ledgerh").setAttribute("aria-expanded", o); } };
+  $("#sound").onclick = () => { snd.toggle(!snd.on); words(); if (snd.on) snd.play("tick"); }; $("#aboutb").onclick = () => { track("open_about"); about(); }; $("#ledgerh").onclick = () => { { const o = $("#ledger").classList.toggle("open"); $("#ledgerh").setAttribute("aria-expanded", o); } };
   $$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-x]")) d.close(); }));
   addEventListener("resize", () => { layout(); S.jumpCam = true; }); addEventListener("orientationchange", () => setTimeout(layout, 200)); addEventListener("hashchange", readHash); document.addEventListener("visibilitychange", () => { if (document.hidden) snd.hush(); });
   new ResizeObserver(() => layout()).observe($("#story"));
@@ -310,7 +313,7 @@ async function boot() {
   const small = Math.min(screen.width, screen.height) < 600; dpr = Math.min(devicePixelRatio || 1, small ? 2 : 2);
   if (gl) try { const { View } = await import("./scene.js"); view = new View(cv, { small, calm }); } catch (e) { console.info("3D off:", e.message); view = null; }
   if (!view) { const { Flat } = await import("./flat.js"); view = new Flat(cv, { calm }); flat = true; S.flat = true; }
-  theme(); readHash(); bind(); layout(); draw1(0); frame(); draw1(0); frame(); view.look(0, true); view.render(); document.body.classList.remove("boot"); if (flat) toast(t.noGL); requestAnimationFrame(ts => { last = ts; loop(ts); });
+  start("elevator", { lang }); theme(); readHash(); bind(); layout(); draw1(0); frame(); draw1(0); frame(); view.look(0, true); view.render(); document.body.classList.remove("boot"); if (flat) toast(t.noGL); requestAnimationFrame(ts => { last = ts; loop(ts); });
   window.__el = { S, view, act, go, undo, reset, hitKey, guess, run, save, share, near, allow, flat, stats: () => ({ ema, dpr, calls: view.r?.info.render.calls, tri: view.r?.info.render.triangles }) };
 }
 boot();

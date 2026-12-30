@@ -1,3 +1,4 @@
+import { track, once, first, reached } from "./track.js";
 // Words and controls: the question, the five chapters, the panels.
 import { initMore } from "./more.js";
 export function initUI(A, core) {
@@ -16,9 +17,9 @@ export function initUI(A, core) {
     document.documentElement.lang = A.lang === "zh" ? "zh-Hans" : "en"; $("#lang").textContent = z().other; $("#lang").lang = A.lang === "zh" ? "en" : "zh-Hans"; $("#home").textContent = z().home; $("#aboutB").textContent = z().about; $("#map").setAttribute("aria-label", z().map); $("#strip").setAttribute("aria-label", z().strip); $("#back1").setAttribute("aria-label", z().back1); $("#fwd1").setAttribute("aria-label", z().fwd1); theme(); ui.ask(); A.numbers(); ui.render(); A.pokeStrip();
   };
   const theme = () => { const b = $("#theme"); b.title = z().lightDark; b.setAttribute("aria-label", z().lightDark); b.dataset.m = S.theme; };
-  $("#lang").onclick = () => { A.lang = A.lang === "en" ? "zh" : "en"; A.store.set("lang", A.lang); const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", A.lang); try { history.replaceState(null, "", u); } catch { } } ui.words(); if (!$("#modal").hidden) ui.reopen?.(); };
+  $("#lang").onclick = () => { A.lang = A.lang === "en" ? "zh" : "en"; track("switch_lang", { to: A.lang }, [A.lang]); A.store.set("lang", A.lang); const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", A.lang); try { history.replaceState(null, "", u); } catch { } } ui.words(); if (!$("#modal").hidden) ui.reopen?.(); };
   $("#theme").onclick = () => { S.theme = { auto: A.isDark ? "light" : "dark", light: A.isDark ? "light" : "auto", dark: "auto" }[S.theme]; if (S.theme === "auto") A.store.set("theme", ""); theme(); ui.toast(z().theme[S.theme]); A.saveURL(); A.pokeStrip(); };
-  $("#aboutB").onclick = () => ui.about();
+  $("#aboutB").onclick = () => { track("open_about", { step: "s" + (S.step || 0) }, ["s" + (S.step || 0)]); ui.about(); };
   let tt = 0; ui.toast = s => { const t = $("#toast"); t.textContent = s; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 1800); };
   // ---------- tools
   ui.tools = () => {
@@ -99,6 +100,7 @@ export function initUI(A, core) {
   ui.scene = () => { const pk = S.step === 1 && !L.s1; if (S.pick !== pk) { S.pick = pk; A.moved = false; A.poke(); } const r = (S.step === 2 && S.dest >= 0) || S.step === 5 || (S.step === 0 && !S.game && S.tool === "to" && S.dest >= 0) || (!!S.game && S.game.phase === "show" && false); S.route = r; S.focus = r ? [...new Set([S.step === 5 ? work() : S.dest, S.step === 5 ? S.alt : -1, ...(A.legs || []).slice(1).map(l => net.cof[l.from])].filter(k => k >= 0 && k !== S.cx))] : S.game?.phase === "show" ? [...new Set([S.game.pick, S.game.b])].filter(k => k >= 0 && k !== S.cx) : null; A.ghostAt = S.step === 3 && L.g3 && L.sh && S.m === L.sh.at + 1 ? L.sh.at : null; };
   const routes5 = () => { const w = work(), night = S.alt >= 0, m = night ? 30 : 510; S.m = m; A.legs = A.legs2 = null; E.reachRounds(net, A.Q, night ? w : S.cx, m * 60, 3 * 3600); if (w !== S.cx) A.legs = E.pathTo(net, A.Q, night ? S.cx : w); if (night) A.legs2 = E.pathTo(net, A.Q, S.alt); for (const l of A.legs || []) l.side = .85; for (const l of A.legs2 || []) l.side = -.85; A.pokeStrip(); };
   ui.goStep = n => {
+    once("open_step", { step: "s" + n }, ["s" + n], n); if (n === 6) reached("end");
     stopFollow(); S.tool = ""; A.legs2 = null; S.playing = false; S.hide = false; S.game = null; S.step = n; S.ch = 9; S.view = "map"; L.anim = null; if (n && n < 6) { S.lim = 30; S.homes = S.trains = S.all = false; } if (n === 6) A.store.set("done", "1"); if (n === 0 || n === 1) { S.dest = -1; S.alt = -1; A.legs = null; }
     if (n === 1 || n === 2) S.m = 510; if (n === 2) { L.g2 = 0; ui.route(); } if (n === 3) { L.g3 = 0; L.sh = ui.sharp(); S.m = L.sh.at; } if (n === 4) { L.night = false; ui.raceSetup(8 * 60 + 31); } if (n === 5) { L.g5 = 0; S.m = 510; routes5(); } if (n === 6) { L.sh = ui.sharp(); S.m = L.sh.at + 1; A.legs = null; }
     A.moved = false; core.solve(); ui.render(); if (n !== 4) A.recentre(); A.numbers(); ui.render(); if (n !== 4) A.recentre(); A.saveURL(); A.pokeStrip();
@@ -112,7 +114,7 @@ export function initUI(A, core) {
     if (S.step === 0 && !S.game && S.tool === "to") { if (k !== S.cx) { S.dest = k; ui.route(); ui.render(); A.moved = false; A.recentre(); A.saveURL(); } return true; }
     return S.step === 2 || S.step === 3;
   };
-  ui.tapStation = k => { if (S.follow && !S.follow.race) return true; if (S.game) { ui.gameTap(k); return true; } if (S.step === 4 || S.step === 6) return true; return ui.named(k); };
+  ui.tapStation = k => { first("s" + (S.step || 0)); once("pick_station", { step: "s" + (S.step || 0) }, ["s" + (S.step || 0)], S.step || 0); /* never which station */ if (S.follow && !S.follow.race) return true; if (S.game) { ui.gameTap(k); return true; } if (S.step === 4 || S.step === 6) return true; return ui.named(k); };
   // ---------- the race
   const stop = id => D.stops.findIndex(s => s[0] === id);
   function raceData(m) {
@@ -195,7 +197,9 @@ export function initUI(A, core) {
     rideEnd: () => { const f = S.follow; S.m = Math.floor(f.m0); stopFollow(); ui.render(); A.recentre(); A.pokeStrip(); },
   };
   ui.act = act;
-  document.addEventListener("click", e => { const b = e.target.closest?.("[data-a]"); if (!b) return; act[b.dataset.a]?.(b.dataset.v, b); });
+  // counted: only the name of the button (copy, keep, game…), never its value (a station, a time)
+  const NAMED = { copy: "copy_link", share: "share_native", savePng: "save_image", gShare: "share_score", gGo: "play_game", gToday: "play_game", gNew: "play_game" };
+  document.addEventListener("click", e => { const b = e.target.closest?.("[data-a]"); if (!b) return; const a = b.dataset.a; if (act[a] || ui.act[a]) { if (NAMED[a]) track(NAMED[a], { step: "s" + (S.step || 0) }, ["s" + (S.step || 0)]); else once("use_tool", { tool: a }, [a], a); first("s" + (S.step || 0)); } act[b.dataset.a]?.(b.dataset.v, b); });
   document.addEventListener("keydown", e => {
     if ((e.key === "Enter" || e.key === " ") && e.target.getAttribute?.("role") === "button") { e.preventDefault(); e.target.click(); return; }
     if (e.key === "Escape") { if (!$("#modal").hidden) return ui.close(); if (S.follow && !S.follow.race) return act.rideEnd(); if (S.tool) { S.tool = ""; S.dest = -1; A.legs = null; ui.render(); A.saveURL(); } return; }
