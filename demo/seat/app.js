@@ -1,10 +1,10 @@
-import { World, seatCamera, project, light, V } from './gl.js?v=94918c6a';
-import { Cabin } from './cabin.js?v=94918c6a';
-import * as E from './engine.js?v=94918c6a';
-import { LM } from './pts.js?v=94918c6a';
-import { T, LMN, RANK, fmt } from './i18n.js?v=94918c6a';
-import { sunAt, nyNow } from './sun.js?v=94918c6a';
-import { WallMap, VIEWS, AIRPORT as AIRP } from './map.js?v=94918c6a';
+import { World, seatCamera, project, light, V } from './gl.js?v=ffae0834';
+import { Cabin } from './cabin.js?v=ffae0834';
+import * as E from './engine.js?v=ffae0834';
+import { LM } from './pts.js?v=ffae0834';
+import { T, LMN, RANK, fmt } from './i18n.js?v=ffae0834';
+import { sunAt, nyNow } from './sun.js?v=ffae0834';
+import { WallMap, VIEWS, AIRPORT as AIRP } from './map.js?v=ffae0834';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -265,8 +265,8 @@ function relabel() { // same moment, other language
 async function boot() {
   words(); $('boot').textContent = t().load; resize();
   gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  let data; try { data = await (await fetch('data/flights.json?v=94918c6a')).json(); } catch { $('boot').textContent = t().err; return; }
-  S.data = E.prepare(data); fetch('data/coast.json?v=94918c6a').then(r => r.json()).then(j => wall.data(j)).catch(() => { });
+  let data; try { data = await (await fetch('data/flights.json?v=ffae0834')).json(); } catch { $('boot').textContent = t().err; return; }
+  S.data = E.prepare(data); fetch('data/coast.json?v=ffae0834').then(r => r.json()).then(j => wall.data(j)).catch(() => { });
   if (!gl) { S.gl = false; document.body.classList.add('nogl'); cv.hidden = true; S.step = 5; readHash(); setStep(5); $('boot').textContent = t().noGL; return; }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('boot').textContent = t().err; $('boot').style.opacity = 1; });
   cabin = new Cabin(gl); world = new World(gl); window.__world = world; resize(); const h = readHash(); requestAnimationFrame(frame); setStep(h);

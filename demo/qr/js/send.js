@@ -44,13 +44,27 @@ export function prepare() {
   try { Object.defineProperty(document, 'referrer', { configurable: true, get: () => origin }); } catch (e) { }
 }
 
+// The Google tag watches the address bar on its own: it wraps history.pushState / replaceState and listens to popstate, hashchange
+// and back-forward-cache restores, and when the address (without #) changed it sends one more page_view carrying the whole new
+// address and the whole old one (every ?parameter the page wrote, such as bed's heights). Two locks, both set before it loads:
+// - the registry in which Google tags on one page note that these listeners are already set up (so that a second tag does not
+//   add them again; window.google_tag_manager.autoEventsSettings, keys hl / ehl / bfcache) says they are: it adds none;
+// - history.pushState / replaceState are pinned to the browser's own on this page, so it cannot wrap them even if that registry
+//   changes one day (tracktest.mjs leakCheck, with the real gtag.js refreshed weekly, would then report the popstate path).
+// Nothing changes for the page: history.* still works as before, back / forward and shared links are the browser's own.
+export function still() {
+  try { const g = window.google_tag_manager = window.google_tag_manager || {}, a = g.autoEventsSettings = g.autoEventsSettings || {};
+    for (const k of ['hl', 'ehl', 'bfcache']) a[k] = Object.assign(a[k] || {}, { init: true }); } catch (e) { }
+  for (const k of ['pushState', 'replaceState']) try { const f = History.prototype[k]; if (typeof f === 'function') Object.defineProperty(history, k, { configurable: true, get: () => f, set() { } }); } catch (e) { }
+}
+
 // Loads the Google tag and the Cloudflare beacon, once. page: the path to report (default: this page's).
 let loaded = false;
 export function load({ page = location.pathname } = {}) {
   if (loaded) return; loaded = true;
   try {
     const add = (src, attrs) => { const s = document.createElement('script'); s.async = true; s.src = src; for (const k in attrs || {}) s.setAttribute(k, attrs[k]); document.head.appendChild(s); return s; };
-    prepare();
+    prepare(); still();
     window.dataLayer = window.dataLayer || []; window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
     // the address without unknown ?parameters or the #state, the referrer as a host; every later event keeps these
