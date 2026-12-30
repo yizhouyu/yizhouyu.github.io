@@ -1,10 +1,10 @@
-import { TRIPS, HOME } from './visited.js?v=74040b34';
-import { T } from './i18n.js?v=74040b34';
-import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=74040b34';
-import { createMap } from './map.js?v=74040b34';
-import * as M from './mine.js?v=74040b34';
-import { SITE } from './site.js?v=74040b34';
-import { track, visit, configured } from './track.js?v=74040b34';
+import { TRIPS, HOME } from './visited.js?v=851f8d94';
+import { T } from './i18n.js?v=851f8d94';
+import { decodeWorld, decodeStates, worldScene, usScene, cnScene, km2, contextPath, graticule } from './geo.js?v=851f8d94';
+import { createMap } from './map.js?v=851f8d94';
+import * as M from './mine.js?v=851f8d94';
+import { SITE } from './site.js?v=851f8d94';
+import { track, visit, configured } from './track.js?v=851f8d94';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1173,7 +1173,7 @@ async function start() {
   $('#load').textContent = t.loading;
   let data;
   try {
-    data = await Promise.all(['data/world.json?v=74040b34', 'data/places.json?v=74040b34', 'data/us-states.json?v=74040b34', 'data/cn-provinces.json?v=74040b34', 'data/capitals.json?v=74040b34', 'data/aliases.json?v=74040b34'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
+    data = await Promise.all(['data/world.json?v=851f8d94', 'data/places.json?v=851f8d94', 'data/us-states.json?v=851f8d94', 'data/cn-provinces.json?v=851f8d94', 'data/capitals.json?v=851f8d94', 'data/aliases.json?v=851f8d94'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
   } catch (e) { $('#load').textContent = t.failed; console.error(e); return; }
   build(...data);
   if (S.sel && !(P.has(S.sel) && scenes[S.view].byPid.has(S.sel))) S.sel = null;

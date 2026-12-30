@@ -217,7 +217,10 @@ dialog .more a{white-space:nowrap}
   :lang(zh-Hans) #h{font-size:21px}
   #stat{grid-column:2;grid-row:1;margin:0;justify-content:flex-end}
   #num{font-size:34px;text-align:right}
-  #split{grid-column:1/3;grid-row:2;margin-top:4px;font-size:12.5px}
+  /* one row that scrolls sideways, as the regions row, so another country never makes the head taller; it runs to the screen's edge */
+  #split{grid-column:1/3;grid-row:2;margin:4px calc(-1*max(16px,env(safe-area-inset-right))) 0 0;font-size:12.5px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  #split::-webkit-scrollbar{display:none}
+  #split>*{flex:none}
   #split .su{display:inline;color:var(--muted);white-space:pre}
   #split .sl{display:none}
   .cty{min-height:28px;display:inline-flex;align-items:center}

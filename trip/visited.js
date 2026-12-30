@@ -41,6 +41,7 @@ const PL = {
   east: list('PLRiAfpSsHcGg'), california: list('PLDGc-ufziWLg'), florida: list('PLeM_dltYVHw8'), southwest: list('PLQ2mgRpDUmrY'),
   alaska: list('PLH614kb8gz2I'), northwest: list('PLcz_DpnqfB9o'), caribbean: list('PLONyvYxU0_O0'), newMexico: list('PLEGANIJ4IkFc'),
   colorado: list('PLEA312DsdaQM'), texas: list('PLDANEe7N_dAs'), hawaii: list('PLI-LeDQoTS1E'), mexico: list('PLXLQByaYUN2Y'), china: list('PLKzEOy0WNb3o'),
+  guatemalaBelize: list('PLF-wsfoWAFfU'),
 };
 
 // The country we live in. On the world map, the list of years offers a year only if we went somewhere else that year.
@@ -115,8 +116,8 @@ export const TRIPS = [
   { when: '2026-10', to: '2026-11', who: 'me', where: {
     'CN-SH': { zh: '南京路、外滩', en: 'Nanjing Road, the Bund', vlog: PL.china },
     'CN-ZJ': { zh: '杭州', en: 'Hangzhou', vlog: yt('T3kvUaB5mac') } } },
-  { when: '2026-11', where: ['GTM'], zh: '安提瓜、阿卡特南戈火山（山上过夜）、弗洛雷斯、蒂卡尔', en: 'Antigua, a night on Acatenango volcano, Flores, Tikal' },
-  { when: '2026-11', to: '2026-12', where: ['BLZ'], zh: '圣伊格纳西奥、ATM 洞穴、苏南图尼奇玛雅遗址、飞越大蓝洞', en: 'San Ignacio, the ATM cave, Xunantunich, a flight over the Great Blue Hole' },
+  { when: '2026-11', where: ['GTM'], zh: '安提瓜、阿卡特南戈火山（山上过夜）、弗洛雷斯、蒂卡尔', en: 'Antigua, a night on Acatenango volcano, Flores, Tikal', vlog: from('BAY8S_454bY', PL.guatemalaBelize) },
+  { when: '2026-11', to: '2026-12', where: ['BLZ'], zh: '圣伊格纳西奥、ATM 洞穴、苏南图尼奇玛雅遗址、飞越大蓝洞', en: 'San Ignacio, the ATM cave, Xunantunich, a flight over the Great Blue Hole', vlog: from('cK8zgxPUNjA', PL.guatemalaBelize) },
 
   // only one of us (when: '' = no date written yet)
   { when: '', about: { zh: '中学时', en: 'In middle school' }, where: ['FRA'], who: 'me', zh: '学校组织的旅行；另外和父母去过一次', en: 'A school trip; another time with my parents' },
