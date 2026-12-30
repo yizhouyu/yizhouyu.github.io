@@ -55,7 +55,9 @@
 
 /* ---------- Hero ---------- */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 40px; padding: 64px var(--gut) 56px; align-items: center; }
-.hero h1 { font-size: clamp(64px, 8.6vw, 124px); }
+.hero h1 { font-size: min(clamp(64px, 8.6vw, 124px), 22cqw); }
+/* The name is sized from its own column (YIZHOU is about 4.6em wide, so 22cqw leaves it inside the column plus a little of the gap; 1280px and up keep 8.6vw), so it never reaches the photo whatever the rail and gutters take: the rail narrows the column between 901 and 1279px */
+.hero > div:first-child { container-type: inline-size; }
 .hero h1 .row { display: block; }
 .hero h1 .zh { font-weight: 900; font-stretch: normal; font-size: .3em; letter-spacing: .08em; color: var(--accent); vertical-align: .95em; margin-left: .25em; white-space: nowrap; }
 .hero .chips { margin-top: 28px; }

@@ -69,7 +69,7 @@ The repo is public, so private pages are encrypted locally and only ciphertext i
 
 ## Trip map (`/trip/`)
 
-"Where we've been": three maps (world, US states, Chinese provinces); places the owner and his wife have been to are in colour, the rest is gold; each place lists the year and month of every visit. Unlisted until the owner says otherwise: `noindex`, not in the nav or `sitemap.xml`.
+"Where we've been": three maps (world, US states, Chinese provinces); places the owner and his wife have been to are in colour, the rest is gold; each place lists the year and month of every visit. Public: indexed (no `noindex`), in `sitemap.xml` (`/trip/` and `/trip/make/`), linked from the home page ("Where we've been →"); not in the nav.
 
 - **The code and the list of trips live in a separate public repository, https://github.com/yizhouyu/scratch-map** (a template others can copy; local checkout `~/Desktop/scratch-map`). Nothing under `trip/` is edited by hand.
 - **To add a trip or change anything:** edit in that repository (`visited.js` for trips: its header documents every field), commit and push there, then here run `python3 tools/sync_trip.py` (copies from GitHub and stamps every reference with a version), commit `trip/` and push. After the push, wait for Pages and open https://yizhouyu.dev/trip/ in a fresh browser and in one that still holds the previous version.
