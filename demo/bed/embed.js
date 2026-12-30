@@ -1,9 +1,9 @@
 // The live picture on the question pages: same bed, same numbers as the main page, already set to the question.
 // The still image stays until the 3D picture is ready, and for good if there is no WebGL.
-import * as M from './model.js?v=4f22ae6b';
-import { T } from './i18n.js?v=4f22ae6b';
-import { track } from './track.js?v=4f22ae6b';
-import { caption } from './caption.js?v=4f22ae6b';
+import * as M from './model.js?v=db838993';
+import { T } from './i18n.js?v=db838993';
+import { track } from './track.js?v=db838993';
+import { caption } from './caption.js?v=db838993';
 const t = T.en, fig = document.querySelector('.fig'), box = fig.querySelector('.stage'), ctl = fig.querySelector('.ctl'), cap = fig.querySelector('figcaption'), s = M.parse('?' + fig.dataset.q), base = new URL('.', import.meta.url).pathname;
 const el = (n, c, x) => { const e = document.createElement(n); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, half = v => Math.round(v * 2 - 1e-6) / 2, inch = v => half(v) + '″';
 let stage, night = null, on = false, clock = 0; const beds = (fig.dataset.beds || '').split(',').filter(Boolean), adds = (fig.dataset.add || '').split(',').filter(Boolean), rooms = (fig.dataset.rooms || '').split(',').filter(Boolean), tallness = (fig.dataset.heights || '').split(',').filter(Boolean).map(Number), NIGHT = 18000;
@@ -26,7 +26,7 @@ const clockEl = el('p', 'clk'); clockEl.hidden = true; box.append(clockEl);
 function play() { const q = { ...s, vs: '', room: '' }; s.vs = ''; s.side = false; s.room = ''; stage.set(q, true); night = M.night(q, 1 + Math.floor(Math.random() * 9999)); stage.play(night); stage.nd = 0.24; clock = 0; on = true; clockEl.hidden = false; track('play_night', { bed: s.bed }, [s.bed, 'page']); draw(); cap.textContent = t.resnote; }
 function frame(dt) { if (!on) return; clock += dt; const h = Math.min(M.HOURS, clock / NIGHT * M.HOURS), q = Math.min(47, Math.floor(h * 6)); stage.seek(h); clockEl.textContent = t.am(Math.floor(q / 6), q % 6 * 10); if (h >= M.HOURS) end(true); }
 function end(whole) { on = false; const v = M.tally(s, night), pc = M.percents(v.map(x => x.share)); stage.hold = true; stage.avg = pc.map(x => x / 100); stage.seek(4.6); clockEl.hidden = true; draw(); cap.textContent = night.who.map((w, i) => `${t.who[w.id]} ${pc[i]}%`).join(', ') + '. ' + t.resnote; }
-const start = () => import('./stage.js?v=4f22ae6b').then(({ Stage }) => {
+const start = () => import('./stage.js?v=db838993').then(({ Stage }) => {
   stage = new Stage(box, { fmt: inch, name: id => t.beds[id], inset: [10, 10, 12, 10], maxPR: 2, len: 'len' in fig.dataset, bg: '#FFFFFF', onFrame: frame, onDrag: () => track('drag_view', {}, []) }); stage.set(s, true); requestAnimationFrame(() => requestAnimationFrame(() => { const i = box.querySelector('picture'); if (i) { i.classList.add('off'); setTimeout(() => i.remove(), 400); } fig.classList.add('ready'); })); draw(); say(); window.__bed = { stage, s, M };
 }).catch(() => { ctl.hidden = true; });
 say(); let begun = false; const io = new IntersectionObserver(e => { if (e[0].isIntersecting && !begun) { begun = true; io.disconnect(); (window.requestIdleCallback || setTimeout)(start, { timeout: 1200 }); } }, { rootMargin: '200px' });

@@ -10,7 +10,10 @@
 // on every map page; the `map` parameter says which page. GoatCounter has no parameters, so each event is one path row:
 //   <map>/<event>/<value>/<value>      e.g.  bed/pick_bed/king
 // Filter that list by "bed/pick_bed" to get the total and the breakdown.
-const SITE = { host: 'yizhouyu.dev', ga: 'G-T39LJ72QFL', cf: '8502e35b873b4becad641200564f6c41', gc: 'https://yizhouyu.goatcounter.com/count' };
+// What actually reaches the services (bare path, utm_* codes, the referrer's host; never ?parameters, the #state or a referrer
+// path) is decided in send.js, the one shared with every other demo (copied from demos/_shared by sync.py; never edit the copy).
+import { SITE, count, load, prepare } from './send.js?v=db838993';
+prepare(); // Cloudflare's beacons: one report per visit, the referrer's origin only (send.js); on every visit, it sends nothing
 export const MAP = 'bed';
 
 const test = typeof window.__trackTest === 'object' && window.__trackTest; // set only by the automated test, which stubs gtag and goatcounter
@@ -24,21 +27,12 @@ const state = window.__track = { live, log: [] }; // what the page decided to co
 // one short code: letters, digits, _ . - ; anything else is dropped, so free text cannot get through by accident
 const val = (v, keepCase) => { let s = String(v == null ? '' : v); if (!keepCase) s = s.toLowerCase(); return s.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40); };
 
-let gcReady = false; const gcQueue = [];
-const gcSend = v => { if (window.goatcounter && typeof window.goatcounter.count === 'function') window.goatcounter.count(v); };
-function gc(v) { if (gcReady) gcSend(v); else gcQueue.push(v); }
+// the automated test (window.__trackTest) stubs goatcounter.count and gtag; everywhere else send.js sends
+function gc(v) { if (test) { if (window.goatcounter && typeof window.goatcounter.count === 'function') window.goatcounter.count(v); } else count(v); }
 
 function boot() {
-  if (!live) return;
-  if (test) { gcReady = true; return; }
-  const add = (src, attrs) => { const s = document.createElement('script'); s.async = true; s.src = src; for (const k in attrs || {}) s.setAttribute(k, attrs[k]); document.head.appendChild(s); return s; };
-  window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
-  window.gtag('js', new Date());
-  window.gtag('config', SITE.ga, { allow_google_signals: false, allow_ad_personalization_signals: false });
-  add('https://www.googletagmanager.com/gtag/js?id=' + SITE.ga);
-  add('https://static.cloudflareinsights.com/beacon.min.js', { 'data-cf-beacon': JSON.stringify({ token: SITE.cf }) });
-  // no_onload: the page count is sent below with a clean path, so the many ?id=..&sel=.. states do not each become a page
-  add('https://gc.zgo.at/count.js', { 'data-goatcounter': SITE.gc, 'data-goatcounter-settings': '{"no_onload":true}' }).onload = () => { gcReady = true; gcQueue.splice(0).forEach(gcSend); };
+  if (!live || test) return;
+  load();
 }
 
 // params: every value passes through val(); path: the values that also go into the GoatCounter row (in order)
@@ -60,7 +54,7 @@ export function visit({ lang, entry }) {
   if (ref === location.hostname.replace(/^www\./, '')) ref = '';
   const coarse = matchMedia('(pointer: coarse)').matches, device = !coarse ? 'desktop' : Math.min(innerWidth, innerHeight) <= 820 ? 'mobile' : 'tablet';
   const source = g('utm_source'), medium = g('utm_medium'), campaign = g('utm_campaign');
-  if (live) gc({ path: location.pathname }); // the page view; GoatCounter reads the referrer and utm_* from the address itself
+  if (live) gc({ path: location.pathname }); // the page view, with the referrer's host and the utm_* codes (send.js)
   track('visit', { lang, device, entry, source, medium, campaign, ref: val(ref), has_utm: source || medium || campaign ? 'yes' : 'no' }, [lang, device, entry]);
   if (source || medium || campaign) track('campaign', { source, medium, campaign }, [source || 'none', medium || 'none', campaign || 'none']);
   if (ref) track('referrer', { ref: val(ref) }, [ref]);
