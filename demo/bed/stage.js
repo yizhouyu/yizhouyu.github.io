@@ -1,8 +1,8 @@
 // The 3D picture: a bed, the people and animals in it, a blanket whose colours show who has which part, a ruler at the foot.
 // All positions come from model.js / rig.js; nothing here changes a number.
-import * as T from './vendor/three.module.min.js?v=4f22ae6b';
-import * as M from './model.js?v=4f22ae6b';
-import { person, pet, petCaps } from './rig.js?v=4f22ae6b';
+import * as T from './vendor/three.module.min.js?v=db838993';
+import * as M from './model.js?v=db838993';
+import { person, pet, petCaps } from './rig.js?v=db838993';
 
 export const COLORS = { p0: '#7DB4E6', p1: '#F2978A', p2: '#8CC9A1', k0: '#F7D26A', k1: '#9ADBD3', c0: '#F0A04B', c1: '#8D99A6', d0: '#C99A62', d1: '#6E8B74' };
 const LAND = { p0: '#A9D0F2', p1: '#F8BDB3', p2: '#B5DFC3', k0: '#FBE39B', k1: '#BDEAE4', c0: '#F9C78C', c1: '#C3CBD3', d0: '#E4C79F', d1: '#B2C6B4' };
