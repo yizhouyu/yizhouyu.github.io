@@ -1,6 +1,10 @@
 // decoded band -> GPU arrays, in 400 m chunks (runs in the worker)
 import earcut from './vendor/earcut.js?v=c9c3ff9737';
 export const CH = 400;
+// buildings with a face of their own in the shader (gl.js, vM.z): 1 the Empire State Building
+export const OWN = { 1015862: 1 };
+// buildings whose material the general rule gets clearly wrong: One World Trade Center is a glass tower (the rule, by height and year, made it masonry)
+export const KIND = { 1088469: 4 };
 export function kind(h, year, src, r) { // painted material: 0 brick 1 brown brick 2 limestone 3 white 4 glass 5 concrete
   if ((year >= 1955 && h > 70 && r < .72) || (year >= 1985 && h > 45 && r < .7) || (src && h > 60)) return 4;
   if (year >= 1950) return r < .3 ? 5 : r < .55 ? 3 : r < .8 ? 0 : 1;
@@ -13,7 +17,7 @@ export function build(b, txt) {
   for (const [key, list] of chunks) {
     const [cx, cy] = key.split(',').map(v => (+v + .5) * CH), ox = cx * 10, oy = cy * 10, W = [], R = []; let bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     for (const k of list) {
-      const id = b.id0 + k, q = k * 5, base = b.base[k] - 30, h = b.bb[q + 4] - b.base[k] / 10, rnd = ((b.bin[k] * 2654435761) >>> 0) / 4294967296, yr = txt ? +(txt[k] || '').split('|')[2] || 0 : 0, mat = kind(h, yr, b.src[k], rnd) | (Math.floor(rnd * 997 % 1 * 255) << 8);
+      const id = b.id0 + k, q = k * 5, base = b.base[k] - 30, h = b.bb[q + 4] - b.base[k] / 10, rnd = ((b.bin[k] * 2654435761) >>> 0) / 4294967296, yr = txt ? +(txt[k] || '').split('|')[2] || 0 : 0, mat = ((KIND[b.bin[k]] ?? kind(h, yr, b.src[k], rnd)) | (Math.floor(rnd * 997 % 1 * 255) << 8) | ((OWN[b.bin[k]] || 0) << 16)) >>> 0;
       bb = [Math.min(bb[0], b.bb[q]), Math.min(bb[1], b.bb[q + 1]), Math.min(bb[2], base / 10), Math.max(bb[3], b.bb[q + 2]), Math.max(bb[4], b.bb[q + 3]), Math.max(bb[5], b.bb[q + 4])];
       const edges = new Map();
       for (let p = b.bp[k]; p < b.bp[k + 1]; p++) for (let v = b.pv[p], e = b.pv[p + 1], w = e - 1; v < e; w = v++) edges.set(b.x[w] + ',' + b.y[w] + ',' + b.x[v] + ',' + b.y[v], [b.z[w], b.z[v]]);
