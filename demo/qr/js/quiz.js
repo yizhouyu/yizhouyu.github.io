@@ -1,10 +1,10 @@
-import { el, vib } from "./util.js";
-import { encode } from "./core.js";
-import { decodeImage, threshold } from "./decode.js";
-import { Print, rng, coffeeShapes } from "./damage.js";
-import { bracket, GREEN } from "./draw.js";
-import { Level } from "./level.js";
-import { play } from "./sound.js";
+import { el, vib } from "./util.js?v=7325eba0";
+import { encode } from "./core.js?v=7325eba0";
+import { decodeImage, threshold } from "./decode.js?v=7325eba0";
+import { Print, rng, coffeeShapes } from "./damage.js?v=7325eba0";
+import { bracket, GREEN } from "./draw.js?v=7325eba0";
+import { Level } from "./level.js?v=7325eba0";
+import { play } from "./sound.js?v=7325eba0";
 /* Six places you meet a code. Every picture is drawn, then given to the page's own reader as it is. */
 const K = "#161817", TAU = Math.PI * 2;
 function code(c, e, s, { quiet = 4, paper = "#f7f7f3", ink = K, over = null, mod = null } = {}) { // a printed code centred at 0,0; s = width of the code without margin

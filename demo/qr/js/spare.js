@@ -1,11 +1,11 @@
-import { Chapter } from "./chapter.js";
-import { el, clamp, ease, vib } from "./util.js";
-import { encode, mapOf } from "./core.js";
-import { decodeGrid } from "./decode.js";
-import { squares, text, line, hatch, GREEN, cellAt } from "./draw.js";
-import { INK } from "./damage.js";
-import { play } from "./sound.js";
-import { settle, settleCurve, TOP } from "./settle.js";
+import { Chapter } from "./chapter.js?v=7325eba0";
+import { el, clamp, ease, vib } from "./util.js?v=7325eba0";
+import { encode, mapOf } from "./core.js?v=7325eba0";
+import { decodeGrid } from "./decode.js?v=7325eba0";
+import { squares, text, line, hatch, GREEN, cellAt } from "./draw.js?v=7325eba0";
+import { INK } from "./damage.js?v=7325eba0";
+import { play } from "./sound.js?v=7325eba0";
+import { settle, settleCurve, TOP } from "./settle.js?v=7325eba0";
 const X4 = [.2, .4, .6, .8], X7 = [.14, .26, .38, .5, .62, .74, .86], CURVE = [10, 5, 2, 1, 2, 5, 10], Y0 = .84, Y1 = .14, yOf = v => Y0 + (Y1 - Y0) * v / TOP, vOf = y => clamp(Math.round((Y0 - y) / (Y0 - Y1) * TOP), 0, TOP);
 export class Spare extends Chapter {
   constructor(S) { super(S, "spare", ["line", "one", "two", "curve", "real"], 5); }

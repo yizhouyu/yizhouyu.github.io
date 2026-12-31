@@ -1,8 +1,8 @@
-import { Chapter } from "./chapter.js";
-import { el, clamp, still } from "./util.js";
-import { encode, mapOf, maskBit } from "./core.js";
-import { squares, text, trail, GREEN, cellAt } from "./draw.js";
-import { play } from "./sound.js";
+import { Chapter } from "./chapter.js?v=7325eba0";
+import { el, clamp, still } from "./util.js?v=7325eba0";
+import { encode, mapOf, maskBit } from "./core.js?v=7325eba0";
+import { squares, text, trail, GREEN, cellAt } from "./draw.js?v=7325eba0";
+import { play } from "./sound.js?v=7325eba0";
 export class Path extends Chapter {
   constructor(S) { super(S, "path", ["drag"], 0); this.word = "HELLO"; }
   read(q) { const w = q?.get?.("w"); if (w) try { const d = decodeURIComponent(w); if (encode(d, "M", { byte: true, version: 1 })) this.word = d; } catch { } }

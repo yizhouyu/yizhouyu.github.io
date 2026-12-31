@@ -1,10 +1,10 @@
 // The riders as carved people: the bed demo's bodies (Blender Studio Human Base Meshes heads, CC0; see ../../build/people),
 // standing, eyes open, in day clothes and shoes. A rider can hold the car's handrail, and has a calm and a scared face
 // (brows up, eyes wide, mouth open) that a fall swaps in. Units: inches inside a rider, the group is scaled to metres.
-import * as T from '../vendor/three.module.min.js';
-import { humanBones } from './bones.js';
-import { fetchBody, pose } from './skin.js';
-import { surface, packInk } from './coat.js';
+import * as T from '../vendor/three.module.min.js?v=f2c67257';
+import { humanBones } from './bones.js?v=f2c67257';
+import { fetchBody, pose } from './skin.js?v=f2c67257';
+import { surface, packInk } from './coat.js?v=f2c67257';
 
 const BASE = new URL('./', import.meta.url);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
