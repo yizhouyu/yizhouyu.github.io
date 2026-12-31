@@ -1,6 +1,6 @@
-import * as E from "./engine.js"; import "./lpi.js";
-import { loadCity } from "./city.js"; import { Stage, PAINT, AVN } from "./stage.js"; import { Sim } from "./sim.js"; import { T as DICT } from "./i18n.js"; import { piles } from "./chart.js"; import { about } from "./about.js"; import { poster } from "./poster.js";
-import { start, track, once, first, reached } from "./track.js";
+import * as E from "./engine.js?v=e556c585"; import "./lpi.js?v=e556c585";
+import { loadCity } from "./city.js?v=e556c585"; import { Stage, PAINT, AVN } from "./stage.js?v=e556c585"; import { Sim } from "./sim.js?v=e556c585"; import { T as DICT } from "./i18n.js?v=e556c585"; import { piles } from "./chart.js?v=e556c585"; import { about } from "./about.js?v=e556c585"; import { poster } from "./poster.js?v=e556c585";
+import { start, track, once, first, reached } from "./track.js?v=e556c585";
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const store = { get(k) { try { return localStorage.getItem("walk-" + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("walk-" + k, v); } catch { } } };
 let lang = Q.get("lang") || store.get("lang") || (/^zh/i.test(navigator.language) ? "zh" : "en"); if (lang !== "en") lang = "zh"; let t = DICT[lang];
@@ -221,6 +221,6 @@ setLang(); setTheme(); st.size(); start("walk", { lang });
 const H = decodeURIComponent(location.hash.slice(1)), [pid, ...rest] = H.split("&"), po = Object.fromEntries(rest.map(x => x.split("=")));
 if (pid === "3" && /^[rw]*$/.test(po.c || "x") && +po.seed > 0) { go("3", { seed: Math.floor(+po.seed), auto: 1 }, true); L3.shared = true; L3.rewind2([...po.c].map(x => x === "r")); } else go(PAGES[pid] ? pid : "1", pid === "3" ? {} : po, true); requestAnimationFrame(loop);
 window.__walk = { E, get sim() { return sim; }, get cur() { return cur; }, st, go, L3, TRIPS, get playing() { return playing; }, t: () => t };
-loadCity("city.bin").then(() => { st.detail = null; st.dirty = true; window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
+loadCity("city.bin?v=e556c585").then(() => { st.detail = null; st.dirty = true; window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
 st.loadMap("map.webp").then(() => { window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
 document.fonts && document.fonts.ready.then(() => { st.dirty = true; cur && cur.place && cur.place(); });
