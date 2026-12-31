@@ -1,5 +1,5 @@
 // 2-D pictures: the view from the window, the day strip, the year print, the floors
-import * as E from './engine.js'; import { light } from './gl.js'; import * as I from './i18n.js';
+import * as E from './engine.js?v=375d40f5ce'; import { light } from './gl.js?v=33cfc550bc'; import * as I from './i18n.js?v=39c8e43cd8';
 const { C, S } = E, rad = Math.PI / 180;
 export const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 export function fit(cv, dprMax = 2) { const r = cv.getBoundingClientRect(), d = Math.min(dprMax, devicePixelRatio || 1), w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); return { c, w: r.width, h: r.height, d }; }

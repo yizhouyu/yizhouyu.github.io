@@ -32,14 +32,18 @@ export class City {
   constructor() { this.bands = []; this.n = 0; this.gone = new Set(); }
   add(b, name) { b.id0 = this.n; b.name = name; this.n += b.n; this.bands.push(b); return b; }
   band(id) { return this.bands.find(b => id >= b.id0 && id < b.id0 + b.n); }
-  *near(x, y, r) { for (const b of this.bands) { const g = b.bb; for (let k = 0, o = 0; k < b.n; k++, o += 5) if (g[o] - r < x && g[o + 2] + r > x && g[o + 1] - r < y && g[o + 3] + r > y) yield [b, k]; } }
+  // buildings whose box comes within r of (x, y), in band and index order. A 40 m grid per band (built on first use) keeps this from scanning the whole city.
+  *near(x, y, r) { for (const b of this.bands) { const g = b.bb, G = b.grid || grid(b), c0 = Math.max(0, Math.floor((x - r - G.x0) / GS)), c1 = Math.min(G.nx - 1, Math.floor((x + r - G.x0) / GS)), r0 = Math.max(0, Math.floor((y - r - G.y0) / GS)), r1 = Math.min(G.ny - 1, Math.floor((y + r - G.y0) / GS)); if (c0 > c1 || r0 > r1) continue;
+    let ks; if (c0 === c1 && r0 === r1) ks = G.cell[r0 * G.nx + c0]; else { const m = ++G.mark, o = []; for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) for (const k of G.cell[rr * G.nx + cc]) if (G.seen[k] !== m) { G.seen[k] = m; o.push(k); } ks = o.sort((p, q) => p - q); }
+    for (const k of ks) { const o = k * 5; if (g[o] - r < x && g[o + 2] + r > x && g[o + 1] - r < y && g[o + 3] + r > y) yield [b, k]; } } }
   // height of the model at a point (highest roof over it) -> {z, id} or null
   at(x, y, only) { let best = null; for (const [b, k] of this.near(x, y, .01)) { const id = b.id0 + k; if (this.gone.has(id) || (only && !only(id))) continue; for (let p = b.bp[k]; p < b.bp[k + 1]; p++) if (inPoly(b, p, x * 10, y * 10)) { const z = planeZ(b, p, x * 10, y * 10) / 10; if (!best || z > best.z) best = { z, id }; } } return best; }
   nearest(x, y, r = 2) { let best = null; for (const [b, k] of this.near(x, y, r)) { if (this.gone.has(b.id0 + k)) continue; for (let p = b.bp[k]; p < b.bp[k + 1]; p++) for (let v = b.pv[p], e = b.pv[p + 1], w = e - 1; v < e; w = v++) { const d = segD(b.x[w] / 10, b.y[w] / 10, b.x[v] / 10, b.y[v] / 10, x, y); if (d < r && (!best || d < best.d)) best = { d, id: b.id0 + k }; } } return best; }
   // first wall/roof hit by a ray o + t d
   ray(o, d, tmax = 1e5) {
     let best = null; const [ox, oy, oz] = o, [dx, dy, dz] = d, hl = Math.hypot(dx, dy) || 1e-9;
-    for (const b of this.bands) { const g = b.bb; for (let k = 0, q = 0; k < b.n; k++, q += 5) {
+    const short = tmax <= 400, ex = short ? [Math.min(ox, ox + dx * tmax), Math.min(oy, oy + dy * tmax), Math.max(ox, ox + dx * tmax), Math.max(oy, oy + dy * tmax)] : null;
+    for (const b of this.bands) { const g = b.bb, ks = short ? inBox(b, ex) : null; for (let j = 0, nk = ks ? ks.length : b.n; j < nk; j++) { const k = ks ? ks[j] : j, q = k * 5;
       if (this.gone.has(b.id0 + k)) continue;
       let t0 = 0, t1 = best ? best.t : tmax; const base = b.base[k] / 10 - 4; // slab test
       if (Math.abs(dx) > 1e-9) { const a = (g[q] - ox) / dx, c = (g[q + 2] - ox) / dx; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); } else if (ox < g[q] || ox > g[q + 2]) continue;
@@ -89,6 +93,11 @@ export class City {
     return out;
   }
 }
+// indices of a band's buildings in the grid cells under a box, ascending (a short ray only meets these)
+function inBox(b, e) { const G = b.grid || grid(b), c0 = Math.max(0, Math.floor((e[0] - G.x0) / GS)), c1 = Math.min(G.nx - 1, Math.floor((e[2] - G.x0) / GS)), r0 = Math.max(0, Math.floor((e[1] - G.y0) / GS)), r1 = Math.min(G.ny - 1, Math.floor((e[3] - G.y0) / GS)); if (c0 > c1 || r0 > r1) return []; if (c0 === c1 && r0 === r1) return G.cell[r0 * G.nx + c0]; const m = ++G.mark, o = []; for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) for (const k of G.cell[rr * G.nx + cc]) if (G.seen[k] !== m) { G.seen[k] = m; o.push(k); } return o.sort((p, q) => p - q); }
+const GS = 40; function grid(b) { const g = b.bb; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let o = 0; o < b.n * 5; o += 5) { x0 = Math.min(x0, g[o]); y0 = Math.min(y0, g[o + 1]); x1 = Math.max(x1, g[o + 2]); y1 = Math.max(y1, g[o + 3]); } if (!b.n) x0 = y0 = x1 = y1 = 0; const nx = Math.max(1, Math.ceil((x1 - x0) / GS) + 1), ny = Math.max(1, Math.ceil((y1 - y0) / GS) + 1), cell = Array.from({ length: nx * ny }, () => []);
+  for (let k = 0, o = 0; k < b.n; k++, o += 5) { const a0 = Math.floor((g[o] - x0) / GS), a1 = Math.floor((g[o + 2] - x0) / GS), e0 = Math.floor((g[o + 1] - y0) / GS), e1 = Math.floor((g[o + 3] - y0) / GS); for (let rr = e0; rr <= e1; rr++) for (let cc = a0; cc <= a1; cc++) cell[rr * nx + cc].push(k); }
+  return b.grid = { x0, y0, nx, ny, cell, seen: new Uint32Array(b.n), mark: 0 }; }
 function tiles(b) { const m = new Map(), g = b.bb, S = 160; for (let k = 0; k < b.n; k++) { const q = k * 5, key = Math.floor((g[q] + g[q + 2]) / 2 / S) + ',' + Math.floor((g[q + 1] + g[q + 3]) / 2 / S); let t = m.get(key); if (!t) m.set(key, t = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, top: -1e9, list: [] }); t.list.push(k); t.x0 = Math.min(t.x0, g[q]); t.y0 = Math.min(t.y0, g[q + 1]); t.x1 = Math.max(t.x1, g[q + 2]); t.y1 = Math.max(t.y1, g[q + 3]); t.top = Math.max(t.top, g[q + 4]); } b.tiles = [...m.values()]; }
 function inPoly(b, p, x, y) { let c = false; for (let v = b.pv[p], e = b.pv[p + 1], w = e - 1; v < e; w = v++) { const yi = b.y[v], yj = b.y[w]; if ((yi > y) !== (yj > y) && x < (b.x[w] - b.x[v]) * (y - yi) / (yj - yi) + b.x[v]) c = !c; } return c; }
 function plane(b, p) { let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0; const s = b.pv[p], e = b.pv[p + 1]; for (let v = s, w = e - 1; v < e; w = v++) { nx += (b.y[w] - b.y[v]) * (b.z[w] + b.z[v]); ny += (b.z[w] - b.z[v]) * (b.x[w] + b.x[v]); nz += (b.x[w] - b.x[v]) * (b.y[w] + b.y[v]); cx += b.x[v]; cy += b.y[v]; cz += b.z[v]; } const n = e - s; return [nx, ny, nz, cx / n, cy / n, cz / n]; }
