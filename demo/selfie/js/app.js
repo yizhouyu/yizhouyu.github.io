@@ -9,12 +9,15 @@ import { start, track, once, first, reached } from './track.js';
 
 const $ = id => document.getElementById(id), doc = document.documentElement, store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const ALL = [...HUMANS, 'cat'];
-const DOT = { plaster: '#dedad2', basalt: '#45423f', honey: '#d9bd8c', terracotta: '#b8703f', child: '#7d5a34', cat: '#23282a' };
+const REAL = !/[?&]real=0/.test(location.search), PEOPLE = REAL ? ['w1', 'm1', 'cat1'] : [], STONES = [...HUMANS, 'cat'], ALL = [...PEOPLE, ...STONES];
+// weak devices (2 GB or less, 2 cores or less, data saver) open on the stone bust; the lifelike sitters stay one tap away
+const LOW = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 || !!navigator.connection?.saveData, DEF = REAL && !LOW ? 'w1' : 'plaster';
+const REC = /[?&]rec=1/.test(location.search);   // recording a video: no chrome, frames drawn only when asked (window.__rec)
+const DOT = { w1: '#c49a7c', m1: '#b88a6c', cat1: '#6e5c47', plaster: '#dedad2', basalt: '#45423f', honey: '#d9bd8c', terracotta: '#b8703f', child: '#7d5a34', cat: '#23282a' };
 let lang = /^zh/.test(doc.lang) ? 'zh' : 'en', T = S[lang], meta, gl, ready = false;
-const st = { step: 'near', head: 'plaster', d: 200, done: {}, zoomA: 1500, zoomB: 1, lockA: false, lockB: false, order: ['terracotta', 'basalt', 'child', 'plaster', 'honey'], gd: 600, az: 0, el: 0, guess: null };
+const st = { step: 'near', head: DEF, d: 200, done: {}, zoomA: 1500, zoomB: 1, lockA: false, lockB: false, order: ['terracotta', 'basalt', 'child', 'plaster', 'honey'], gd: 600, az: 0, el: 0, guess: null };
 const head = () => gl.heads[st.head] || gl.heads.plaster;
-const human = () => gl.heads[st.head === 'cat' || !gl.heads[st.head] ? 'plaster' : st.head];
+const isCat = n => n === 'cat' || n === 'cat1', person = () => REAL && gl.heads.w1 && !gl.realOff ? 'w1' : 'plaster', human = () => gl.heads[isCat(st.head) || !gl.heads[st.head] ? person() : st.head];
 const dark = () => doc.dataset.light === 'off';
 const LOOK = () => dark() ? { key: [.84, .785, .70], fill: [.085, .094, .112], rim: [.50, .535, .60], expo: .9, grain: .02 } : { key: [.86, .82, .76], fill: [.235, .245, .27], rim: [.26, .27, .30], expo: .9, grain: .018 };
 const lift = n => dark() ? { basalt: 1.5, cat: 1.7, child: 1.25 }[n] || 1 : 1;
@@ -22,11 +25,12 @@ const rgb = v => { const m = getComputedStyle(doc).getPropertyValue(v).trim(); r
 
 // ---------- drawing on demand
 let dirty = false, views = [], rail = null, anim = null;
-const kick = () => { if (!dirty) { dirty = true; requestAnimationFrame(frame); } };
+const kick = () => { if (REC) { dirty = true; return; } if (!dirty) { dirty = true; requestAnimationFrame(frame); } };
 let dpr = Math.min(2, devicePixelRatio || 1), slow = 0, lastT = 0;
 function frame(t) {
-  dirty = false; if (!ready || gl.lost || document.hidden) return; const dt = t - lastT; lastT = t;
-  if (dt > 45 && dt < 200) { if (++slow > 12 && dpr > 1) { dpr = Math.max(1, dpr - .5); slow = 0; } } else if (dt <= 45) slow = Math.max(0, slow - 1);
+  dirty = false; if (!ready || gl.lost || document.hidden && !REC) return; const dt = REC ? 16 : t - lastT; lastT = t;
+  // too slow: first less hair on the lifelike heads, then fewer pixels, and only then the stone heads in their place
+  if (dt > 45 && dt < 200) { if (++slow > 12) { slow = 0; const real = REAL && !gl.realOff && Object.values(gl.heads).some(h => h.real); if (real && (gl.hairTier || 0) < 2) gl.hairTier = (gl.hairTier || 0) + 1; else if (dpr > 1) dpr = Math.max(1, dpr - .5); else if (real) stoneOnly(); } } else if (dt <= 45) slow = Math.max(0, slow - 1);
   gl.size(innerWidth, innerHeight, dpr); gl.begin(); for (const v of views) { const q = v(); if (q) gl.view(q); } window.__frames = (window.__frames || 0) + 1;
 }
 /** a photo box: host element + function giving the camera */
@@ -62,14 +66,27 @@ function nav() {
   for (const b of n.querySelectorAll('button')) if (b.dataset.s === st.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
 }
 const kicker = i => `${i} / 4`;
-function dots(host, names, get, set) { const e = div('dots', host); e.setAttribute('role', 'group'); e.setAttribute('aria-label', T.studio.sit); for (const n of names) { const b = btn('', '', async () => { await need(n); set(n); refresh(); for (const x of e.children) x.setAttribute('aria-pressed', x.dataset.n === get()); }); b.dataset.n = n; b.style.background = DOT[n]; b.title = T.studio.names[n]; b.setAttribute('aria-label', T.studio.names[n]); b.setAttribute('aria-pressed', n === get()); e.append(b); } return e; }
+/** who sits: round portraits of the lifelike sitters and one of the stone bust; the six stones' colours only once the stone is picked */
+function picker(host, get, set) {
+  const e = div('pick', host); e.setAttribute('role', 'group'); e.setAttribute('aria-label', T.studio.sit); const stone = n => STONES.includes(n);
+  const pick = async n => { await need(n); set(n); refresh(); mark(); };
+  const mk = (n, cls, bg) => { const b = btn(cls, '', () => pick(n)); b.dataset.n = n; if (bg) b.style.backgroundImage = `url(assets/real/av-${bg}.webp)`; else b.style.background = DOT[n]; b.title = T.studio.names[n]; b.setAttribute('aria-label', T.studio.names[n]); return b; };
+  const avs = REAL ? [...PEOPLE.map(n => mk(n, 'av', n)), mk('plaster', 'av', 'plaster')] : []; if (REAL) { avs.at(-1).dataset.stone = 1; avs.at(-1).onclick = () => pick(stone(get()) ? get() : 'plaster'); avs.at(-1).title = T.studio.stone; avs.at(-1).setAttribute('aria-label', T.studio.stone); }
+  const sw = div('sw', e); for (const n of STONES) sw.append(mk(n, '')); e.prepend(...avs);
+  const mark = () => { const g = get(); for (const b of avs) b.setAttribute('aria-pressed', b.dataset.stone ? stone(g) : b.dataset.n === g); for (const b of sw.children) b.setAttribute('aria-pressed', b.dataset.n === g); sw.hidden = REAL && !stone(g); };
+  mark(); e.mark = mark;
+  /** phone: a column inside the photo's left edge, beside the face; elsewhere: a column left of the photo */
+  e.place = (b, p) => { e.classList.toggle('in', p); if (p) { e.style.left = '8px'; e.style.top = '8px'; } else { e.style.left = Math.max(0, b.x - 50) + 'px'; e.style.top = '0px'; } };
+  return e;
+}
 async function need(...names) { try { await Promise.all(names.map(n => gl.load(n, meta[n]))); } catch (e) { toast(T.err); throw e; } }
+function photoBox(W, H, room) { const p = phone(), rh = p ? 118 : Math.round(Math.min(200, Math.max(160, H * .235))), gap = p ? 4 : 26, h = H - rh - gap, w = p ? W : Math.min(W, h * .8), x = p ? 0 : Math.max(46, Math.min((W - w) / 2, room ? W - w - 186 : 1e9)); return { x, w, h, rh, gap }; }
 /** big photo over a rail: shared by near / guess / studio */
 function photoAndRail(stage, r, o = {}) {
   const ph = div('photo', stage), mast = div('mast', ph), over = div('over', stage); rail = new Rail(stage, r); const rl_ = rail; views.push(() => (r.ready && !r.ready()) || rl_.el.style.display === 'none' ? null : rl_.view({ left: 0, top: 0 }, LOOK()));
   return {
     ph, mast, over, layout(W, H) {
-      const p = phone(), rh = p ? 118 : Math.round(Math.min(200, Math.max(160, H * .235))), gap = p ? 4 : 26, ph_ = H - rh - gap, w = p ? W : Math.min(W, ph_ * .8), x = p ? 0 : Math.max(46, Math.min((W - w) / 2, o.room ? W - w - 186 : 1e9)); put(ph, x, 0, w, ph_); put(over, x, 0, w, ph_); rail.place(p ? 10 : 0, ph_ + gap, p ? W - 20 : W, rh); mast.style.fontSize = Math.min(w * .25, ph_ * .20) + 'px'; this.box = { x, w, h: ph_, rh, gap };
+      const { x, w, h: ph_, rh, gap } = photoBox(W, H, o.room), p = phone(); put(ph, x, 0, w, ph_); put(over, x, 0, w, ph_); rail.place(p ? 10 : 0, ph_ + gap, p ? W - 20 : W, rh); mast.style.fontSize = Math.min(w * .25, ph_ * .20) + 'px'; this.box = { x, w, h: ph_, rh, gap };
     },
     setMast(d) { if (o.mast === false) return; mast.innerHTML = `${Math.round(d / 10)}<i>${T.unit[0]}</i>`; }
   };
@@ -80,8 +97,8 @@ STEP.near = stage => {
   const G = 1500; let th = null; if (st.enter && !st.done.near) st.d = Math.min(st.d, 320);
   const goal = { d: G, text: T.cm(G) + ' · ' + T.s1.goal, done: !!st.done.near };
   const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, goal, lines: 'fov', get: () => st.d, set: d => { st.d = d; if (!st.done.near && d >= G - 12) { once("finish_step", { step: "near" }, ["near"], "near"); st.done.near = true; goal.done = true; st.d = G; flash(); finish(); } refresh(); }, end: () => hash() }, { room: true });
-  const sit = dots(stage, ALL, () => st.head, n => { st.head = n; hash(); });
-  const finish = () => { const h = human(); after(`<p class="ok">${T.s1.ok}</p><p>${T.s1.why(T.p0(O.noseGrowth(h, 200)), T.p0(-O.growth(h, 200, 'sh') / (1 + O.growth(h, 200, 'sh'))), T.p0(O.noseGrowth(h, G)))}</p>`, [btn('next', T.s1.next, () => go('why'), 'next')]); $('do').classList.add('done'); if (th) th.style.display = ''; };
+  const sit = picker(stage, () => st.head, n => { st.head = n; hash(); });
+  const finish = () => { const h = human(); after(`<p class="ok">${T.s1.ok}</p><p>${T.s1.why(T.p0(O.noseGrowth(h, 200)), T.p0(-O.growth(h, 200, 'sh') / (1 + O.growth(h, 200, 'sh'))), T.p0(O.noseGrowth(h, G)), T.whose[h.name])}</p>`, [btn('next', T.s1.next, () => go('why'), 'next')]); $('do').classList.add('done'); if (th) th.style.display = ''; };
   // the first print stays pinned next to the live one, so the two can be compared
   const cmp = div('photo', stage), ccap = div('cap', stage); cmp.style.display = 'none'; ccap.style.display = 'none';
   views.push(portraitView(p.ph, head, () => st.d)); views.push(() => cmp.style.display === 'none' ? null : portraitView(cmp, head, () => 200, () => ({ clear: true }))());
@@ -89,20 +106,22 @@ STEP.near = stage => {
   return {
     layout(W, H) {
       p.layout(W, H); const b = p.box, d = !!st.done.near; cmp.style.display = ccap.style.display = d ? '' : 'none';
-      if (phone()) { const w = Math.round(W * .30), h = w * 1.25; put(cmp, W - w - 8, b.h - h - 8, w, h); cmp.style.boxShadow = '0 0 0 2px var(--film)'; ccap.className = 'cap strip'; put(ccap, W - w - 10, b.h - h - 35, w + 4); sit.style.left = '14px'; sit.style.top = b.h - 40 + 'px'; }
-      else { const w = Math.min(W - b.x - b.w - 34, 190), h = w * 1.25; if (w > 90) { put(cmp, b.x + b.w + 34, b.h - h - 34, w, h); put(ccap, b.x + b.w + 34, b.h - 26, w); } else { const w2 = 120, h2 = 150; put(cmp, b.x + b.w - w2 - 8, 8, w2, h2); put(ccap, b.x + b.w - w2 - 8, 164, w2); } sit.style.left = Math.max(0, b.x - 46) + 'px'; sit.style.top = '6px'; sit.style.flexDirection = 'column'; }
+      if (phone()) { const w = Math.round(W * .30), h = w * 1.25; put(cmp, W - w - 8, b.h - h - 8, w, h); cmp.style.boxShadow = '0 0 0 2px var(--film)'; ccap.className = 'cap strip'; put(ccap, W - w - 10, b.h - h - 35, w + 4); sit.place(b, true); }
+      else { const w = Math.min(W - b.x - b.w - 34, 190), h = w * 1.25; if (w > 90) { put(cmp, b.x + b.w + 34, b.h - h - 34, w, h); put(ccap, b.x + b.w + 34, b.h - 26, w); } else { const w2 = 120, h2 = 150; put(cmp, b.x + b.w - w2 - 8, 8, w2, h2); put(ccap, b.x + b.w - w2 - 8, 164, w2); } sit.place(b, false); }
       ccap.textContent = T.s1.was;
     },
-    refresh() { p.setMast(st.d); meter(T.pc(O.noseGrowth(head(), st.d)), T.s1.cap); if (st.done.near && cmp.style.display === 'none') this.layout(stage.clientWidth, stage.clientHeight); aria(p.ph, st.d); }
+    refresh() { p.setMast(st.d); meter(T.pc(O.noseGrowth(head(), st.d)), T.s1.cap(T.whose[st.head])); if (st.done.near && cmp.style.display === 'none') this.layout(stage.clientWidth, stage.clientHeight); aria(p.ph, st.d); }
   };
 };
 function aria(el, d) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', T.aria(T.cm(d), T.pc(O.noseGrowth(head(), d)))); }
 
 // 2 ---------------------------------------------------------------- why
 STEP.why = stage => {
-  if (st.head === 'cat') st.head = 'plaster'; const h = human(); gl.earTable(h); let target = 1000; for (let d = 1000; d > 150; d -= 5) if (gl.earShare(h, d) < .12) { target = d; break; } st.target = target; if (!st.d2 || (st.enter && !st.done.why)) st.d2 = 950;
+  if (isCat(st.head)) st.head = person(); const h = human(); gl.earTable(h);
+  // ears "almost hidden": under 12 % of their far-away size, or for ears that stand out more (m1) just above what the closest phone leaves
+  const thr = Math.max(.12, gl.earShare(h, 160) + .01); let target = 1000; for (let d = 1000; d > 150; d -= 5) if (gl.earShare(h, d) < thr) { target = d; break; } st.target = target; if (!st.d2 || (st.enter && !st.done.why)) st.d2 = 950;
   const goal = { d: target, text: T.s2.goal, done: !!st.done.why };
-  rail = new Rail(stage, { min: 150, max: 1050, head: human, aria: T.railAria, label: T.cm, goal, lines: 'why', ring: () => gl.earShare(human(), st.d2) > .12, ringText: T.s2.hidden, bars: () => [[T.s2.toNose, 'nose'], [T.s2.toEar, 'ear']].map(([t, k]) => [t + ' ' + T.cm(O.reach(human(), st.d2, k)), k]), get: () => st.d2, set: d => { st.d2 = d; if (!st.done.why && d <= target) { once("finish_step", { step: "why" }, ["why"], "why"); st.done.why = true; goal.done = true; flash(); finish(); } refresh(); }, end: () => hash() });
+  rail = new Rail(stage, { min: 150, max: 1050, head: human, aria: T.railAria, label: T.cm, goal, lines: 'why', ring: () => gl.earShare(human(), st.d2) > thr, ringText: T.s2.hidden, bars: () => [[T.s2.toNose, 'nose'], [T.s2.toEar, 'ear']].map(([t, k]) => [t + ' ' + T.cm(O.reach(human(), st.d2, k)), k]), get: () => st.d2, set: d => { st.d2 = d; if (!st.done.why && d <= target) { once("finish_step", { step: "why" }, ["why"], "why"); st.done.why = true; goal.done = true; flash(); finish(); } refresh(); }, end: () => hash() });
   const mini = div('photo', stage), mcap = div('cap', stage);
   views.push(() => rail.view({ left: 0, top: 0 }, LOOK(), { head: human(), pos: [0, 0, O.lensZ(human(), st.d2)], acc: rgb('--accFill').map(x => x * 1.1), amount: 1 })); views.push(portraitView(mini, human, () => st.d2));
   const cmr = (d, k) => Math.round(O.reach(h, d, k) / 10), ratio = d => cmr(d, 'ear') / cmr(d, 'nose');
@@ -124,7 +143,9 @@ function slider(host, o) { // {min,max,get,set,l,r,log}
   return { e, update() { kn.style.left = `calc(26px + (100% - 52px) * ${u(o.get())})`; e.classList.toggle('lock', o.locked()); e.setAttribute('aria-valuenow', Math.round(u(o.get()) * 100)); e.querySelector('.rb').textContent = o.rt ? o.rt() : o.r; } };
 }
 STEP.zoom = stage => {
-  if (st.head === 'cat') st.head = 'plaster'; const h = human(), Z = zoomFor(h); if (st.enter && !st.done.zoom) { st.zoomA = FAR; st.zoomB = 1; st.lockA = st.lockB = false; }
+  if (isCat(st.head)) st.head = person(); const h = human(), Z = zoomFor(h);
+  // the group photo (next step) is of the stone busts: fetched now, so it does not open empty
+  idleLoad(HUMANS); if (st.enter && !st.done.zoom) { st.zoomA = FAR; st.zoomB = 1; st.lockA = st.lockB = false; }
   const A = div('photo', stage), B = div('photo', stage), oa = div('oval', stage), ob = div('oval', stage), ca = div('cap', stage), cb = div('cap', stage);
   const check = () => { const want = faceShare(h, WALK, 1); if (!st.lockA && Math.abs(faceShare(h, st.zoomA, 1) / want - 1) < .06) { st.lockA = true; st.zoomA = WALK; flash(); } if (!st.lockB && Math.abs(faceShare(h, FAR, st.zoomB) / want - 1) < .06) { st.lockB = true; st.zoomB = Z; flash(); } if (st.lockA && st.lockB && !st.done.zoom) { once("finish_step", { step: "zoom" }, ["zoom"], "zoom"); st.done.zoom = true; finish(); } refresh(); };
   // both sliders move in equal steps of face size, so they feel the same
@@ -203,7 +224,7 @@ STEP.end = stage => {
   const m = div('more', $('acts')); m.append(Object.assign(document.createElement('span'), { className: 'kick', textContent: T.end.more }), btn('lnk', T.end.guess, () => go('guess')), btn('lnk', T.end.eye, () => go('eye')), btn('lnk', T.end.studio, () => go('studio')));
   return { layout(W, H) { const p = phone(), gap = p ? 2 : 10, cap = p ? 36 : 54, w = Math.min((W - gap) / 2, (H - cap) * .8), hh = w / .8, x = (W - 2 * w - gap) / 2, y = p ? 0 : Math.max(0, (H - hh - cap) / 2);[[A, ca, 0, 300], [B, cb, 1, 1500]].forEach(([e, c, i, d]) => { put(e, x + i * (w + gap), y, w, hh); put(c, x + i * (w + gap) + (p ? 10 : 0), y + hh + (p ? 4 : 14), w); c.innerHTML = `<b>${T.cm(d)}</b> &nbsp;${T.s3.nose(T.pc(O.noseGrowth(head(), d)))}`; }); }, refresh() { aria(A, 300); aria(B, 1500); } };
 };
-function restart() { Object.assign(st, { done: {}, d: 200, head: 'plaster', groupB: false, lockA: false, lockB: false, gd: GD, d2: 950 }); go('near'); }
+function restart() { Object.assign(st, { done: {}, d: 200, head: DEF, groupB: false, lockA: false, lockB: false, gd: GD, d2: 950 }); go('near'); }
 async function save() { track('save_image', { step: st.step }, [st.step]); const c = poster(gl, head(), T, { portrait: O.portrait, lensZ: O.lensZ, look: LOOK(), dark: dark(), lift: lift(st.head), growth: O.noseGrowth, lang }); kick(); dl(c, 'selfie-30cm-150cm'); }
 function dl(canvas, name) { canvas.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(T.saved); }, 'image/png'); }
 
@@ -237,13 +258,13 @@ STEP.guess = stage => {
 
 // extra: studio --------------------------------------------------------
 STEP.studio = stage => {
-  st.sd ??= 500; const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, lines: '', quiet: true, tilt: () => st.el, get: () => st.sd, set: d => { st.sd = d; refresh(); }, end: () => hash() }); const sit = dots(stage, ALL, () => st.head, n => { st.head = n; hash(); });
+  st.sd ??= 500; const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, lines: '', quiet: true, tilt: () => st.el, get: () => st.sd, set: d => { st.sd = d; refresh(); }, end: () => hash() }); const sit = picker(stage, () => st.head, n => { st.head = n; hash(); });
   const cam = (b) => { const h = head(), el = st.el * Math.PI / 180, az = st.az * Math.PI / 180, pv = [0, 0, h.zy[2]], R = O.mul(O.translate(...pv), O.mul(O.rotX(el), O.mul(O.rotY(-az), O.translate(-pv[0], -pv[1], -pv[2])))); const zc = O.lensZ(h, st.sd) - pv[2]; return { vp: O.mul(O.portrait(h, st.sd, b.w / b.h, { eyeLine: .455 + .0 * el }), R), eye: [Math.sin(az) * Math.cos(el) * zc + pv[0], Math.sin(el) * zc, Math.cos(az) * Math.cos(el) * zc + pv[2]] }; };
   views.push(() => { const b = box(p.ph); return { ...b, ...cam(b), look: LOOK(), items: [{ head: head(), expo: lift(st.head) }] }; }); p.ph.classList.add('drag'); let a = null;
   p.ph.addEventListener('pointerdown', e => { a = [e.clientX, e.clientY, st.az, st.el]; p.ph.setPointerCapture(e.pointerId); e.preventDefault(); }); p.ph.addEventListener('pointermove', e => { if (!a) return; st.az = Math.max(-75, Math.min(75, a[2] + (e.clientX - a[0]) * .3)); st.el = Math.max(-40, Math.min(50, a[3] - (e.clientY - a[1]) * .25)); refresh(); }); for (const n of ['pointerup', 'pointercancel']) p.ph.addEventListener(n, () => { if (a) { a = null; hash(); } });
   p.ph.tabIndex = 0; p.ph.addEventListener('keydown', e => { const k = { ArrowLeft: ['az', -3], ArrowRight: ['az', 3], ArrowUp: ['el', 3], ArrowDown: ['el', -3] }[e.key]; if (k) { st[k[0]] = Math.max(k[0] === 'az' ? -75 : -40, Math.min(k[0] === 'az' ? 75 : 50, st[k[0]] + k[1])); refresh(); e.preventDefault(); } });
   say({ h: T.studio.h, d: T.studio.do }); $('acts').replaceChildren(btn('next', T.studio.save, () => { const W = 1600, H = 2000; track('save_image', { step: 'studio' }, ['studio']); dl(poster(gl, head(), T, { single: true, W, H, cam, d: st.sd, look: LOOK(), dark: dark(), lift: lift(st.head), lang, growth: O.noseGrowth }), 'portrait'); kick(); }), btn('lnk', T.end.link, () => copy(url('studio'))), btn('lnk', T.studio.reset, () => { st.az = st.el = 0; st.sd = 500; refresh(); hash(); }));
-  return { layout(W, H) { p.layout(W, H); const b = p.box; if (phone()) { sit.style.left = '14px'; sit.style.top = b.h - 40 + 'px'; } else { sit.style.left = Math.max(0, b.x - 46) + 'px'; sit.style.top = '6px'; sit.style.flexDirection = 'column'; } }, refresh() { p.setMast(st.sd); meter(Math.abs(st.az) < 12 && Math.abs(st.el) < 12 ? T.pc(O.noseGrowth(head(), st.sd)) : null, T.studio.cap); const s = T.studio.say(st.el); after(`<p>${s}</p>`, [...$('acts').children]); aria(p.ph, st.sd); } };
+  return { layout(W, H) { p.layout(W, H); const b = p.box; sit.place(b, phone()); }, refresh() { p.setMast(st.sd); meter(Math.abs(st.az) < 12 && Math.abs(st.el) < 12 ? T.pc(O.noseGrowth(head(), st.sd)) : null, T.s1.cap(T.whose[st.head])); const s = T.studio.say(st.el); after(`<p>${s}</p>`, [...$('acts').children]); aria(p.ph, st.sd); } };
 };
 
 // ---------- url, language, light, toast
@@ -264,11 +285,26 @@ function fail(msg) { $('stage').replaceChildren(); const l = div('load', $('stag
 function boot0() { say({ kick: kicker(1), h: T.s1.h, d: T.s1.do }); meter(null); }
 async function main() {
   start('selfie', { lang }); $('stage').addEventListener('pointerdown', () => first(st.step), true); $('stage').addEventListener('keydown', () => first(st.step), true);
-  chrome(); readHash(); boot0(); let l = div('load', $('stage'), T.loading);
+  chrome(); readHash(); boot0(); if (REC) document.body.classList.add('rec');
+  // the first screen: while the 3D loads, the same picture as a still (w1 at 20 cm), placed exactly where step 1 puts its photo
+  const stage = $('stage'); if (phone()) stage.style.height = '52dvh'; let l;
+  if (st.step === 'near' && st.head === 'w1' && st.d === 200) { const b = photoBox(stage.clientWidth, stage.clientHeight, true), ph = div('photo still', stage, `<div class="mast" style="font-size:${Math.min(b.w * .25, b.h * .20)}px">20<i>${T.unit[0]}</i></div>`); put(ph, b.x, 0, b.w, b.h); }
+  else l = div('load', stage, T.loading);
   try { gl = new GL($('gl')); } catch (e) { console.info(e.message); return fail(T.nogl); } gl.onrestore = kick;
-  try { meta = await (await fetch('assets/meta.json')).json(); await gl.load('plaster', meta.plaster); if (st.head !== 'plaster') await gl.load(st.head, meta[st.head]); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
-  ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1; window.__st = st; window.__api = { kick, O, gl, st, go, pulled, guessSet, human, faceShare, zoomFor };
-  // the other sitters arrive quietly, one after another
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 600)); const q = HUMANS.slice(1); const nextOne = () => { const n = q.shift(); if (n) gl.load(n, meta[n]).then(() => idle(nextOne), () => { }); }; setTimeout(() => idle(nextOne), 1500);
+  try { meta = await (await fetch('assets/meta.json')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
+  const still = stage.querySelector('.still'); still?.remove();
+  ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1;
+  // the still stays under the canvas until the 3D has drawn over it: no empty frame
+  if (still) { stage.append(still); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => still.remove()))); }
+  window.__st = st; window.__api = { kick, O, gl, st, go, pulled, guessSet, human, faceShare, zoomFor, tier: () => ({ hair: gl.hairTier || 0, dpr, off: !!gl.realOff }), stoneOnly };
+  if (REC) window.__rec = rec();
+  // the stone busts (the group photo, the guessing game) arrive quietly once the page is idle; the lifelike ones only when picked
+  setTimeout(() => idleLoad(HUMANS), REAL ? 6000 : 1500);
 }
+/** too slow for the lifelike heads: the stone busts from now on, and the page says so (picker, caption, numbers follow the bust) */
+function stoneOnly() { gl.realOff = true; document.body.classList.add('stone-only'); const to = isCat(st.head) ? 'cat' : PEOPLE.includes(st.head) ? 'plaster' : st.head;
+  Promise.all(['plaster', 'cat'].map(n => gl.load(n, meta[n]))).then(() => { st.head = to; hash(); build(); kick(); }, () => { }); }
+const idleQ = new Set(); function idleLoad(names) { const idle = window.requestIdleCallback || (f => setTimeout(f, 600)); const was = idleQ.size; for (const n of names) if (!gl.heads[n]) idleQ.add(n); if (was) return; const next = () => { const n = idleQ.values().next().value; if (!n) return; idleQ.delete(n); gl.load(n, meta[n]).then(() => idle(next), () => idle(next)); }; idle(next); }
+/** recording a video (?rec=1&notrack=1): the page draws only when asked. __rec.set({ s, h, d, gd, az, el, theme }) moves it; __rec.frame() draws one frame now */
+function rec() { return { async set(o = {}) { if (o.h && ALL.includes(o.h)) { await need(o.h); st.head = o.h; } if (o.s && o.s !== st.step) go(o.s, { silent: true }); if (o.d != null) { if (st.step === 'why') st.d2 = o.d * 10; else if (st.step === 'studio') st.sd = o.d * 10; else if (st.step === 'group') st.gd = o.d * 10; else st.d = o.d * 10; } if (o.az != null) st.az = o.az; if (o.el != null) st.el = o.el; if (o.theme) { doc.dataset.light = o.theme === 'dark' ? 'off' : 'on'; } refresh(); }, frame() { frame(performance.now()); return window.__frames; } }; }
 main();
