@@ -1,13 +1,13 @@
 // The interactive version of one airport (/demo/seat/<slug>/fly/): three chapters and a card. The airport is a parameter
 // (<body data-ap="sfo">); its world, real tracks and numbers come from fly/<ap>/ (built by airports/fly_ground.py and fly_scene.py).
 // New York keeps its own five-step page at /demo/seat/ (app.js); both share gl.js and cabin.js.
-import { World, seatCamera, project, light, V } from '../gl.js?v=f9c93a5f';
-import { Cabin } from '../cabin.js?v=f9c93a5f';
-import * as E from './eng.js?v=f9c93a5f';
-import { landmarkMesh } from './lm.js?v=f9c93a5f';
-import { Wall } from './wall.js?v=f9c93a5f';
-import { T, fmt } from './i18n.js?v=f9c93a5f';
-import { PORTS } from './ports.js?v=f9c93a5f';
+import { World, seatCamera, project, light, V } from '../gl.js?v=90011341';
+import { Cabin } from '../cabin.js?v=90011341';
+import * as E from './eng.js?v=90011341';
+import { landmarkMesh } from './lm.js?v=90011341';
+import { Wall } from './wall.js?v=90011341';
+import { T, fmt } from './i18n.js?v=90011341';
+import { PORTS } from './ports.js?v=90011341';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -20,7 +20,7 @@ const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchM
 const track = (n, v) => window.seatTrack && window.seatTrack(n, v);
 
 const S = { ch: 1, sc: null, tr: null, sec: 0, speed: 0, until: 0, loop: null, done: null, hold: false, token: 0, open: { L: 0, R: 0 }, want: { L: 0, R: 0 }, glow: { L: 0, R: 0 }, hover: { L: 0, R: 0 }, look: { L: { yaw: 0, tilt: -4, fov: 30, uy: 0, ut: 0, uz: 1 }, R: { yaw: 0, tilt: -4, fov: 30, uy: 0, ut: 0, uz: 1 } }, pick: null, from: null, goals: [0, 0], done2: false, kind: 'A', dark: isDark() ? 1 : 0, flying: 0 };
-window.__fly = S; S.E = E; S.rects = () => rect;
+window.__fly = S; S.E = E; S.rects = () => rect; S.bestAt = (tr, side) => bestAt(tr, side);
 const cv = $('c'), wall = new Wall($('map')); let gl, world, cabin, dpr = 1, Wd = 0, Hd = 0, rect = { L: {}, R: {} }, scale = 1, slow = 0;
 const el = () => (S.sc?.el || 0) * .3048;
 
@@ -47,7 +47,7 @@ function layout() {
   const plB = Math.max(...['pL', 'pR'].map(q => $(q).getBoundingClientRect().bottom || bottom + 40)), f = $('foot'); f.hidden = card;
   f.style.cssText = ph ? `top:auto;bottom:${10}px` : `top:${plB + (Hd < 760 ? 10 : 22)}px`;
   const a = $('aisle'); if (ph) { const ft = f.getBoundingClientRect().top || Hd - 120, mid = (plB + ft) / 2; a.style.left = Wd / 2 + 'px'; a.style.top = mid + 'px'; S.band = [plB + 4, Math.max(plB + 20, ft - 6)]; } else { a.style.left = Wd / 2 + 'px'; a.style.top = R.L.cy + 'px'; S.band = null; }
-  S.ringW = ph ? clamp((S.band[1] - S.band[0]) - 30 - ($('goals')?.offsetHeight || 0) - ($('sw') && !$('sw').hidden ? 48 : 0), 96, 190) : Math.round(clamp(gap - wd * .18, 170, 270));
+  S.ringW = ph ? clamp((S.band[1] - S.band[0]) - 30 - ($('goals')?.offsetHeight || 0) - ($('sw') && !$('sw').hidden ? 48 : 0) - ($('cm') ? 44 : 0), 96, 190) : Math.round(clamp(gap - wd * .18, 170, 270));
   const q = $('tool'); if (card) { if (ph) q.style.cssText = `left:0;right:0;top:${plB + 8}px;bottom:0;padding:0 20px 24px`; else { const x = R.R.cx + R.R.w / 2 + Math.max(44, Wd * .045); q.style.cssText = `left:${x}px;right:${Math.max(32, Wd * .04)}px;top:${top + 16}px;bottom:16px`; } }
   const ring = document.querySelector('#aisle svg'); if (ring) { ring.setAttribute('width', S.ringW); ring.setAttribute('height', S.ringW); ringNames(); }
 }
@@ -57,18 +57,24 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 // ---------- the view ----------
 let litC = null; const env = () => light(S.sc.story.az, S.sc.story.alt, performance.now() / 1000);
 const aimAt = (p, side, x, y, z) => { const c = seatCamera(p, side), d = Math.hypot(x - p.x, y - p.y), v = V.norm([x - p.x, y - p.y, z - p.z - d * d / 14864000]); return { yaw: Math.atan2(V.dot(v, c.body.F), V.dot(v, c.body.R) * (side === 'L' ? -1 : 1)) * 57.2958, tilt: Math.asin(clamp(V.dot(v, c.body.U), -1, 1)) * 57.2958, d }; };
-function targets() { const sc = S.sc; return [...sc.sight.map(([x, y, z]) => ({ x, y, z: z * .6, w: 3, km: 34 })), ...sc.lm.filter(m => m.rank >= 8 && m.ty !== 'label').map(m => ({ x: m.x, y: m.y, z: (m.z || 0) + m.top * .5, w: 1, km: 18 }))]; }
+// the moment to show: the whole sight in one window if fly.json asks for it ('together'), else the airport pages' best moment
+const bestAt = (tr, side) => (S.sc.together && E.together(tr, S.sc.sight, side, S.sc.together, steep())) ?? E.best(tr, S.sc.sight, side);
+function targets() { const sc = S.sc; return [...sc.sight.map(q => ({ x: q[0], y: q[1], z: q[2] * .6, w: 3, km: 34 })), ...sc.lm.filter(m => m.rank >= 8 && m.ty !== 'label').map(m => ({ x: m.x, y: m.y, z: (m.z || 0) + m.top * .5, w: 1, km: 18, rank: m.rank }))]; }
+const depOf = (p, m) => Math.atan2(p.z - m.z, m.d) * 57.3, steep = () => S.sc.steep || 40;   // fly.json 'steep': how far below the window the sight may sit (Waikiki, flown almost overhead)
 function gaze(side, p, dt) {
   const lk = S.look[side], s = side === 'L' ? -1 : 1; let yaw, tilt, fov = 31, best = null;
-  for (const m of targets()) { const r = E.relBearing(p, m.x, m.y), d = Math.hypot(m.x - p.x, m.y - p.y); if (Math.sign(r) !== s || Math.abs(r) < 28 || Math.abs(r) > 152 || d > m.km * 1000) continue; const sc = m.w / (d / 1000 + 2) * (Math.atan2(p.z - m.z, d) * 57.3 > 32 ? .15 : 1); if (!best || sc > best.sc) best = { ...m, d, sc }; }
-  if (best) { const a = aimAt(p, side, best.x, best.y, best.z); fov = clamp(170 / (best.d / 1000), 12, 31); yaw = a.yaw; tilt = a.tilt - fov * .05; }
+  for (const m0 of targets()) { const r = E.relBearing(p, m0.x, m0.y), m = { ...m0, d: Math.hypot(m0.x - p.x, m0.y - p.y) }; if (Math.sign(r) !== s || Math.abs(r) < 28 || Math.abs(r) > 152 || m.d > m.km * 1000) continue; const sc = m.w / (m.d / 1000 + 2) * (depOf(p, m) > 32 ? .15 : 1); if (!best || sc > best.sc) best = { ...m, sc }; }
+  // several points of the sight in this window (Waikiki and Diamond Head): aim between as many as the window is wide enough for
+  const pts = best && best.w === 3 ? targets().filter(m => m.w === 3 || (m.rank >= 10 && Math.hypot(m.x - best.x, m.y - best.y) < 4000)).map(m => ({ ...m, r: E.relBearing(p, m.x, m.y), d: Math.hypot(m.x - p.x, m.y - p.y) })).filter(m => Math.sign(m.r) === s && Math.abs(m.r) >= 28 && Math.abs(m.r) <= 152 && m.d <= m.km * 1000 && depOf(p, m) <= steep()) : [];
+  if (pts.length > 1) { const r = rect[side], asp = r && r.w ? r.w / r.h : .75, hx = 31 * asp / 1.3; const A = pts.map(m => aimAt(p, side, m.x, m.y, m.z)).sort((a, b) => a.yaw - b.yaw); let pick = null; const sc = g => g.length * 10 - (g[g.length - 1].yaw - g[0].yaw) / 100; for (let i = 0; i < A.length; i++) for (let j = i; j < A.length; j++) { const g = A.slice(i, j + 1); if (g[g.length - 1].yaw - g[0].yaw <= hx && (!pick || sc(g) > sc(pick))) pick = g; } const y0 = Math.min(...pick.map(a => a.yaw)), y1 = Math.max(...pick.map(a => a.yaw)), t0 = Math.min(...pick.map(a => a.tilt)), t1 = Math.max(...pick.map(a => a.tilt)); fov = clamp(Math.max(170 / (Math.min(...pick.map(m => m.d)) / 1000), (y1 - y0) * 1.3 / asp, (t1 - t0) * 1.5), 12, 36); yaw = (y0 + y1) / 2; tilt = (t0 + t1) / 2 - fov * .1 * Math.max(0, 1 - (t1 - t0) / 15); }
+  else if (best) { const a = aimAt(p, side, best.x, best.y, best.z); fov = clamp(170 / (best.d / 1000), 12, 31); yaw = a.yaw; tilt = a.tilt - fov * .05; }
   else { const h = p.h / 57.2958, a = aimAt(p, side, p.x + Math.cos(h) * s * 30000, p.y - Math.sin(h) * s * 30000, el()); yaw = 0; tilt = a.tilt - fov * .08; }
-  yaw = clamp(yaw, -55, 57); tilt = clamp(tilt, -32, 18); const k = 1 - Math.exp(-dt * (S.speed > 20 ? 6 : 3)); lk.yaw += (yaw - lk.yaw) * k; lk.fov += (fov - lk.fov) * k; lk.tilt += (tilt - lk.tilt) * k;
+  yaw = clamp(yaw, -55, 57); tilt = clamp(tilt, 8 - steep(), 18); const k = 1 - Math.exp(-dt * (S.speed > 20 ? 6 : 3)); lk.yaw += (yaw - lk.yaw) * k; lk.fov += (fov - lk.fov) * k; lk.tilt += (tilt - lk.tilt) * k;
   if (!lk.drag && S.speed > 0) { const b = 1 - Math.exp(-dt * .5); lk.uy -= lk.uy * b; lk.ut -= lk.ut * b; }
 }
 function snapGaze() { if (!S.tr) return; const p = E.pose(S.tr, S.sec, el()), sp = S.speed; for (const s of 'LR') { S.look[s].uy = S.look[s].ut = 0; S.look[s].uz = 1; gaze(s, p, 10); } S.speed = sp; }
 const WING = { x: -9, z: -2.5, fov: 33, wy: -24 };
-function camera(side, p, r = rect[side]) { const lk = S.look[side]; return seatCamera(p, side, clamp(lk.yaw + lk.uy, -60, 62), clamp(lk.tilt + lk.ut, -38, 24), clamp(lk.fov * lk.uz, 6, 46), r.w / r.h, WING.wy); }
+function camera(side, p, r = rect[side]) { const lk = S.look[side]; return seatCamera(p, side, clamp(lk.yaw + lk.uy, -60, 62), clamp(lk.tilt + lk.ut, 2 - steep(), 24), clamp(lk.fov * lk.uz, 6, 46), r.w / r.h, WING.wy); }
 // is the city in this window right now? (amber glow, and what tests/fly_truth.mjs checks against the numbers)
 function cityIn(side, p, cam) { if (cam) for (const [x, y, z] of S.sc.sight) { const q = project(cam, [x, y, z * .8]); if (q.z > 0 && q.z < 36000 && Math.abs(q.x) < 1.05 && Math.abs(q.y) < 1) return true; } return false; }
 S.cityIn = cityIn; S.camera = camera;
@@ -99,8 +105,8 @@ const pool = []; function labels(cams, p) {
 }
 // ---------- the map on the wall ----------
 function textRects() { const o = [], add = r => { if (r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < Hd) o.push({ x: r.left, y: r.top, w: r.width, h: r.height }); }, text = e => { const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) add(r); } for (const p of e.querySelectorAll('.pile')) { const k = [...p.children].map(c => c.getBoundingClientRect()); if (k.length) { const l = Math.min(...k.map(r => r.left)), t = Math.min(...k.map(r => r.top)); add({ left: l, top: t, width: Math.max(...k.map(r => r.right)) - l, height: Math.max(...k.map(r => r.bottom)) - t, bottom: Math.max(...k.map(r => r.bottom)) }); } } };
-  for (const q of ['#h', '#p', '#say', '#pL', '#pR', '#boot', '#goals']) { const e = document.querySelector(q); if (!e || e.closest('[hidden]') || getComputedStyle(e).opacity === '0' || getComputedStyle(e).visibility === 'hidden') continue; text(e); }
-  for (const e of document.querySelectorAll('#go button, #top > *:not(.sp), .plate .sh, #h button')) if (getComputedStyle(e).visibility !== 'hidden') add(e.getBoundingClientRect()); if ($('bar').classList.contains('on')) add($('bar').getBoundingClientRect()); if (!$('tool').hidden) add($('tool').getBoundingClientRect());
+  for (const q of ['#h', '#p', '#say', '#pL', '#pR', '#boot', '#goals', '#tool', '.credit']) { const e = document.querySelector(q); if (!e || e.closest('[hidden]') || getComputedStyle(e).opacity === '0' || getComputedStyle(e).visibility === 'hidden') continue; text(e); }
+  for (const e of document.querySelectorAll('#go button, #top > *:not(.sp), .plate .sh, #h button, #goals span, #sw:not([hidden]) button, #cm:not([hidden]) button')) if (getComputedStyle(e).visibility !== 'hidden') add(e.getBoundingClientRect()); if ($('bar').classList.contains('on')) add($('bar').getBoundingClientRect()); if (!$('tool').hidden) add($('tool').getBoundingClientRect());
   for (const e of document.querySelectorAll('#aisle .gl, #kn, #sw:not([hidden]) button')) add(e.getBoundingClientRect()); const ring = document.querySelector('#aisle svg'); if (ring) { const r = ring.getBoundingClientRect(); o.push({ x: r.left + r.width * .06, y: r.top + r.height * .06, w: r.width * .88, h: r.height * .88, r: r.width * .44 }); } return o; }
 function mapView() {
   const sc = S.sc, L = rect.L, ph = phone(); let px, py, s, clip, corner, cx = sc.mapc[0], cy = sc.mapc[1];
@@ -132,7 +138,7 @@ function shades(on) { for (const s of 'LR') { const p = $('p' + s); let b = p.qu
 function fly(tr, from, to, speed) { S.tr = tr; S.sec = from; S.until = to; S.speed = speed; S.loop = null; S.hold = false; snapGaze(); return new Promise(r => S.done = r); }
 function loop(tr, a, b, speed, at) { S.tr = tr; S.sec = at ?? a; S.loop = [a, b]; S.speed = speed; S.done = null; snapGaze(); }
 const trk = k => S.sc.tracks[k] && E.decode(S.sc.tracks[k]);
-const loopBest = (tr, side) => { const m = E.best(tr, S.sc.sight, side); loop(tr, Math.max(0, m - 30), Math.min(tr.T, m + 36), 1.6, m - 6); };
+const loopBest = (tr, side) => { const m = bestAt(tr, side); loop(tr, Math.max(0, m - 30), Math.min(tr.T, m + 36), 1.6, m - 6); };
 function bar() { const b = $('bar'), on = S.flying && S.tr; b.classList.toggle('on', !!on); if (!on) return; const k = clamp((S.sec - S.from) / (S.until - S.from), 0, 1); $('fill').style.width = k * 100 + '%'; $('pl').style.left = k * 100 + '%'; const left = S.tr.T - S.sec; $('say').textContent = S.tr.k === 'A' ? (left <= 1 ? t().landed : fmt(t().toLand, { t: mmss(left) })) : fmt(t().sinceOff, { t: mmss(S.sec) }); }
 
 // ---------- chapters ----------
@@ -146,7 +152,7 @@ function dots() { const d = $('dots'); d.innerHTML = ''; for (let i = 1; i <= 3;
 const skip = () => ({ t: t().skip, cls: 'txt', f: () => setCh(4) });
 // 1. guess a side
 function ch1() {
-  head(w().c1); plates(seatPlate); const tr = trk('A.' + S.sc.start), win = tr.side, m = E.best(tr, S.sc.sight, win); S.c1 = { tr, win, a: clamp(Math.min(m - 70, tr.T - 170), 0, tr.T - 60) }; S.tr = tr; S.sec = S.c1.a; snapGaze(); S.choose = guess; go(skip());
+  head(w().c1); plates(seatPlate); const tr = trk('A.' + S.sc.start), win = tr.side, m = bestAt(tr, win); S.c1 = { tr, win, a: clamp(Math.min(m - 70, tr.T - 170), 0, tr.T - 60) }; S.tr = tr; S.sec = S.c1.a; snapGaze(); S.choose = guess; go(skip());
 }
 async function guess(s) {
   if (S.pick || !S.sc) return; S.pick = s; S.choose = null; const tk = S.token, { tr, win, a } = S.c1; S.want[s] = 1; $('p').innerHTML = ''; go({ t: t().skipLand, cls: 'txt', f: () => { S.sec = tr.T - 1; } }); S.flying = 1; S.from = a;
@@ -155,21 +161,22 @@ async function guess(s) {
   if (ok) say(`<b>${cl(fmt(t().c1ok, { t: mmss(sec), side: win === 'L' ? t().sideL : t().sideR }))}</b>`);
   else say(`<b>${cl(t().c1no)}</b>`);
   S.want.L = S.want.R = 1; S.canTap = true; shades(true); loopBest(tr, win);
-  go({ t: t().n1, f: () => setCh(2) }, { t: t().again, cls: 'txt', f: () => { S.token++; const k = S.token; S.flying = 1; S.from = a; go({ t: t().n1, f: () => setCh(2) }); fly(tr, a, tr.T + 6, 11).then(() => { if (k === S.token) { S.flying = 0; $('bar').classList.remove('on'); loopBest(tr, win); } }); } });
+  go({ t: (S.sc.mode === 'wind' ? t().n1w : t().n1), f: () => setCh(2) }, { t: t().again, cls: 'txt', f: () => { S.token++; const k = S.token; S.flying = 1; S.from = a; go({ t: (S.sc.mode === 'wind' ? t().n1w : t().n1), f: () => setCh(2) }); fly(tr, a, tr.T + 6, 11).then(() => { if (k === S.token) { S.flying = 0; $('bar').classList.remove('on'); loopBest(tr, win); } }); } });
   $('go').firstChild.focus({ preventScroll: true });
 }
 // 2. change the one thing that decides it: where you come from (wind ring and month bar: later airports, same chapter)
 function ch2(f0) {
-  head(t().c2p); S.goals = [0, 0]; S.done2 = false; S.canTap = true; S.want.L = S.want.R = 1; shades(true);
-  if (S.sc.mode !== 'from') throw new Error('chapter 2 control for ' + S.sc.mode + ' is not built yet');
-  ring(); const g = S.sc.from.some(q => q.id === f0) ? f0 : S.sc.start; S.from = null; setFrom(g, true); goals(); go(skip());
+  const WIND = S.sc.mode === 'wind'; head(WIND ? t().c2w : t().c2p); S.goals = [0, 0]; S.done2 = false; S.canTap = true; S.want.L = S.want.R = 1; shades(true);
+  if (!['from', 'wind'].includes(S.sc.mode)) throw new Error('chapter 2 control for ' + S.sc.mode + ' is not built yet');
+  ring(); const g = S.sc.from.some(q => q.id === f0) || (f0 === 'calm' && S.sc.calm) ? f0 : S.sc.start; S.from = null; setFrom(g, true); goals(); go(skip());
 }
 const fromAt = deg => { deg = (deg % 360 + 360) % 360; let best = null; for (const g of S.sc.from) for (const [lo, hi] of g.b) { const inn = lo < hi ? deg >= lo && deg < hi : deg >= lo || deg < hi; if (inn) return g.id; const d = Math.min(...[lo, hi].map(v => Math.abs(((deg - v) % 360 + 540) % 360 - 180))); if (!best || d < best.d) best = { id: g.id, d }; } return best.id; };
 const midOf = id => { const g = S.sc.from.find(q => q.id === id), [lo, hi] = g.b.reduce((a, b) => (((b[1] - b[0]) + 360) % 360 > ((a[1] - a[0]) + 360) % 360 ? b : a)); return (lo + ((hi - lo + 360) % 360) / 2) % 360; };
 function ring() {
   const R = 104, arc = (a0, a1, r) => { const p = a => [Math.sin(a / 57.2958) * r, -Math.cos(a / 57.2958) * r], [x0, y0] = p(a0), [x1, y1] = p(a1), big = ((a1 - a0 + 360) % 360) > 180 ? 1 : 0; return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${big} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
   let segs = '', labs = ''; for (const g of S.sc.from) { for (const [lo, hi] of g.b) segs += `<path class="seg" data-g="${g.id}" d="${arc(lo + 1.5, hi - 1.5, R)}"/>`; const m = midOf(g.id), x = Math.sin(m / 57.2958) * (R + 34), y = -Math.cos(m / 57.2958) * (R + 34), cy = Math.cos(m / 57.2958), base = cy > .4 ? 'text-after-edge' : cy < -.4 ? 'text-before-edge' : 'central'; labs += `<text class="gl" data-g="${g.id}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" style="text-anchor:${Math.abs(x) < 20 ? 'middle' : x > 0 ? 'start' : 'end'};dominant-baseline:${base}">${w().from[g.id]}</text>`; }
-  $('aisle').innerHTML = `<svg class="dial from live hit" viewBox="-132 -132 264 264" width="${S.ringW}" height="${S.ringW}" tabindex="0" role="slider" aria-label="${t().c2lab}"><circle class="ring" r="${R}"/>${segs}${labs}<circle class="apt" r="5"/><g id="kn"><path class="pl" d="M0 -11 l2.6 5 v5 l10 7 v3 l-10 -3 v6 l3.6 2.6 v2.2 l-6.2 -1.6 l-6.2 1.6 v-2.2 l3.6 -2.6 v-6 l-10 3 v-3 l10 -7 v-5z"/></g><circle r="${R + 30}" fill="transparent"/></svg><div class="sw" id="sw" role="group" hidden></div><div class="goals" id="goals"></div>`;
+  $('aisle').innerHTML = `<svg class="dial from live hit" viewBox="-132 -132 264 264" width="${S.ringW}" height="${S.ringW}" tabindex="0" role="slider" aria-label="${S.sc.mode === 'wind' ? t().c2wlab : t().c2lab}"><circle class="ring" r="${R}"/>${segs}${labs}<circle class="apt" r="5"/><g id="kn">${S.sc.mode === 'wind' ? '<path class="gust" d="M-8 14 v14 M0 16 v20 M8 14 v14"/><circle class="wk" r="11"/>' : '<path class="pl" d="M0 -11 l2.6 5 v5 l10 7 v3 l-10 -3 v6 l3.6 2.6 v2.2 l-6.2 -1.6 l-6.2 1.6 v-2.2 l3.6 -2.6 v-6 l-10 3 v-3 l10 -7 v-5z"/>'}</g><circle r="${R + 30}" fill="transparent"/></svg>${S.sc.calm ? `<div class="sw" id="cm"><button type="button" class="chip" data-g="calm" aria-pressed="false">${w().from.calm}</button></div>` : ''}<div class="sw" id="sw" role="group" hidden></div><div class="goals" id="goals"></div>`;
+  const cb = document.querySelector('#cm button'); if (cb) cb.onclick = () => { setFrom('calm'); knob(); };
   const sv = $('aisle').firstElementChild, set = (e, end) => { const r = sv.getBoundingClientRect(), deg = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 57.2958; S.knob = deg; setFrom(fromAt(deg)); if (end) { S.knob = null; knob(); } else knob(deg); };
   let d = false; sv.addEventListener('pointerdown', e => { d = true; sv.setPointerCapture(e.pointerId); set(e); }); sv.addEventListener('pointermove', e => d && set(e)); for (const n of ['pointerup', 'pointercancel']) sv.addEventListener(n, e => { if (d) set(e, true); d = false; });
   sv.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!k) return; e.preventDefault(); const ids = [...S.sc.from].sort((a, b) => midOf(a.id) - midOf(b.id)).map(g => g.id), i = ids.indexOf(S.from); setFrom(ids[(i + k + ids.length) % ids.length]); knob(); });
@@ -180,17 +187,17 @@ function ringNames() {
   const sv = document.querySelector('#aisle svg.dial.from'); if (!sv) return; const u = px2u(); sv.classList.remove('only');
   for (const e of sv.querySelectorAll('.gl')) e.style.fontSize = NAMEPX * u + 'px';
   const R = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right + 4 && a.right + 4 > b.left && a.top < b.bottom + 3 && a.bottom + 3 > b.top, L = [...sv.querySelectorAll('.gl')].map(R);
-  const other = [...document.querySelectorAll('#goals span, #sw:not([hidden]) button, #pL > *, #pR > *, #h, #p, #say, #go button, #wL, #wR')].map(R).filter(r => r.width > 1 && r.height > 1);
+  const other = [...document.querySelectorAll('#goals span, #sw:not([hidden]) button, #cm button, #pL > *, #pR > *, #h, #p, #say, #go button, #wL, #wR')].map(R).filter(r => r.width > 1 && r.height > 1);
   const fits = L.every((r, i) => r.left >= 6 && r.right <= Wd - 6 && !L.some((q, j) => j !== i && hit(r, q)) && !other.some(q => hit(r, q)));
   if (!fits) sv.classList.add('only'); centreName();
 }
 function centreName() {
   const sv = document.querySelector('#aisle svg.dial.from'); if (!sv) return; let t = sv.querySelector('.rn'); if (!sv.classList.contains('only')) { t?.remove(); return; }
   if (!t) { t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'rn'); sv.querySelector('.apt').after(t); }
-  const u = px2u(), name = w().from[S.from] || '', fs = NAMEPX * u; t.style.fontSize = fs + 'px'; t.textContent = name; t.setAttribute('x', 0); t.setAttribute('y', 34);
-  const room = 2 * Math.sqrt(104 * 104 - 46 * 46) - 24; if (t.getComputedTextLength() > room) { const sp = [...name].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0).sort((x, y) => Math.abs(x - name.length / 2) - Math.abs(y - name.length / 2))[0], m = /^(.+?[,、，])\s*(.+)$/.exec(name) || (sp ? [null, name.slice(0, sp), name.slice(sp + 1)] : [null, name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))]); t.textContent = ''; [m[1], m[2]].forEach((x, i) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('x', 0); s.setAttribute('y', 26 + i * fs * 1.15); s.textContent = x; t.append(s); }); }
+  let name = (w().fromC || w().from)[S.from] || ''; const u = px2u(), fs = NAMEPX * u; t.style.fontSize = fs + 'px'; t.textContent = name; t.setAttribute('x', 0); t.setAttribute('y', 34);
+  const room = 2 * Math.sqrt(104 * 104 - 46 * 46) - 24; if (t.getComputedTextLength() > room && w().fromC) { name = w().from[S.from] || name; t.textContent = name; } if (t.getComputedTextLength() > room) { const sp = [...name].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0).sort((x, y) => Math.abs(x - name.length / 2) - Math.abs(y - name.length / 2))[0], m = /^(.+?[,、，])\s*(.+)$/.exec(name) || (sp ? [null, name.slice(0, sp), name.slice(sp + 1)] : [null, name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))]); t.textContent = ''; [m[1], m[2]].forEach((x, i) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('x', 0); s.setAttribute('y', 26 + i * fs * 1.15); s.textContent = x; t.append(s); }); }
 }
-function knob(deg) { const a = deg ?? midOf(S.from), g = $('kn'); if (!g) return; g.setAttribute('transform', `rotate(${a}) translate(0 -104) rotate(180)`); for (const e of document.querySelectorAll('#aisle [data-g]')) e.classList.toggle('on', e.dataset.g === S.from); const sv = g.ownerSVGElement; sv.setAttribute('aria-valuetext', w().from[S.from]); centreName(); }
+function knob(deg) { const g = $('kn'); if (!g) return; const calm = S.from === 'calm' && deg == null, a = calm ? 0 : deg ?? midOf(S.from); g.style.display = calm ? 'none' : ''; g.setAttribute('transform', S.sc.mode === 'wind' ? `rotate(${a}) translate(0 -104)` : `rotate(${a}) translate(0 -104) rotate(180)`); document.querySelector('#cm button')?.setAttribute('aria-pressed', String(S.from === 'calm')); for (const e of document.querySelectorAll('#aisle [data-g]')) e.classList.toggle('on', e.dataset.g === S.from); const sv = g.ownerSVGElement; sv.setAttribute('aria-valuetext', (w().fromC || w().from)[S.from]); centreName(); }
 // a place where both sides happen often: the majority side flies first; two small buttons swap to the other real flight, and a goal counts only for the side actually watched
 const goalSide = q => (/^([LR]) /.exec(q.test) || [])[1];   // N (neither side) and E (nearly even) count for either side
 function setFrom(g, init) {
@@ -210,7 +217,7 @@ function goals() { const e = $('goals'); if (!e) return; if (S.goals[0] && S.goa
 // 3. book one seat for 100 real flights; take-off is a second, optional try
 function ch3() { book('A'); }
 function book(k) {
-  S.kind = k; S.pick = null; S.want.L = S.want.R = 0; S.canTap = false; head(k === 'A' ? t().c3p : fmt(t().c3d, { city: w().city })); say(''); go(k === 'A' ? skip() : null);
+  S.kind = k; S.pick = null; S.want.L = S.want.R = 0; S.canTap = false; head(k === 'A' ? (S.sc.mode === 'wind' ? t().c3w : t().c3p) : fmt(t().c3d, { city: w().city })); say(''); go(k === 'A' ? skip() : null);
   plates(s => `${seatPlate(s)}<span class="pc" id="pc${s}"></span><div class="pile ${s}"></div>`); const tr = k === 'A' ? trk('A.' + S.sc.start) : trk('D.any'); S.tr = tr; S.sec = k === 'A' ? Math.max(0, tr.T - 200) : 40; snapGaze(); S.choose = s => booked(k, s);
 }
 async function booked(k, s) {
@@ -238,7 +245,7 @@ async function saveCard() {
   track('save_card', [AP]); const n = S.sc.num['A.any'], tr = trk('A.' + S.sc.start), side = tr.side, K = document.createElement('canvas'); K.width = 1200; K.height = 1500; const x = K.getContext('2d'), dk = isDark(), ink = dk ? '#e9eef4' : '#1f2a36', soft = dk ? '#a3b0bf' : '#4b5968';
   x.fillStyle = dk ? '#10141b' : '#e4e9ee'; x.fillRect(0, 0, 1200, 1500); const font = (q, s) => `${q} ${s}px Figtree,"PingFang SC","Noto Sans SC",sans-serif`; try { await document.fonts.load(font(300, 40)); } catch { }
   const W = 620, H = 860, off = document.createElement('canvas');
-  if (world?.ready) { const keep = [cv.width, cv.height], os = S.sec, m = E.best(tr, S.sc.sight, side); S.sec = m; S.tr = tr; snapGaze(); const p = E.pose(tr, m, el()), lk = S.look[side], cam = seatCamera(p, side, lk.yaw, lk.tilt, lk.fov, W / H, WING.wy); cv.width = W; cv.height = H; world.draw(cam, [0, 0, W, H], env(), { wing: WING }); off.width = W; off.height = H; off.getContext('2d').drawImage(cv, 0, 0); cv.width = keep[0]; cv.height = keep[1]; S.sec = os; resize(); }
+  if (world?.ready) { const keep = [cv.width, cv.height], os = S.sec, m = bestAt(tr, side); S.sec = m; S.tr = tr; snapGaze(); const p = E.pose(tr, m, el()), lk = S.look[side], cam = seatCamera(p, side, lk.yaw, lk.tilt, lk.fov, W / H, WING.wy); cv.width = W; cv.height = H; world.draw(cam, [0, 0, W, H], env(), { wing: WING }); off.width = W; off.height = H; off.getContext('2d').drawImage(cv, 0, 0); cv.width = keep[0]; cv.height = keep[1]; S.sec = os; resize(); }
   const bx = 70, by = 200, rr = (px, py, ww, hh, r) => { x.beginPath(); x.roundRect(px, py, ww, hh, r); }; rr(bx - 26, by - 26, W * .78 + 52, H * .78 + 52, 235); x.fillStyle = dk ? '#1c232d' : '#f2f4f6'; x.fill(); rr(bx, by, W * .78, H * .78, 210); x.save(); x.clip(); if (off.width) x.drawImage(off, bx, by, W * .78, H * .78); else { x.fillStyle = '#8fb0cc'; x.fill(); } x.restore(); x.lineWidth = 10; x.strokeStyle = '#f0a93a'; rr(bx, by, W * .78, H * .78, 210); x.stroke();
   const wrap = (s, px, py, mw, lh) => { const ch = lang === 'zh' ? [...s] : s.split(/(?<= )/); let l = ''; for (const c of ch) { if (x.measureText(l + c).width > mw && l) { x.fillText(l, px, py); py += lh; l = c; } else l += c; } x.fillText(l, px, py); return py + lh; };
   x.fillStyle = soft; x.font = font(400, 30); x.fillText(t().card, 70, 110); x.textAlign = 'right'; x.fillText(w().city, 1130, 110); x.textAlign = 'left';

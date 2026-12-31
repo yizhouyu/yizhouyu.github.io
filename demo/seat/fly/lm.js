@@ -43,6 +43,14 @@ export function landmarkMesh(L) {
       for (let i = 0; i < 10; i++) for (let j = 0; j < L[i].length; j++) { const q = (j + 1) % L[i].length, A = L[i][j], B = L[i][q], C = L[i + 1][q], E = L[i + 1][j]; quad(f(A[0], A[1], z0 + A[2]), f(B[0], B[1], z0 + B[2]), f(C[0], C[1], z0 + C[2]), f(E[0], E[1], z0 + E[2]), k); }
       beam(f, [-D * .55, z0 + H * .55], [-D * .5, z0 + m.top], 1.6, k); box(f, -D - 10, D * .6, -W * .45, W * .45, z0 - 2, z0 + 6, [.8, .78, .72, .3]); }
     if (m.ty === 'frame') { const W = m.wid, H = m.top, c = 22, d = 12; box(f, -W / 2, -W / 2 + c, -d, d, z0, z0 + H, k); box(f, W / 2 - c, W / 2, -d, d, z0, z0 + H, k); box(f, -W / 2, W / 2, -d, d, z0 + H - 26, z0 + H, k); }
+    if (m.ty === 'arch') { const S = m.span, T = m.top, D = m.deck, W = m.w, n = 24, lo = s => (T - 18) * (1 - (2 * s / S) ** 2), up = s => D + 15 + (T - D - 15) * (1 - (2 * s / S) ** 2);
+      for (const t of [-W * .3, W * .3]) for (let i = 0; i < n; i++) { const a = -S / 2 + S * i / n, b = -S / 2 + S * (i + 1) / n; beam(f, [a, lo(a)], [b, lo(b)], 2.6, k, t); beam(f, [a, up(a)], [b, up(b)], 1.8, k, t); beam(f, [a, lo(a)], [a, up(a)], .9, k, t); beam(f, [a, lo(a)], [b, up(b)], .6, k, t); if (lo(a) > D + 4) beam(f, [a, D], [a + .01, lo(a)], .4, k, t); }
+      for (let i = 0; i <= n; i += 2) { const a = -S / 2 + S * i / n; box(f, a - .8, a + .8, -W * .3, W * .3, up(a) - 1, up(a) + 1, k); }
+      deckRun(f, -S / 2 - 420, S / 2 + 420, () => D, W, k, 3); const pk = [.78, .74, .64, .25]; for (const e of [-1, 1]) { const a = e * S / 2, b = a + e * 46; box(f, Math.min(a, b), Math.max(a, b), -W / 2 - 3, -W / 2 + 10, 0, m.pyl, pk); box(f, Math.min(a, b), Math.max(a, b), W / 2 - 10, W / 2 + 3, 0, m.pyl, pk); } }
+    if (m.ty === 'opera') { const L = m.len, H = m.top, base = 12, pk = [.72, .62, .52, .2]; box(f, -L / 2, L / 2, -60, 60, z0 - 2, z0 + base, pk);
+      const shell = (s0, t0, h, len, wd) => { const A = [s0, t0, z0 + base + h], N = 8, front = [], back = []; for (let j = 0; j <= N; j++) { const u = j / N * 2 - 1; front.push([s0 + len * (1 - .25 * u * u), t0 + u * wd / 2, z0 + base]); back.push([s0 - len * .3, t0 + u * wd * .32, z0 + base]); }
+        for (let j = 0; j < N; j++) { tri(f(...A), f(...front[j]), f(...front[j + 1]), k); tri(f(...A), f(...back[j + 1]), f(...back[j]), k); } tri(f(...A), f(...front[0]), f(...back[0]), k); tri(f(...A), f(...back[N]), f(...front[N]), k); };
+      for (const [t0, hs] of [[-26, [H, H * .84, H * .66, H * .46]], [26, [H * .92, H * .77, H * .6, H * .42]]]) hs.forEach((h, i) => shell(-62 + i * 34, t0, h - base, 38 - i * 4, 44 - i * 4)); shell(-L / 2 + 10, 0, H * .35, 22, 26); }
     if (m.ty === 'column') lathe(m.x, m.y, [[m.r * 1.6, z0], [m.r * 1.6, z0 + 6], [m.r, z0 + 7], [m.r * .96, z0 + m.top - 6], [m.r * 1.08, z0 + m.top - 4], [m.r * .7, z0 + m.top]], k, 14);
   }
   return new Float32Array(o);
