@@ -1,7 +1,7 @@
 // The lifelike sitters: skin lit by the same three studio lights as the stone busts (baked per vertex, the light spread under the
 // skin, red farthest), pores and fine lines from a small tiling texture made here, eyes as separate eyeballs (sclera, iris seen
 // through the cornea, the window reflected in it), hair, brows and lashes as strands. Everything is drawn into the page's canvas.
-import { mul, translate, ident } from './optics.js?v=f22f627f'; import { unpack, unLod } from './mz.js?v=f22f627f';
+import { mul, translate, ident } from './optics.js?v=93a5c805'; import { unpack, unLod } from './mz.js?v=93a5c805';
 
 const KEY = rect([-1280, 750, 260], [0, -20, 0], 700, 1100);   // as build/real/bake.py
 const FILL = rect([1100, 100, 1300], [0, -50, 0], 1400, 1600);
@@ -278,7 +278,8 @@ void main(){
  // which hairs grow where it thins: a random number per small cell (the texture's tone channel is averaged away by the mip levels,
  // which made the thinning a hard line)
  float r1=h12(floor(pq*1.4/ftile)),r2=h12(floor(pq*3.6/ftile)+17.);
- float hgt=max(a.r*(.65+.35*a.g)*step(r1,dn),b.r*(.7+.3*b.g)*.92*step(r2,dn));float al=smoothstep(k*.98,k*.98+.05,hgt);
+ // (fedge, a soft hairline: no thinning cells, which read as crumbs where the scalp shows; the hairs fade by the density instead)
+ float fs=step(.001,fedge);float hgt=max(a.r*(.65+.35*a.g)*max(step(r1,dn),fs),b.r*(.7+.3*b.g)*.92*max(step(r2,dn),fs));float al=smoothstep(k*.98,k*.98+.05,hgt)*mix(1.,smoothstep(.0,.85,dn),fs);
  // too small for single hairs (the fine layer's mip level above ~1): the share of the area its hairs cover at this height instead
  // (a short cut with every shell drawn too, once its thinning cells are under 2-3 px (the group): there they made the hairline a row of hard
  // pixels; nearer, the single hairs are what makes it look like hair)
