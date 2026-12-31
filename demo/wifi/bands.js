@@ -1,8 +1,8 @@
 // 2.4 or 5 GHz? Six small things to do. Both bands are computed at the same time: the 5 GHz one by A.eng, the 2.4 GHz one by A.eng2.
-import * as P from "./physics.js";
-import { clone, PLANS, raster } from "./plans.js";
-import { toView, PAPER, INK } from "./ink.js";
-import { share, in1000 } from "./chapters.js";
+import * as P from "./physics.js?v=e4f19c6a";
+import { clone, PLANS, raster } from "./plans.js?v=e4f19c6a";
+import { toView, PAPER, INK } from "./ink.js?v=e4f19c6a";
+import { share, in1000 } from "./chapters.js?v=e4f19c6a";
 
 export const STEPS_N = 6, WALL_SET = ["drywall", "glass", "brick", "concrete", "door"], WIDTHS = [20, 40, 80, 160];
 export const LANES = { 20: 234, 40: 468, 80: 980, 160: 1960 };                   // Wi-Fi 6 data sub-carriers

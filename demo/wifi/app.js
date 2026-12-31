@@ -1,16 +1,16 @@
-import * as P from "./physics.js";
-import { PLANS, clone, raster, findRooms, encodePlan, decodePlan, wallRect, gapRect, fill, fillMirror, crossings, mirrorEnds, rg } from "./plans.js";
-import { Engine } from "./engine.js";
-import { drawInk, toView, toPlan, circlePath, arrowPath, PAPER, INK } from "./ink.js";
-import { SCENES, MATS, HAND, share, in1000, farther } from "./chapters.js";
-import { findBest, findPair, quickBest, roomLevels, coarseRooms, weakestOf, standable, nearest, reached } from "./search.js";
-import { picture, waves, whyPrint } from "./picture.js";
-import { createEditor } from "./editor.js";
-import { createBands, STEPS_N } from "./bands.js";
-import { ORDER, OPENERS } from "./homes.js";
-import { GOALS } from "./goals.js";
-import { T } from "./i18n.js";
-import { start, track, once, first, reached as reachedEnd } from "./track.js";
+import * as P from "./physics.js?v=e4f19c6a";
+import { PLANS, clone, raster, findRooms, encodePlan, decodePlan, wallRect, gapRect, fill, fillMirror, crossings, mirrorEnds, rg } from "./plans.js?v=e4f19c6a";
+import { Engine } from "./engine.js?v=e4f19c6a";
+import { drawInk, toView, toPlan, circlePath, arrowPath, PAPER, INK } from "./ink.js?v=e4f19c6a";
+import { SCENES, MATS, HAND, share, in1000, farther } from "./chapters.js?v=e4f19c6a";
+import { findBest, findPair, quickBest, roomLevels, coarseRooms, weakestOf, standable, nearest, reached } from "./search.js?v=e4f19c6a";
+import { picture, waves, whyPrint } from "./picture.js?v=e4f19c6a";
+import { createEditor } from "./editor.js?v=e4f19c6a";
+import { createBands, STEPS_N } from "./bands.js?v=e4f19c6a";
+import { ORDER, OPENERS } from "./homes.js?v=e4f19c6a";
+import { GOALS } from "./goals.js?v=e4f19c6a";
+import { T } from "./i18n.js?v=e4f19c6a";
+import { start, track, once, first, reached as reachedEnd } from "./track.js?v=e4f19c6a";
 
 const $ = (id) => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const store = { get: (k) => { try { return localStorage.getItem("wifi-" + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("wifi-" + k, v); } catch { /* private mode */ } } };
@@ -117,12 +117,12 @@ function panel() {
     const n = S.stage === EXTRA ? 4 : FLOW[FLOW.indexOf(S.stage) + 1]; if (S.stage === 3 && dn) A.append(btn("text", t.extra, () => go(EXTRA), "extra2")); if (dn) A.append(btn("solid", n === 6 ? t.toHome : t.next, () => go(n), "next")); else A.append(btn("text", t.later, () => go(n), "skip"));
     return;
   }
-  if (S.second) { const k = S.vals.length ? weakestOf(S, S.vals) : -1, c = counted(), nd = need(), all = c.length && S.vals.length && c.every((r) => P.bars(S.vals[r.index]) >= nd); $("ask").textContent = t.twoH; say(all ? t.twoAll(c.length, nd) : k >= 0 ? t.twoT(roomName(S.rooms[k]), t.bars(shown(S.vals[k]))) : "", 1); X.append(el("p", "fine", t.twoP)); A.append(btn("solid", t.oneAgain, () => { S.second = null; S.vals2 = []; S.held = []; words(); layout(); saveHash(); }, "one"), btn("line", t.save, keep, "keep")); readout(); return; }
+  if (S.second) { const k = S.vals.length ? weakestOf(S, S.vals) : -1, c = counted(), nd = need(), vd = video(), all = c.length && S.vals.length && c.every((r) => fine_(r.index)), one = oneCan(nd, vd); $("ask").textContent = t.twoH; say(all ? (vd ? t.twoAllV(c.length) : t.twoAll(c.length, nd)) + (one === true ? t.oneToo : one === false ? t.oneNot : "") : k >= 0 ? t.twoT(roomName(S.rooms[k]), t.bars(shown(S.vals[k]))) : "", 1); X.append(el("p", "fine", t.twoP)); A.append(btn("solid", t.oneAgain, () => { S.second = null; S.vals2 = []; S.held = []; words(); layout(); saveHash(); }, "one"), btn("line", t.save, keep, "keep")); readout(); return; }
   const a = S.answer;
   if (a) { answerPanel(a); return; }
   const nC = counted().length; say(S.bandNote ? S.bandNote : S.sent ? t.sent : S.did ? (video() ? t.didV(nC) : t.did(nC, need())) : S.allOk && !S.moves ? t.already(nC, need()) : S.stage === 0 || S.planId !== "onebed" || S.moves ? (video() ? t.sayV(weakNow() >= 0 && ready() && P.grade(mEff(weakNow())) < 3 ? roomName(S.rooms[weakNow()]) : "") : possible() ? t.ch[0].say(nC, need()) : t.hard(nC)) : ch.say, S.did); if (S.stage === 6 && !S.did && (S.planId !== "onebed" || S.sent)) $("ask").textContent = planName();
   if (counted().length && (S.moves || S.did || S.sent || S.stage === 6)) A.append(btn(S.did ? "solid" : "line", S.did ? t.compare : t.best, search, "best"));
-  if (S.stage === 0) { A.append(btn("text", t.why5, () => goBand(S.bandK || 1), "why5")); } else { A.append(btn("line", t.drawMine, () => { loadPlan("own"); S.planId = "custom"; S.mineId = null; editor.open(true); }, "drawmine"), btn("text", t.edit, () => editor.open(), "edit")); homesGrid($("more")); }
+  if (MANUAL2.includes(S.planId) && !S.dual && S.mode === "play") A.append(btn("line", t.second, addHere, "second")); if (S.stage === 0) { A.append(btn("text", t.why5, () => goBand(S.bandK || 1), "why5")); } else { A.append(btn("line", t.drawMine, () => { loadPlan("own"); S.planId = "custom"; S.mineId = null; editor.open(true); }, "drawmine"), btn("text", t.edit, () => editor.open(), "edit")); homesGrid($("more")); }
   readout();
 }
 function answerPanel(a) {
@@ -138,10 +138,15 @@ function answerPanel(a) {
   if (!a.won && a.mine.snap) { const f = el("div", "two"), G = [["before", a.mine], ["after", a.top]].map(([w, at]) => { const hits = crossings(eng.ids, eng.nx, eng.ny, eng.dx, at.at, r1.at).map((h) => ({ ...h, m: h.id === 6 ? "metal" : P.WALL_BY_ID[h.id] })), d = Math.max(.3, Math.hypot(at.at[0] - r1.at[0], at.at[1] - r1.at[1])); return { w, at, hits, d, loss: 20 * Math.log10(d) + hits.reduce((q, h) => q + (h.m === "metal" ? 60 : -10 * Math.log10(share(h.m, S.band))), 0) }; }), odd = G[1].loss > G[0].loss - 1;
     for (const o of G) { const g = el("figure"), straight = !(odd && o.w === "after"); g.append(whyPrint(api, o.at.snap, o.at.at, r1, straight ? o.hits : null, portrait ? 84 : 150)); const cap = el("figcaption"), cnt = {}; o.hits.forEach((h) => cnt[h.m] = (cnt[h.m] || 0) + 1); const list = ["metal", "concrete", "brick", "drywall", "glass", "door"].filter((m) => cnt[m]).map((m) => t.crosses(cnt[m], m)); cap.append(el("b", "", t[o.w]), document.createTextNode(straight ? t.dist(o.d.toFixed(1)) + (list.length ? t.inway(join(list)) : t.nothing) : t.dist(o.d.toFixed(1)) + (lang === "zh" ? t.bounce : t.bounce.toLowerCase()))); g.append(cap); f.append(g); } X.append(f); }
   if (!a.won) { const p = el("p", "fine", a.byCount ? "" : t.pct(a.pct)); X.append(p); }
-  const also = el("div"); also.id = "also"; X.append(also); alsoPanel(); if (!S.second && (a.maps || known()) && P.bars(a.top.lo) < 3) A.append(btn("solid", t.second, addSecond, "second")); if (S.stage === 0) A.append(btn("line", t.why5, () => goBand(S.bandK || 1), "why5")); A.append(btn(S.stage === 0 ? "line" : "solid", t.save, keep, "keep"));
+  const also = el("div"); also.id = "also"; X.append(also); alsoPanel(); if (!S.second && (a.maps || known()) && P.bars(a.top.lo) < 3) A.append(btn("solid", t.second, addSecond, "second")); else if (!S.second && MANUAL2.includes(S.planId) && doorsAsBuilt()) A.append(btn("line", t.second, addHere, "second")); if (S.stage === 0) A.append(btn("line", t.why5, () => goBand(S.bandK || 1), "why5")); A.append(btn(S.stage === 0 ? "line" : "solid", t.save, keep, "keep"));
   const row = el("div", "row"); if (!a.won) row.append(btn("text", a.at === "best" ? t.backYou : t.toBest, () => { const to = a.at === "best" ? a.you : a.best; a.at = a.at === "best" ? "you" : "best"; glideTo(to); panel(); }, "swap")); row.append(btn("text", t.again, search, "best")); A.append(row); if (S.stage === 6) { A.append(btn("text", t.edit, () => editor.open(), "edit")); homesGrid($("more")); }
   readout();
 }
+// can one router, at its best place, do it too? From the worked-out best spot of this home (goals.js, tests/brute.mjs); null when it was not worked out (own homes, doors changed): then the page says nothing about one router
+function oneCan(nd, vd) { const g = known(); if (!g) return null; return vd ? P.grade(P.mbps(g[0], S.band)) >= 3 : P.bars(g[0]) >= nd; }
+// a second router put down by hand (homes where one router is enough, so the page does not search for a pair): in the weakest room, then drag either
+const MANUAL2 = ["concrete"];
+function addHere() { if (S.searching || S.second || !S.rooms.length) return; track("add_router", { step: "s" + S.stage }, ["s" + S.stage]); stopAlso(); S.dual = null; S.glide = null; const k = S.vals.length ? weakestOf(S, S.vals) : -1, r = S.rooms[k >= 0 ? k : 0], q = nearest(S, ...r.at); if (!q) return; S.answer = null; S.second = q; S.held = []; sync2(true); wake(); makeTags(); words(); layout(); pencil(); saveHash(); }
 function freeLine() { const a = S.answer; if (a && a.byCount) { const nn = reached(S, S.vals, 3); $("ask").textContent = nn > a.top.n ? t.won : t.freeH; say(t.countFree(nn, a.rooms, a.top.n), 1); return; } const k = S.vals.length ? weakestOf(S, S.vals) : -1; if (!a || k < 0) return; const m = P.mbps(S.vals[k], S.band), q = Math.round(100 * m / Math.max(a.mB, .1)), n = roomName(S.rooms[k]); if (q > 102 && !S.glide && standable(S, ...S.router)) { a.mB = m; a.best = [...S.router]; a.beaten = 1; pencil(); cheer(); } $("ask").textContent = a.beaten && q >= 99 ? t.beatH : q >= 100 ? t.won : t.freeH; say(t.freeT(lang === "zh" && /\d$/.test(n) ? n + " " : n, t.bars(barsAt(k, S.vals[k], S.band, rb(k))), q < 1 ? "<1" : Math.min(q, 100)), 1); }
 // a red tick, drawn by hand over the print
 function cheer() { const e = $("tick"); e.innerHTML = ""; const w = Math.min(box.w, box.h) * .42, x = box.w / 2, y = box.h / 2; e.setAttribute("viewBox", `0 0 ${box.w} ${box.h}`); const d = `M${x - w * .42} ${y + w * .02}Q${x - w * .24} ${y + w * .14} ${x - w * .12} ${y + w * .36}Q${x + w * .06} ${y - w * .16} ${x + w * .5} ${y - w * .42}`; e.innerHTML = `<path d="${d}" pathLength="1"/>`; e.classList.remove("go"); void e.getBoundingClientRect(); e.classList.add("go"); }
@@ -256,7 +261,7 @@ function tagNumbers() { const k = weakNow(), rd = ready(), du = both2(); S.rooms
 function spotFor(r, i, w, h) {
   const G = rg(), k = V.k, hw = (portrait ? h : w) / 2 / k + .05, hh = (portrait ? w : h) / 2 / k + .04, in_ = (x, y) => S.map[Math.floor(y / G) * Math.round(P.W / G) + Math.floor(x / G)] === i; let best = null, bd = 1e9;
   for (let ox = 0; ox <= 2.2; ox += .2) for (const sx of ox ? [1, -1] : [1]) for (let oy = 0; oy <= 1.8; oy += .2) for (const sy of oy ? [1, -1] : [1]) { const x = r.at[0] + ox * sx, y = r.at[1] + oy * sy, d = Math.hypot(ox, oy); if (d >= bd) continue; if (![[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]].every(([a, b]) => in_(x + a * hw, y + b * hh))) continue;
-    const hitR = ([X, Y], rx, ry) => Math.abs(X - x) < hw + rx && Math.abs(Y - y) < hh + ry; if (hitR(S.phone, (portrait ? 24 : 18) / k, (portrait ? 18 : 24) / k) || hitR(S.router, 27 / k, 27 / k)) continue; const [a, b] = toView(...S.phone, V), sgn = a > box.w * .72 ? -1 : 1, mid = toPlan(a + sgn * 54, b, V); if (hitR(mid, (portrait ? 12 : 42) / k, (portrait ? 42 : 12) / k)) continue;
+    const hitR = ([X, Y], rx, ry) => Math.abs(X - x) < hw + rx && Math.abs(Y - y) < hh + ry; if (hitR(S.phone, (portrait ? 24 : 18) / k, (portrait ? 18 : 24) / k) || hitR(S.router, 27 / k, 27 / k) || (S.second && free() && hitR(S.second, 27 / k, 27 / k))) continue; const [a, b] = toView(...S.phone, V), sgn = a > box.w * .72 ? -1 : 1, mid = toPlan(a + sgn * 54, b, V); if (hitR(mid, (portrait ? 12 : 42) / k, (portrait ? 42 : 12) / k)) continue;
     if (whole5() && S.sc.k === 1) { const [lx, ly] = toView(x, y, V), L = bands.loupeBox(); if (lx + w / 2 > L.x - 6 && lx - w / 2 < L.x + L.w * 2 + 6 && ly + h / 2 > L.y - 6 && ly - h / 2 < L.y + L.h + 16) continue; }
     if (S.plan.feats.some((f) => f.k === "door" && (() => { const s = f.s || 1, cx = f.o === "h" ? f.x : f.x + s * f.w / 2, cy = f.o === "h" ? f.y + s * f.w / 2 : f.y; return hitR([cx, cy], f.w / 2, f.w / 2); })())) continue; bd = d; best = [x, y]; }
   return best;
@@ -269,7 +274,7 @@ function place(all) {
   const [a, b] = toView(...S.phone, V), shown = (X, Y) => X > -4 && Y > -4 && X < box.w + 4 && Y < box.h + 4 ? "" : "none"; $("router").style.display = shown(x, y); $("phone").style.display = shown(a, b); at($("phone"), a, b - (S.stage === 4 ? 40 : 0), $("phone").offsetWidth || 28, $("phone").offsetHeight || 44); $("phone").classList.toggle("flip", a > box.w * .72);
   const Lb = eng ? eng.labels : new Float32Array(48); if (all) Lb.fill(0);
   S.rooms.forEach((r, i) => { const e = tags[i]; if (!e) return; if (all) { e._w = e.offsetWidth; e._h = e.offsetHeight; if (!drag && !S.glide && S.mode === "play") e._at = e._w ? spotFor(r, i, e._w, e._h) : null; if (S.mode !== "play") e._at = null; } const [X, Y] = toView(...(e._at || r.at), V); if (all) { e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`; }
-    const near = (px, py, w, h) => Math.abs(px - X) < e._w / 2 + w && Math.abs(py - Y) < e._h / 2 + h, hush = S.mode !== "edit" && !S.searching && (near(x, y, 22, 24) || near(a, b, 16, 22)); e.classList.toggle("hush", hush); if (S.mode !== "edit") e.style.visibility = (!r.counted || (whole5() && S.sc.k === 1)) && e._w && !e._at && !S.searching ? "hidden" : ""; else e.style.visibility = ""; if (i < 12) Lb.set(hush || !e._w || e.style.visibility ? [0, 0, 0, 0] : [X * dpr, Y * dpr, e._w / 2 * dpr, e._h / 2 * dpr], i * 4); });
+    const near = (px, py, w, h) => Math.abs(px - X) < e._w / 2 + w && Math.abs(py - Y) < e._h / 2 + h, s2 = S.second && free() ? toView(...S.second, V) : null, hush = S.mode !== "edit" && !S.searching && (near(x, y, 22, 24) || near(a, b, 16, 22) || (s2 && near(s2[0], s2[1], 22, 24))); e.classList.toggle("hush", hush); if (S.mode !== "edit") e.style.visibility = (!r.counted || (whole5() && S.sc.k === 1)) && e._w && !e._at && !S.searching ? "hidden" : ""; else e.style.visibility = ""; if (i < 12) Lb.set(hush || !e._w || e.style.visibility ? [0, 0, 0, 0] : [X * dpr, Y * dpr, e._w / 2 * dpr, e._h / 2 * dpr], i * 4); });
   if (tags.extra) { const [X, Y] = toView(...tags.extra.dataset.at.split(",").map(Number), V); tags.extra.style.transform = `translate(${X}px,${Y}px) translate(-50%,-50%)`; tags.extra.classList.toggle("hush", Math.hypot(X - x, Y - y) < 40); if (S.rooms.length < 12) Lb.set(tags.extra.classList.contains("hush") ? [0, 0, 0, 0] : [X * dpr, Y * dpr, tags.extra.offsetWidth / 2 * dpr, 5 * dpr], 11 * 4); }
   document.querySelectorAll(".thing").forEach((e) => { const q = thingAt(e.dataset.k); if (q) { const [X, Y] = toView(...q, V); e.style.transform = `translate(${X}px,${Y}px)`; } });
   editor && editor.place();
@@ -362,7 +367,7 @@ function bind() {
   for (const n of ["touchstart", "touchmove"]) E.addEventListener(n, (e) => { if (e.target.closest("#unzoom") || !e.cancelable) return; if (e.touches.length > 1 || pinch || (n === "touchmove" ? drag && drag.what !== "tap" && drag.what !== "wall" || S.mode === "edit" : grip(tl(e.touches[0])))) e.preventDefault(); }, { passive: false }); // the page scrolls under a finger that holds nothing
   E.addEventListener("gesturestart", (e) => e.preventDefault());
   const up = (e) => { ptrs.delete(e.pointerId); if (e.type === "pointercancel" && pinch && !ptrs.size) pinch = null; if (pinch) { if (ptrs.size < 2) pinch = null; return; } if (S.mode === "edit") return editor.up(e, local(e)); if (!drag || e.pointerId !== drag.id) return; const D = drag; drag = null; E.classList.remove("grabbing", "r"); if (e.type === "pointerup" && (D.what === "wall" || D.what === "bwall") && !D.moved) whole5() ? S.sc.k === 2 && bands.nextWall() : tapWall(); if (e.type === "pointerup" && D.what === "windows" && !D.moved) { const i = bands.windowAt(...pos(e)); if (i >= 0) bands.toggle(i); } if (D.what === "divider" && S.sc) S.sc.moved = 1; if (D.what === "tap" && !D.door && !D.moved && e.type === "pointerup" && performance.now() - D.t < 600) { const z = inView(local(e)); if (eng) { eng.ramp0 = eng.n; eng.flash = .8; } S.router = z; if (eng) eng.src = z; touched(); wake(); place(false); settleRouter(); }
-    if ((D.what === "router" || D.what === "second") && (D.moved || !D.door) && e.type === "pointerup") settleRouter();
+    if ((D.what === "router" || D.what === "second") && (D.moved || !D.door) && e.type === "pointerup") settleRouter(D.what);
     if (D.door && !D.moved && e.type === "pointerup") { D.door.open = D.door.open ? 0 : 1; if (S.answer) { S.answer = null; panel(); pencil(); } setWalls(); stopAlso(); ink(); } if (S.moved && !S.sc) { S.moved = null; roomsNow(); words(); } place(true); saveHash(); };
   E.addEventListener("pointerup", up); E.addEventListener("pointercancel", up);
   E.addEventListener("wheel", (e) => { if (!canZoom() || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); zoomTo(S.view.w * Math.exp(e.deltaY * .006), local(e), ...pos(e)); }, { passive: false });
@@ -390,7 +395,7 @@ function moveTo(p) {
   else { moveThing(/\d$/.test(w) ? w : w + "0", q); touched(); }
 }
 // a router stands along a wall: on letting go it slides to the nearest place where it can
-function settleRouter() { if (free() && !S.answer && !S.second && S.moves && S.mode === "play" && !$("best")) panel(); if (!free() || !S.rooms.length || S.mode !== "play" || S.searching) return; const n = nearest(S, ...S.router); if (n && Math.hypot(n[0] - S.router[0], n[1] - S.router[1]) > .05) { glideTo(n, 380); snapNote(); } if (S.second) { const q = nearest(S, ...S.second); if (q) { S.second = q; if (eng2) eng2.src = q; wake(); } } }
+function settleRouter(which = "router") { if (free() && !S.answer && !S.second && S.moves && S.mode === "play" && !$("best")) panel(); if (!free() || !S.rooms.length || S.mode !== "play" || S.searching) return; const n = which === "router" && nearest(S, ...S.router); if (n && Math.hypot(n[0] - S.router[0], n[1] - S.router[1]) > .05) { glideTo(n, 380); snapNote(); } if (S.second && which === "second") { /* only the router that was let go settles; the other stays where it is (also in the metal box) */ const q = nearest(S, ...S.second); if (q) { S.second = q; if (eng2) eng2.src = q; wake(); } } }
 let snapT = 0; function snapNote() { if (S.snapped > 1) return; S.snapped = (S.snapped || 0) + 1; const e = $("note"); e.textContent = t.snap; e.classList.add("on"); clearTimeout(snapT); snapT = setTimeout(() => e.classList.remove("on"), 2600); }
 function glideTo(to, dur = 900) { S.glide = { from: [...S.router], to: [...to], t0: performance.now(), dur: calm ? 1 : dur }; }
 function glide(now) { const G = S.glide, k = Math.min(1, (now - G.t0) / G.dur), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; S.router = [G.from[0] + (G.to[0] - G.from[0]) * e, G.from[1] + (G.to[1] - G.from[1]) * e]; wake(); place(false); if (k >= 1) { S.glide = null; saveHash(); } }
