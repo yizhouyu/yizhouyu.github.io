@@ -100,3 +100,13 @@ h1{font-size:clamp(28px,3.4vw,38px)}
 @media (max-width:760px){.cabin.q{grid-template-columns:minmax(0,1fr);grid-template-areas:"ql" "opts" "seg" "ans" "wins" "why" "also" "see"}.ans{margin-top:14px}.q .wins{margin-top:10px}}
 @media (max-width:600px){h1{font-size:23px;line-height:1.18;margin-bottom:12px}.crumbs{margin-bottom:6px}main{padding-top:10px}.cabin.q{margin-top:14px;padding:14px 12px 16px}.ql{font-size:16px;margin-bottom:8px}.opt{min-height:44px;padding:5px 12px;font-size:15px}.opt small{font-size:12.5px}.opt .ov{flex-basis:8.6em;font-size:14px}.opts{gap:5px}.opts.wind .opt{min-height:42px}.opts.wind .opt:not(.any){padding:4px}.opts.wind .opt:not(.any) .ov{font-size:12.5px}.opts.month{grid-template-columns:repeat(6,minmax(0,1fr))}.opt.mo .col{height:40px}.seg{margin-top:10px}.seg .chip{min-height:40px}.ans{font-size:25px;margin-top:12px}.ans .of{font-size:16px}.q .wins{gap:10px;margin-top:6px}.q .pane{width:96px;border-width:5px;margin-bottom:6px}.q .win .big{font-size:26px}.q .win .side,.q .win .seat{font-size:13px}.why{font-size:15.5px;min-height:0}}
 @media (max-width:600px){.top .hide-s{display:none}}
+.apl li{display:flex;align-items:center;gap:14px}.apl li>a:first-child{flex:1;min-width:0}
+.apl a.fly{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;font-size:15px;white-space:nowrap;color:var(--ink);text-decoration:none;flex:none}.apl a.fly:hover{border-color:var(--ink)}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:0;margin:22px 0 6px;border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.play img{display:block;width:100%;height:auto;aspect-ratio:1200/546}
+.play .side{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:14px;padding:22px 24px}
+.play .pt{font-size:16px;line-height:1.45;color:var(--ink-2)}
+.play .btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:16px;font-weight:600}
+.play:hover .btn,.play:focus-visible .btn{filter:brightness(1.15)}
+@media (max-width:760px){.play{grid-template-columns:1fr}.play .side{flex-direction:row;align-items:center;justify-content:space-between;padding:12px 14px;gap:12px}.play .pt{font-size:14.5px}.play .btn{flex:none}}
+@media (max-width:420px){.play .pt{display:none}.play .side{justify-content:center}.play .btn{width:100%;justify-content:center}}

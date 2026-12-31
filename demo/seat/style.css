@@ -60,3 +60,7 @@ body:not(.drawn) #c{visibility:hidden}body:not(.drawn):not(.nogl) #boot{top:50%;
 #apl{list-style:none;margin:8px 0 0;padding:0;overflow:auto;flex:1;min-height:0}#apl a{display:block;padding:9px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);color:var(--ink);text-decoration:none;line-height:1.4}#apl a:hover b,#apl a:focus-visible b{text-decoration:underline;text-underline-offset:3px}#apl b{font-weight:600;display:block}#apl a>span{color:var(--soft);font-size:14px}
 #ap0{flex:1}.apf{margin:12px 0 0!important;font-size:14px;display:flex;flex-direction:column}.apf a{min-height:32px;display:flex;align-items:center}
 @media (max-width:760px){#airports{padding:18px 18px 14px}#dots li{width:8px}#dots{gap:4px}#top{gap:12px}.stepn{margin-left:-6px}}
+.btn.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.3px var(--ink)}
+#tool .row.end{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}#tool .row.end .btn{padding:0 20px}
+#tool details.more{margin-top:10px}#tool details.more>summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;color:var(--soft);font-size:15px;list-style-position:inside}
+#tool details.more .ask{margin-top:.4em}
