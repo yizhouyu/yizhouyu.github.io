@@ -20,8 +20,8 @@ export function about(el, lang, T, meta) {
 <p>镜头按理想的小孔算，没有美颜，没有手机的自动修脸。雕像不会笑，也不会动。「到耳朵的距离」量到耳廓最外边。合影里的 5 位站成一条直线，相隔 37.5 厘米，都看着镜头。看照片的距离按你的屏幕大小估算。没有用你的摄像头：在浏览器里很难量准，也没有必要。</p>
 <h2>这些头像是谁</h2>
 <p>谁也不是。5 尊胸像从 Blender Studio 的 ${a(HB, 'Human Base Meshes')}（CC0，艺术家手工建的通用人体，不是扫描）改出来：脸型、鼻子、年纪、发式、胡子、眼睛都是这个页面用程序雕的；猫是从头雕的。尺寸是真人尺寸：两眼相距 6.6 厘米，颧骨宽 14.4 厘米，和上面研究里的平均男性（14.35 厘米）几乎一样。窗光、天光、轮廓光都是模拟的，提前算好。孩子的头宽按成人算，这一点不准。</p>
-<h2>两个人和猫</h2>
-<p>也谁都不是，不像任何真实的人。两个人和胸像一样，从 Blender Studio 的基础人体雕出来；脸上的皮肤是 MakeHuman 社区按 ${a(MHL, 'CC0')} 分享的照片皮肤，借 MakeHuman 的基础网格和体型参数（也是 CC0）贴上去：她用 OnlyTheGhosts 的 Young Eurasian Female，他用 jartur69 的 Middleage Slavic Male。毛线帽、领口、短发、猫的毛和条纹，都是这个页面用程序做的，没有用别人的素材。页面上的百分比都按你选的那一位算。</p>
+<h2>三个人和两只猫</h2>
+<p>也谁都不是，不像任何真实的人。三个人和胸像一样，从 Blender Studio 的基础人体雕出来；脸上的皮肤是 MakeHuman 社区按 ${a(MHL, 'CC0')} 分享的照片皮肤，借 MakeHuman 的基础网格和体型参数（也是 CC0）贴上去：她用 OnlyTheGhosts 的 Young Eurasian Female，35 岁左右的他用 jartur69 的 Middleage Slavic Male，45 岁左右的他用 Mindfront 的 Male African Middleage。毛线帽、领口、短发和卷发、两只猫的毛和条纹，都是这个页面用程序做的，没有用别人的素材；橘猫只在合影里出现，和另一只是同一个模型，换了毛色。页面上的百分比都按你选的那一位算。</p>
 <h2>字体</h2><p>Bodoni Moda、Jost、Noto Serif SC，都是 SIL 开放字体许可（OFL）。</p><p>页面只匿名统计访问次数和用了哪些步骤，记的是短代码，不含个人信息。页面不用相机，也不碰你的照片。</p>` : `
 <h2>How it is worked out</h2>
 <p>In a photo, a thing's size is proportional to its real size divided by its distance from the lens. Your nose is about 7 cm nearer than your cheekbones. With the phone 20 cm away those 7 cm matter a lot; from 1.5 m they hardly count. Every percentage here is computed live on the sculpture with that one rule.</p>
@@ -38,8 +38,8 @@ export function about(el, lang, T, meta) {
 <p>The lens is an ideal pinhole; no beauty filter, no automatic face repair. Sculptures do not smile or move. “To the ear” is measured to the outermost rim. The five people in the group stand on one line, 37.5 cm apart, all looking at the lens. The viewing distance is estimated from the size of your screen. Your camera is not used: measuring distance with it in a browser is not reliable, and not needed.</p>
 <h2>Who are these heads?</h2>
 <p>Nobody. The five busts start from Blender Studio's ${a(HB, 'Human Base Meshes')} (CC0, generic bodies modelled by artists, not scans); face shapes, noses, ages, hair, beard and eyes were carved by this page's own programs; the cat was carved from scratch. They are life size: eyes 6.6 cm apart, cheekbones 14.4 cm wide, next to the average man in the study above (14.35 cm). The window, sky and rim light are simulated and were computed in advance. The child's head is as wide as an adult's, which is not right.</p>
-<h2>The two people and the cat</h2>
-<p>Nobody either, and made to look like no real person. Like the busts, both are carved from Blender Studio's base bodies; the skin on their faces is a photographed skin the MakeHuman community shares under ${a(MHL, 'CC0')}, put on through MakeHuman's base mesh and body shapes (CC0 too): hers is “Young Eurasian Female” by OnlyTheGhosts, his “Middleage Slavic Male” by jartur69. The knit hat, the collars, the short hair, the cat's fur and stripes are made by this page's own programs, from no one else's assets. Every percentage on the page is worked out for the sitter you picked.</p>
+<h2>The three people and the two cats</h2>
+<p>Nobody either, and made to look like no real person. Like the busts, all three are carved from Blender Studio's base bodies; the skin on their faces is a photographed skin the MakeHuman community shares under ${a(MHL, 'CC0')}, put on through MakeHuman's base mesh and body shapes (CC0 too): hers is “Young Eurasian Female” by OnlyTheGhosts, the 35-year-old man's “Middleage Slavic Male” by jartur69, the 45-year-old man's “Male African Middleage” by Mindfront. The knit hat, the collars, the short and the curly hair, the cats' fur and stripes are made by this page's own programs, from no one else's assets; the orange cat is only in the group photo, the same model as the other with another coat. Every percentage on the page is worked out for the sitter you picked.</p>
 <h2>Type</h2><p>Bodoni Moda, Jost and Noto Serif SC, all under the SIL Open Font License (OFL).</p><p>The page only counts visits and which steps are used, anonymously, as short codes with nothing personal in them. It never uses your camera or your photos.</p>`);
   el.querySelector('.x').onclick = () => el.parentElement.close();
 }
