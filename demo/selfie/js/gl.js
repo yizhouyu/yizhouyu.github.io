@@ -43,7 +43,7 @@ export class GL {
   constructor(canvas) {
     const g = this.g = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); if (!g) throw new Error('nogl');
     this.c = canvas; this.heads = {}; this.lost = false; this.init();
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); for (const k in this.heads) { const h = this.heads[k]; this.upload(h); } this.onrestore && this.onrestore(); });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); for (const k in this.heads) { const h = this.heads[k]; h.real ? this.uploadReal(h) : this.upload(h); } this.onrestore && this.onrestore(); });
   }
   prog(vs, fs) { const g = this.g, p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); g.attachShader(p, o); p['s' + t] = o; } g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error('shader ' + g.getShaderInfoLog(p['s' + g.VERTEX_SHADER]) + g.getShaderInfoLog(p['s' + g.FRAGMENT_SHADER])); const u = {}; const n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(p, i); u[a.name] = g.getUniformLocation(p, a.name); } return { p, u }; }
   init() {
@@ -51,12 +51,12 @@ export class GL {
     this.sm = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.sm); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT24, 1024, 1024); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
     this.sf = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.sf); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, this.sm, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE);
     this.ef = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.ef); const N = this.EN = 220, t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, N, N); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); const r = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, r); g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT16, N, N); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, r); g.bindFramebuffer(g.FRAMEBUFFER, null);
-    this.smKey = '';
+    this.smKey = ''; this.initReal?.();
   }
   async load(name, meta, base = 'assets/') {
     if (this.heads[name]) return this.heads[name];
     if (this.pending?.[name]) return this.pending[name]; this.pending ||= {};
-    return this.pending[name] = (async () => {
+    return this.pending[name] = meta.real ? realCode().then(() => { if (!this.skin) this.initReal(); return this.loadReal(name, meta, base); }).then(h => this.heads[name] = h) : (async () => {
       const img = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
       const [bin, n, l] = await Promise.all([fetch(base + name + '.bin').then(r => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }), img(base + name + '_n.webp'), img(base + name + '_l.webp')]);
       const h = { ...meta, name, bin, imgs: [n, l] }; const v = h.v; h.q = new Uint16Array(bin, 0, v * 3); h.nb = new Int8Array(bin, v * 10, v * 4); this.upload(h); this.heads[name] = h; return h;
@@ -93,7 +93,9 @@ export class GL {
     g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, this.sm); g.uniform1i(u.tn, 0); g.uniform1i(u.tl, 1); g.uniform1i(u.ts, 2); g.uniform3fv(u.eye, v.eye); g.uniform1f(u.ortho, v.ortho ? 1 : 0); g.uniform3fv(u.viewDir, v.viewDir || [0, 0, 1]);
     const L = v.look; g.uniform3fv(u.keyC, L.key); g.uniform3fv(u.fillC, L.fill); g.uniform3fv(u.rimC, L.rim); g.uniform1f(u.grain, L.grain); g.uniform1f(u.tr, 0);
     g.uniformMatrix4fv(u.lvp, false, lvp || ident()); g.uniform1f(u.lens, v.lens ? v.lens.amount : 0); g.uniform3fv(u.acc, v.lens ? v.lens.acc : [0, 0, 0]); if (v.lens) g.uniform3fv(u.eye, v.lens.pos);
-    for (const it of v.items) { const h = it.head, m = STONE[h.name]; this.bindHead(P, h, it.model || ident(), v.vp); g.uniform3fv(u.ls, h.ls); g.uniform3fv(u.alb, m.alb); g.uniform3fv(u.specC, m.spec); g.uniform2fv(u.rough, m.rough); g.uniform1f(u.sss, m.sss); g.uniform1f(u.expo, L.expo * (it.expo || 1)); g.uniform1f(u.ghost, it.ghost || 0); g.uniform3fv(u.ink, it.ink || [0, 0, 0]); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, h.tex[0]); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, h.tex[1]); this.drawHead(h); }
+    for (const it of v.items) { let h = it.head; if (h.real && this.realOff && this.heads[h.stone]) h = this.heads[h.stone]; const m = STONE[h.name]; if (h.real) { this.drawReal(h, it, v, L, lvp); g.useProgram(P.p); continue; } this.bindHead(P, h, it.model || ident(), v.vp); g.uniform3fv(u.ls, h.ls); g.uniform3fv(u.alb, m.alb); g.uniform3fv(u.specC, m.spec); g.uniform2fv(u.rough, m.rough); g.uniform1f(u.sss, m.sss); g.uniform1f(u.expo, L.expo * (it.expo || 1)); g.uniform1f(u.ghost, it.ghost || 0); g.uniform3fv(u.ink, it.ink || [0, 0, 0]); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, h.tex[0]); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, h.tex[1]); this.drawHead(h); }
     g.disable(g.CULL_FACE); g.disable(g.SCISSOR_TEST);
   }
 }
+// the lifelike heads' code comes only when one is loaded: the page's first words do not wait for it
+let realP = null; export const realCode = () => realP ??= import('./real.js').then(m => m.installReal(GL));

@@ -22,7 +22,7 @@ export const ASPECT = 4 / 5;                                // picture width / h
 /** view+projection (column major) for a lens at eye z = zc looking straight at the sitter, off-axis frustum, pinned on the cheekbones */
 export function portrait(h, d, aspect = ASPECT, opt = {}) {
   const zc = lensZ(h, d), D = zc - h.zy[2], H = (opt.w || frameW(h)) / Math.min(aspect, opt.w ? aspect : ASPECT), W = H * aspect, near = Math.max(8, d * 0.25), k = near / D;
-  const eye = opt.eyeLine ?? EYE_LINE, l = -W / 2 * k, r = W / 2 * k, t = H * eye * k, b = -H * (1 - eye) * k;
+  const eye = opt.eyeLine ?? h.eyeLine ?? EYE_LINE, l = -W / 2 * k, r = W / 2 * k, t = H * eye * k, b = -H * (1 - eye) * k;
   return mul(frustum(l, r, b, t, near, zc + 1200), translate(0, 0, -zc));
 }
 /** a phone camera: focal length in mm "35 mm equivalent" over the long side of the picture, aspect w/h, at [x,y,z], pitch radians */
