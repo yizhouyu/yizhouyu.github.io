@@ -1,4 +1,4 @@
-import { INK, PAPER, QUIET } from "./damage.js?v=7325eba0";
+import { INK, PAPER, QUIET } from "./damage.js?v=1166d0f3";
 export const GREEN = "#00a56a", GREY = "#b9bdb9";
 // c is scaled so that the sheet is 1×1. All helpers work in those units.
 export function text(c, str, x, y, size, { align = "center", base = "middle", color = INK, weight = 300, font = "Host,NotoQR,'PingFang SC','Noto Sans SC',sans-serif", alpha = 1, rot = 0, spacing = 0 } = {}) {

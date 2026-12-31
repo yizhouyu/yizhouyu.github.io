@@ -1,11 +1,11 @@
-import { Chapter } from "./chapter.js?v=7325eba0";
-import { el, clamp, ease, vib } from "./util.js?v=7325eba0";
-import { encode, mapOf, maskBit, formatCells } from "./core.js?v=7325eba0";
-import { decodeImage } from "./decode.js?v=7325eba0";
-import { strPack, strUnpack, INK } from "./damage.js?v=7325eba0";
-import { squares, trail, GREEN, bracket } from "./draw.js?v=7325eba0";
-import { poster } from "./poster.js?v=7325eba0";
-import { play } from "./sound.js?v=7325eba0";
+import { Chapter } from "./chapter.js?v=1166d0f3";
+import { el, clamp, ease, vib } from "./util.js?v=1166d0f3";
+import { encode, mapOf, maskBit, formatCells } from "./core.js?v=1166d0f3";
+import { decodeImage } from "./decode.js?v=1166d0f3";
+import { strPack, strUnpack, INK } from "./damage.js?v=1166d0f3";
+import { squares, trail, GREEN, bracket } from "./draw.js?v=1166d0f3";
+import { poster } from "./poster.js?v=1166d0f3";
+import { play } from "./sound.js?v=1166d0f3";
 // Build a real 25×25 code. Parts: three corners, the small square, two rulers.
 const N = 25, U = 1 / 33, LV = "Q", PARTS = [["corner", 0, 0, 7, 7], ["corner", 18, 0, 7, 7], ["corner", 0, 18, 7, 7], ["small", 16, 16, 5, 5], ["ruler", 8, 6, 9, 1], ["ruler", 6, 8, 1, 9]];
 const enc = (w, o = {}) => encode(w, LV, { byte: true, version: 2, ...o });

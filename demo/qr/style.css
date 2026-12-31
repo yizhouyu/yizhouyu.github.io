@@ -1,5 +1,5 @@
 @font-face{font-family:Host;src:url(fonts/host.woff2) format("woff2");font-weight:300 800;font-display:swap}
-@font-face{font-family:NotoQR;src:url(fonts/zh.woff2) format("woff2");font-weight:300 500;font-display:swap;unicode-range:U+2000-206F,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
+@font-face{font-family:NotoQR;src:url(fonts/zh.woff2?v=4667095c) format("woff2");font-weight:300 500;font-display:swap;unicode-range:U+2000-206F,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
 :root{--wall:#e9ebea;--ink:#141615;--soft:#59605c;--hair:rgba(20,22,21,.2);--green:#00714a;--fill:#00a56a;--paper:#f7f7f3;--S:500px;color-scheme:light}
 :root[data-lights=off]{--wall:#101211;--ink:#e8ebe8;--soft:#98a09b;--hair:rgba(232,235,232,.22);--green:#37d596;--fill:#12b87a;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
@@ -149,3 +149,4 @@ body[data-mode=end] .say{min-height:0;margin-top:10px}
 .label.killed h1{color:var(--red)}
 .duo{display:grid;gap:20px}
 @media (max-width:860px) and (max-aspect-ratio:1/1){.duo{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.duo .row{margin-top:0}body[data-mode=own] .say{min-height:0}.duo .cap:empty{display:none}}
+.say small{display:block;margin-top:12px;font-size:13px;color:var(--soft)}
