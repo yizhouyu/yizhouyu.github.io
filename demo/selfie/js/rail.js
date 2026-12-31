@@ -1,5 +1,5 @@
 // The side view: the sitter in true scale, the phone in true scale, one knob to drag. It draws only lines; the sculpture comes from gl.js.
-import { ortho, mul, lensZ, rotY } from './optics.js';
+import { ortho, mul, lensZ, rotY } from './optics.js?v=f22f627f';
 const NS = 'http://www.w3.org/2000/svg';
 const el = (n, a = {}, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p && p.append(e); return e; };
 export class Rail {
