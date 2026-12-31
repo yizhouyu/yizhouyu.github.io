@@ -15,7 +15,7 @@ export class Flat {
   hitchY(sim) { return sim.y + P.hitch + .12; } ropeX(i) { return [ropeOff(i), 0]; }
   project3(x, y) { return { x: this.ox + x * this.scale, y: this.oy - y * this.scale }; }
   project(v) { return this.project3(v.x, v.y); }
-  anchor(k, sim) { const o = this.offT, c = this.Yc, m = { motor: [1, P.sheaveY + o + .3], brake: [.6, P.sheaveY + o + .8], wheel: [P.geo.R, P.sheaveY + o], gov: [X.gA, MR.floor + .9 + o], jawL: [-X.rail, c - .3], jawR: [X.rail, c - .3], buf: [0, .8], cwBuf: [X.cw, .8], car: [0, c + 1.2], ropes: [0, c + 3.4], govRope: [X.gA, c + 1.6], govRopeTop: [X.gA, MR.floor - .6 + o], cw: [X.cw, this.Y(Math.max(this.lo, Math.min(this.hi, sim.w + 1.6)))] }[k] || [0, c]; return { x: m[0], y: m[1], z: 0 }; }
+  anchor(k, sim) { const o = this.offT, c = this.Yc, m = { motor: [1, P.sheaveY + o + .3], brake: [.6, P.sheaveY + o + .8], wheel: [P.geo.R, P.sheaveY + o], gov: [X.gA, MR.floor + .9 + o], jawL: [-X.rail, c - .3], jawR: [X.rail, c - .3], buf: [0, .8], cwBuf: [X.cw, .8], car: [0, c + 1.2], ropes: [0, c + 3.4], govRope: [X.gA, c + 1.6], govRopeTop: [X.gA, MR.floor - .6 + o], under: [0, c - .7], cw: [X.cw, this.Y(Math.max(this.lo, Math.min(this.hi, sim.w + 1.6)))] }[k] || [0, c]; return { x: m[0], y: m[1], z: 0 }; }
   targets(sim, st) {
     const out = [], o = this.offT, add = (key, pts, r, e) => out.push({ key, pts: pts.map(p => this.project3(...p)), r, ...e }), hy = sim.y + P.hitch + .12;
     if (st.b.brake == null) add("brake", [[.1, P.sheaveY + o + .85], [1.2, P.sheaveY + o + .85]], 20); if (st.b.motor == null) { add("motor", [[1.6, 46.1 + o], [2.5, 46 + o]], 24); add("motor", [[1.6, 47 + o]], 26, { weak: 1 }); } if (st.b.gov == null) add("gov", [[-1.28, MR.floor + .3 + o], [-1.28, MR.floor + 1.4 + o]], 24);

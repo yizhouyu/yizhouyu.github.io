@@ -147,14 +147,14 @@ html:lang(zh) #grab b{font-size:16px}
 #gauge .tr i{position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--ink);transform-origin:50% 100%;transform:scaleY(0)}#gauge.hot .tr i{background:var(--red)}
 #gauge .tr u{position:absolute;right:-5px;width:17px;height:0;border-top:2px solid var(--dim);bottom:0}
 #gauge s{position:absolute;right:-1.5px;width:22px;height:0;border-top:1.5px solid var(--dim);text-decoration:none}#gauge s.lk{border-top:2.5px solid var(--red);width:26px}
-#gauge s em{position:absolute;right:28px;top:-9px;font-style:normal;font-size:13px;line-height:15px;white-space:nowrap;color:var(--dim);background:var(--bg);padding:0 3px}#gauge s.lk em{color:var(--red);font-size:14px;top:-10px}
-#gauge b{position:absolute;right:-2px;top:6px;font-weight:400;font-size:17px;white-space:nowrap}
-@media (max-width:760px){#gauge s em{font-size:12px}#gauge s.lk em{font-size:13px}#gauge b{font-size:15px;line-height:17px;text-align:right}#gauge b span{display:block;font-size:12px;color:var(--dim)}#grab b{font-size:16px;top:84px}#grab .trk{height:58px}#grab small{top:116px}@keyframes pull2{0%{transform:translateY(-26px) scale(1.5);opacity:0}14%{transform:translateY(0) scale(1);opacity:.85}30%{transform:translateY(0) scale(.9);opacity:.85}78%{transform:translateY(66px) scale(.9);opacity:.75}100%{transform:translateY(72px) scale(.9);opacity:0}}}
+#gauge s em{position:absolute;right:28px;top:1px;font-style:normal;font-size:13px;line-height:15px;white-space:nowrap;color:var(--ink);background:var(--bg);padding:1px 4px}#gauge s.lk em{color:var(--red);font-size:14px;top:auto;bottom:1px}
+#gauge b{position:absolute;right:18px;bottom:-3px;text-align:right;font-weight:400;font-size:17px;white-space:nowrap;background:var(--bg);padding:1px 5px 2px;border-radius:3px}
+@media (max-width:760px){#gauge s em{font-size:13px}#gauge s.lk em{font-size:13px}#gauge b{font-size:15px;line-height:17px;text-align:right}#gauge b span{display:block;font-size:12px;color:var(--dim)}#grab b{font-size:16px;top:84px}#grab .trk{height:58px}#grab small{top:116px}@keyframes pull2{0%{transform:translateY(-26px) scale(1.5);opacity:0}14%{transform:translateY(0) scale(1);opacity:.85}30%{transform:translateY(0) scale(.9);opacity:.85}78%{transform:translateY(66px) scale(.9);opacity:.75}100%{transform:translateY(72px) scale(.9);opacity:0}}}
 #halo1{position:fixed;width:104px;height:104px;border:2px solid var(--red);border-radius:50%;pointer-events:none;z-index:3;animation:ring2 1.8s infinite}@keyframes ring2{0%{scale:.75;opacity:.55}50%{scale:1;opacity:1}100%{scale:.75;opacity:.55}}
 #sc{width:78px;height:78px;margin:-39px 0 0 -39px}#sc.idle{stroke:var(--red)}#sc.idle path:first-child{fill:var(--red)}
 #ledger.sleep{opacity:1}
 #ll li{padding:0;min-height:0}#ll li button{width:100%;display:flex;justify-content:space-between;text-align:left;padding:5px 2px;font-size:18px;cursor:pointer}html:lang(zh) #ll li button{font-size:16px}#ll li button:hover{color:var(--red)}#ll li i{font-style:normal;color:var(--dim)}#ll li.gone button{color:var(--dim);cursor:default}#ll li.gone span{text-decoration:line-through;text-decoration-color:var(--red)}
-#ways li[role=button]{cursor:pointer}#ways li[role=button]:hover{color:var(--red)}#ways li.now{color:var(--ink)}#ways li.now span:first-child{color:var(--red)}
+#ways li[role=button]{cursor:pointer}#ways li[role=button]:hover span:first-child{text-decoration:underline}#ways li.cap{display:block;border-bottom:0;font-size:13px;color:var(--dim);padding:4px 0 2px}#ways li[role=button]:hover{color:var(--red)}#ways li.now{color:var(--ink)}#ways li.now span:first-child{color:var(--red)}
 #act #ways{width:100%;margin-top:0}
 #meter{max-width:360px}#meter span{white-space:nowrap}#meter b{height:7px;top:7px}
 @media (max-width:760px){#ledger button{font-size:15px}#ll li button{padding:9px 2px;font-size:17px!important;border:0}#ll li button:after{display:none}#ways li{padding:5px 0}.big{flex:1}#pager #next.hot{padding:6px 26px 7px;font-size:19px}body.tools #say{min-height:0}#ledger.open{background:var(--bg)}}
@@ -200,3 +200,19 @@ header #theme svg{display:block}
 #fl.pass b{color:var(--lamp)}body.close #fl,body.close2 #fl{opacity:0}
 @media (max-width:760px){#fl b{font-size:22px}#fl{padding:1px 5px 2px 6px}#fl small{font-size:12px}}
 body[data-ch="2"] #dial,body[data-ch="5"] #dial{visibility:visible}
+
+#dots[role=button]{cursor:pointer}
+
+/* phone, step 7 (2026-12-31): the story keeps one height while playing, so the picture and its rings stay put; only the current way is listed (tap the line above it for all three); the ending gives the picture more room and scrolls the words */
+@media (max-width:760px){
+  body.tools #story{height:clamp(180px,31dvh,290px);max-height:none;overflow:auto}
+  #ways li[role=button]:not(.now){display:none}#ways.all li[role=button]{display:flex}#ways li.cap{cursor:pointer}#ways li.cap:after{content:" ▾"}#ways.all li.cap:after{content:" ▴"}
+  body.ending #story{max-height:46vh;max-height:46dvh;overflow:auto}
+}
+
+/* the readout of a fall */
+#fall{position:fixed;left:0;top:0;z-index:3;pointer-events:none;text-align:right;background:color-mix(in srgb,var(--bg) 82%,transparent);padding:6px 10px 7px;border-left:3px solid var(--red);font-variant-numeric:lining-nums tabular-nums;line-height:1.1}
+#fall[hidden]{display:none}#fall em{display:block;font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);min-height:14px}
+#fall b{display:block;font-weight:400;font-size:34px}#fall small{display:block;font-size:14px;color:var(--dim)}#fall.hit b{color:var(--red)}
+@media (max-width:760px){#fall b{font-size:24px}#fall small{font-size:12px}#fall{padding:4px 8px 5px}}
+@media (max-width:760px){#gauge b{bottom:calc(var(--gh,160px) + 6px);right:-8px}}
