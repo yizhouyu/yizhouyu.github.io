@@ -1,9 +1,9 @@
-import { Chapter } from "./chapter.js?v=7325eba0";
-import { el, ease, clamp, still } from "./util.js?v=7325eba0";
-import { encode, mapOf, maskBit, penalty, formatCells } from "./core.js?v=7325eba0";
-import { squares, text, GREEN } from "./draw.js?v=7325eba0";
-import { INK } from "./damage.js?v=7325eba0";
-import { play } from "./sound.js?v=7325eba0";
+import { Chapter } from "./chapter.js?v=1166d0f3";
+import { el, ease, clamp, still } from "./util.js?v=1166d0f3";
+import { encode, mapOf, maskBit, penalty, formatCells } from "./core.js?v=1166d0f3";
+import { squares, text, GREEN } from "./draw.js?v=1166d0f3";
+import { INK } from "./damage.js?v=1166d0f3";
+import { play } from "./sound.js?v=1166d0f3";
 export class Flip extends Chapter {
   constructor(S, id = "flip", steps = ["try"]) { super(S, id, steps, 0); }
   get T() { return this.S.T.flip; }
