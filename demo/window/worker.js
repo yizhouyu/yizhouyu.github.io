@@ -1,4 +1,4 @@
-import { decode } from './core.js?v=8a64654b31'; import { build } from './geom.js?v=7a8d1ea7e1';
+import { decode } from './core.js?v=8a64654b31'; import { build } from './geom.js?v=fcf9bf13b9';
 const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); const gz = new Uint8Array(await r.arrayBuffer()); return gz[0] === 31 && gz[1] === 139 ? new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : gz; };
 let id0 = 0, q = Promise.resolve();
 onmessage = e => { q = q.then(() => job(e.data)).catch(x => postMessage({ name: e.data.name, error: String(x) })); };

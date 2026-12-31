@@ -24,7 +24,7 @@ main{display:grid;grid-template-columns:368px minmax(0,1fr);grid-template-rows:a
 #frame{flex:1;min-height:320px;display:flex;gap:0;max-height:calc(100dvh - 64px - 190px)}
 #pic{position:relative;flex:1;min-width:0;padding:0;border:9px solid var(--mat);outline:1px solid var(--line);background:#2a3133;overflow:hidden}
 #pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#gl,#sky{touch-action:pan-y;outline-offset:-3px}
+#gl,#sky{touch-action:pan-y;outline-offset:-3px}#sky.look{touch-action:none}
 #gl.grab{cursor:grab;touch-action:none}#gl.grab:active{cursor:grabbing}
 #sky{cursor:pointer}
 #fade,#over{pointer-events:none}
