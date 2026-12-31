@@ -1,6 +1,6 @@
 // Everything that is drawn on the street: lights, road paint, walkers, the time they stood.
-import * as E from "./engine.js";
-import { drawCity, THEMES, tint, hasCity, PARK } from "./city.js";
+import * as E from "./engine.js?v=e556c585";
+import { drawCity, THEMES, tint, hasCity, PARK } from "./city.js?v=e556c585";
 const PAINT = { you: "#ffcf1f", nb: "#c9ced1", a: "#ffffff", b: "#8fd0f0", c: "#b9e08a", wait: "#ff6a1a" };
 export { PAINT };
 const FT = E.FT, MAP = { x0: -420, x1: 1330, y0: 230, y1: 1880 };
