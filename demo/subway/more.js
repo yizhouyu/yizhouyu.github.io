@@ -1,4 +1,4 @@
-import { track } from "./track.js";
+import { track } from "./track.js?v=fcba3645";
 // The ending, the challenge, the print.
 export function initMore(A, core, ui) {
   const { $, S, E, D, net } = A, z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -28,7 +28,7 @@ export function initMore(A, core, ui) {
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), T = z(), F = A.lang === "zh" ? `OST,OSTZ,"Songti SC",serif` : "OST,Georgia,serif", half = 1500;
     try { await Promise.all([document.fonts.load("40px OST"), document.fonts.load("40px OSTZ", "分钟站")]); } catch { }
     const keep = { pick: S.pick, route: S.route, view: S.view, ch: S.ch, dest: S.dest, tool: S.tool, hide: S.hide, theme: S.theme, legs: A.legs, follow: S.follow };
-    const mw = W / 2, box = A.reachBox(-.506), x = A.cxXY[2 * S.cx], y = A.cxXY[2 * S.cx + 1], cam = { x, x: (box[0] + x) / 2, y: (box[1] + y) / 2 - 200, mpp: 1.6 * Math.max(9, Math.min(22, 12.4 * (S.lim / 30) ** .8, Math.max(box[2] * 2.1 / mw, box[3] * 2.1 / half))), yaw: -.506, pitch: 0, ox: 0, oy: 0 };
+    const mw = W / 2, box = A.reachBox(-.506), x = A.cxXY[2 * S.cx], y = A.cxXY[2 * S.cx + 1], cam = { x, x: (box[0] + x) / 2, y: (box[1] + y) / 2 - 200, mpp: 1.6 * Math.max(9, Math.min(22 * Math.max(1, S.lim / 60), 12.4 * (S.lim / 30) ** .8, Math.max(box[2] * 2.1 / mw, box[3] * 2.1 / half))), yaw: -.506, pitch: 0, ox: 0, oy: 0 };
     const draw = m => A.renderTo(mw, half, { m, view: "map", cam, ch: 9, dest: -1, tool: "", hide: false, theme: "auto", follow: null, pick: false, route: false }, (cv, proj) => { const o = document.createElement("canvas"); o.width = mw; o.height = half; o.getContext("2d").drawImage(cv, 0, 0); return [o, A.count, proj(x, y).map(q => q * 1.6)]; });
     A.noTrains = true; const en = ends(), [a, , pa] = draw(en.dm), [b] = draw(en.nm), na = en.a, nb = en.b; A.noTrains = false; Object.assign(S, keep); A.legs = keep.legs; core.solve(); A.poke();
     const pd = A.sky.DAYP, pn = A.sky.NIGHTP, css = A.sky.css; g.fillStyle = css(pd.bg); g.fillRect(0, 0, mw, H); g.fillStyle = css(pn.bg); g.fillRect(mw, 0, mw, H); g.drawImage(a, 0, 420); g.drawImage(b, mw, 420);
@@ -55,16 +55,16 @@ export function initMore(A, core, ui) {
     const { a, b } = ends(), T = z(); ui.modal(`<p class="mk">${T.making}</p><div class="row"><button type="button" class="main" data-a="savePng" disabled>${T.save}</button><button type="button" data-a="copy">${T.copy}</button>${navigator.share ? `<button type="button" data-a="share">${T.share}</button>` : ""}</div>`, "keep", ui.keep);
     if (!A.G || A.G.flat) { $("#modal .mk").textContent = T.nogl; return; } await new Promise(r => setTimeout(r, 60)); const c = await print(); blob = await new Promise(r => c.toBlob(r, "image/png")); if ($("#modal").hidden || !$("#modal").classList.contains("keep")) return; const i = new Image(); i.alt = T.posterAlt(A.cxName[S.cx], a, b); i.src = URL.createObjectURL(blob); await i.decode(); $("#modal .mk")?.replaceWith(i); $("#modal .main").disabled = false;
   };
-  ui.act.savePng = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `30-minutes-${A.cxName[S.cx].replace(/[^a-z0-9]+/gi, "-")}.png`; document.body.append(a); a.click(); a.remove(); };
+  ui.act.savePng = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${S.lim}-minutes-${A.cxName[S.cx].replace(/[^a-z0-9]+/gi, "-")}.png`; document.body.append(a); a.click(); a.remove(); };
   ui.act.copy = () => copy(link());
-  ui.act.share = async () => { const f = blob && new File([blob], "30-minutes.png", { type: "image/png" }); try { await navigator.share({ title: document.title, url: link(), ...(f && navigator.canShare?.({ files: [f] }) ? { files: [f] } : {}) }); } catch { } };
+  ui.act.share = async () => { const f = blob && new File([blob], `${S.lim}-minutes.png`, { type: "image/png" }); try { await navigator.share({ title: document.title, url: link(), ...(f && navigator.canShare?.({ files: [f] }) ? { files: [f] } : {}) }); } catch { } };
 
   // ---------- the challenge: five stations, five times, tap as far as you dare
   const rng = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const TIMES = [510, 750, 1080, 1410, 200];
   ui.deal = seed => { const r = rng("subway" + seed), used = new Set(), o = []; const hubs = [...Array(net.nC).keys()].filter(k => A.weight[k] > 900), all = [...Array(net.nC).keys()].filter(k => A.weight[k] > 350); for (let i = 0; i < 5; i++) { const pool = i % 2 ? all : hubs; let k, n = 0; do { k = pool[r() * pool.length | 0]; n++; } while (n < 60 && (used.has(k) || net.D.routes[A.cxRoutes[k][0]][0] === "SI")); used.add(k); o.push({ cx: k, m: TIMES[i] + (r() * 40 | 0) }); } return o; };
   const today = () => new Date().toISOString().slice(0, 10);
-  ui.gameOpen = seed => { ui.stopFollow(); S.step = 0; S.tool = ""; S.dest = -1; A.legs = null; S.view = "map"; S.ch = 9; S.lim = 30; S.playing = false; S.game = { seed: seed || today(), phase: "intro", i: 0, pts: [], link: !!seed && seed !== today() }; S.seed = null; S.hide = false; A.moved = false; ui.render(); A.recentre(); A.saveURL(); };
+  ui.gameOpen = seed => { if (!S.game) A.limKeep = S.lim; ui.stopFollow(); S.step = 0; S.tool = ""; S.dest = -1; A.legs = null; S.view = "map"; S.ch = 9; S.lim = 30; S.playing = false; S.game = { seed: seed || today(), phase: "intro", i: 0, pts: [], link: !!seed && seed !== today() }; S.seed = null; S.hide = false; A.moved = false; ui.render(); A.recentre(); A.saveURL(); };
   const begin = () => { const G = S.game; G.deck = ui.deal(G.seed); G.i = 0; G.pts = []; round(); };
   const round = () => { const G = S.game, q = G.deck[G.i]; G.phase = "ask"; G.pick = -1; S.lim = 30; S.hide = true; S.cx = q.cx; S.m = q.m; S.dest = -1; A.legs = null; core.solve(); A.moved = false; A.numbers(); ui.render(); A.look({ ...core.frameFor(), mpp: core.frameFor().mpp * 1.15 }); A.saveURL(); A.pokeStrip(); };
   const best = G => { const q = G.deck[G.i]; let b = -1, bd = 0; for (let k = 0; k < net.nC; k++) if (k !== q.cx && A.arrCx(k) <= 1800) { const d = A.dist(k, q.cx); if (d > bd) { bd = d; b = k; } } return [b, bd]; };
@@ -79,7 +79,7 @@ export function initMore(A, core, ui) {
   ui.act.gGo = begin; ui.act.gToday = () => ui.gameOpen(); ui.act.gNext = () => { const G = S.game; if (G.i < 4) { G.i++; round(); } else { G.phase = "end"; S.dest = -1; A.legs = null; const n = G.pts.reduce((a, b) => a + b, 0); track("end_game", { game: "guess", n }, ["guess", "n" + n]); const bst = Math.max(n, +A.store.get("best") || 0); A.store.set("best", bst); ui.render(); } };
   ui.act.gNew = () => { ui.gameOpen(Math.random().toString(36).slice(2, 8)); S.game.link = false; begin(); };
   ui.act.gShare = () => { const u = new URL(location.href); u.hash = "g=" + S.game.seed; const tx = z().gShareText(S.game.pts.reduce((a, b) => a + b, 0)); if (navigator.share && matchMedia("(pointer:coarse)").matches) navigator.share({ text: tx, url: u.href }).catch(() => { }); else copy(tx + " " + u.href); };
-  ui.act.gx = () => { S.game = null; S.hide = false; S.dest = -1; A.legs = null; A.moved = false; ui.render(); A.numbers(); A.recentre(); A.saveURL(); A.pokeStrip(); };
+  ui.act.gx = () => { S.game = null; S.lim = A.limKeep || 30; A.limKeep = 0; S.hide = false; S.dest = -1; A.legs = null; A.moved = false; ui.render(); A.numbers(); A.recentre(); A.saveURL(); A.pokeStrip(); };
   ui.moreOver = (g, ink, pal, FONT) => {                          // best answer, marked
     const G = S.game; if (!G || G.phase !== "show" || G.b === G.pick) return; const p = A.cxPos(G.b), q = A.G.project(p[0], p[1]); g.strokeStyle = ink; g.lineWidth = 1.6; g.setLineDash([3, 3]); g.beginPath(); g.arc(q[0], q[1], 11, 0, 7); g.stroke(); g.setLineDash([]); return; g.font = `bold 15px ${FONT()}`; g.lineJoin = "round"; g.strokeStyle = `rgb(${pal.land.map(v => v * 255 | 0)})`; g.lineWidth = 5; const tx = A.cxName[G.b], w = g.measureText(tx).width, x = q[0] + 16 + w > innerWidth - 8 ? q[0] - 16 - w : q[0] + 16; g.strokeText(tx, x, q[1] + 5); g.fillStyle = ink; g.fillText(tx, x, q[1] + 5);
   };

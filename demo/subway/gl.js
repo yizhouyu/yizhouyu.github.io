@@ -39,10 +39,10 @@ void main(){
 const CELL_V = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 q; layout(location=1) in vec2 P; layout(location=2) in float F; layout(location=3) in float T;
-uniform mat4 M; uniform vec2 res; uniform float ext, ex, w, lim, reveal, dpr; uniform vec3 dim, lit, litTop; uniform float flip, dimA, geo;
+uniform mat4 M; uniform vec2 res; uniform float ext, ex, w, lim, reveal, dpr, top; uniform vec3 dim, lit, litTop; uniform float flip, dimA, geo;
 out vec4 c; out vec2 v; flat out float L;
 void main(){
-  vec2 p=P*2.*ext-ext; float t=T*255.; float at=(t-1.)/250.*3600.; float on=t<.5?0.:smoothstep(0.,60.,min(lim,reveal)-at);
+  vec2 p=P*2.*ext-ext; float t=T*255.; float at=(t-1.)/250.*top; float on=t<.5?0.:smoothstep(0.,60.,min(lim,reveal)-at);
   float fl=F*255.*.5; float h=(fl+1.2)*3.5*ex*mix(.92,1.,on);
   vec4 a=M*vec4(p,0.,1.), b=M*vec4(p,h,1.);
   vec2 s0=(a.xy/a.w*.5+.5)*res, s1=(b.xy/b.w*.5+.5)*res; if(s1.y-s0.y<1.6*dpr) s1.y=s0.y+1.6*dpr;
@@ -188,7 +188,7 @@ export function makeGL(canvas, net, city, shoreImg) {
       // tracks: thin ink first
       if (S.pickA > .01) caps(baseV, nb, { w: 2.2, slot, fade: .5 * S.pickA * g }); if (S.pickA < .99) caps(baseV, nb, { w: S.ride ? 2 : px, slot, fade: (S.ride ? .42 : P.ghostA + (P.baseA - P.ghostA) * S.allA) * g * (1 - S.pickA), tint: S.ride ? null : P.baseTint, tintA: 1 - .5 * S.allA });
       // homes: only when asked for, only the lit ones
-      if (S.homesA > .01) { gl.useProgram(pl.p); gl.bindVertexArray(cellV); const u = pl.u; gl.uniformMatrix4fv(u.M, false, M); gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform1f(u.ext, city.ext); gl.uniform1f(u.ex, Math.max(1.6, Math.min(7, cam.mpp / 5)) * g * S.homesA); gl.uniform1f(u.w, Math.max(1, Math.min(14, 46 / cam.mpp)) * dpr * .95); gl.uniform1f(u.lim, S.lim); gl.uniform1f(u.reveal, S.reachA < .02 ? -1 : S.reveal); gl.uniform1f(u.dpr, dpr); gl.uniform3fv(u.dim, P.dim); gl.uniform1f(u.dimA, 0.); gl.uniform3fv(u.lit, P.lit); gl.uniform3fv(u.litTop, P.litTop); gl.uniform1f(u.geo, g * S.homesA * .9); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nCell); }
+      if (S.homesA > .01) { gl.useProgram(pl.p); gl.bindVertexArray(cellV); const u = pl.u; gl.uniformMatrix4fv(u.M, false, M); gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform1f(u.ext, city.ext); gl.uniform1f(u.ex, Math.max(1.6, Math.min(7, cam.mpp / 5)) * g * S.homesA); gl.uniform1f(u.w, Math.max(1, Math.min(14, 46 / cam.mpp)) * dpr * .95); gl.uniform1f(u.lim, S.lim); gl.uniform1f(u.top, S.litTop || 3600); gl.uniform1f(u.reveal, S.reachA < .02 ? -1 : S.reveal); gl.uniform1f(u.dpr, dpr); gl.uniform3fv(u.dim, P.dim); gl.uniform1f(u.dimA, 0.); gl.uniform3fv(u.lit, P.lit); gl.uniform3fv(u.litTop, P.litTop); gl.uniform1f(u.geo, g * S.homesA * .9); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nCell); }
     }
     if (w > .5 && S.discN) { field(S); gl.useProgram(pr.p); gl.bindVertexArray(seaV); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fieldT); gl.uniform1i(pr.u.f, 0); gl.uniform2f(pr.u.px, 1 / fw, 1 / fh); gl.uniform1f(pr.u.b, 1); gl.uniform1f(pr.u.w, 1.15 * dpr); const k = S.reachA * (w * 2 - 1); gl.uniform4f(pr.u.fill, ...P.reach, P.reachF * k * .7); gl.uniform4f(pr.u.edge, ...P.ink, 0); gl.uniform4f(pr.u.ghost, ...P.ink, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (w > .01 && w < .99) caps(hopV, nh, { w: px, slot, mode: 3, fade: P.ghostA * w * (1 - w) * 4, tint: P.baseTint, tintA: 1, warp: w });
