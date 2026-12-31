@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<script>/* ?notrack=1 (kept in this browser, ?notrack=0 undoes it): Cloudflare adds its own visitor beacon to every page on the way; tell it it already ran, and drop anything it would send */(function(){try{var m=location.search.match(/[?&]notrack=([01])/);if(m)localStorage.setItem('visa.notrack',m[1]);if(localStorage.getItem('visa.notrack')!=='1')return;window.__cfBeacon={load:'single'};var r=/\/cdn-cgi\/rum/,n=navigator,b=n.sendBeacon,f=window.fetch,x=XMLHttpRequest.prototype,o=x.open,s=x.send;if(b)n.sendBeacon=function(u,d){return r.test(String(u))||b.call(n,u,d)};if(f)window.fetch=function(u){return r.test(String(u&&u.url||u))?Promise.resolve(new Response(null,{status:204})):f.apply(this,arguments)};x.open=function(a,u){this._nt=r.test(String(u));return o.apply(this,arguments)};x.send=function(){if(!this._nt)return s.apply(this,arguments)}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="canonical" href="https://yizhouyu.dev/demo/seat/san-francisco/fly/">
+<title>Landing at San Francisco: which side of the plane? Fly it in 3D</title>
+<meta name="description" content="Pull up a window shade and fly a real landing into SFO. San Francisco: sit on the right. From the north, either side can win. Worked out from real flights.">
+<meta property="og:title" content="Landing at San Francisco: which side of the plane? Fly it in 3D"><meta property="og:description" content="Pull up a window shade and fly a real landing into SFO. San Francisco: sit on the right. From the north, either side can win. Worked out from real flights."><meta property="og:image" content="https://yizhouyu.dev/demo/seat/san-francisco/fly/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://yizhouyu.dev/demo/seat/san-francisco/fly/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@yizhou_yu"><meta name="twitter:image" content="https://yizhouyu.dev/demo/seat/san-francisco/fly/og.jpg">
+<meta name="theme-color" content="#e4e9ee" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../favicon.svg"><link rel="stylesheet" href="../../style.css?v=251726a0"><link rel="stylesheet" href="../../fly/fly.css?v=251726a0">
+<script>try{var t=localStorage.getItem('seat.theme');var q=(location.search.match(/[?&]theme=(dark|light)/)||[])[1];if(q)t=q;if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Landing at San Francisco: which side of the plane? Fly it in 3D", "url": "https://yizhouyu.dev/demo/seat/san-francisco/fly/", "description": "Pull up a window shade and fly a real landing into SFO. San Francisco: sit on the right. From the north, either side can win. Worked out from real flights.", "applicationCategory": "TravelApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript and WebGL 2", "isAccessibleForFree": true, "inLanguage": ["en", "zh"], "author": {"@type": "Person", "name": "Yizhou Yu", "url": "https://yizhouyu.dev/"}}</script>
+<script defer src="../../track.js?v=251726a0"></script>
+</head><body data-ap="sfo">
+<canvas id="c" role="img" aria-label=""></canvas><canvas id="map" aria-hidden="true"></canvas>
+<div id="ui">
+  <nav id="top"><a id="home" href="/demo/"></a><ol id="dots" aria-hidden="true"></ol><span class="sp"></span><button id="ports" type="button" aria-haspopup="dialog"></button><button id="light" class="ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang"></button></nav>
+  <header id="head"><h1 id="h"></h1><p id="p"></p></header>
+  <button class="win" id="wL"></button><button class="win" id="wR"></button>
+  <div class="plate" id="pL"></div><div class="plate" id="pR"></div>
+  <div id="labels" aria-hidden="true"></div>
+  <div id="aisle"></div>
+  <section id="foot" aria-live="polite"><div id="bar"><i id="fill"></i><i id="pl"></i></div><p id="say"></p><div id="go"></div></section>
+  <section id="tool" hidden></section>
+  <div id="boot"></div>
+</div>
+<dialog id="about"></dialog><dialog id="airports" aria-label="Airports"></dialog>
+<noscript><p style="padding:2em">San Francisco: sit on the right. From the north, either side can win. <a href="../">The numbers</a></p></noscript>
+<p class="credit" id="credit">Flight tracks: <a href="https://www.adsb.lol/" rel="noopener">adsb.lol</a> contributors (<a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener">ODbL 1.0</a>). Ground: <a href="https://esa-worldcover.org/" rel="noopener">ESA WorldCover 2021</a> (CC BY 4.0), Terrain Tiles on AWS. Buildings and map: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors.</p>
+<script type="module" src="../../fly/app.js?v=251726a0"></script>
+</body></html>

@@ -1,0 +1,57 @@
+/* The interactive version of any airport: on top of ../style.css (the New York page's look) */
+#h button{font:inherit;color:inherit;border-bottom:1.5px solid var(--amber);padding:0 .1em;display:inline-flex;align-items:center;gap:.25em;pointer-events:auto}
+#h button svg{width:.42em;height:.3em;margin-top:.12em}
+#h button:hover{background:color-mix(in srgb,var(--amber) 18%,transparent)}
+.plate .st{color:var(--soft);font-size:13px;margin-left:2px}
+.plate .pc{display:block;font-size:22px;font-weight:300;color:var(--ink);min-height:1.2em;font-variant-numeric:tabular-nums}
+.dial.from .seg{fill:none;stroke:var(--soft);stroke-width:5;stroke-linecap:round;opacity:.45}
+.dial.from .seg.on{stroke:var(--amber);opacity:1;stroke-width:7}
+.dial.from .gl{fill:var(--soft);font-size:14px;dominant-baseline:central}
+.dial.from .gl.on{fill:var(--ink);font-weight:500}
+.dial.from .apt{fill:var(--ink)}
+.dial.from .pl{fill:var(--ink)}
+.dial.from{overflow:visible;cursor:grab}
+#aisle .goals{margin-top:6px;flex-wrap:wrap;row-gap:4px}
+#tool{overflow:visible}
+.cardx{max-width:560px}
+.cardx .kick{margin:0 0 .6em;font-size:14px;color:var(--soft)}
+.cardx .apb2{color:var(--ink);border-bottom:1.5px solid var(--amber);display:inline-flex;align-items:center;gap:4px}
+.cardx h2{font-weight:300;font-size:clamp(30px,3.4vw,48px);line-height:1.12;margin:0;letter-spacing:-.01em;color:var(--warm)}
+.cardx .sub{margin:.5em 0 0;font-size:clamp(17px,1.5vw,21px)}
+.cardx .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:1.4em}
+.btn.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.3px var(--ink)}
+.cardx .num{margin:1.1em 0 0;font-size:16px}
+.cardx .num a{color:var(--ink);text-underline-offset:4px;text-decoration-color:var(--amber)}
+.more{margin-top:1.2em;font-size:14.5px;color:var(--soft)}
+.more summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.more p{display:flex;flex-wrap:wrap;gap:2px 4px;margin:.2em 0 0}
+.more a.txt{display:inline-flex;align-items:center}
+#airports{max-width:min(440px,calc(100vw - 24px));width:100%;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:22px 22px 18px}
+#airports::backdrop{background:rgba(10,16,24,.35)}
+#airports h2{font-weight:400;font-size:22px;margin:0 0 .6em;outline:none}
+#airports .x{position:absolute;right:10px;top:8px;font-size:26px;min-width:44px;min-height:44px;color:var(--soft)}
+#airports .apl{list-style:none;margin:0;padding:0}
+#airports .apl a{display:flex;flex-direction:column;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;min-height:44px;justify-content:center}
+#airports .apl a:hover,#airports .apl a[aria-current]{background:color-mix(in srgb,var(--amber) 20%,transparent)}
+#airports .apl b{font-weight:500;font-size:18px}
+#airports .apl span{font-size:14px;color:var(--soft)}
+#airports .fine{margin:1em 0 .3em;font-size:13px;color:var(--soft)}
+#airports .rest{margin:0;font-size:14.5px;line-height:2}
+#airports .rest a{color:var(--ink);text-underline-offset:3px;text-decoration-color:var(--line)}
+#boot a{color:inherit}
+@media (max-width:759px){
+  .cardx h2{font-size:30px}
+  .cardx .row .btn{padding:0 18px;flex:1 1 auto}
+  #tool{overflow:auto}
+}
+.credit{position:fixed;left:16px;bottom:6px;margin:0;font-size:11px;color:var(--soft);display:none;max-width:calc(100vw - 32px);line-height:1.4}
+.credit a{color:inherit}
+body.ch4 .credit{display:block}
+@media (max-width:759px){body.ch4 .credit{position:static;padding:0 20px 16px}}
+@media (max-width:699px){body[data-ap] .pile{grid-template-columns:repeat(22,5px);gap:2px;min-height:0}body[data-ap] .pile i{width:5px;height:7px;border-radius:2px}}
+#aisle .sw{display:flex;gap:8px;justify-content:center;margin-top:8px}#aisle .sw[hidden]{display:none}
+#aisle .sw button{min-height:40px;padding:0 14px;border-radius:20px;box-shadow:inset 0 0 0 1.2px var(--line);font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--paper) 70%,transparent)}
+#aisle .sw button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:none}
+@media (max-width:759px){body[data-ap].ch2 #aisle .goals{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:14px}body[data-ap] #aisle .sw button{min-height:36px}}
+@media (max-width:759px){body[data-ap].ch2 #aisle{width:calc(100vw - 32px)}body[data-ap].ch2 #aisle svg{margin:0 auto}}
+@media (max-width:759px){#aisle .dial.from .gl{font-size:21px}}

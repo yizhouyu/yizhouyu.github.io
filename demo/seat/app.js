@@ -1,10 +1,10 @@
-import { World, seatCamera, project, light, V } from './gl.js?v=06df91c5';
-import { Cabin } from './cabin.js?v=06df91c5';
-import * as E from './engine.js?v=06df91c5';
-import { LM } from './pts.js?v=06df91c5';
-import { T, LMN, RANK, fmt } from './i18n.js?v=06df91c5';
-import { sunAt, nyNow } from './sun.js?v=06df91c5';
-import { WallMap, VIEWS, AIRPORT as AIRP } from './map.js?v=06df91c5';
+import { World, seatCamera, project, light, V } from './gl.js?v=251726a0';
+import { Cabin } from './cabin.js?v=251726a0';
+import * as E from './engine.js?v=251726a0';
+import { LM } from './pts.js?v=251726a0';
+import { T, LMN, RANK, fmt } from './i18n.js?v=251726a0';
+import { sunAt, nyNow } from './sun.js?v=251726a0';
+import { WallMap, VIEWS, AIRPORT as AIRP } from './map.js?v=251726a0';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -36,7 +36,7 @@ function layout(now) {
   if (!ph) $('aisle').style.display = ''; const head = $('head'); if (land) { head.style.cssText = `top:${top - 4}px;`; } else head.style.cssText = ph ? `top:${top + 2}px` : `top:${top + Math.max(0, (y0 - top - (ph ? 80 : 92)) / 2)}px`;
   const a = $('aisle'); if (land) { a.style.left = Wd / 2 + 'px'; a.style.top = Hd / 2 + 'px'; a.style.opacity = 1; } else if (ph) { a.style.left = Wd / 2 + 'px'; a.style.top = (S.step === 3 ? bottom + 106 + S.dialW / 2 + 10 : Hd - 92) + 'px'; a.style.display = S.step === 4 ? 'none' : ''; a.style.opacity = S.step < 3 && Math.abs(fl - fr) > .03 ? 0 : 1; } else { a.style.left = Wd / 2 + 'px'; a.style.top = y0 + h / 2 + 'px'; a.style.opacity = 1; }
   const f = $('foot'); f.hidden = tool; const pl = (S.step === 3 ? 50 : S.step === 4 ? (ph ? 110 : 108) : 34) + (ph && S.step !== 3 ? 30 : 0); if (land) f.style.cssText = `top:auto;bottom:6px;width:${Math.max(220, Wd - 2 * w - 80)}px`; else f.style.cssText = ph ? (S.step === 3 || S.step === 1 || S.step === 2 ? `top:auto;bottom:${S.step === 3 ? 8 : 14}px` : `top:${bottom + pl + 26}px`) : `top:${bottom + pl + (Hd < 760 ? 14 : 28)}px`;
-  const q = $('tool'); if (tool) { if (ph) { q.style.cssText = `left:0;right:0;top:${bottom + 52 + 118}px;bottom:0;padding:0 20px 24px`; } else { const x = R.R.cx + R.R.w / 2 + Math.max(44, Wd * .045); q.style.cssText = `left:${x}px;right:${Math.max(32, Wd * .04)}px;top:${top + 16}px;bottom:10px;padding-right:8px`; const inner = q.firstElementChild; if (inner) { const free = q.clientHeight - inner.offsetHeight; inner.style.marginTop = Math.max(0, free / 2 - 14) + 'px'; } } }
+  const q = $('tool'); if (tool) { if (ph) { q.style.cssText = `left:0;right:0;top:${bottom + 84}px;bottom:0;padding:0 20px 24px`; } else { const x = R.R.cx + R.R.w / 2 + Math.max(44, Wd * .045); q.style.cssText = `left:${x}px;right:${Math.max(32, Wd * .04)}px;top:${top + 16}px;bottom:10px;padding-right:8px`; const inner = q.firstElementChild; if (inner) { const free = q.clientHeight - inner.offsetHeight; inner.style.marginTop = Math.max(0, free / 2 - 14) + 'px'; } } }
 }
 function resize() { layout(); const cap = phone() ? 2 : 2; dpr = Math.min(devicePixelRatio || 1, cap) * scale; cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); }
 addEventListener('resize', () => { resize(); place(); }); addEventListener('orientationchange', () => setTimeout(() => { resize(); place(); }, 250));
@@ -105,7 +105,7 @@ function textRects() { const o = [], add = r => { if (r.width > 2 && r.height > 
   const d = document.querySelector('.dial.live'); if (d) { const r = d.getBoundingClientRect(); o.push({ x: r.left + r.width * .1, y: r.top + r.height * .1, w: r.width * .8, h: 0 }); } return o; }
 function mapAirport() { return S.step === 4 ? ROUNDS[S.bk || 0][1] : S.step === 5 ? S.tool.ap : 'EWR'; }
 function mapView() { const ap = mapAirport(), V = VIEWS[ap], ph = phone(), L = rect.L, R = rect.R; let px, py, s, clip, corner;
-  if (S.step === 5) { if (ph) { const y = L.cy + L.h / 2 + 40; clip = [0, y, Wd, 112]; px = Wd / 2; py = y + 56; s = 112 / (V.span * .62); corner = []; } else { const y = L.cy + L.h / 2 + 58, x1 = R.cx + R.w / 2 + 20; clip = [0, y, x1, Hd - y]; px = (L.cx + R.cx) / 2; py = y + (Hd - y) / 2; s = Math.min((Hd - y) / (V.span * .72), x1 / V.span / 1.1); corner = [[px, Hd - 18]]; } }
+  if (S.step === 5) { if (ph) { const y = L.cy + L.h / 2 + 40; clip = [0, y, Wd, 0]; px = Wd / 2; py = y; s = 1; corner = []; } else { const y = L.cy + L.h / 2 + 58, x1 = R.cx + R.w / 2 + 20; clip = [0, y, x1, Hd - y]; px = (L.cx + R.cx) / 2; py = y + (Hd - y) / 2; s = Math.min((Hd - y) / (V.span * .72), x1 / V.span / 1.1); corner = [[px, Hd - 18]]; } }
   else if (ph) { const pb = Math.max(...['pL', 'pR'].map(q => $(q).getBoundingClientRect().bottom)), ft = Math.min(Hd, ...[...document.querySelectorAll('#say,#go button,#bar.on')].map(e => e.getBoundingClientRect()).filter(r => r.height > 2 && r.top > pb).map(r => r.top)); const y = S.step === 3 ? L.cy + L.h / 2 + 92 : pb + 6, y1 = S.step === 3 ? Hd : ft - 8; clip = [0, y, Wd, Math.max(0, y1 - y < 90 ? 0 : y1 - y)]; px = Wd / 2; py = S.step === 3 ? y + S.dialW / 2 + 24 : y + (y1 - y) / 2; s = Math.min(Wd / V.span * .78, (S.step === 3 ? S.dialW : y1 - y) / (V.span * .8)); corner = []; }
   else { clip = [0, 0, Wd, Hd]; px = Wd / 2; py = L.cy; const free = (S.gapPx || 300) - L.w * .2; s = clamp(free / V.span, 6, 16); corner = [[Wd / 2, L.cy + L.h / 2 + 2], [Wd / 2, L.cy - L.h / 2 - 8]]; }
   const a = $('aisle'), A = (VIEWS && ap) ? (window.__AP || null) : null; if (ph && S.step === 3) { a.style.top = py + 'px'; } return { px, py, s, x: V.x, y: V.y, clip, corner }; }
@@ -144,9 +144,9 @@ async function guess(n, s) {
   const sec = E.cityTime(tr, right, LM).s; say(s === right ? fmt(n === 1 ? t().r1L : t().r2R, { t: about10(sec) }) : n === 1 ? t().r1R : t().r2L);
   await wait(s === right ? 900 : 700); if (tk !== S.token) return;
   // the same minutes again, both shades up
-  S.both = true; const sawBoth = S.want.L && S.want.R; S.want.L = S.want.R = 1; if (sawBoth) { await wait(400); } S.flying = 2; S.from = tr.T - len; if (!sawBoth) await fly(tr, tr.T - len + (n === 1 ? 10 : 60), tr.T - (n === 1 ? 45 : 8), 24); if (tk !== S.token) return; S.flying = 0; bar.classList.remove('on');
+  S.both = true; const sawBoth = S.want.L && S.want.R, wrong = s !== right; S.want.L = S.want.R = 1; if (sawBoth || wrong) { await wait(400); } S.flying = 2; S.from = tr.T - len; if (!sawBoth && !wrong) await fly(tr, tr.T - len + (n === 1 ? 10 : 60), tr.T - (n === 1 ? 45 : 8), 24); if (tk !== S.token) return; S.flying = 0; bar.classList.remove('on');
   n === 1 ? loop(tr, tr.T - 175, tr.T - 70, 2, tr.T - 128) : loop(tr, tr.T - 88, tr.T - 48, 1.2, tr.T - 66);
-  head(n === 1 ? t().s1h : t().s2h, ''); say(`<b>${n === 1 ? t().w1 : t().w2}</b>`, n === 2 ? t().q2 : '');  go({ t: n === 1 ? t().n1 : t().n2, f: () => setStep(n + 1) }); $('go').firstChild.focus({ preventScroll: true, focusVisible: false });
+  head(n === 1 ? t().s1h : t().s2h, ''); say(`<b>${n === 1 ? t().w1 : t().w2}</b>`, s !== right ? (n === 1 ? t().r1R : t().r2L) : n === 2 ? t().q2 : '');  go({ t: n === 1 ? t().n1 : t().n2, f: () => setStep(n + 1) }); $('go').firstChild.focus({ preventScroll: true, focusVisible: false });
 }
 // ---- the wind
 const DIRS = [0, 45, 90, 135, 180, 225, 270, 315], near8 = w => DIRS[Math.round(((w % 360) + 360) % 360 / 45) % 8];
@@ -172,15 +172,15 @@ function drawDial(w) { const g = $('wd'); if (!g) return; g.setAttribute('transf
 // ---- book without knowing the wind
 const ROUNDS = [['A', 'EWR'], ['D', 'EWR'], ['A', 'JFK'], ['A', 'LGA']];
 function step4(i = 0) {
-  const [k, ap] = ROUNDS[i]; S.bk = i; S.pick = null; S.want.L = S.want.R = 0; S.both = false; S.labels = false; S.loop = null; S.speed = 0; head(i ? t()['bk' + i] : t().s4h, i ? '' : t().s4p); say(''); go(); for (const s of 'LR') plate(s, `<b>${s === 'L' ? t().seatL : t().seatR}</b> <span class="pc" id="pc${s}"></span><div class="pile ${s}"></div>`); $('aisle').innerHTML = `<p class="wl" style="font-size:22px;font-weight:300;color:var(--ink);margin:0">${t()[ap]}<br><span style="font-size:15px;color:var(--soft)">${t()['noun' + k]}</span></p>`; S.choose = book; S.tr = k === 'D' ? E.track(S.data, 'D', 'EWR', '4', 'W') : E.track(S.data, 'A', ap, ap === 'LGA' ? '31' : '22'); }
+  const [k, ap] = ROUNDS[i]; S.bk = i; S.pick = null; S.want.L = S.want.R = 0; S.both = false; S.labels = false; S.loop = null; S.speed = 0; head(i ? t()['bk' + i] : t().s4h, i ? '' : t().s4p); say(''); go(); for (const s of 'LR') plate(s, `<b>${s === 'L' ? t().seatL : t().seatR}</b> <span class="pc" id="pc${s}"></span><div class="pile ${s}"></div>`); $('aisle').innerHTML = `<p class="wl" id="wl" style="font-size:22px;font-weight:300;color:var(--ink);margin:0">${t()[ap]}<br><span style="font-size:15px;color:var(--soft)">${t()['noun' + k]}</span></p>`; S.choose = book; S.tr = k === 'D' ? E.track(S.data, 'D', 'EWR', '4', 'W') : E.track(S.data, 'A', ap, ap === 'LGA' ? '31' : '22'); }
 async function book(s) {
   if (S.pick) return; S.pick = s; const tk = S.token, i = S.bk, [k, ap] = ROUNDS[i], c = E.pct(E.odds(S.data, k, ap)); S.hover[s] = 1; const seq = [...Array(c.L).fill('L'), ...Array(c.R).fill('R'), ...Array(c.O).fill('O')]; let seed = 7; for (let i = seq.length - 1; i > 0; i--) { seed = (seed * 16807) % 2147483647; const j = seed % (i + 1);[seq[i], seq[j]] = [seq[j], seq[i]]; }
   const pile = { L: document.querySelector('.pile.L'), R: document.querySelector('.pile.R') }; let n = 0;
   const cnt = { L: 0, R: 0 }; for (const q of seq) { if (tk !== S.token) return; n++; if (q !== 'O') { pile[q].append(document.createElement('i')); $('pc' + q).textContent = ++cnt[q]; } $('say').textContent = `${n} / 100`; if (n % 2 === 0 && !still) await wait(30); } if (tk !== S.token) return;
   const win = c.L >= c.R ? 'L' : 'R'; S.booked[k + ap] = c[s]; S.want[win] = 1; S.both = true; const tr = S.tr; const bm = bestMoment(tr, win); loop(tr, Math.max(0, bm - 24), Math.min(tr.T, bm + 34), 1.6, bm);
-  const f = { L: `<b>${c.L}</b>`, R: `<b>${c.R}</b>`, O: `<b>${c.O}</b>` }, total = Math.round(Object.values(S.data.arr.EWR).reduce((a, v) => a + v, 0) / 1e4), sum = Object.values(S.booked).reduce((a, b) => a + b, 0), max = ROUNDS.reduce((a, [kk, q]) => { const z = E.pct(E.odds(S.data, kk, q)); return a + Math.max(z.L, z.R); }, 0);
-  say(`${s === win ? t().s4ok : t().s4no} ` + fmt([t().s4r, t().rD, t().rJFK, t().rLGA][i], f), [fmt(t().w4, { n: lang === 'zh' ? total + ' 万' : total * 10 + ',000' }), t().wD, '', fmt(t().score, { n: sum, m: max })][i]); $('say').querySelector('.q')?.style.setProperty('color', 'var(--soft)');
-  go(i < 3 ? { t: t()['nb' + (i + 1)], f: () => { S.token++; step4(i + 1); layout(); } } : { t: t().n4, f: () => setStep(5) });
+  const f = { L: `<b>${c.L}</b>`, R: `<b>${c.R}</b>`, O: `<b>${c.O}</b>` }, total = Math.round(Object.values(S.data.arr.EWR).reduce((a, v) => a + v, 0) / 1e4);
+  say(`${s === win ? t().s4ok : t().s4no} ` + fmt([t().s4r, t().rD][i], f), [fmt(t().w4, { n: lang === 'zh' ? total + ' 万' : total * 10 + ',000' }), t().wD][i]); $('say').querySelector('.q')?.style.setProperty('color', 'var(--soft)');
+  go({ t: t().n4, f: () => setStep(5) }, i === 0 ? { t: t().nb1, cls: 'txt', f: () => { S.token++; track('fly_retry', ['nyc']); step4(1); layout(); } } : null);
 }
 // ---- the tool
 function step5() { S.want.L = S.want.R = 1; S.both = true; S.choose = null; for (const s of 'LR') plate(s, `<b>${s === 'L' ? t().left : t().right}</b>`); tool(true); }
@@ -196,11 +196,11 @@ function tool(restart) {
   const w = (id) => `<button class="word" data-w="${id}" aria-haspopup="menu" aria-expanded="false">${word[id](q[id])}</button>`;
   const ask = lang === 'zh' ? `${t().sayA}${(q.k === 'A' ? '在' : '从') + w('ap') + w('k')}，${w('w')}，${q.g ? (q.k === 'A' ? '从' : '飞往') : ''}${w('g')}${q.k === 'A' && q.g ? '来' : ''}，${w('d')}，坐${w('r')}。` : `I’m ${w('k')} ${w('ap')}, ${q.w === null || q.w === 'calm' ? '' : 'with a '}${w('w')}, ${q.k === 'A' ? 'coming from' : 'heading to'} ${w('g')}, ${q.d === 'noon' ? 'around' : q.d === 'night' ? 'after' : 'in the'} ${w('d')}, sitting ${w('r')}.`;
   const ps = passList(tr, side); const line = { L: t().ansL, R: t().ansR, N: t().ansN, B: t().ansB }[a];
-  $('tool').innerHTML = `<div>${board()}<p class="rule">${t().s5w}</p><p class="ask">${ask}</p><p class="ans">${line}</p><p class="odds">${fmt(t().oddsN, { L: c.L, R: c.R, o: c.O ? fmt(t().oddsO, { O: c.O }) : '' })}${a === 'N' ? ' ' + t().aheadNote : ''}</p><p class="note">${t().tip.replace('{when}', t().when[q.k])}</p><div class="row"><button class="btn" id="b-play">${t().play}</button><button class="txt" id="b-game" ${ps.filter(p => p.b - p.a > 16 && LM[p.id].top / p.km > 11).length < 2 ? 'disabled' : ''}>${t().game}</button><button class="txt" id="b-save">${t().save}</button><button class="txt" id="b-link">${t().link}</button><button class="txt" id="b-about">${t().about}</button><button class="txt" id="b-ports">${t().ports}</button><button class="txt" id="b-again">${t().again}</button></div>${ps.length ? `<ol class="see" aria-label="${fmt(t().see, { s: side === 'L' ? t().left : t().right })}"><li class="hd"><span>${t()['hd' + q.k]}</span><span>${fmt(t().see, { s: side === 'L' ? t().left : t().right })}</span><span>${t().dist}</span></li>${ps.map(p => `<li><span>${whenS(tr, p)}</span><span>${lmName(p.id)}</span><span>${fmt(t().km, { n: p.km < 10 ? p.km.toFixed(1) : Math.round(p.km) })}</span></li>`).join('')}</ol>` : `<p class="note">${t().seeNone}</p>`}</div>`;
+  $('tool').innerHTML = `<div>${board()}<p class="rule">${t().s5w}</p><div class="row end"><button class="btn" id="b-save">${t().save}</button><button class="btn ghost" id="b-link">${t().link}</button><button class="btn ghost" id="b-ports">${t().change}</button></div><details class="more" id="more"${S.moreOpen ? ' open' : ''}><summary>${t().more}</summary><p class="ask">${ask}</p><p class="ans">${line}</p><p class="odds">${fmt(t().oddsN, { L: c.L, R: c.R, o: c.O ? fmt(t().oddsO, { O: c.O }) : '' })}${a === 'N' ? ' ' + t().aheadNote : ''}</p><p class="note">${t().tip.replace('{when}', t().when[q.k])}</p><div class="row"><button class="btn" id="b-play">${t().play}</button><button class="txt" id="b-game" ${ps.filter(p => p.b - p.a > 16 && LM[p.id].top / p.km > 11).length < 2 ? 'disabled' : ''}>${t().game}</button><button class="txt" id="b-about">${t().about}</button><button class="txt" id="b-again">${t().again}</button></div>${ps.length ? `<ol class="see" aria-label="${fmt(t().see, { s: side === 'L' ? t().left : t().right })}"><li class="hd"><span>${t()['hd' + q.k]}</span><span>${fmt(t().see, { s: side === 'L' ? t().left : t().right })}</span><span>${t().dist}</span></li>${ps.map(p => `<li><span>${whenS(tr, p)}</span><span>${lmName(p.id)}</span><span>${fmt(t().km, { n: p.km < 10 ? p.km.toFixed(1) : Math.round(p.km) })}</span></li>`).join('')}</ol>` : `<p class="note">${t().seeNone}</p>`}</details></div>`;
   for (const b of $('tool').querySelectorAll('.word')) b.onclick = () => menu(b, b.dataset.w);
-  $('b-play').onclick = playTool; $('b-save').onclick = saveCard; $('b-link').onclick = copyLink; $('b-about').onclick = about; $('b-ports').onclick = () => ports('answer'); $('b-again').onclick = () => { S.booked = {}; setStep(1); }; $('b-game').onclick = game;
+  $('more').ontoggle = e => { S.moreOpen = e.target.open; if (S.moreOpen) track('open_more', ['nyc']); layout(); }; $('b-play').onclick = playTool; $('b-save').onclick = saveCard; $('b-link').onclick = copyLink; $('b-about').onclick = about; $('b-ports').onclick = () => ports('answer'); $('b-again').onclick = () => { S.booked = {}; setStep(1); }; $('b-game').onclick = game;
   const h = new URLSearchParams({ ap: q.ap, k: q.k, w: q.w ?? 'any', g: q.g ?? 'any', d: q.d, r: q.r }); history.replaceState(null, '', location.pathname + location.search + '#' + h); S.game = null;
-  if (restart) idle(); layout();
+  if (restart) idle(); layout(); if (S.fromLink) { S.fromLink = false; const q = $('tool'), e = q.querySelector('.row.end'); if (e) q.scrollTop = e.offsetTop - 8; } // a shared link: its answer in view
 }
 const whenS = (tr, p) => mmss(Math.round((tr.k === 'A' ? tr.T - p.a : p.a) / 10) * 10);
 const when = (tr, p) => tr.k === 'A' ? fmt(t().toLand, { t: whenS(tr, p) }) : fmt(t().sinceOff, { t: whenS(tr, p) });
@@ -265,14 +265,14 @@ function relabel() { // same moment, other language
 async function boot() {
   words(); $('boot').textContent = t().load; resize();
   gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  let data; try { data = await (await fetch('data/flights.json?v=06df91c5')).json(); } catch { $('boot').textContent = t().err; return; }
-  S.data = E.prepare(data); fetch('data/coast.json?v=06df91c5').then(r => r.json()).then(j => wall.data(j)).catch(() => { });
+  let data; try { data = await (await fetch('data/flights.json?v=251726a0')).json(); } catch { $('boot').textContent = t().err; return; }
+  S.data = E.prepare(data); fetch('data/coast.json?v=251726a0').then(r => r.json()).then(j => wall.data(j)).catch(() => { });
   if (!gl) { S.gl = false; document.body.classList.add('nogl'); cv.hidden = true; S.step = 5; readHash(); setStep(5); $('boot').textContent = t().noGL; return; }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('boot').textContent = t().err; $('boot').style.opacity = 1; });
   cabin = new Cabin(gl); world = new World(gl); window.__world = world; resize(); const h = readHash(); requestAnimationFrame(frame); setStep(h);
   try { await world.load('data/', () => { }); $('boot').style.opacity = 0; } catch (e) { console.warn(e); $('boot').textContent = t().err; }
   window.__ready = true;
 }
-function readHash() { const h = hash(); if (h.has('ap')) { const v = (k, d) => { const x = h.get(k); if (k === 'w') return x === 'any' || x === null ? null : x === 'calm' ? 'calm' : DIRS.includes(+x) ? +x : null; if (k === 'g') return 'NESW'.includes(x || '?') ? x : null; return TO[k].includes(x) ? x : d; }; S.tool = { ap: v('ap', 'EWR'), k: v('k', 'A'), w: v('w'), g: v('g'), d: v('d', 'evening'), r: v('r', 'f') }; return 5; } return clamp(+(h.get('s') || 1) || 1, 1, 5); }
+function readHash() { const h = hash(); if (h.has('ap')) { const v = (k, d) => { const x = h.get(k); if (k === 'w') return x === 'any' || x === null ? null : x === 'calm' ? 'calm' : DIRS.includes(+x) ? +x : null; if (k === 'g') return 'NESW'.includes(x || '?') ? x : null; return TO[k].includes(x) ? x : d; }; S.tool = { ap: v('ap', 'EWR'), k: v('k', 'A'), w: v('w'), g: v('g'), d: v('d', 'evening'), r: v('r', 'f') }; S.moreOpen = S.fromLink = true; return 5; } return clamp(+(h.get('s') || 1) || 1, 1, 5); }
 addEventListener('hashchange', () => { const n = readHash(); if (n === 5 && S.data) setStep(5); });
 boot();
