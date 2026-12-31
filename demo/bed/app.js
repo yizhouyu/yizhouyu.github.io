@@ -1,6 +1,6 @@
-import * as M from './model.js?v=1171ab04';
-import { T } from './i18n.js?v=1171ab04';
-import { track, visit } from './track.js?v=1171ab04';
+import * as M from './model.js?v=6473fdc5';
+import { T } from './i18n.js?v=6473fdc5';
+import { track, visit } from './track.js?v=6473fdc5';
 const $ = q => document.querySelector(q), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const qs = new URLSearchParams(location.search);
@@ -43,7 +43,7 @@ function controls() {
   if (s.room && s.room.split('x')[0] !== s.room.split('x')[1]) { const b = el('button', 'ch', t.turn); b.type = 'button'; b.onclick = () => { s.turn = !s.turn; track('turn_bed', {}, []); update(); }; X.append(b); }
   document.querySelectorAll('#unit button').forEach(b => { b.textContent = t.unit[b.dataset.u]; b.setAttribute('aria-pressed', b.dataset.u === s.unit); });
 }
-function closePop(focus) { const p = $('#pop'); if (p.hidden) return; p.hidden = true; const b = document.querySelector('#who [aria-expanded=true]'); if (b) { b.setAttribute('aria-expanded', 'false'); if (focus) b.focus(); } }
+function closePop(focus) { const p = $('#pop'); if (!p || p.hidden) return; p.hidden = true; const b = document.querySelector('#who [aria-expanded=true]'); if (b) { b.setAttribute('aria-expanded', 'false'); if (focus) b.focus(); } }
 function popup(b, id, kind) {
   const was = b.getAttribute('aria-expanded') === 'true'; closePop(); if (was) return; const p = $('#pop'), k = id[0], i = +id[1]; p.textContent = ''; b.setAttribute('aria-expanded', 'true');
   const head = el('div', 'r'); head.append(el('span', '', t.who[id])); p.append(head);
@@ -71,7 +71,7 @@ function tell(h) {
 }
 function frame(dt) { if (!playing) return; clock += dt; const h = Math.min(M.HOURS, clock / NIGHT * M.HOURS); stage.seek(h); tell(h); if (h >= M.HOURS) finish(true); }
 function finish(whole) {
-  playing = false; track('finish_night', { how: whole ? 'watched' : 'skipped' }, [whole ? 'watched' : 'skipped']); const v = M.tally(s, night), pc = M.percents(v.map(x => x.share)); result = { v, pc };
+  playing = false; track('finish_night', { how: whole ? 'watched' : 'skipped' }, [whole ? 'watched' : 'skipped']); const v = M.tally(s, night), pc = M.percents(v.map(x => x.share)); result = { v, pc, edge: M.edgeHours(s, night) };
   // the picture stays on the moment the biggest guest had the most
   let best = 0, at = 5, low = 1, lowAt = 5, lowWho = 0; const guest = night.who.map((w, i) => i).filter(i => night.who[i].kind !== 'person'), look = guest.length ? guest : [v.reduce((a, x, i) => x.share > v[a].share ? i : a, 0)];
   for (let h = 0.6; h < M.HOURS - 0.5; h += 0.2) { const sh = M.territory(night.who.map(w => M.capsOf(w, M.sample(night, w, h, 0.2))), ...M.BEDS[s.bed], 3).share, x = look.reduce((a, i) => a + sh[i], 0); if (x > best) { best = x; at = h; } sh.forEach((v, i) => { if (night.who[i].kind === 'person' && v < low) { low = v; lowAt = h; lowWho = i; } }); }
@@ -88,7 +88,7 @@ export function verdictLine(who, pc, f) {
 }
 function showResult() {
   const w = night.who, { pc, v } = result; result.head = verdictLine(w, pc, result); $('#rh').textContent = result.head; const bar = $('#rbar'), li = $('#rlist'); bar.textContent = ''; li.textContent = '';
-  w.forEach((x, i) => { const d = el('div', '', pc[i] >= 6 ? pc[i] + '%' : ''); d.style.cssText = `flex:${pc[i]} 1 0;--c:var(--${x.id})`; bar.append(d); const l = el('li'); l.style.setProperty('--c', `var(--${x.id})`); l.append(el('em'), el('b', '', `${t.who[x.id]} ${pc[i]}%`)); if (x.kind === 'person') l.append(el('span', '', t.turned(night.turns[x.id]))); li.append(l); });
+  w.forEach((x, i) => { const d = el('div', '', pc[i] >= 6 ? pc[i] + '%' : ''); d.style.cssText = `flex:${pc[i]} 1 0;--c:var(--${x.id})`; bar.append(d); const l = el('li'); l.style.setProperty('--c', `var(--${x.id})`); l.append(el('em'), el('b', '', `${t.who[x.id]} ${pc[i]}%`)); if (x.kind === 'person') l.append(el('span', '', t.turned(night.turns[x.id]))); const eh = result.edge && result.edge[x.id]; if (eh >= 1 / 6 - 1e-6) l.append(el('span', 'edge', t.edgeS(t.dur(eh)))); li.append(l); });
   $('#save').textContent = t.save; $('#rshare').textContent = t.copy; $('#again').textContent = t.again; $('#rback').textContent = t.back; $('#rnote').textContent = t.resnote;
 }
 function back() { result = null; $('#result').hidden = true; $('#dock').hidden = false; $('#say').hidden = false; s.seed = 0; night = null; stage.stop(); save(); controls(); }
@@ -117,23 +117,23 @@ function words() {
   $('#aboutt').innerHTML = `<h2>${t.aboutH}</h2>${t.aboutB}`; $('#aboutx').setAttribute('aria-label', lang === 'zh' ? '关闭' : 'Close'); const below = $('#below'); if (!enBelow) enBelow = below.innerHTML; below.innerHTML = enBelow; if (lang === 'zh') zhBelow(below);
   headline(); controls(); if (result) showResult(); if (stage) stage.dirty = 2;
 }
-function zhBelow(b) { b.querySelectorAll('[data-t]').forEach(e => { e.textContent = t[e.dataset.t]; }); import('./zh-links.js?v=1171ab04').then(m => { if (lang === 'zh') b.querySelectorAll('.links a').forEach(a => { const n = m.default[a.getAttribute('href').replace('/', '')]; if (n) a.textContent = n; }); }); const q = b.querySelector('.qn'); if (q) q.textContent = t.qnote; }
+function zhBelow(b) { b.querySelectorAll('[data-t]').forEach(e => { e.textContent = t[e.dataset.t]; }); import('./zh-links.js?v=6473fdc5').then(m => { if (lang === 'zh') b.querySelectorAll('.links a').forEach(a => { const n = m.default[a.getAttribute('href').replace('/', '')]; if (n) a.textContent = n; }); }); const q = b.querySelector('.qn'); if (q) q.textContent = t.qnote; }
 
 /* ---------- start ---------- */
 words(); started = true;
 $('#play').onclick = () => play(s.seed || 0); $('#skip').onclick = () => { if (playing) { clock = NIGHT; finish(false); } }; $('#again').onclick = () => { track('again', {}, []); play(seed()); }; $('#rback').onclick = back; $('#save').onclick = saveCard; $('#rshare').onclick = () => copy('night'); $('#share').onclick = () => copy(s.seed ? 'night' : s.room ? 'room' : s.vs ? 'compare' : 'bed');
 $('#cmp').onchange = e => { s.vs = e.target.value; s.room = ''; if (s.vs) track('compare', { from: s.bed, to: s.vs }, [s.bed, s.vs]); update(); }; $('#room').onchange = e => { s.room = e.target.value; s.vs = ''; s.turn = false; if (s.room) track('pick_room', { room: s.room }, [s.room]); update(); };
 document.querySelectorAll('#unit button').forEach(b => { b.onclick = () => { s.unit = b.dataset.u; track('switch_unit', { to: s.unit }, [s.unit]); headline(); controls(); save(); if (stage) { stage.dirty = 2; stage.kick(); } }; });
-$('#lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('bed.lang', lang); track('switch_lang', { to: lang }, [lang]); words(); save(); if (stage) stage.kick(); };
+$('#lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('bed.lang', lang); track('switch_lang', { to: lang }, [lang]); words(); save(); if (stage) { stage.relabel(); stage.kick(); } };
 $('#aboutb').onclick = () => { track('open_about', {}, []); $('#about').showModal(); }; $('#aboutx').onclick = () => $('#about').close(); $('#about').onclick = e => { if (e.target === $('#about')) $('#about').close(); };
 document.addEventListener('click', e => { if (!e.target.closest('#pop,.ch')) closePop(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(true); if (playing) $('#skip').click(); } });
 $('#below').addEventListener('click', e => { const a = e.target.closest('.links a'); if (a) track('open_page', { page: a.getAttribute('href').replace(/\W+/g, '_') }, [a.getAttribute('href').replace(/^.*?([a-z0-9-]+)\/?$/, '$1')]); });
 if (s.any) $('#poster').remove();
 visit({ lang, entry: s.any ? 'state' : 'plain' });
-const boot = () => import('./stage.js?v=1171ab04').then(({ Stage }) => {
+const boot = () => Promise.all([import('./stage.js?v=6473fdc5'), import('./bodies.js?v=6473fdc5').then(B => B.warm(M.sleepers(s)))]).then(([{ Stage }]) => {
   const phone = () => matchMedia('(max-width:640px)').matches; const ins = () => phone() ? [6, 4, 14, 4] : [16, 10, 8, s.vs && s.side ? Math.min(330, innerWidth * 0.27) : innerWidth > 900 ? 190 : 120]; insets = ins;
-  stage = new Stage($('#stage'), { fmt: short, name: id => t.beds[id], inset: ins(), dark: document.documentElement, onFrame: frame, onDrag: () => { $('#hint').style.opacity = 0; track('drag_view', {}, []); } }); window.addEventListener('resize', () => { stage.inset = ins(); closePop(); });
-  stage.set(s, true); const p = $('#poster'); requestAnimationFrame(() => requestAnimationFrame(() => { if (p) { p.classList.add('off'); setTimeout(() => p.remove(), 500); } document.body.classList.add('ready'); })); if (!qs.has('night')) $('#hint').hidden = false;
+  stage = new Stage($('#stage'), { fmt: short, name: id => t.beds[id], fall: (e, short) => short ? t.fallS[e.kind] : t.fall[e.kind](t.the[e.id]), dims: (w, l) => [t.dimW(len(w)), t.dimL(len(l))], inset: ins(), dark: document.documentElement, onFrame: frame, onDrag: () => { $('#hint').style.opacity = 0; track('drag_view', {}, []); } }); window.addEventListener('resize', () => { stage.inset = ins(); closePop(); });
+  stage.set(s, true); const p = $('#poster'); stage.warmup().then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (p) { p.classList.add('off'); setTimeout(() => p.remove(), 500); } document.body.classList.add('ready'); }))); if (!qs.has('night')) $('#hint').hidden = false;
   window.__bed = { stage, s, get night() { return night; }, get result() { return result; }, play, card, M };
 }).catch(e => { console.warn('3D', e && e.message); $('#capt').textContent = ''; const n = el('p', 'nogl', t.nogl); $('#stage').append(n); $('#play').disabled = true; });
 boot();

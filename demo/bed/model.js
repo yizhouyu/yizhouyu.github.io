@@ -1,5 +1,5 @@
 // Bed sizes, who is in the bed, and what is left for each: numbers only, no drawing. Used by the page, the page builder and the tests. Inches.
-import { shoulder, personPose, bodyDims, hipZ, person, personCaps, petPose, petDims, pet, petCaps, extent, PKEYS, QKEYS } from './rig.js?v=1171ab04';
+import { shoulder, personPose, bodyDims, hipZ, person, personCaps, petPose, petDims, pet, petCaps, extent, PKEYS, QKEYS } from './rig.js?v=6473fdc5';
 export { shoulder };
 
 export const BEDS = { twin: [38, 75], txl: [38, 80], full: [54, 75], queen: [60, 80], king: [76, 80], cal: [72, 84] };
@@ -225,6 +225,34 @@ export function tally(s, n, every = 1 / 6) {
 }
 // whole percents that add up to 100
 export function percents(v) { const f = v.map(x => Math.floor(x * 100)); let left = 100 - f.reduce((a, b) => a + b, 0); v.map((x, i) => [x * 100 - f[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left-- > 0) f[i]++; }); return f; }
+
+/* ---------- who could fall off ---------- */
+// An estimate, not safety advice. A sleeper is marked when all three hold:
+//  1. nobody lies between them and that edge of the mattress along their body (someone squeezed in the middle cannot roll off),
+//  2. their body is within EDGE inches of the edge,
+//  3. the width of bed they have is less than they need to turn over: a person or child about 1.2 times their shoulder width,
+//     a cat or dog its shoulder height (the strip it takes lying on its side).
+// "The width they have" is the number the ruler shows: the strip on paper, and during the night the share of the bed that is nearest
+// to them at that moment, times the width of the bed. The same function serves the bed as set up, every moment of the night and the morning.
+export const EDGE = 4, TURN = 1.2;
+export const need = w => w.kind === 'person' || w.kind === 'kid' ? shoulder(w.h) * TURN : w.d.H;
+export function edges(who, pos, W, width) {
+  const box = who.map(w => ({ ...extent(capsOf(w, pos[w.id])), w })), out = [];
+  for (const b of box) {
+    const side = b.x0 + b.x1 > 0 ? 1 : -1, gap = side > 0 ? W / 2 - b.x1 : b.x0 + W / 2, have = width[b.w.id], n = need(b.w);
+    if (gap > EDGE || !(have < n)) continue;
+    if (box.some(o => o !== b && Math.min(o.z1, b.z1) - Math.max(o.z0, b.z0) > 6 && (side > 0 ? o.x1 > b.x1 : o.x0 < b.x0))) continue;   // somebody is further out
+    out.push({ id: b.w.id, kind: b.w.kind, side, gap, have, need: n, x: side > 0 ? b.x1 : b.x0, z: (b.z0 + b.z1) / 2 });
+  }
+  return out;
+}
+export const paperWidths = lanes => Object.fromEntries(lanes.map(l => [l.id, l.w]));
+// over a night: hours each sleeper spent marked, counted every 10 minutes like the shares
+export function edgeHours(s, n, every = 1 / 6) {
+  const [W, L] = BEDS[s.bed], h = {}; for (const w of n.who) h[w.id] = 0;
+  for (let t = every / 2; t < HOURS; t += every) { const pos = {}; for (const w of n.who) pos[w.id] = sample(n, w, t); const sh = territory(n.who.map(w => capsOf(w, pos[w.id])), W, L, 2).share, width = {}; n.who.forEach((w, i) => { width[w.id] = sh[i] * W; }); for (const e of edges(n.who, pos, W, width)) h[e.id] += every; }
+  return h;
+}
 
 /* ---------- the address ---------- */
 export const DEFAULT = { bed: 'queen', h: [69, 64], kids: [], cats: 1, dogs: [], vs: '', side: false, room: '', turn: false, unit: 'in', seed: 0 };
