@@ -119,9 +119,13 @@ function story() {
   if (e) {
     const got = ROUTES.filter(r => S.best[r]), sp = lang === "zh" ? "" : " ", bk = S.g.broken();
     const list = []; if (bk.rope) list.push(lang === "zh" ? `${bk.rope} 根钢缆` : bk.rope === 1 ? "1 cable" : bk.rope + " cables"); for (const k of Object.keys(CODE)) if (bk[k]) list.push(t.parts[k]); const all = got.length === 3 && !S.guest;
-    const buf = e.dir === "down" && S.g.sim.ok.buf && S.g.sim.landV > 0; say.append(el("p", [fill(S.guest ? t.eDidG : t.eDid, { n: t.things(e.n) + (lang === "zh" ? "：" : ": ") + list.join(lang === "zh" ? "、" : ", ") }), e.n <= MIN[e.way] ? (e.way === "up" ? t.eBest : t.eBestW) : fill(t.eMin, { m: MIN[e.way] })].join(sp), "new"), el("p", buf ? fill(t.eBuf, { l: spd(S.g.sim.landV), b: lang === "zh" ? "20 公里/小时" : "12 mph" }) : fill(e.dir === "up" ? t.eUpS : t.eDownS, { v: spd(e.v), l: spd(S.g.sim.events.find(q => q.k === "cwbuf")?.v || e.v) }), "new"), el("p", (all ? t.fin : t.take2) + sp + t.safe1, "take new"), el("p", t.safe2, "new d"), el("p", t.safe3, "take new"));
-    const ul = goals(e);
-    act.append(el("button", S.guest ? t.yourTurn : all ? t.freeGo : t.another, "big", S.guest ? reset : nextGoal), el("button", t.savep, "sub", save), el("button", t.share, "sub", share)); const exact = bk.rope === 6 && bk.govRope && e.n === 7; say.append(ul); $("#coda").append(el("p", e.way === "cables" ? t.coda + (exact ? t.coda7 : "") + t.coda2 : bk.rope ? t.ahaCut : (got.includes("up") && got.includes("nocable") ? t.aha : t.aha1) + (e.way === "up" ? sp + t.ahaCode : ""), "new")); return;
+    const buf = e.dir === "down" && S.g.sim.ok.buf && S.g.sim.landV > 0, long = fill(t.eUpS, { v: spd(e.v), l: spd(S.g.sim.events.find(q => q.k === "cwbuf")?.v || e.v) });
+    // the first view (2026-12-31): what was broken, how fast it came, the doorway, then the buttons; the rest (the report, 1945, the mine paper) waits under "More"
+    say.append(el("p", [fill(S.guest ? t.eDidG : t.eDid, { n: t.things(e.n) + (lang === "zh" ? "：" : ": ") + list.join(lang === "zh" ? "、" : ", ") }), e.n <= MIN[e.way] ? (e.way === "up" ? t.eBest : t.eBestW) : fill(t.eMin, { m: MIN[e.way] })].join(sp), "new"), el("p", buf ? fill(t.eBuf, { l: spd(S.g.sim.landV), b: lang === "zh" ? "20 公里/小时" : "12 mph" }) : fill(e.dir === "up" ? t.eUpHit : t.eDownS, { v: spd(e.v) }), "new"), el("p", t.door, "take new"));
+    act.append(el("button", S.guest ? t.yourTurn : all ? t.freeGo : t.another, "big", S.guest ? reset : nextGoal), el("button", t.savep, "sub", save), el("button", t.share, "sub", share)); const exact = bk.rope === 6 && bk.govRope && e.n === 7;
+    const more = el("details"); more.id = "extra"; more.open = !!S.extra; more.ontoggle = () => { S.extra = more.open; if (more.open) more.scrollIntoView({ block: "nearest", behavior: "smooth" }); edges(); }; more.append(el("summary", t.extra));
+    if (e.dir === "up") more.append(el("p", long)); more.append(el("p", (all ? t.fin : t.take2) + sp + t.safe1), el("p", t.safe2, "d"), el("p", t.safe3), el("p", e.way === "cables" ? t.coda + (exact ? t.coda7 : "") + t.coda2 : bk.rope ? t.ahaCut : (got.includes("up") && got.includes("nocable") ? t.aha : t.aha1) + (e.way === "up" ? sp + t.ahaCode : ""), "d"));
+    act.append(goals(e), more); $("#story").scrollTop = 0; requestAnimationFrame(edges); return;
   }
   S.say.forEach(x => { for (const p of line(x)) if (p) say.append(el("p", tap(p), "new" + (x[0] === "s1hist" ? " d" : x[0] === "take" ? " take" : ""))); });
   if (S.ch === 1 && !S.head) { const d = el("div"); d.id = "dots"; for (let i = 0; i < 6; i++) d.append(el("i", null, i < 6 - S.g.sim.n ? "cut" : "")); d.role = "button"; d.tabIndex = 0; d.ariaLabel = t.key.rope; d.onclick = () => hitKey("rope"); d.onkeydown = q => { if (q.key === "Enter") hitKey("rope"); }; act.append(d); if (!snd.on && !S.sndAsked) act.append(el("button", t.soundOn, "sub", () => { S.sndAsked = 1; $("#sound").click(); })); }
@@ -131,7 +135,12 @@ function story() {
   if (S.ch === END && !S.hot) { const d = S.up ? -1 : 1, w = S.up ? t.g5dn : t.g5up; for (const [i, txt] of w.entries()) { const b = el("button", txt, "big", () => run(d, i ? -1 : 1)); if (S.busy4()) b.disabled = true; act.append(b); } }
   if (S.ch === STUCK && !S.hot) act.append(el("button", t.wait6, "big", () => stuck(1)), el("button", t.climb6, "big", () => stuck(0)));
   if (S.ch === GAME) { if (!S.pending && (S.g.sim.set && S.g.sim.n === 0 || S.say.some(x => RESET.has(x[0])))) act.append(el("button", t.reset, "big", reset)); act.append(goals(null)); }
+  requestAnimationFrame(edges);
 }
+// a scrolling story fades out at the edge it scrolls under, so no line is shown cut in half (phone: under the picture; 2026-12-31)
+function edges() { const m = $("#story"), over = m.scrollHeight - m.clientHeight > 2; m.classList.toggle("fadeT", over && m.scrollTop > 2); m.classList.toggle("fadeB", over && m.scrollTop < m.scrollHeight - m.clientHeight - 2); }
+// step 6, forcing the doors: the car drops half a metre and bounces back right after the click, while the words say it moved (it waited 1 s before, and was missed; 2026-12-31)
+const JOLT = .3;
 S.busy4 = () => S.ch === END && !!(S.pending || S.g.sim.run) && !(S.up && S.stageDir > 0);
 // on a touch screen the English says tap, not click; list names start with a capital like "Cables"
 const tap = p => touchy && lang === "en" && typeof p === "string" ? p.replace(/\bClick\b/g, "Tap").replace(/\bclick\b/g, "tap") : p, cap = w => lang === "en" && w ? w[0].toUpperCase() + w.slice(1) : w;
@@ -245,8 +254,10 @@ function pullForMe() { if (S.lock || S.hot) return; S.helped = true; S.say = [["
 // the speed beside the car in step 2: now, normal, and where it locks
 function gauge() {
   const e = $("#gauge"), s = S.g.sim, on = S.ch === 2 && !S.lock && !S.hot && view.Yc != null; if (e.hidden === on) e.hidden = !on; if (!on) return;
-  const a = view.project3(-1.92, view.Yc - .2, .42), b = view.project3(-1.92, view.Yc + 2.75, .42), h = Math.max(90, Math.round(a.y - b.y)), x = Math.max(phone() ? 84 : 120, Math.round(a.x) - 8), v = Math.max(0, -s.v), top = 5;
-  if (!e.dataset.lang || e.dataset.lang !== lang) { e.dataset.lang = lang; const [nm, lk] = e.querySelectorAll("s"); nm.style.bottom = P.vRated / top * 100 + "%"; lk.style.bottom = P.vTrip / top * 100 + "%"; const num = v => lang === "zh" ? (v * 3.6).toFixed(1) : (v * 2.23694).toFixed(1); nm.firstChild.textContent = fill(t.s2nm, { v: num(P.vRated) }); lk.firstChild.textContent = fill(t.s2lk, { v: num(P.vTrip) }); }
+  const a = view.project3(-1.92, view.Yc - .2, .42), b = view.project3(-1.92, view.Yc + 2.75, .42), h = Math.max(90, Math.round(a.y - b.y)), v = Math.max(0, -s.v), top = 5;
+  if (!e.dataset.lang || e.dataset.lang !== lang) { e.dataset.lang = lang; const [nm, lk] = e.querySelectorAll("s"); nm.style.bottom = P.vRated / top * 100 + "%"; lk.style.bottom = P.vTrip / top * 100 + "%"; const num = v => lang === "zh" ? (v * 3.6).toFixed(1) : (v * 2.23694).toFixed(1); nm.firstChild.textContent = fill(t.s2nm, { v: num(P.vRated) }); lk.firstChild.textContent = fill(t.s2lk, { v: num(P.vTrip) }); e.lw = 0; }
+  // the marks hang 27 px left of the bar (and 1 to spare): keep their left edge on the text margin (18 px on a phone; "锁住 10.8" touched the edge, 2026-12-31)
+  if (!e.lw) e.lw = Math.max(...[...e.querySelectorAll("s em")].map(q => q.offsetWidth)); const x = Math.max((phone() ? 18 : 56) + 28 + e.lw, Math.round(a.x) - 8);
   e.style.setProperty("--gh", h + "px"); e.style.transform = `translate(${x}px,${Math.round(a.y)}px)`; const tr = e.firstChild; tr.children[0].style.transform = `scaleY(${Math.min(1, v / top)})`; tr.children[1].style.bottom = Math.min(100, (S.pk || 0) / top * 100) + "%"; { const r = spd1(v), i = r.indexOf(" "); if (phone()) { e.lastChild.innerHTML = ""; e.lastChild.append(r.slice(0, i), el("span", r.slice(i + 1))); } else e.lastChild.textContent = r; } e.classList.toggle("hot", v >= P.vTrip * .97);
 }
 
@@ -254,7 +265,7 @@ function gauge() {
 function state() {
   const g = S.g, s = g.sim, lit = {}; for (const k in S.lit) { const a = S.now - S.lit[k]; lit[k] = a < 0 ? .55 + .35 * Math.sin(S.now * 4) : Math.max(0, Math.min(1, ((S.ch < GAME && S.hot ? 1e9 : 4.5) - a) / 1.2)); }
   for (const h of S.halos) h.a += ((lit[h.key] || 0) - h.a) * .15;
-  return { now: S.now, cuts: g.cuts, b: g.b, lit, halos: S.halos, brakeOpen: s.run ? 1 : 0, govV: s.tripped && s.ok.gov && s.ok.govRope ? P.vTrip * 1.06 : S.govV || 0, govPh: g.govPh, gth: g.gth, gap: S.force != null ? Math.min(1, (S.now - S.force) / .7) : 0, jolt: S.force != null && S.now - S.force > 1 ? -.5 * Math.exp(-(S.now - S.force - 1) * 1.4) * Math.cos((S.now - S.force - 1) * 7) : 0, wreck: s.out && S.outAt != null ? Math.min(1, (S.now - S.outAt) * 5) : 0, light: S.alarm != null && S.now - S.alarm < 6 ? .55 + .65 * (Math.sin((S.now - S.alarm) * 7) > 0) : s.out && S.now - (S.outAt ?? S.now) > .05 ? (Math.random() < .12 ? .7 : .3) : 1, acc: S.aRest || 0, trem: S.kick, cwAll: g.cwAll, carAll: g.carAll, govCutY: g.govCutY, jump: S.jump, fall: S.run0 ? 1 : 0, busy: S.hand != null || !!S.drag };
+  return { now: S.now, cuts: g.cuts, b: g.b, lit, halos: S.halos, brakeOpen: s.run ? 1 : 0, govV: s.tripped && s.ok.gov && s.ok.govRope ? P.vTrip * 1.06 : S.govV || 0, govPh: g.govPh, gth: g.gth, gap: S.force != null ? Math.min(1, (S.now - S.force) / .7) : 0, jolt: S.force != null && S.now - S.force > JOLT ? -.5 * Math.exp(-(S.now - S.force - JOLT) * 1.4) * Math.cos((S.now - S.force - JOLT) * 7) : 0, wreck: s.out && S.outAt != null ? Math.min(1, (S.now - S.outAt) * 5) : 0, light: S.alarm != null && S.now - S.alarm < 6 ? .55 + .65 * (Math.sin((S.now - S.alarm) * 7) > 0) : s.out && S.now - (S.outAt ?? S.now) > .05 ? (Math.random() < .12 ? .7 : .3) : 1, acc: S.aRest || 0, trem: S.kick, cwAll: g.cwAll, carAll: g.carAll, govCutY: g.govCutY, jump: S.jump, fall: S.run0 ? 1 : 0, busy: S.hand != null || !!S.drag };
 }
 let st;
 function draw1(dt = 0) { st = state(); view.update(S.g.sim, st, dt); S.jump = false; }
@@ -290,7 +301,8 @@ function frame() {
   if (s.out && S.outAt != null && (S.now - S.outAt < 1.4 || narrow && S.ended)) {   /* the phone keeps the close-up of the crash under the ending */ const up = s.out.dir === "up", y = view.Yc ?? 2; b = { x0: narrow ? -2.3 : -3, x1: narrow ? 2.6 : 3.7, y0: up ? y - 1 : -.5, y1: up ? y + 6.5 : 5.2 }; }
   view.boxT = b; more(crop && b === b0);
 }
-function more(on) { const e = $("#more"); S.canMore = on; if (e.hidden !== !on) e.hidden = !on; if (!on) return; const r = S.rect; e.textContent = t.below[S.pan ? 1 : 0]; const ph = phone(); e.classList.toggle("end", ph); e.style.left = (ph ? r.x + r.w - 6 : r.x + r.w / 2) + "px"; e.style.top = r.y + r.h - (ph ? 8 : 18) + "px"; }
+// the pit is cropped in chapters 1-6: the mouse wheel still scrolls down to it, but no button over the picture says so (it hid the pit; 2026-12-31)
+function more(on) { S.canMore = on; }
 function pan(on) { if (!S.canMore || !!S.pan === on) return false; S.pan = on ? 1 : 0; return true; }
 function layout() {
   document.body.style.setProperty("--th", ($("#tools").hidden ? 0 : $("#tools").offsetHeight) + "px"); if (!view) return; const W = innerWidth, H = innerHeight; let r; const top = phone() ? (S.ledHid ? 52 : 88) : 0;
@@ -315,7 +327,9 @@ function segD(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy 
 function near(x, y, pad = 0) { let best = null; for (const q of view.targets(S.g.sim, st)) { if (!allow(q.key)) continue; let d = 1e9, u = 0; if (q.pts.length === 1) d = Math.hypot(x - q.pts[0].x, y - q.pts[0].y); for (let i = 1; i < q.pts.length; i++) { const [e, w] = segD({ x, y }, q.pts[i - 1], q.pts[i]); if (e < d) { d = e; u = w; } } const s = d + (q.weak || 0) * 8; if (d < q.r + pad && (!best || s < best.s)) best = { ...q, d, u, s }; } return best; }
 const codeOf = q => q.key === "rope" ? "r" + q.i + (q.side === "cw" ? "b" : "a") + Math.round((q.ya + (q.yb - q.ya) * q.u) * 10) : q.key === "govRope" ? "w" + Math.round((S.g.sim.y + 2.6) * 10) : CODE[q.key];
 // the ring drawn around the cables in step 1 is a target too: a click anywhere in it (or on the scissors beside it) cuts the next cable
-const inHalo = (x, y) => S.ch === 1 && S.haloAt && Math.hypot(x - S.haloAt.x, y - S.haloAt.y) < 84 || !!ringAt(x, y);
+const inHalo = (x, y) => S.ch === 1 && (S.haloAt && Math.hypot(x - S.haloAt.x, y - S.haloAt.y) < 84 || S.roofAt && x > S.roofAt.x0 && x < S.roofAt.x1 && y > S.roofAt.y0 && y < S.roofAt.y1) || !!ringAt(x, y)
+// step 1: the car and the cables just over it, on screen; a click there cuts a cable as long as one is left (the ring sits on the car until the last cable, then moves onto it: the 6th click on the same spot was "not here"; 2026-12-31)
+function roofBox() { const b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }; for (const x of [-1.05, 1.05]) for (const y of [.3, 4.4]) for (const z of [-.75, .75]) { const q = view.project3(x, view.Yc + y, z); b.x0 = Math.min(b.x0, q.x - 10); b.x1 = Math.max(b.x1, q.x + 10); b.y0 = Math.min(b.y0, q.y - 10); b.y1 = Math.max(b.y1, q.y + 10); } return b; };
 // step 7: anywhere inside a red ring counts (the ring of the cables cuts the next one), as the whole halo does in step 1
 const ringAt = (x, y) => { if (S.ch !== GAME || $("#rings").hidden) return null; let best = null, bd = 19; for (const [k, q] of S.rings || []) { const d = Math.hypot(x - q.x, y - q.y); if (d < bd && allow(k)) { bd = d; best = k; } } return best; };
 function cutAt(x, y) { const r = ringAt(x, y); if (r) { hitKey(r); return true; } const q = near(x, y, touchy ? 8 : 5); if (q) { act(codeOf(q)); return true; } if (inHalo(x, y)) { hitKey("rope"); return true; } return false; }
@@ -334,7 +348,7 @@ function bind() {
   const upf = e => { const k = S.knife; if (k && S.ch === 1 && !k.done && !k.n && !k.moved && S.g.sim.n > 0 && !near(e.clientX, e.clientY, touchy ? 8 : 5) && !inHalo(e.clientX, e.clientY)) { S.say = [["s1miss"]]; story(); } if (k && !k.done && !k.n && (!k.moved || Math.hypot(e.clientX - k.x0, e.clientY - k.y0) < 14)) cutAt(e.clientX, e.clientY); S.knife = S.orbit = null; if (S.drag && S.ch === 2 && !S.lock) S.try = { at: performance.now(), ...S.drag }; S.drag = null; if (S.hand && !S.hand.key) { if (S.handV < -1.5 && performance.now() - S.hand.t < 120) { S.hand = { flick: 1, t: performance.now(), y: 0 }; } else { S.hand = null; S.handV = 0; } } document.body.classList.remove("down"); if (e.pointerType !== "mouse") mouse = null; };
   cv.addEventListener("pointerup", upf); cv.addEventListener("pointercancel", () => { S.knife = S.orbit = S.hand = S.drag = null; S.handV = 0; mouse = null; document.body.classList.remove("down"); }); cv.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !e.buttons) mouse = null; });
   cv.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > 2) pan(e.deltaY > 0); }, { passive: true });
-  $("#more").onclick = () => pan(!S.pan);
+  $("#story").addEventListener("scroll", edges, { passive: true }); addEventListener("resize", edges);
   cv.addEventListener("dblclick", e => { if (!inTower(e.clientX, e.clientY)) { view.yawT = .4; view.pitchT = .105; } });
   $("#next").onclick = () => go(S.ch + 1); $("#prev").onclick = () => go(S.ch - 1); $("#skip").onclick = () => go(S.ch === GAME ? 1 : GAME);
   $("#tools").onclick = e => { const a = e.target.closest("button")?.dataset.a; if (!a) return; if (a === "p-") act("p" + (S.g.sim.people - 1)); else if (a === "p+") act("p" + (S.g.sim.people + 1)); else if (a === "f-") floorStep(-1); else if (a === "f+") floorStep(1); else if (a === "undo") undo(); else if (a === "reset") reset(); else if (a === "share") share(); };
@@ -357,14 +371,14 @@ function six() {
   const on = S.ch === STUCK, lv = $("#lv"); lv.hidden = !on; $("#bell").hidden = !(on && S.alarm != null); $("#bub").hidden = !(on && S.reply); if (!on) return; const s = S.g.sim, f = Math.floor((s.y - P.y1) / P.floorH) + 1;
   [f, f + 1].forEach((q, i) => { const p = view.project3(-2.2, view.Y(floorY(q)) + .02, .3); lv.children[i].textContent = fill(t.held, { f: q }); lv.children[i].style.transform = `translate(${p.x}px,${p.y}px) translate(-100%,-100%)`; });
   const p = view.project3(.62, (view.Yc || 5) + 1.4, .7); $("#bell").style.left = p.x + "px"; $("#bell").style.top = p.y + "px"; const b = view.project3(2.3, view.Y(floorY(f + 1)) + .1, .3); $("#bub").textContent = t.bub6; $("#bub").style.transform = `translate(${Math.min(b.x, innerWidth - ($("#bub").offsetWidth || 150) - 12)}px,${b.y - 46}px)`;
-  if (S.force != null && !S.jolted && S.now - S.force > 1) { S.jolted = 1; S.kick = 1.4; snd.play("thud"); } if (S.force == null) S.jolted = 0;
+  if (S.force != null && !S.jolted && S.now - S.force > JOLT) { S.jolted = 1; S.kick = 1.4; snd.play("thud"); } if (S.force == null) S.jolted = 0;
 }
 // the car's floor: the same rule as the words ("Floor 11"), the dial and the numbers on the walls
 const floorOf = y => Math.max(1, Math.min(P.floors, Math.round((y - P.y1) / P.floorH) + 1));
 function flr() {
   if (S.ch === GAME && !S.ended) { const s = S.g.sim; if (!s.run && S.target != null && Math.abs(s.y - floorY(Math.max(1, Math.min(P.floors, S.target)))) > .3) S.target = null; const f = Math.round((s.y - P.y1) / P.floorH) + 1, b = $("#stF b"), v = S.target != null ? (S.target > 12 ? t.roof : S.target < 1 ? t.pit : String(S.target)) : s.y > 41 ? t.roof : s.y < 1.6 ? t.pit : String(f); if (b && b.textContent !== v) b.textContent = v; }   // the floor in the tools follows the car
   const e = $("#fl"), s = S.g.sim, on = S.ch !== STUCK && !S.ended && view.Yc != null; if (e.hidden === on) e.hidden = !on; if (!on) return;
-  const f = floorOf(s.y), top = s.y > floorY(P.floors) + .6, bot = s.y < floorY(1) - .6, cap = top ? t.pastTop : bot ? t.pastBottom : f === P.floors ? t.topF : f === 1 ? t.botF : "", dir = s.v > .15 ? "▲" : s.v < -.15 ? "▼" : "";
+  const f = floorOf(s.y), top = s.y > floorY(P.floors) + .6, bot = s.y < floorY(1) - .6, cap = top ? fill(t.pastTop, { d: dist(s.y - floorY(P.floors)) }) : bot ? t.pastBottom : f === P.floors ? t.topF : f === 1 ? t.botF : "", dir = s.v > .15 ? "▲" : s.v < -.15 ? "▼" : "";
   if (e.dataset.k !== f + dir + cap) { e.dataset.k = f + dir + cap; e.children[0].textContent = f; e.children[1].textContent = dir; e.children[2].textContent = cap; }
   e.classList.toggle("pass", Math.abs(s.v) > .15); const right = S.ch === 2, p = view.project3(right ? 2.22 : -1.9, view.Yc + 1.25, .42), W = e.offsetWidth, H = e.offsetHeight, r = S.rect || { y: 0, h: innerHeight };   // the whole plate stays on screen, beside the car's height
   const x = Math.max(6, Math.min(innerWidth - W - 6, right ? p.x + 8 : p.x - 8 - W)), y = Math.max(r.y + 4, Math.min(r.y + r.h - H - 4, p.y - H / 2)); e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
@@ -372,7 +386,7 @@ function flr() {
 function marks() { six(); flr(); fallHud();
   const box = $("#rings"), on = S.ch === GAME && !S.ended && !S.auto && !S.g.sim.run && !S.run0; box.hidden = !on; const gb = $("#grab"), gOn = S.ch === 2 && !S.hot && !S.lock && !S.drag && !S.hand?.key; if (gb.hidden === gOn) gb.hidden = !gOn;
   if (gOn) { if (gb.dataset.lang !== lang) { gb.dataset.lang = lang; gb.children[3].textContent = t.s2grab; gb.children[4].textContent = touchy ? "" : t.s2keys; } const q = view.project3(.58, (view.Yc || 5) + 1.5, .72); gb.style.transform = `translate(${Math.round(q.x)}px,${Math.round(q.y)}px)`; } gauge();
-  const h = $("#halo1"), live = S.ch === 1 && S.g.sim.n > 0, idle = live && (S.g.sim.n === 6 || S.g.sim.n === 1); h.hidden = !idle; S.haloAt = null; if (live) { const j = S.g.cuts.findIndex(c => !c), y = (view.hitchY(S.g.sim) + view.hi) / 2, rx = view.ropeX(j < 0 ? 0 : j, y, S.g.sim), q = S.g.sim.n === 1 ? view.project3(rx[0], view.Y(y), rx[1]) : view.project3(0, (view.m0 || 2) + 4.05, 0); S.haloAt = q; if (idle) { h.style.left = q.x - 52 + "px"; h.style.top = q.y - 52 + "px"; } }
+  const h = $("#halo1"), live = S.ch === 1 && S.g.sim.n > 0, idle = live && (S.g.sim.n === 6 || S.g.sim.n === 1); h.hidden = !idle; S.haloAt = S.roofAt = null; if (live) { const j = S.g.cuts.findIndex(c => !c), y = (view.hitchY(S.g.sim) + view.hi) / 2, rx = view.ropeX(j < 0 ? 0 : j, y, S.g.sim), q = S.g.sim.n === 1 ? view.project3(rx[0], view.Y(y), rx[1]) : view.project3(0, (view.m0 || 2) + 4.05, 0); S.haloAt = q; S.roofAt = roofBox(); if (idle) { h.style.left = q.x - 52 + "px"; h.style.top = q.y - 52 + "px"; } }
   if (!on) return; const seen = new Set(), list = []; for (const q of view.targets(S.g.sim, st)) { if (q.weak || q.key === "car" || seen.has(q.key) && q.key !== "rope") continue; if (q.key === "rope" && (seen.has("rope") || q.side !== "car")) continue; seen.add(q.key); const a = q.pts[0], b = q.pts[q.pts.length - 1], mid = q.pts.length === 3 ? q.pts[1] : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; list.push([q.key, q.key === "rope" ? view.project3(0, view.Y(view.hitchY ? view.hitchY(S.g.sim) : S.g.sim.y + 3.1) + .45, 0) : mid]); }
   S.rings = list; while (box.children.length < list.length) box.append(el("i")); [...box.children].forEach((c, i) => { const q = list[i]; c.hidden = !q; if (q) { c.style.transform = `translate(${q[1].x}px,${q[1].y}px)`; c.className = S.hov === q[0] ? "on" : ""; } });
   const hv = $("#hov"), q = mouse && !mouse.touch && !S.knife && near(mouse.x, mouse.y); hv.hidden = !q; if (q) { hv.textContent = q.key === "rope" ? t.ropes1 : t.parts[q.key]; hv.style.transform = `translate(${mouse.x + 44}px,${mouse.y - 12}px)`; }

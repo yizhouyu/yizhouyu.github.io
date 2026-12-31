@@ -91,7 +91,7 @@ dialog::backdrop{background:#0b100dcc}
   #tools>button{padding:9px 0}
   body.tools #story{bottom:calc(56px + var(--th,0px) + env(safe-area-inset-bottom))}
   body.ending #story{max-height:53vh;max-height:53dvh;overflow:auto}body.ending #step{display:none}#broke.zero{display:none}.st span{margin-right:4px}.st button{width:33px}.st b{min-width:1.3em}
-  #side{left:0;right:0;padding:0 18px;background:var(--bg);width:auto;top:52px;bottom:auto;gap:0;pointer-events:none}
+  #side{left:0;right:0;padding:0 18px;background:var(--bg);width:auto;top:48px;bottom:auto;gap:0;pointer-events:none}
   #dial{display:none}#ledger{pointer-events:auto}
   #ledger button{font-size:15px;cursor:pointer;padding:3px 0 5px;gap:10px;align-items:center;border-bottom:1px solid var(--line)}html:lang(zh) #ledger button{font-size:14px}#ledger em{font-size:15px}#ledger button:after{content:"";width:8px;height:8px;border:solid var(--ink);border-width:0 1.3px 1.3px 0;transform:rotate(45deg) translate(-2px,-2px)}#ledger button span{flex:1}
   #ll{display:none;border:0;background:var(--bg);padding-bottom:8px}#ledger.open #ll{display:block}#ledger.open button:after{transform:rotate(225deg) translate(-2px,-2px)}
@@ -169,7 +169,7 @@ body[data-ch="7"]:not(.free) #dial{visibility:hidden}
 #meter.bal u{border:0;background:var(--red);opacity:.5;top:5px;height:11px}#meter.bal em:before{display:none}#meter.bal em{color:var(--red);left:60%}
 /* buttons never move inside a step */
 @media (min-width:761px) and (min-height:541px){body:not(.ending):not([data-ch="7"]) #q{min-height:2.16em}html:lang(zh) body:not(.ending):not([data-ch="7"]) #q{min-height:2.6em;display:flex;align-items:flex-end}body:not(.ending):not([data-ch="7"]) #say{min-height:6.2em}html:lang(zh) body:not(.ending):not([data-ch="7"]) #say{min-height:5.4em}
-body.ending #coda{position:fixed;right:56px;top:128px;width:min(250px,18vw);z-index:4}body.ending #coda p{margin:0;font-size:19px;line-height:1.5;color:var(--ink);border-top:1.5px solid var(--red);padding-top:14px}html:lang(zh) body.ending #coda p{font-size:16.500px;line-height:1.85}body.ending #ledger{display:none}body.ending #story{max-height:none;overflow:visible}
+body.ending #coda{position:fixed;right:56px;top:128px;width:min(250px,18vw);z-index:4}body.ending #coda p{margin:0;font-size:19px;line-height:1.5;color:var(--ink);border-top:1.5px solid var(--red);padding-top:14px}html:lang(zh) body.ending #coda p{font-size:16.500px;line-height:1.85}body.ending #ledger{display:none}body.ending #story{max-height:calc(100vh - 112px);overflow:auto;overscroll-behavior:contain}
 body.close2 #side{opacity:0}}
 @media (min-width:1700px) and (min-height:900px){body.ending #coda{right:48px}}
 #coda p{color:var(--ink)}
@@ -190,9 +190,6 @@ header nav button{min-height:40px;display:inline-flex;align-items:center;padding
 header #home:hover,header nav button:hover{color:var(--red)}
 header #theme svg{display:block}
 @media (max-width:760px),(max-height:540px){header{height:48px;padding:0 16px!important;background:var(--bg)!important}header nav{gap:14px}}
-/* the pit is cropped in chapters 1-6: say so, and scroll to it */
-#more{position:fixed;left:0;top:0;z-index:5;transform:translate(-50%,-100%);background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 16px 6px;font-size:17px;line-height:1.2;white-space:nowrap;box-shadow:0 2px 10px #0000001f}#more:hover{color:var(--red);border-color:var(--red)}#more.end{transform:translate(-100%,-100%)}html:lang(zh) #more{font-size:15px}
-@media (max-width:760px){#more{font-size:15px;padding:7px 14px 8px}html:lang(zh) #more{font-size:14px}}
 
 /* the car's floor, carried beside it like the dial over a landing door: number, direction, top / bottom */
 #fl{position:fixed;left:0;top:0;z-index:3;pointer-events:none;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:3px;background:var(--bg);border:1.5px solid var(--ink);padding:1px 7px 2px 8px;line-height:1;transform-origin:100% 50%;transition:opacity .25s}
@@ -216,3 +213,10 @@ body[data-ch="2"] #dial,body[data-ch="5"] #dial{visibility:visible}
 #fall b{display:block;font-weight:400;font-size:34px}#fall small{display:block;font-size:14px;color:var(--dim)}#fall.hit b{color:var(--red)}
 @media (max-width:760px){#fall b{font-size:24px}#fall small{font-size:12px}#fall{padding:4px 8px 5px}}
 @media (max-width:760px){#gauge b{bottom:calc(var(--gh,160px) + 6px);right:-8px}}
+
+/* the ending (2026-12-31): the first view is the result, one line about the doorway and the buttons; the rest is under "More", closed */
+#extra{width:100%;margin-top:2px}#extra summary{cursor:pointer;list-style:none;display:inline-block;padding:8px 0;font-size:16px;color:var(--dim);border-bottom:1px solid var(--line)}#extra summary::-webkit-details-marker{display:none}#extra summary:after{content:" ▾"}#extra[open] summary:after{content:" ▴"}#extra summary:hover{color:var(--red)}
+#extra p{margin-top:12px;font-size:16px;line-height:1.45;color:var(--ink);user-select:text;-webkit-user-select:text}#extra p.d{color:var(--dim)}html:lang(zh) #extra p{font-size:15px;line-height:1.75}html:lang(zh) #extra summary{font-size:15px}
+/* a story that scrolls fades out at the edge it scrolls under, so no line shows cut in half */
+#story.fadeT,#story.fadeB{--ft:0px;--fb:0px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--ft),#000 calc(100% - var(--fb)),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 var(--ft),#000 calc(100% - var(--fb)),transparent 100%)}#story.fadeT{--ft:26px}#story.fadeB{--fb:26px}
+@media (max-width:760px){body.ending #act{gap:2px 24px}body.ending #act .big{flex:1 1 100%;white-space:nowrap}body.ending #act .sub{white-space:nowrap}body.ending #story{max-height:60vh;max-height:60dvh}}

@@ -28,7 +28,7 @@ export class Flat {
     const zones = [[-.6, this.gp > .01 ? G.Pb : this.lo, 0], [this.lo, this.hi, this.off], [this.gt > .01 ? G.Ta : this.hi, G.top + .4, this.offT]]; const sig = [s, this.w, this.h].join();
     for (const [a, b, o] of zones) {
       x.save(); x.setTransform(s * d, 0, 0, -s * d, this.ox * d, this.oy * d); x.beginPath(); x.rect(-3.2, a + o, 6.9, b - a); x.clip(); x.translate(0, o);
-      drawStatic(x, s * d, a, b, 1); const A = this.art; A.govRope(x, s, sim, st, a, b); A.ropes(x, s, sim, st, a, b); if (sim.w < b && sim.w + P.cwH > a) A.cw(x, s, sim, st); if (a < 1) { A.buffer(x, s, 0, sim.x1, st.b.buf, st.lit.buf, st.now); A.buffer(x, s, X.cw, sim.x2, st.b.cwBuf, st.lit.cwBuf, st.now, .2); } if (sim.y - .6 < b && sim.y + 3.3 > a) A.car(x, s, sim, st); if (b > 45) { A.sheave(x, s, sim, st); A.governor(x, s, sim, st); A.ropes(x, s, sim, st, a, b); } x.restore();
+      drawStatic(x, s * d, a, b, 1); const A = this.art, sc = st.jolt ? Object.create(sim, { y: { value: sim.y + st.jolt } }) : sim; A.govRope(x, s, sim, st, a, b); A.ropes(x, s, sc, st, a, b); if (sim.w < b && sim.w + P.cwH > a) A.cw(x, s, sim, st); if (a < 1) { A.buffer(x, s, 0, sim.x1, st.b.buf, st.lit.buf, st.now); A.buffer(x, s, X.cw, sim.x2, st.b.cwBuf, st.lit.cwBuf, st.now, .2); } if (sim.y - .6 < b && sim.y + 3.3 > a) A.car(x, s, sc, st); if (b > 45) { A.sheave(x, s, sim, st); A.governor(x, s, sim, st); A.ropes(x, s, sc, st, a, b); } x.restore();
     }
     x.setTransform(1, 0, 0, 1, 0, 0); if (this.dark) { x.globalCompositeOperation = "multiply"; x.fillStyle = "#b9b29c"; x.fillRect(0, 0, this.cv.width, this.cv.height); x.globalCompositeOperation = "source-over"; }
   }
