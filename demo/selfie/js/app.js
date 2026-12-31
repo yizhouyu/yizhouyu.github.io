@@ -9,17 +9,22 @@ import { start, track, once, first, reached } from './track.js';
 
 const $ = id => document.getElementById(id), doc = document.documentElement, store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const REAL = !/[?&]real=0/.test(location.search), PEOPLE = REAL ? ['w1', 'm1', 'cat1'] : [], STONES = [...HUMANS, 'cat'], ALL = [...PEOPLE, ...STONES];
+const REAL = !/[?&]real=0/.test(location.search), PEOPLE = REAL ? ['w1', 'm1', 'm2', 'cat1'] : [], STONES = [...HUMANS, 'cat'], ALL = [...PEOPLE, ...STONES];
 // weak devices (2 GB or less, 2 cores or less, data saver) open on the stone bust; the lifelike sitters stay one tap away
 const LOW = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 || !!navigator.connection?.saveData, DEF = REAL && !LOW ? 'w1' : 'plaster';
 const REC = /[?&]rec=1/.test(location.search);   // recording a video: no chrome, frames drawn only when asked (window.__rec)
-const DOT = { w1: '#c49a7c', m1: '#b88a6c', cat1: '#6e5c47', plaster: '#dedad2', basalt: '#45423f', honey: '#d9bd8c', terracotta: '#b8703f', child: '#7d5a34', cat: '#23282a' };
+const DOT = { w1: '#c49a7c', m1: '#b88a6c', m2: '#6b4632', cat1: '#6e5c47', plaster: '#dedad2', basalt: '#45423f', honey: '#d9bd8c', terracotta: '#b8703f', child: '#7d5a34', cat: '#23282a' };
 let lang = /^zh/.test(doc.lang) ? 'zh' : 'en', T = S[lang], meta, gl, ready = false;
 const st = { step: 'near', head: DEF, d: 200, done: {}, zoomA: 1500, zoomB: 1, lockA: false, lockB: false, order: ['terracotta', 'basalt', 'child', 'plaster', 'honey'], gd: 600, az: 0, el: 0, guess: null };
 const head = () => gl.heads[st.head] || gl.heads.plaster;
-const isCat = n => n === 'cat' || n === 'cat1', person = () => REAL && gl.heads.w1 && !gl.realOff ? 'w1' : 'plaster', human = () => gl.heads[isCat(st.head) || !gl.heads[st.head] ? person() : st.head];
+const isCat = n => n === 'cat' || n === 'cat1' || n === 'cat2', person = () => REAL && gl.heads.w1 && !gl.realOff ? 'w1' : 'plaster', human = () => gl.heads[isCat(st.head) || !gl.heads[st.head] ? person() : st.head];
 const dark = () => doc.dataset.light === 'off';
 const LOOK = () => dark() ? { key: [.84, .785, .70], fill: [.085, .094, .112], rim: [.50, .535, .60], expo: .9, grain: .02 } : { key: [.86, .82, .76], fill: [.235, .245, .27], rim: [.26, .27, .30], expo: .9, grain: .018 };
+// the group photo (step 4): the lifelike sitters (two cats between the men; cat2 only here), or the stone busts (stone only, a slow GPU, ?real=0).
+// The last one is the one dragged to the middle; DONE: the order once she is there
+const realGroup = () => REAL && !LOW && !(gl && gl.realOff), GROUP = () => realGroup() ? ['m2', 'cat1', 'cat2', 'm1', 'w1'] : ['terracotta', 'basalt', 'child', 'plaster', 'honey'], DONE = g => [g[0], g[1], g[4], g[2], g[3]];
+// where each stands: the cats sit lower than the people (their faces clear of the shoulders) and fade at the chest as the busts do; cat2 a little smaller, its head turned a little
+const PLACE = { child: { y: -60 }, cat1: { y: -95, fade: 70 }, cat2: { y: -112, s: .9, t: .3, fade: 70 } };   // (fade: mm above a cat's paws where it starts to fade, so its legs do not show; at most 80, pack.py)
 const lift = n => dark() ? { basalt: 1.5, cat: 1.7, child: 1.25 }[n] || 1 : 1;
 const rgb = v => { const m = getComputedStyle(doc).getPropertyValue(v).trim(); return [1, 3, 5].map(i => (parseInt(m.slice(i, i + 2), 16) / 255) ** 2.2); };
 
@@ -144,8 +149,8 @@ function slider(host, o) { // {min,max,get,set,l,r,log}
 }
 STEP.zoom = stage => {
   if (isCat(st.head)) st.head = person(); const h = human(), Z = zoomFor(h);
-  // the group photo (next step) is of the stone busts: fetched now, so it does not open empty
-  idleLoad(HUMANS); if (st.enter && !st.done.zoom) { st.zoomA = FAR; st.zoomB = 1; st.lockA = st.lockB = false; }
+  // the group photo (next step): its sitters fetched now, so it does not open empty
+  idleLoad(GROUP()); if (st.enter && !st.done.zoom) { st.zoomA = FAR; st.zoomB = 1; st.lockA = st.lockB = false; }
   const A = div('photo', stage), B = div('photo', stage), oa = div('oval', stage), ob = div('oval', stage), ca = div('cap', stage), cb = div('cap', stage);
   const check = () => { const want = faceShare(h, WALK, 1); if (!st.lockA && Math.abs(faceShare(h, st.zoomA, 1) / want - 1) < .06) { st.lockA = true; st.zoomA = WALK; flash(); } if (!st.lockB && Math.abs(faceShare(h, FAR, st.zoomB) / want - 1) < .06) { st.lockB = true; st.zoomB = Z; flash(); } if (st.lockA && st.lockB && !st.done.zoom) { once("finish_step", { step: "zoom" }, ["zoom"], "zoom"); st.done.zoom = true; finish(); } refresh(); };
   // both sliders move in equal steps of face size, so they feel the same
@@ -168,39 +173,42 @@ STEP.zoom = stage => {
 
 // 4 ---------------------------------------------------------------- group photo
 STEP.group = stage => {
-  const load = div('load', stage, T.loading); if (st.enter && !st.done.group) { st.order = ['terracotta', 'basalt', 'child', 'plaster', 'honey']; st.gd = GD; st.groupB = false; }
-  const ph = div('photo', stage), who = div('who', stage, `<div class="ring"></div><div class="arr"></div>`), ringEl = who.children[0], arr = who.children[1]; let drag = null, pos = SLOT.slice(); let ok = HUMANS.every(n => gl.heads[n]), rl = null;
+  const load = div('load', stage, T.loading), G = GROUP(), mover = G[4]; if (st.enter && !st.done.group) { st.order = G.slice(); st.gd = GD; st.groupB = false; }
+  if (!G.every(n => st.order.includes(n))) st.order = st.done.group ? DONE(G) : G.slice();   // (the other set: the stone busts took the people's place, or back)
+  const ph = div('photo', stage), who = div('who', stage, `<div class="ring"></div><div class="arr"></div>`), ringEl = who.children[0], arr = who.children[1]; let drag = null, pos = SLOT.slice(); let ok = G.every(n => gl.heads[n]), rl = null;
   const loupes = [0, 1].map(() => ({ el: div('photo loupe', stage), cap: div('cap', stage) }));
   const D0 = GD + 46, D = () => st.gd + 46, f = () => 13 * D() / D0, CY = -60, SH = -.085;
   const vpOf = (w, h) => O.phoneCam(f(), w / h, [0, CY, D()], 0, SH);
-  const items = () => st.order.map((n, i) => ({ head: gl.heads[n], expo: lift(n), model: O.mul(O.translate(pos[i], n === 'child' ? -60 : 0, 0), O.rotY(turn(pos[i], D()))) }));
+  const sc = k => { const m = O.ident(); m[0] = m[5] = m[10] = k; return m; };
+  const items = () => st.order.map((n, i) => { const q = PLACE[n] || {}; return { head: gl.heads[n], expo: lift(n), fade: q.fade || 1, model: O.mul(O.mul(O.translate(pos[i], q.y || 0, 0), O.rotY(turn(pos[i], D()) + (q.t || 0))), sc(q.s || 1)) }; });
   const base = () => ({ eye: [0, CY, D()], look: LOOK(), items: items() });
   views.push(() => { if (!ok) return null; const b = box(ph); return { ...b, vp: vpOf(b.w, b.h), ...base() }; });
-  const idx = () => st.order.indexOf('honey');
+  const idx = () => st.order.indexOf(mover);
   // a loupe: the same picture, the same lines, only enlarged around one face
   const who_ = k => rl ? (k ? 4 : 0) : idx();
-  loupes.forEach((l, k) => views.push(() => { if (!ok || l.el.style.display === 'none') return null; const b = box(l.el), s = box(ph), i = who_(k), V = vpOf(s.w, s.h), p = O.project(V, [pos[i], st.order[i] === 'child' ? -45 : 12, 0]); const q = O.project(V, [pos[i], st.order[i] === 'child' ? 45 : 102, 0]); const hpx = Math.abs(q[1] - p[1]) * s.h; const z = b.h * .30 / hpx, m = O.ident(); m[0] = z * s.w / b.w; m[5] = z * s.h / b.h; m[12] = -(p[0] * 2 - 1) * m[0]; m[13] = -(1 - p[1] * 2) * m[5]; return { ...b, vp: O.mul(m, V), ...base() }; }));
+  loupes.forEach((l, k) => views.push(() => { if (!ok || l.el.style.display === 'none') return null; const b = box(l.el), s = box(ph), i = who_(k), V = vpOf(s.w, s.h), p = O.project(V, [pos[i], st.order[i] === 'child' ? -45 : 12, 0]); const q = O.project(V, [pos[i], st.order[i] === 'child' ? 45 : 102, 0]); const hpx = Math.abs(q[1] - p[1]) * s.h; const z = b.h * .30 / hpx, m = O.ident(); m[0] = z * s.w / b.w; m[5] = z * s.h / b.h; m[12] = -(p[0] * 2 - 1) * m[0]; m[13] = -(1 - p[1] * 2) * m[5]; return { ...b, vp: O.mul(m, V), ...base(), items: [items()[i]] }; }));   // (only the face it shows: its neighbours are outside it)
   const edgeOf = k => pulled(gl.heads[st.order[k]], SLOT[k], D()), edge = () => Math.max(edgeOf(0), edgeOf(4));
   const scr = X => { const w = ph.clientWidth, h = ph.clientHeight, p = O.project(vpOf(w, h), [X, 0, 0]); return [p[0] * w, p[1] * h]; };
   const inv = px => { const a = scr(0)[0], k = scr(100)[0] - a; return (px - a) / k * 100; };
   ph.classList.add('drag'); let off = 0;
   ph.addEventListener('pointerdown', e => { if (st.done.group || !ok) return; const b = box(ph), x = e.clientX - b.x, i = idx(), s = scr(pos[i])[0]; if (Math.abs(x - s) > Math.max(70, b.w * .13)) { who.classList.remove('shake'); void who.offsetWidth; who.classList.add('shake'); return; } drag = i; off = pos[i] - inv(x); ph.setPointerCapture(e.pointerId); e.preventDefault(); });
   ph.addEventListener('pointermove', e => { if (drag == null) return; const b = box(ph); pos[idx()] = Math.max(-770, Math.min(770, inv(e.clientX - b.x) + off)); reflow(); });
-  const drop = () => { if (drag == null) return; drag = null; const n = 'honey', i = idx(), from = pos[i]; tween(0, 1, 240, u => { const j = st.order.indexOf(n); pos[j] = from + (SLOT[j] - from) * u; refresh(); }); if (i === 2 && !st.done.group) finishA(); };
+  const drop = () => { if (drag == null) return; drag = null; const n = mover, i = idx(), from = pos[i]; tween(0, 1, 240, u => { const j = st.order.indexOf(n); pos[j] = from + (SLOT[j] - from) * u; refresh(); }); if (i === 2 && !st.done.group) finishA(); };
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) ph.addEventListener(n, drop);
   ph.tabIndex = 0; ph.addEventListener('keydown', e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!k || st.done.group || !ok) return; e.preventDefault(); const i = idx(), j = i + k; if (j < 0 || j > 4) return; swap(i, j); pos = SLOT.slice(); if (idx() === 2) finishA(); refresh(); });
   const swap = (i, j) => { [st.order[i], st.order[j]] = [st.order[j], st.order[i]];[pos[i], pos[j]] = [pos[j], pos[i]]; };
   function reflow() { let i = idx(); while (i > 0 && pos[i] < (SLOT[i - 1] + SLOT[i]) / 2) { swap(i, i - 1); slideTo(i); i--; } while (i < 4 && pos[i] > (SLOT[i + 1] + SLOT[i]) / 2) { swap(i, i + 1); slideTo(i); i++; } refresh(); }
   const slideTo = k => { const n = st.order[k], a = pos[k]; tween(0, 1, 260, u => { const j = st.order.indexOf(n); if (st.step === 'group') { pos[j] = a + (SLOT[j] - a) * u; refresh(); } }); };
   const goalD = () => { for (let d = GD; d < 4000; d += 10) if (Math.max(...[0, 4].map(k => pulled(gl.heads[st.order[k]], SLOT[k], d + 46))) <= .05) return d; return 3000; };
-  function finishA() { once("finish_step", { step: "group" }, ["group"], "group"); st.done.group = true; flash(); hash(); const far = st.order[4] === 'honey' ? 0 : 4; after(`<p class="ok">${T.s4.ok(T.p0(edgeOf(far)))}</p><p>${T.s4.why}</p>`, [btn('next', T.s4.next, partB, 'next')]); $('do').classList.add('done'); refresh(); }
+  function finishA() { once("finish_step", { step: "group" }, ["group"], "group"); st.done.group = true; flash(); hash(); const far = st.order[4] === mover ? 0 : 4; after(`<p class="ok">${T.s4.ok(T.p0(edgeOf(far)))}</p><p>${T.s4.why}</p>`, [btn('next', T.s4.next, partB, 'next')]); $('do').classList.add('done'); refresh(); }
   function partB() { st.groupB = true; hash(); say({ kick: kicker(4), h: T.s4b.h, d: T.s4b.do }); after(''); const gd = goalD(), max = Math.max(3000, gd + 500), goal = { d: gd, text: T.cm(gd) + ' · ' + T.s1.goal, done: !!st.done.groupB };
     rail = rl = new Rail(stage, { min: GD, max, head: () => gl.heads[st.order[2]], aria: T.railAria, label: T.cm, goal, lines: '', get: () => st.gd, set: d => { st.gd = d; if (!st.done.groupB && d >= gd - 10) { once("finish_step", { step: "groupB" }, ["groupB"], "groupB"); st.done.groupB = true; goal.done = true; st.gd = gd; flash(); finishB(); } refresh(); }, end: () => hash() });
     views.push(() => rl.view({ left: 0, top: 0 }, LOOK())); if (st.done.groupB) finishB(); layout(); refresh(); }
   function finishB() { after(`<p class="ok">${T.s4b.ok(T.cm(st.gd))}</p><p>${T.s4b.why}</p>`, [btn('next', T.s4b.next, () => go('end'), 'next')]); $('do').classList.add('done'); }
   say({ kick: kicker(4), h: T.s4.h, d: T.s4.do });
-  const boot = () => { load.remove(); if (st.done.group && st.groupB) partB(); else if (st.done.group) finishA(); layout(); refresh(); };
-  if (ok) setTimeout(boot); else need(...HUMANS).then(() => { ok = true; if (st.step === 'group') boot(); }, () => { load.innerHTML = ''; load.append(btn('next', T.retry, () => location.reload())); });
+  const lods = () => { for (const n of G) if (gl.heads[n]?.lod) gl.loadLod(gl.heads[n]).then(kick); };   // the lighter triangle lists for the small faces (real.js)
+  const boot = () => { lods(); load.remove(); if (st.done.group && st.groupB) partB(); else if (st.done.group) finishA(); layout(); refresh(); };
+  if (ok) setTimeout(boot); else need(...G).then(() => { ok = true; if (st.step === 'group') boot(); }, () => { load.innerHTML = ''; load.append(btn('next', T.retry, () => location.reload())); });
   return {
     layout(W, H) {
       const p = phone(), rh = rl ? (p ? 112 : Math.min(170, H * .24)) : 0, w = W, hh = Math.min(w / GA, H * .5), gap = p ? 8 : 24, room = H - hh - rh - gap * 2 - (p ? 0 : 8), lh = Math.max(60, Math.min(room, p ? 150 : 250)), lw = lh * .95, used = hh + gap + lh + (rl ? gap + rh : 0), y = p ? 0 : Math.max(0, (H - used) / 2);
@@ -210,7 +218,7 @@ STEP.group = stage => {
     },
     refresh() {
       if (!ok || !this.b) return; const b = this.b; let i = idx(), s = scr(pos[i]); const pin = !!st.done.group; who.style.display = rl ? 'none' : ''; who.classList.toggle('pin', pin); if (pin) { i = 4; s = scr(pos[4]); } const R = b.hh * .19, px = O.edgeStretch(Math.atan(pos[i] / D0)); put(ringEl, -R * px, -R, 2 * R * px, 2 * R); who.style.left = b.x + s[0] + 'px'; who.style.top = b.y + s[1] + 'px'; arr.style.top = -R - (phone() ? 26 : 34) + 'px'; arr.style.left = Math.min(0, b.w - s[0] - 40) + 'px'; arr.textContent = pin ? T.pc(edgeOf(4)) : (pos[i] > 100 ? '← ' : '') + T.s4.drag;
-      const own = Math.max(0, pulled(gl.heads.honey, pos[idx()], D())); loupes.forEach((l, k) => { const v = rl ? edgeOf(k ? 4 : 0) : own; l.cap.innerHTML = rl ? `<b>${T.pc(v)}</b><br>${T.s4b.who[k]}` : T.s4.who; });
+      const own = Math.max(0, pulled(gl.heads[mover], pos[idx()], D())); loupes.forEach((l, k) => { const v = rl ? edgeOf(k ? 4 : 0) : own; l.cap.innerHTML = rl ? `<b>${T.pc(v)}</b><br>${T.s4b.who[k]}` : T.s4.who; });
       if (rl) meter(null); else meter(T.p0(own), T.s4.cap); ph.setAttribute('role', 'img'); ph.setAttribute('aria-label', T.s4.do);
     }
   };
@@ -271,7 +279,7 @@ STEP.studio = stage => {
 function url(step) { const q = new URLSearchParams(); q.set('s', step); if (step === 'near') { q.set('h', st.head); q.set('d', Math.round(st.d / 10)); } if (step === 'studio') { q.set('h', st.head); q.set('d', Math.round(st.sd / 10)); q.set('a', Math.round(st.az)); q.set('e', Math.round(st.el)); } if (step === 'group' && st.groupB) q.set('p', 2); if (step === 'guess') q.set('g', st.seed || today()); if (step === 'why') q.set('d', Math.round((st.d2 || 950) / 10)); if (step === 'zoom' || step === 'why' || step === 'end') q.set('h', st.head); return location.origin + location.pathname + '#' + q; }
 let pushed = '';
 function hash(push) { const f = url(st.step), u = location.pathname + location.search + f.slice(f.indexOf('#')); /* keep ?utm_…, ?lang and ?notrack in the address; only shared links leave them out */ if (push && pushed && pushed !== st.step) history.pushState(null, '', u); else history.replaceState(null, '', u); pushed = st.step; }
-function readHash() { const q = new URLSearchParams(location.hash.slice(1)), s = q.get('s'), n = (k, a, b, def) => { const v = parseFloat(q.get(k)); return isFinite(v) ? Math.min(b, Math.max(a, v)) : def; }; if (STEP[s]) st.step = s; if (ALL.includes(q.get('h'))) st.head = q.get('h'); if (s === 'near' && q.has('d')) { st.d = n('d', 15, 180, 25) * 10; st.shared = st.d; if (st.d > 320) st.done.near = true; } if (s === 'why') st.d2 = n('d', 15, 105, 95) * 10; if (s === 'group' && q.get('p') === '2') { st.done.group = true; st.groupB = true; st.order = ['terracotta', 'basalt', 'honey', 'child', 'plaster']; } if (s === 'studio') { st.sd = n('d', 15, 180, 50) * 10; st.az = n('a', -75, 75, 0); st.el = n('e', -40, 50, 0); } if (s === 'guess') st.seed = n('g', 1, 99999999, 0) || undefined; }
+function readHash() { const q = new URLSearchParams(location.hash.slice(1)), s = q.get('s'), n = (k, a, b, def) => { const v = parseFloat(q.get(k)); return isFinite(v) ? Math.min(b, Math.max(a, v)) : def; }; if (STEP[s]) st.step = s; if (ALL.includes(q.get('h'))) st.head = q.get('h'); if (s === 'near' && q.has('d')) { st.d = n('d', 15, 180, 25) * 10; st.shared = st.d; if (st.d > 320) st.done.near = true; } if (s === 'why') st.d2 = n('d', 15, 105, 95) * 10; if (s === 'group' && q.get('p') === '2') { st.done.group = true; st.groupB = true; st.order = DONE(GROUP()); } if (s === 'studio') { st.sd = n('d', 15, 180, 50) * 10; st.az = n('a', -75, 75, 0); st.el = n('e', -40, 50, 0); } if (s === 'guess') st.seed = n('g', 1, 99999999, 0) || undefined; }
 async function copy(t) { track('copy_link', { step: st.step }, [st.step]); try { await navigator.clipboard.writeText(t); toast(T.copied); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { document.execCommand('copy'); toast(T.copied); } catch { toast(t); } a.remove(); } }
 let tt; function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); }
 function chrome() { document.title = T.title; doc.lang = lang === 'zh' ? 'zh-CN' : 'en'; $('home').textContent = T.home; $('lang').textContent = T.lang; $('about').textContent = T.about; { const th = lang === 'zh' ? '浅色 / 深色' : 'Light / dark'; $('light').setAttribute('aria-label', th); $('light').title = th; } }

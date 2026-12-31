@@ -1,7 +1,7 @@
 // The lifelike sitters: skin lit by the same three studio lights as the stone busts (baked per vertex, the light spread under the
 // skin, red farthest), pores and fine lines from a small tiling texture made here, eyes as separate eyeballs (sclera, iris seen
 // through the cornea, the window reflected in it), hair, brows and lashes as strands. Everything is drawn into the page's canvas.
-import { mul, translate, ident } from './optics.js'; import { unpack } from './mz.js';
+import { mul, translate, ident } from './optics.js'; import { unpack, unLod } from './mz.js';
 
 const KEY = rect([-1280, 750, 260], [0, -20, 0], 700, 1100);   // as build/real/bake.py
 const FILL = rect([1100, 100, 1300], [0, -50, 0], 1400, 1600);
@@ -39,7 +39,7 @@ void main(){vec3 q=lo+p*(hi-lo);vec4 w=model*vec4(q,1.);wp=w.xyz;op=q;on=n.xyz;v
  vec3 tw=pow(abs(normalize(n.xyz)),vec3(4.));tw/=tw.x+tw.y+tw.z;vec4 d2=tri(q*1.618+3.1,tw,1./23.);vd=vec4(d2.xy,d2.a,tri(q,tw,1./45.).a);}`;
 const SKIN_FS = `#version 300 es
 precision highp float;in vec3 wp,op,on;in vec4 vk,vf,vr,vm,vx,lp,vu,vd;out vec4 o;
-uniform sampler2D tp,tsk;uniform vec3 skt,shirtC;uniform vec4 ls;uniform float hcap,neck,stx;uniform highp sampler2DShadow ts;uniform mat4 model;uniform vec3 eye,keyC,fillC,rimC,acc,ink,viewDir,kc,ku,kw,tint;uniform float expo,grain,ghost,ortho,lens,tr,detail,fadeY,armF;
+uniform sampler2D tp,tsk;uniform vec3 skt,shirtC,shw,browC;uniform float browK,lite;uniform vec4 ls;uniform float hcap,neck,stx;uniform highp sampler2DShadow ts;uniform mat4 model;uniform vec3 eye,keyC,fillC,rimC,acc,ink,viewDir,kc,ku,kw,tint;uniform float expo,grain,ghost,ortho,lens,tr,detail,fadeY,armF;
 ${COMMON}
 vec4 tri(vec3 p,vec3 w,float s){return texture(tp,p.zy*s)*w.x+texture(tp,p.xz*s)*w.y+texture(tp,p.xy*s)*w.z;}
 void main(){
@@ -47,6 +47,8 @@ void main(){
  vec3 alb=vm.rgb*vm.rgb*tint;float spec=vm.a*2.5,rough=vx.r,skin=vx.g,lip=vx.b;
  // the photographic skin (MakeHuman, CC0) where it reaches; the texture is sRGB, sampled linear
  float tw=vu.b*(1.-smoothstep(.2,.6,vx.a)*(1.-stx));if(tw>0.){alb=mix(alb,texture(tsk,vu.xy).rgb*skt*tint,tw);}
+ // the brows painted under their hairs (pack.py: vu.a), shown as the hairs get thinner than a pixel (0.16 mm wide: from about .2 mm a pixel)
+ float fpx=length(fwidth(op)),bf=smoothstep(.16,.5,fpx)*step(.01,browK),bw=browK*vu.a*bf,bs=bf*smoothstep(.02,.3,vu.a);alb=mix(alb,browC,bw);
  alb*=1.-.5*stx*smoothstep(.1,.9,vx.a);   // a buzz cut: the scalp darker between its roots
  // the collar's edge, from the neckline (build/real/head.py neckline()): mm inside the shirt
  if(neck>0.){float th=atan(op.x,op.z+52.),yc=-168.+11.*(1.-cos(th))-6.*sin(th)*sin(th);float m=smoothstep(-.35,.35,yc-op.y);
@@ -55,9 +57,11 @@ void main(){
   alb*=1.-.35*smoothstep(-2.6,-.2,sn)*(1.-m);   // the collar's shadow on the skin just above it
   alb=mix(alb,alb*1.18,smoothstep(0.,.5,sn)*smoothstep(1.6,.6,sn)*m);   // its rolled lip catches the light
   spec=mix(spec,.2,m);rough=mix(rough,.85,m);skin*=1.-m;}
+ spec*=1.-bs;rough=mix(rough,.8,bs);   // hair is not oily skin: no sheen on the painted brows (a rim light made the tail on the dark side grey-white)
  vec3 w=pow(abs(n0),vec3(4.));w/=w.x+w.y+w.z;
  // pores and fine lines (tile 9 mm), blotches (tile 45 mm), both fade with the mip level by themselves
- vec4 d1=tri(op,w,1./9.),d2=vec4(vd.xy,0.,vd.z),bl=vec4(0.,0.,0.,vd.w);
+ // (lite: a sitter small on screen, the group photo: no pores, which cannot be seen there, and one lobe per light below)
+ vec4 d1=lite>.5?vec4(.5,.5,.8,.5):tri(op,w,1./9.),d2=vec4(vd.xy,0.,vd.z),bl=vec4(0.,0.,0.,vd.w);
  vec2 g=(d1.xy-.5)*2.+(d2.xy-.5)*.8;vec3 dn=vec3(g.x*w.z+g.x*w.y,g.y*w.z+g.y*w.x,0.)+vec3(0.,0.,g.x*w.x+g.y*w.y)*0.;
  dn=vec3(g.x,g.y,0.);
  vec3 T1=normalize(cross(n0,abs(n0.y)<.9?vec3(0,1,0):vec3(1,0,0))),T2=cross(n0,T1);
@@ -67,14 +71,17 @@ void main(){
  float cav=mix(1.,d1.b*1.25,.22*amp);
  float pb=1.-.85*tw;alb*=1.+(bl.a-.5)*.26*skin*pb;alb.r*=1.+(d2.a-.5)*.10*skin;alb.g*=1.-(bl.a-.5)*.04*skin;alb*=1.+(d1.a-.5)*.05*skin;
  vec3 Ek=vk.rgb*vk.rgb,Ef=vf.rgb*vf.rgb,Er=vr.rgb*vr.rgb;float Eb=vk.a*vk.a,ao=vf.a;
- vec3 c=alb*(keyC*Ek*ls.x+fillC*Ef*ls.y+rimC*Er*ls.z)*.347*cav;   // each baked light at its real strength (as the stone shader: L3*ls), .347 = the stone's units
+ // shw: the fill (the shadow side's light) on the skin warmed per head: dark skin in a cool fill reads grey, its shadows are a warm brown
+ vec3 c=alb*(keyC*Ek*ls.x+fillC*mix(vec3(1),shw,skin)*Ef*ls.y+rimC*Er*ls.z)*.347*cav;   // each baked light at its real strength (as the stone shader: L3*ls), .347 = the stone's units
  c+=rimC*Eb*vec3(1.,.30,.16)*sqrt(alb)*.45;
  vec3 V=ortho>.5?viewDir:normalize(eye-wp);float nv=clamp(dot(N,V),0.,1.);float F=.028+.972*pow(1.-nv,5.);
  vec3 Lk=normalize(kc-wp),Lr=normalize(vec3(950.,550.,-750.)-wp),Lf=normalize(vec3(1100.,100.,1300.)-wp);
  float vkk=smoothstep(.02,.5,Ek.b),vrr=smoothstep(.02,.5,Er.b),vff=smoothstep(.05,.5,Ef.b);
  float a1=clamp(rough,.08,1.),a2=a1*.55;
- vec3 s=keyC*vkk*(.8*ggx(N,V,Lk,a1+.07)+.2*ggx(N,V,Lk,a2+.04))*1.25+fillC*vff*.55*ggx(N,V,Lf,a1+.15)+rimC*vrr*(.8*ggx(N,V,Lr,a1+.05)+.2*ggx(N,V,Lr,a2))*1.1;
- vec3 R=reflect(-V,N);s+=keyC*vkk*win(wp,R,kc,ku,kw,.25+a1)*(1.-a1)*1.4;
+ vec3 s,R=reflect(-V,N);
+ if(lite>.5)s=keyC*vkk*ggx(N,V,Lk,a1+.06)*1.25+fillC*vff*.55*ggx(N,V,Lf,a1+.15)+rimC*vrr*ggx(N,V,Lr,a1+.04)*1.1;
+ else{s=keyC*vkk*(.8*ggx(N,V,Lk,a1+.07)+.2*ggx(N,V,Lk,a2+.04))*1.25+fillC*vff*.55*ggx(N,V,Lf,a1+.15)+rimC*vrr*(.8*ggx(N,V,Lr,a1+.05)+.2*ggx(N,V,Lr,a2))*1.1;
+  s+=keyC*vkk*win(wp,R,kc,ku,kw,.25+a1)*(1.-a1)*1.4;}
  s+=fillC*ao*(1.-a1)*.35*smoothstep(-.4,.8,R.y);
  c+=s*F*spec*mix(1.,cav,.6)*2.2;
  // where hair grows the surface is the hair's own volume (head.py): combed hair, a sheen across the direction it lies in
@@ -196,8 +203,8 @@ void main(){int g=int(grp+.5);float e=1.-pow(abs(sd_),3.);float al=cov*e;if(pass
  vec3 base=(g==7?hcol:g>=5?lcol:g==4?bcol:hcol)*(.8+.4*tn)*mix(1.,1.18,tt*tt);
  float TL=dot(T,L),sTL=sqrt(max(0.,1.-TL*TL));vec3 H=normalize(L+V);float TH=dot(T,H);
  float r1=pow(sqrt(max(0.,1.-(TH+.07)*(TH+.07))),90.),r2=pow(sqrt(max(0.,1.-(TH-.11)*(TH-.11))),20.);
- float k=kv*kv;vec3 c=base*(keyC*k*(.30+.70*sTL)*1.15+fillC*(.25+sk)*1.15+rimC*sk*.35)+keyC*k*(r1*.04*(.4+.6*sqrt(base/max(base.r,.01)))+r2*sqrt(base)*.24)*(g>=5?.3:1.);
- vec3 Lr=normalize(vec3(950.,550.,-750.)-wp);float rr=dot(T,normalize(Lr+V));c+=rimC*sk*pow(sqrt(max(0.,1.-rr*rr)),40.)*.25;
+ float k=kv*kv;vec3 c=base*(keyC*k*(.30+.70*sTL)*1.15+fillC*(.25+sk)*1.15+rimC*sk*.35)+keyC*k*(r1*.04*(.4+.6*sqrt(base/max(base.r,.01)))+r2*sqrt(base)*.24)*(g>=5?.3:g==4?.45:1.);
+ vec3 Lr=normalize(vec3(950.,550.,-750.)-wp);float rr=dot(T,normalize(Lr+V));c+=rimC*sk*pow(sqrt(max(0.,1.-rr*rr)),40.)*(g==4?.03:.25);   // (the brows: hardly a rim sheen, which on their short hairs on the dark side read as a grey-white tail)
  if(lens>0.)c=lensSeen(c,wp,vec3(0,0,1),0.);
  c=tone(c,expo);c=mix(c,ink,ghost);c+=(h12(gl_FragCoord.xy+tr)-.5)*grain;o=vec4(c,pass<.5?1.:al);}`;
 // widths (mm): a head strand stands for a lock of a few hairs
@@ -253,7 +260,7 @@ void main(){vec3 q=lo+p*(hi-lo);vec3 nn=normalize(n.xyz);float cv=ax.a;
  spc=keyC*smoothstep(.02,.5,Ek.b)*pow(sqrt(max(0.,1.-TH*TH)),60.)*.06*k;}`;
 const FUR_FS = `#version 300 es
 precision highp float;in vec3 op,cb,bt,dif,spc;in float L,dn,ef,sv;out vec4 o;
-uniform mat4 model;uniform sampler2D tf;uniform vec3 ink,eye;uniform float expo,grain,ghost,tr,k,lens,ftile,acmp,tsat,fcurl;uniform vec4 cA,cB;uniform vec3 acc;
+uniform mat4 model;uniform sampler2D tf;uniform vec3 ink,eye;uniform float expo,grain,ghost,tr,k,lens,ftile,acmp,tsat,fcurl,fadeY;uniform vec4 cA,cB;uniform vec3 acc;
 ${COMMON}
 ${LENSF}
 void main(){
@@ -266,11 +273,19 @@ void main(){
  float r1=h12(floor(pq*1.4/ftile)),r2=h12(floor(pq*3.6/ftile)+17.);
  float hgt=max(a.r*(.65+.35*a.g)*step(r1,dn),b.r*(.7+.3*b.g)*.92*step(r2,dn));float al=smoothstep(k*.98,k*.98+.05,hgt);
  // too small for single hairs (the fine layer's mip level above ~1): the share of the area its hairs cover at this height instead
- float lam=log2(max(length(dFdx(pq)),length(dFdy(pq)))*256./(2.1*ftile));if(lam>.6&&acmp>1.001){float pA=clamp(((cA.x*k+cA.y)*k+cA.z)*k+cA.w,0.,1.),pB=clamp(((cB.x*k+cB.y)*k+cB.z)*k+cB.w,0.,1.);al=mix(al,1.-(1.-pA*dn)*(1.-pB*dn),smoothstep(.6,2.,lam));}
- al*=ef*mix(1.,.5,step(ftile,.99));if(acmp>1.001)al=1.-pow(1.-min(al,.995),acmp*(1.+.6*smoothstep(1.5,3.,lam)));   // (acmp > 1: fewer shells standing in for more)
+ // (a short cut always: with every shell drawn its sub-pixel hairs made the hairline a row of hard pixels)
+ float lam=log2(max(length(dFdx(pq)),length(dFdy(pq)))*256./(2.1*ftile)),wcv=0.;if(lam>.6&&(acmp>1.001||ftile<.99)){wcv=smoothstep(.6,2.,lam);float pA=clamp(((cA.x*k+cA.y)*k+cA.z)*k+cA.w,0.,1.),pB=clamp(((cB.x*k+cB.y)*k+cB.z)*k+cB.w,0.,1.);al=mix(al,1.-(1.-pA*dn)*(1.-pB*dn),smoothstep(.6,2.,lam));}
+ al*=ef*mix(1.,mix(.5,.95,fcurl),step(ftile,.99));if(acmp>1.001)al=1.-pow(1.-min(al,.995),acmp*(1.+.6*smoothstep(1.5,3.,lam)));   // (acmp > 1: fewer shells standing in for more)
+ al*=smoothstep(fadeY,fadeY+110.,op.y);   // the bust's fade (a cat's fur in the group)
  if(al<.004){o=vec4(0);return;}   // (a buzz cut's hairs are half see-through: the scalp shows)
  vec3 c=dif*(.80+.4*a.b)+spc;
- if(sv>.02&&sv<.98){float rq=h12(floor(pq*1.1)+5.3)*.7+r1*.3;c*=mix(1.,.42,step(rq,sv))/(1.-sv*.58);}   // dark or light hair, not a blend
+ // a cat's pale fur (muzzle, chin, bib) shows its hairs by the shade between them: more tone there (ftile 1 = a cat's coat)
+ if(ftile>.99)c*=mix(1.,(.66+.68*a.b*a.b+.25*(hgt-k))/(.80+.4*a.b),smoothstep(.10,.35,dot(dif,vec3(.3,.6,.1))));
+ // tight curls: every small tuft a little dome, dark at its edge, a dim sheen on top (a cap of coils, not a smooth felt)
+ if(fcurl>0.){float dm=max(a.r,b.r);c=c*mix(1.,.2+1.3*dm,fcurl)+(dif*1.4+spc*2.)*fcurl*dm*dm*dm;}
+ // (with few shells standing in for many, the curls lose their dark edges: as dark again as with all of them)
+ if(fcurl>0.)c*=1.-fcurl*max(.2*smoothstep(1.2,3.,acmp),.32*wcv);   // (so do the curls too small to draw one by one)
+ if(sv>.02&&sv<.98){float rq=h12(floor(pq*1.1)+5.3)*.7+r1*.3,cp=length(fwidth(pq))*1.1;c*=mix(mix(1.,.42,step(rq,sv))/(1.-sv*.58),1.-.3*sv,smoothstep(.35,.8,cp));}   // dark or light hair, not a blend; where a cell is only a few pixels, about their average: soft stripes, not specks
  if(tsat<.999)c*=tsat;   // the cat in a small view: its dense fur as dark as the coat it covers (the lower shells' shade is missing)
  if(lens>0.)c=lensSeen(c,(model*vec4(op,1.)).xyz,normalize(mat3(model)*cross(cb,bt)),1.);   // (the root's place and normal: bt = normal x comb)
  c=tone(c,expo);c=mix(c,ink,ghost);c+=(h12(gl_FragCoord.xy+tr)-.5)*grain;o=vec4(c*al,al);}`;
@@ -339,6 +354,10 @@ export function installReal(GL) {
     if (this.eyes_[RL]) return this.eyes_[RL]; const g = this.g, e = eyeball(RL, RL > 7 ? 13.6 : 12.86), vao = g.createVertexArray(); g.bindVertexArray(vao); let b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, e.P, g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.FLOAT, false, 12, 0);
     b = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, b); g.bufferData(g.ELEMENT_ARRAY_BUFFER, e.I, g.STATIC_DRAW); g.bindVertexArray(null); return this.eyes_[RL] = { vao, n: e.I.length, ZL: e.ZL, zc: e.zc };
   };
+  /** the lighter triangle list of a loaded sitter (a sixth of the triangles, same vertices), for the group photo; until it is here the full one is drawn */
+  P.loadLod = async function (h, base = 'assets/') {
+    if (!h.lod || h.lvao || h.lodP) return; h.lodP = 1;
+    try { const r = await fetch(base + 'real/' + h.name + '_lod.bin?v=' + h.lod.v); if (!r.ok) throw new Error(h.name); const I = await unLod(await r.arrayBuffer(), h.lod.t * 3); if (!this.g.isContextLost()) h.lvao = h.mkVao(I); } catch (e) { h.lodP = 0; } };
   P.loadReal = async function (name, meta, base) {
     const r = await fetch(base + 'real/' + name + '.mz' + (meta.mz ? '?v=' + meta.mz : '')); if (!r.ok) throw new Error(name);
     const im = meta.tex ? fetch(base + 'real/' + meta.tex).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })) : null;
@@ -347,7 +366,7 @@ export function installReal(GL) {
     const h = { ...meta, name, bin, hb, cb, img, cimg, real: true }; this.uploadReal(h); return h;
   };
   P.uploadReal = function (h) {
-    const g = this.g, v = h.v, bin = h.bin; let o = 0; const take = n => { const s = o; o += n; return s; };
+    const g = this.g, v = h.v, bin = h.bin; let o = 0; const take = n => { const s = o; o += n; return s; }; h.lvao = null; h.lodP = 0;
     const pos = take(v * 6), nrm = take(v * 4), lit = take(v * 12), pa = take(v * 8), idx = take(h.t * 12), ao = take(2 * 32 * 64 * 4);
     h.q = new Uint16Array(bin, pos, v * 3);
     const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Uint8Array(bin), g.STATIC_DRAW);
@@ -358,6 +377,7 @@ export function installReal(GL) {
       if (h.tex) { g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 4, g.UNSIGNED_SHORT, true, 8, ao + 2 * 32 * 64 * 4); } else { g.disableVertexAttribArray(1); g.vertexAttrib4f(1, 0, 0, 0, 0); }
       const e = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, e); g.bufferData(g.ELEMENT_ARRAY_BUFFER, I, g.STATIC_DRAW); g.bindVertexArray(null); return va; };
     const I = new Uint32Array(bin.slice(idx, idx + h.t * 12)); h.vao = vao(I); h.i32 = true;
+    h.mkVao = vao;   // (for the lighter triangle list, loadLod)
     if (h.fur || h.buzz) {   // the shells only over the triangles that grow fur or hair (on a person that is the scalp: an eighth of the mesh)
       // the cat's short fur (face, under 5.5 mm) first: it is drawn with fewer shells than the long fur of the ruff and chest
       const P8 = new Uint8Array(bin, pa, v * 8), ch = h.fur ? 5 : 7, F = [], G = []; for (let t = 0; t < h.t; t++) { const a = I[3 * t], c = I[3 * t + 1], d = I[3 * t + 2], m = Math.max(P8[8 * a + ch], P8[8 * c + ch], P8[8 * d + ch]); if (m) (h.fur && m <= 117 ? F : G).push(a, c, d); }
@@ -386,16 +406,18 @@ export function installReal(GL) {
   P.drawReal = function (h, it, v, L, lvp) {
     const g = this.g, model = it.model || ident(), u0 = this.skin.u; g.useProgram(this.skin.p); const u = u0;
     // a small view (the side diagram, a guess thumbnail): no hat fibres, two fur shells; they cannot be seen there and cost as much as in the big one
-    const vp0 = g.getParameter(g.VIEWPORT), tiny = vp0[2] * vp0[3] < 420 * 420;
+    // or a sitter seen small in a big view (the group photo): 10 cm of it under 90 pixels high
+    const vp0 = g.getParameter(g.VIEWPORT), V_ = v.vp, cw = V_[3] * model[12] + V_[7] * model[13] + V_[11] * model[14] + V_[15], px10 = 100 * Math.hypot(model[4], model[5], model[6]) * Math.abs(V_[5]) / Math.max(1e-6, Math.abs(cw)) * vp0[3] / 2;
+    const tiny = vp0[2] * vp0[3] < 420 * 420 || px10 < 90;
     const set = u => { g.uniformMatrix4fv(u.vp, false, v.vp); g.uniformMatrix4fv(u.model, false, model); g.uniformMatrix4fv(u.lvp, false, lvp || ident()); g.uniform3fv(u.eye, v.lens ? v.lens.pos : v.eye); g.uniform1f(u.ortho, v.ortho ? 1 : 0); g.uniform3fv(u.viewDir, v.viewDir || [0, 0, 1]);
       g.uniform3fv(u.keyC, L.key); g.uniform3fv(u.fillC, L.fill); g.uniform3fv(u.rimC, L.rim); g.uniform1f(u.grain, L.grain); g.uniform1f(u.tr, 0); g.uniform1f(u.expo, L.expo * (it.expo || 1)); g.uniform1f(u.ghost, it.ghost || 0); g.uniform3fv(u.ink, it.ink || [0, 0, 0]);
       g.uniform1f(u.lens, v.lens ? v.lens.amount : 0); g.uniform3fv(u.acc, v.lens ? v.lens.acc : [0, 0, 0]); g.uniform1i(u.ts, 2); g.uniform3fv(u.kc, KEY.c); g.uniform3fv(u.ku, KEY.u); g.uniform3fv(u.kw, KEY.w); };
-    set(u); g.uniform3fv(u.lo, h.lo); g.uniform3fv(u.hi, h.hi); g.uniform1i(u.tp, 3); g.uniform1f(u.detail, h.fur ? 0 : v.detail ?? 1); g.uniform3fv(u.tint, h.tint || [1, 1, 1]); g.uniform1i(u.tsk, 6); g.uniform4fv(u.ls, h.ls); g.uniform1f(u.hcap, h.fur ? 0 : h.buzz ? h.buzz.hcap ?? 0 : 1); g.uniform1f(u.neck, h.shirt ? 1 : 0); const fade = !h.fur; g.uniform1f(u.fadeY, fade ? h.lo[1] + .5 : -1e4);
+    set(u); g.uniform3fv(u.lo, h.lo); g.uniform3fv(u.hi, h.hi); g.uniform1i(u.tp, 3); g.uniform1f(u.detail, h.fur ? 0 : v.detail ?? 1); g.uniform3fv(u.tint, h.tint || [1, 1, 1]); g.uniform1i(u.tsk, 6); g.uniform4fv(u.ls, h.ls); g.uniform1f(u.hcap, h.fur ? 0 : h.buzz ? h.buzz.hcap ?? 0 : 1); g.uniform1f(u.neck, h.shirt ? 1 : 0); const fade = !h.fur || !!it.fade, fy = h.lo[1] + (h.fur && it.fade > 1 ? Math.min(it.fade, 80) : .5); g.uniform1f(u.fadeY, fade ? fy : -1e4);   // (a cat fades only when asked: in the group, sitting among the busts)
     { // the arm ends fade only for a camera in front; seen from the side they are a bust's rounded shoulders
       const ax = [model[0], model[1], model[2]], la = Math.hypot(...ax), c = [model[12], model[13], model[14]], e = v.lens ? v.lens.pos : v.eye;
       const d = v.ortho ? v.viewDir || [0, 0, 1] : [e[0] - c[0], e[1] - c[1], e[2] - c[2]], ld = Math.hypot(...d) || 1, sx = Math.abs(ax[0] * d[0] + ax[1] * d[1] + ax[2] * d[2]) / la / ld;
-      g.uniform1f(u.armF, 1 - Math.min(1, Math.max(0, (sx - .3) / .3))); } g.uniform1f(u.stx, h.buzz ? h.buzz.stx ?? 1 : 0); g.uniform3fv(u.shirtC, h.shirt || [0, 0, 0]); g.uniform3fv(u.skt, h.skt || [1, 1, 1]); g.activeTexture(g.TEXTURE6); g.bindTexture(g.TEXTURE_2D, h.skinTex || this.poreTex);
-    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.poreTex); g.bindVertexArray(h.vao); const sk = this.skip || ''; if (!sk.includes('s')) { const t0 = fade ? h.tf ?? 0 : h.t; if (t0) g.drawElements(g.TRIANGLES, t0 * 3, g.UNSIGNED_INT, 0); if (t0 < h.t) { g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.drawElements(g.TRIANGLES, (h.t - t0) * 3, g.UNSIGNED_INT, t0 * 12); g.disable(g.BLEND); } }   // (only the triangles that can fade are blended: pack.py puts them last, so this costs next to nothing)
+      g.uniform1f(u.armF, 1 - Math.min(1, Math.max(0, (sx - .3) / .3))); } g.uniform1f(u.stx, h.buzz ? h.buzz.stx ?? 1 : 0); g.uniform3fv(u.shirtC, h.shirt || [0, 0, 0]); g.uniform3fv(u.skt, h.skt || [1, 1, 1]); g.uniform3fv(u.shw, h.shw || [1, 1, 1]); g.uniform1f(u.browK, h.skinTex && h.strands ? .8 : 0); g.uniform1f(u.lite, px10 < 90 && !v.lens ? 1 : 0); if (h.strands) { const sc_ = h.strands.col, gr_ = h.strands.grey || 0; g.uniform3fv(u.browC, h.strands.brow ? sc_.map(x => x * h.strands.brow) : sc_.map(x => (x * (1 - gr_) + .32 * gr_) * .62)); } g.activeTexture(g.TEXTURE6); g.bindTexture(g.TEXTURE_2D, h.skinTex || this.poreTex);
+    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.poreTex); g.bindVertexArray(h.vao); const sk = this.skip || ''; if (!sk.includes('s')) { const lo_ = px10 < 90 && h.lvao, T_ = lo_ ? h.lod.t : h.t, t0 = fade ? (lo_ ? h.lod.tf : h.tf) ?? 0 : T_; if (lo_) g.bindVertexArray(h.lvao); if (t0) g.drawElements(g.TRIANGLES, t0 * 3, g.UNSIGNED_INT, 0); if (t0 < T_) { g.colorMask(false, false, false, false); g.drawElements(g.TRIANGLES, (T_ - t0) * 3, g.UNSIGNED_INT, t0 * 12); g.colorMask(true, true, true, true); g.depthFunc(g.LEQUAL); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.drawElements(g.TRIANGLES, (T_ - t0) * 3, g.UNSIGNED_INT, t0 * 12); g.disable(g.BLEND); g.depthFunc(g.LESS); } }   // the fading part: its depth first, so only its nearest layer is blended   // (small on screen: the lighter triangle list)   // (only the triangles that can fade are blended: pack.py puts them last, so this costs next to nothing)
     // what is worn and hair cards first: opaque, they hide the shells under them (a hat over the hair)
     if (h.cvao && v.hair !== false && !sk.includes('c')) {   // hair cards: both sides, alpha to coverage, depth written
       const Cu = this.cardP.u; g.useProgram(this.cardP.p); set(Cu); g.uniform3fv(Cu.lo, h.cards.lo); g.uniform3fv(Cu.hi, h.cards.hi); g.uniform3fv(Cu.hcol, h.cards.col); g.uniform3fv(Cu.collarC, h.cards.collar || [.3, .3, .3]); g.uniform1f(Cu.uvs, h.cards.uvs || 1); g.uniform1i(Cu.th, 7);
@@ -410,7 +432,8 @@ export function installReal(GL) {
     }
     if ((h.fur || h.buzz) && !sk.includes('u')) { // fur: the same mesh drawn again as shells, each a little farther out, the hairs thinning toward their tips
       const F = this.furP.u; g.useProgram(this.furP.p); set(F); g.uniform3fv(F.lo, h.lo); g.uniform3fv(F.hi, h.hi); g.uniform1i(F.tf, 5); g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.furTex);
-      g.uniform1f(F.flen, h.fur || h.buzz.len); g.uniform1f(F.fch, h.fur ? 0 : 1); g.uniform3fv(F.fcol, h.fur ? [0, 0, 0] : h.buzz.col); g.uniform1f(F.ftile, h.fur ? 1 : h.buzz.curl ? .34 : .45); g.uniform1f(F.fden, h.buzz ? h.buzz.den ?? .62 : 1); g.uniform1f(F.fcurl, h.buzz?.curl || 0); g.uniform4fv(F.cA, this.furCov[0]); g.uniform4fv(F.cB, this.furCov[1]); const N0 = v.furN ?? this.furN ?? [h.fur ? [6, 5, 4] : [7, 5, 4]][0][Math.min(2, this.hairTier || 0)], N = tiny ? 2 : N0; g.uniform1f(F.acmp, N0 / N); g.uniform1f(F.tsat, tiny && h.fur ? .74 : 1);   // slow devices: fewer shells
+      g.uniform1f(F.flen, h.fur ? h.fur * (tiny ? .5 : 1) : h.buzz.len);   // (a cat small on screen: its two shells closer in, or the outer one shows as a pale second outline)
+       g.uniform1f(F.fch, h.fur ? 0 : 1); g.uniform3fv(F.fcol, h.fur ? [0, 0, 0] : h.buzz.col); g.uniform1f(F.ftile, h.fur ? 1 : h.buzz.tile ?? (h.buzz.curl ? .34 : .45)); g.uniform1f(F.fden, h.buzz ? h.buzz.den ?? .62 : 1); g.uniform1f(F.fcurl, h.buzz?.curl || 0); g.uniform1f(F.fadeY, fade ? fy : -1e4); g.uniform4fv(F.cA, this.furCov[0]); g.uniform4fv(F.cB, this.furCov[1]); const N0 = v.furN ?? this.furN ?? [h.fur ? [6, 5, 4] : [7, 5, 4]][0][Math.min(2, this.hairTier || 0)], N = tiny ? 2 : N0; g.uniform1f(F.acmp, N0 / N); g.uniform1f(F.tsat, tiny && h.fur ? .74 : 1);   // slow devices: fewer shells
       g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false);   // shells blended from the inside out (each one is on top of the last)
       g.bindVertexArray(h.fvao); const Ns = h.fs ? tiny ? 2 : Math.max(3, Math.round(N * .65)) : N;
       for (let k = 1; k <= N; k++) { g.uniform1f(F.k, k / N); g.drawElements(g.TRIANGLES, h.fn - h.fs, g.UNSIGNED_INT, h.fs * 4); }   // long fur: every shell
@@ -434,8 +457,10 @@ export function installReal(GL) {
     if (h.hvao && v.hair !== false && !sk.includes('h')) {
       const Hu = this.hairP.u; g.useProgram(this.hairP.p); set(Hu); const vw = g.getParameter(g.VIEWPORT); g.uniform2f(Hu.vpx, vw[2], vw[3]); g.uniform1f(Hu.pscale, v.vp[5]);
       g.uniform4f(Hu.W0, .66, .42, .045, .055); g.uniform4f(Hu.W1, .16, .14, .09, .16); const col = h.strands.col, gr = h.strands.grey || 0, c = col.map(x => x * (1 - gr) + .32 * gr);
-      g.uniform3fv(Hu.hcol, c); g.uniform3fv(Hu.bcol, c.map(x => x * .62)); g.uniform3fv(Hu.lcol, c.map(x => x * .16 + .002));
-      g.disable(g.CULL_FACE); g.bindVertexArray(h.hvao); const tier = this.hairTier || 0, small = vw[2] * vw[3] < 420 * 420 || tier >= 2, frac = v.hairFrac ?? this.hairFrac ?? (small || tier ? 1 / 3 : .5);   // half the strands; small views (the side diagram) and slow devices (hairTier 1): a third; hairTier 2: no fine hairs either
+      g.uniform3fv(Hu.hcol, c); g.uniform3fv(Hu.bcol, h.strands.brow ? col.map(x => x * h.strands.brow) : c.map(x => x * .62));
+      // (brow: its own shade, no grey: on dark skin the brows must stay darker than the skin)
+      g.uniform3fv(Hu.lcol, c.map(x => x * .16 + .002));
+      g.disable(g.CULL_FACE); g.bindVertexArray(h.hvao); const tier = this.hairTier || 0, small = vw[2] * vw[3] < 420 * 420 || tiny || tier >= 2, frac = v.hairFrac ?? this.hairFrac ?? (small || tier ? 1 / 3 : .5);   // half the strands; small views (the side diagram) and slow devices (hairTier 1): a third; hairTier 2: no fine hairs either
       const SKG = { hair: 'H', bun: 'H', baby: 'b', fly: 'f', brow: 'w', lash: 'l', low: 'l', whisk: 'k' }; const draw = core => { for (const r of h.hranges) { if (sk.includes(SKG[r.g]) || small && 'bflk'.includes(SKG[r.g]) || tiny && SKG[r.g] !== 'H' || core && !'Hw'.includes(SKG[r.g])) continue; const n = r.g === 'hair' || r.g === 'bun' ? Math.floor(r.count / 6 * frac) * 6 : r.count; g.drawElements(g.TRIANGLES, n, g.UNSIGNED_INT, r.start * 4); } };
       // 1: the solid core of every strand wider than a pixel writes depth; 2: everything blended on top, depth tested, not written.
       // The page's backdrop is CSS (the canvas is transparent there), so alpha is blended too: premultiplied, as the canvas expects

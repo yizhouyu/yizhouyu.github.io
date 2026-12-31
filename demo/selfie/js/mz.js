@@ -38,3 +38,5 @@ export async function unpack(buf) {
   if (S['c:pos']) { const parts = ['c:pos', 'c:nt', 'c:uv', 'c:lit', 'c:idx'].map(k => dec(S[k])); cb = new Uint8Array(parts.reduce((a, x) => a + x.length, 0)); let q = 0; for (const x of parts) { cb.set(x, q); q += x.length; } }
   return { bin: bin.buffer, hb: hb && hb.buffer, cb: cb && cb.buffer };
 }
+/** <id>_lod.bin (squeeze.mjs): the lighter triangle list, gzip of meshopt's index codec -> Uint32Array of n indices */
+export async function unLod(buf, n) { const b = await gunzip(buf); await D.ready; const o = new Uint8Array(n * 4); D.decodeIndexBuffer(o, n, 4, b); return new Uint32Array(o.buffer); }
