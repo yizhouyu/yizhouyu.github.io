@@ -54,7 +54,7 @@ export class View {
       : { env: .62, hemi: .75, key: 2.35, fill: .5, car: 4.6, mr: .9, pit: .25, wall: .17, exp: .96, kc: "#fff3de" };
     this.L = L; this.scene.environmentIntensity = L.env; this.hemi.intensity = L.hemi; this.key.intensity = L.key; this.key.color.set(L.kc); this.fill.intensity = L.fill; this.mrL.intensity = L.mr; this.pitL.intensity = L.pit; this.wallMat.opacity = L.wall; this.r.toneMappingExposure = L.exp;
     if (this.edge) { this.edge.opacity = this.edgeC.opacity = dark ? .26 : 0; this.edge.visible = this.edgeC.visible = dark; }
-    this.m.ink.color.set(dark ? "#1b2620" : "#1d2420"); this.m.shell.color.set(dark ? "#26302b" : "#46524b");
+    for (const g of this.mods || []) g.userData.on = -1; this.m.ink.color.set(dark ? "#1b2620" : "#1d2420"); this.m.shell.color.set(dark ? "#26302b" : "#46524b");
   }
   lines(q, mat) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(q, 3)); return new T.LineSegments(g, mat); }
   // ---- static shells
@@ -96,10 +96,12 @@ export class View {
       for (const [x, w] of [[G.wl - G.wt - .62, .62], [G.wr + G.wt, .62]]) { b.box(cm.ink, x, -.3, G.zb - G.wt, w, .3, G.zf - G.zb + G.wt); b.box(cm.conc, x, -.002, G.zb - G.wt, w, .012, G.zf - G.zb + G.wt - .012); }
       for (const dy of [.2, 1.95]) { for (const q of [-1, 1]) { const x0 = q < 0 ? G.wl : G.rail + .02, x1 = q < 0 ? -G.rail - .02 : G.rail + .16; b.box(cm.iron, x0, dy, -.14, x1 - x0, .09, .03); b.box(cm.iron, x0, dy, -.14, .03, .09, .28); } b.box(cm.iron, G.cw + .3, dy + .5, -.1, G.wr - G.cw - .3, .07, .03); }
       b.done(g); { const em = this.edgeC ||= Object.assign(this.edge.clone(), { clippingPlanes: this.clipMid }), q = [], z = G.zf, zz = G.zb - G.wt; for (const [a, c] of [[G.wl - G.wt - .62, G.wl - G.wt], [G.wr + G.wt, G.wr + G.wt + .62]]) { q.push(a, -.3, z, c, -.3, z, a, .012, z, c, .012, z, a, -.3, z, a, .012, z, c, -.3, z, c, .012, z); if (c > 0) q.push(c, .012, z, c, .012, zz, c, -.3, z, c, -.3, zz, c, -.3, zz, c, .012, zz); } g.add(this.lines(q, em)); }
-      const pm = new T.MeshStandardMaterial({ transparent: true, roughness: .6, clippingPlanes: this.clipMid, depthWrite: false }), num = new T.Mesh(new T.PlaneGeometry(.36, .36), pm); num.position.set(-1.28, 1.42, G.zb + .02); g.add(num); g.userData = { num, f: -1 };
+      // the floor number, painted big on the shaft side of the landing door, as real shafts have it (seen past the car and through its door windows)
+      const pm = new T.MeshStandardMaterial({ color: "#f1ecdc", transparent: true, roughness: .7, clippingPlanes: this.clipMid, depthWrite: false, emissive: "#000000", polygonOffset: true, polygonOffsetFactor: -2 }), num = new T.Mesh(new T.PlaneGeometry(.78, .78), pm); num.position.set(0, 1.5, z + .078); g.add(num);
+      g.userData = { num, pm, f: -1, on: -1 };
       this.mid.add(g); this.mods.push(g);
     }
-    this.nums = []; this.numTex = f => this.nums[f] ||= words(String(f));
+    this.nums = []; this.numTex = f => this.nums[f] ||= words(String(f), { c: "#ffffff", font: "800 188px 'Helvetica Neue', Arial, sans-serif" });
     // extra door of the 12th floor head / pit ladder
     const b = new Build(); for (let i = 0; i < 5; i++) b.box(m.iron, -1.05, .2 + i * .3, G.zb + .05, .34, .025, .025); b.box(m.iron, -1.06, .05, G.zb + .04, .025, 1.6, .03); b.box(m.iron, -.73, .05, G.zb + .04, .025, 1.6, .03); b.done(this.pit);
   }
@@ -193,7 +195,12 @@ export class View {
     // shell
     b.box(m.iron, -w, H, -d, 2 * w, .06, 2 * d, .01); b.box(m.brass, -w, H - .05, d - .03, 2 * w, .05, .03); b.box(m.brass, -w, -.06, d - .01, 2 * w, .06, .02);
     b.box(m.wood, -w, 0, -d, .035, H, 2 * d - .02); b.box(m.wood, w - .035, 0, -d, .035, H, 2 * d - .02); for (const q of [-1, 1]) b.box(m.brass, q < 0 ? -w : w - .04, 0, d - .04, .04, H - .05, .03);
-    b.box(m.wood, -w, 0, -d, .3, H, .03); b.box(m.wood, w - .3, 0, -d, .3, H, .03); b.box(m.wood, -w, 2.1, -d, 2 * w, H - 2.1, .03); for (const q of [0, 1]) { b.box(m.wood, q ? .008 : -.6, 0, -d + .0, .592, 2.1, .03); b.box(m.brass, q ? .02 : -.05, .95, -d + .03, .03, .22, .02); b.box(m.brassD, (q ? .008 : -.6) + .08, 1.15, -d + .03, .432, .78, .006); b.box(m.wood, (q ? .008 : -.6) + .095, 1.165, -d + .03, .402, .75, .012); b.box(m.brassD, (q ? .008 : -.6) + .08, .2, -d + .03, .432, .78, .006); b.box(m.wood, (q ? .008 : -.6) + .095, .215, -d + .03, .402, .75, .012); }
+    b.box(m.wood, -w, 0, -d, .3, H, .03); b.box(m.wood, w - .3, 0, -d, .3, H, .03); b.box(m.wood, -w, 2.1, -d, 2 * w, H - 2.1, .03); // the car's own door: two leaves with a window each and a gap between them, so the landings are seen going past
+    const gl = new Build(), glass = new T.MeshPhysicalMaterial({ color: "#e4eee8", transparent: true, opacity: .14, roughness: .06, metalness: 0, depthWrite: false });
+    for (const q of [0, 1]) { const x0 = q ? .022 : -.6, lw = .578, wx = x0 + .085, ww = lw - .17, y0 = 1.1, y1 = 1.96; b.box(m.wood, x0, 0, -d, lw, y0, .03); b.box(m.wood, x0, y1, -d, lw, 2.1 - y1, .03); b.box(m.wood, x0, y0, -d, wx - x0, y1 - y0, .03); b.box(m.wood, wx + ww, y0, -d, x0 + lw - wx - ww, y1 - y0, .03);
+      for (const [a, c, e, f] of [[wx - .012, y0 - .012, ww + .024, .012], [wx - .012, y1, ww + .024, .012], [wx - .012, y0, .012, y1 - y0], [wx + ww, y0, .012, y1 - y0]]) b.box(m.brassD, a, c, -d + .028, e, f, .008);
+      gl.box(glass, wx, y0, -d + .012, ww, y1 - y0, .006); b.box(m.brass, q ? .036 : -.066, .82, -d + .03, .03, .22, .02); b.box(m.brassD, x0 + .08, .2, -d + .03, lw - .16, .72, .006); b.box(m.wood, x0 + .095, .215, -d + .03, lw - .19, .69, .012); }
+    gl.done(g, { cast: false });
     for (const q of [-1, 1]) { b.rod(m.brass, [q * (w - .09), .92, -d + .1], [q * (w - .09), .92, d - .12], .02); for (const z of [-d + .15, d - .16]) b.rod(m.brass, [q * (w - .03), .92, z], [q * (w - .09), .92, z], .012); }
     b.box(m.brass, w - .045, 1.15, -.2, .014, .42, .16); for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) b.ball(m.cream, w - .05, 1.2 + i * .062, -.16 + j * .075, .016, 8);
     b.box(m.cream, -w + .03, H - .012, -d + .03, 2 * w - .06, .012, 2 * d - .06);
@@ -231,11 +238,14 @@ export class View {
       b.done(g); const x = (per > 1 ? -.64 + (n > 3 ? 1.02 : .62) * k / (per - 1) : (n === 1 ? -.18 : -.2)) + (rows > 1 && row % 2 ? .09 : 0) * (per > 2 ? 1 : 0), z = rows === 1 ? (n === 1 ? .12 : .05 + (i % 2) * .12) : -.42 + row * (.86 / (rows - 1)); g.position.set(Math.max(-.68, Math.min(.68, x)), 0, z); this.car.add(g); this.riders.push({ g, off: 0, v: 0, rx: 0, rz: 0, wx: 0, wz: 0, h: h * 1.03, k: .6 + ((i * 31) % 9) / 10, sq: 0 });
     }
   }
-  setTall(on) { this.tall = on; this.Hm = on ? 9.1 : G.Hm; this.midA.visible = !on; this.midB.visible = on; this.cReady = false; }
+  // big = the 9.1 m window (2.6 floors); frozen = it stays put until the car reaches its edge (chapters 3 and 4)
+  setTall(on, big = on) { this.tall = on; const H = big || on ? 9.1 : G.Hm; if (H !== this.Hm) this.cReady = false; this.Hm = H; this.midA.visible = H !== 9.1; this.midB.visible = H === 9.1; if (on) this.cReady = false; }
   // ---- mapping sim y -> display y
   map(c, dt, jump, lag) {
     const lo = G.Pb + this.Hm / 2, hi = G.Ta - this.Hm / 2; const h2 = this.Hm / 2; let want = c + (this.co ?? 1.36); if (this.tall) { want = !this.cReady || jump ? c - .62 + h2 : this.c; if (c - .5 < want - h2) want = c - .5 + h2; if (c + 3.25 > want + h2) want = c + 3.25 - h2; } want = Math.max(lo, Math.min(hi, want));
-    if (!this.cReady || jump || Math.abs(want - this.c) > 6) { this.c = want; this.cReady = true; } else this.c += (want - this.c) * (lag ? 1 - Math.exp(-dt * 5) : 1);
+    if (!this.cReady || jump || Math.abs(want - this.c) > 12) { this.c = want; this.cReady = true; } else if (this.tall) this.c = want;
+    else { // the window lags behind the car like a camera: the car is seen to move in it, and the floors pass at the true speed (display y = sim y + one offset)
+      const L = Math.max(0, h2 - 1.95); this.c += (want - this.c) * (1 - Math.exp(-dt * (this.follow ?? 1.3))); this.c = Math.max(want - L, Math.min(want + L, this.c)); }
     this.c = Math.max(lo, Math.min(hi, this.c)); this.gp = G.gap * sm(0, 1.2, this.c - lo); this.gt = G.gap * sm(0, 1.2, hi - this.c);
     this.m0 = G.Pb + this.gp; this.off = this.m0 + this.Hm / 2 - this.c; this.t0 = this.m0 + this.Hm + this.gt; this.offT = this.t0 - G.Ta; this.lo = this.c - this.Hm / 2; this.hi = this.c + this.Hm / 2;
     this.H = this.t0 + (G.roof - G.Ta);
@@ -246,7 +256,7 @@ export class View {
     this.map(sim.y, dt, st.jump, sim.hand !== null); const m = this.m, now = st.now;
     this.mid.position.y = this.m0; this.top.position.y = this.offT; m.tile.map.offset.y = m.tile.bumpMap.offset.y = ((this.lo % this.brick.h) + this.brick.h) % this.brick.h / this.brick.h; { const o = (G.Ta % this.brick.h) / this.brick.h; m.tileT.map.offset.y = m.tileT.bumpMap.offset.y = o; }
     this.clipMid[0].constant = -this.m0 - .001; this.clipMid[1].constant = this.m0 + this.Hm - .001;
-    const f0 = Math.floor((this.lo - P.y1) / P.floorH) + 1; for (let j = 0; j < 4; j++) { const g = this.mods[j], f = f0 + j, on = f >= 1 && f <= 12; g.visible = on; if (on) { g.position.y = floorY(f) - this.lo; if (g.userData.f !== f) { g.userData.f = f; g.userData.num.material.map = this.numTex(f); g.userData.num.material.needsUpdate = true; } } }
+    this.carFloor = Math.max(1, Math.min(P.floors, Math.round((sim.y - P.y1) / P.floorH) + 1)); const f0 = Math.floor((this.lo - P.y1) / P.floorH) + 1; for (let j = 0; j < 4; j++) { const g = this.mods[j], f = f0 + j, on = f >= 1 && f <= 12; g.visible = on; if (on) { g.position.y = floorY(f) - this.lo; const u = g.userData; if (u.f !== f) { u.f = f; u.pm.map = u.pm.emissiveMap = this.numTex(f); u.pm.needsUpdate = true; u.on = -1; } const here = f === this.carFloor ? 1 : 0; if (u.on !== here) { u.on = here; u.pm.color.set(here ? "#ffd27a" : "#f1ecdc"); u.pm.emissive.set(here ? "#ffb84a" : "#000000"); u.pm.emissiveIntensity = here ? (this.dark ? 1.4 : .7) : 0; } } }
     const cy = this.Yc = sim.y + (sim.y + 1.5 < this.lo ? 0 : sim.y > this.hi ? this.offT : this.off); this.car.position.set(0, cy + (st.jolt || 0), 0); this.gap.visible = !!st.gap; this.gap.scale.x = Math.max(.02, st.gap || 0); this.car.rotation.z = (st.wreck || 0) * -.035;
     this.carL.position.set(0, cy + 1.95, .15); const fl = st.light ?? 1; this.carL.intensity = this.L.car * fl; this.carLamp.emissiveIntensity = 2.4 * fl; this.mrL.position.set(this.mrL0.x, this.mrL0.y + this.offT, this.mrL0.z); this.pitL.position.set(.6, 1.5, .9);
     // clamps, lever
@@ -326,7 +336,7 @@ export class View {
   // ---- where things are (display space)
   anchor(k, sim, st) {
     const o = this.offT, cy = this.Yc, v = { motor: [G.R + .55, G.SY + .35 + o, -1.1], brake: [G.R + .0, G.SY + .86 + o, -.75], wheel: [G.R, G.SY + o, .35], gov: [this.gov.x, this.gov.wy + .62 + o, 0], jawL: [-G.rail, cy - .36, 0], jawR: [G.rail, cy - .36, 0], buf: [0, .75, 0], cwBuf: [G.cw, .75, 0], car: [0, cy + 1.2, .7], cw: [G.cw, 0, .4] }[k];
-    if (k === "ropes") { const y = (this.hitchY(sim) + this.hi) / 2, i = Math.max(0, st.cuts.findIndex((c, j) => !c && j >= 2)), l = st.cuts.map((c, j) => c ? -1 : j).filter(j => j >= 0), j = l.length ? l[l.length >> 1] : i, [x, z] = this.ropeX(j, y, sim); return V3(x, this.Y(y), z); } if (k === "govRope") return V3(G.gA, cy + 1.6, 0); if (k === "lever") return V3(G.gA, cy + 1.02, 0); if (k === "cw") { const y = sim.w + 1.6; return V3(G.cw, this.Y(Math.max(this.lo, Math.min(this.hi, y))), .4); } return V3(...v);
+    if (k === "ropes") { const y = (this.hitchY(sim) + this.hi) / 2, i = Math.max(0, st.cuts.findIndex((c, j) => !c && j >= 2)), l = st.cuts.map((c, j) => c ? -1 : j).filter(j => j >= 0), j = l.length ? l[l.length >> 1] : i, [x, z] = this.ropeX(j, y, sim); return V3(x, this.Y(y), z); } if (k === "govRope") return V3(G.gA, cy + 1.6, 0); if (k === "govRopeTop") return V3(G.gA, this.gov.wy - 1.2 + o, 0); if (k === "lever") return V3(G.gA, cy + 1.02, 0); if (k === "cw") { const y = sim.w + 1.6; return V3(G.cw, this.Y(Math.max(this.lo, Math.min(this.hi, y))), .4); } return V3(...v);
   }
   // picking: list of {key,i,x,y,r|line} in css px
   targets(sim, st) {
