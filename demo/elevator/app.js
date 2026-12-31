@@ -29,12 +29,12 @@ const setup = { 1: () => new Game({ floor: 6, people: 1 }), 2: () => { const g =
 function go(ch, { game, push = true, save = true } = {}) {
   ch = Math.max(1, Math.min(GAME, ch)); once("open_step", { step: "ch" + ch }, ["ch" + ch], ch); S.ch = ch; S.stage = 0; S.pending = null; S.ended = null; S.tag = null; S.lit = {}; S.hot = false; S.hand = null; S.handV = 0; S.try = null; S.drag = null; S.helped = false; S.tryPk = 0; S.slow = 1; S.kick = 0; S.zoom = null; S.up = S.down = false; S.stageDir = 0; S.lock = null; S.lock2 = null; S.miss = 0; S.alarm = null; S.force = null; S.reply = 0; S.guess = 0; S.tries = 0; S.hints = 0; S.moved = 0; S.slowDone = false; S.pk = 0; S.creep = false; S.live = null; S.guest = false; S.idle = S.now; S.target = null; S.k4 = null; S.pan = 0;
   if (ch === GAME && !game) S.goal = S.goalNext || ROUTES.find(r => !S.best[r]) || "cables"; S.goalNext = null; if (ch === GAME && game) S.goal = S.goal || "cables"; use(game || setup[ch]());   document.body.classList.toggle("hand", ch === 2); document.body.classList.remove("ending");
-  S.head = null; S.say = [["s" + ch]]; words(); hash(push, save); if (snd.on) snd.hush();
+  S.head = null; S.say = [["s" + ch]]; if (ch === GAME && !game && !ls.get("orbit")) { S.say.push(["orbitTip"]); ls.set("orbit", "1"); } if (ch === 3) { S.lit = { brake: S.now + 1e6 }; S.halos = [{ key: "brake", a: 0, r: 3 }]; S.tag = { name: "brake", key: "brake", t: S.now, keep: 1 }; } words(); hash(push, save); if (snd.on) snd.hush();
 }
 const BRK = ["brake", "motor", "gov", "govRope", "jawL", "jawR", "buf", "cwBuf"];
 function glow() { S.halos = []; for (const k of [...BRK, "ropes"]) S.lit[k] = S.now - 1.2; }
 const BIG = new Set((new URLSearchParams(location.search).get("big") || "1,2,3,4,5,7").split(",").map(Number));
-function use(g) { view?.setTall?.(S.ch === 3 || S.ch === BAL, BIG.has(S.ch)); if (view) view.co = S.ch === STUCK ? .92 : 1.36; S.g = g; g.now = S.now; S.jump = true; S.acc = 0; S.aRest = 0; S.dirty = true; view?.setRiders(g.sim.people); }
+function use(g) { view?.setTall?.(S.ch === 3 || S.ch === BAL, BIG.has(S.ch)); if (view) view.co = S.ch === STUCK ? .92 : 1.36; S.g = g; S.run0 = null; S.hitsAt = g.sim.hits.length; g.now = S.now; S.jump = true; S.acc = 0; S.aRest = 0; S.dirty = true; view?.setRiders(g.sim.people); }
 // The address bar only shows the step (#7). The game in step 7 is kept in this tab (sessionStorage), so a reload carries on;
 // only "Copy link" / "Share" put the whole game into the link (#7~floor~people~actions), and opening such a link shows #7 again.
 const ss = { get(k) { try { return sessionStorage.getItem("elevator." + k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem("elevator." + k, v); } catch { } }, del(k) { try { sessionStorage.removeItem("elevator." + k); } catch { } } };
@@ -58,7 +58,7 @@ function readHash() {
 const allow = k => S.auto ? false : S.ended ? false : S.ch === 1 ? k === "rope" && S.g.sim.n > 0 : S.ch === GAME ? k !== "car" : false;
 function act(code, { live } = {}) {
   const g = S.g, s = g.sim; if (S.ended || (S.auto && !live)) return false; S.idle = S.now; if (!live && S.guest) S.guest = false; if (g.log.length > 390) return false;
-  const before = { y: s.y, n: s.n, ev: s.events.length, hits: s.hits.length, run: !!s.run, t: s.t };
+  const before = { y: s.y, n: s.n, ev: s.events.length, hits: s.hits.length, run: !!s.run, t: s.t }; S.hitsAt = s.hits.length;
   if (!g.apply(code, S.now)) return false; s.quiet = 0; S.dirty = true;
   if (!S.auto) { first("ch" + S.ch); if (isBreak(code)) { const part = code[0] === "r" ? "rope" : PART[code[0]]; once("break_part", { part, step: "ch" + S.ch }, [part], part); } }
   if (code[0] === "p") view.setRiders(s.people);
@@ -78,13 +78,13 @@ function judge(p) {
   p.before.peak = S.peak; const g = S.g, v = verdict(g, p.code, p.before); S.pending = null; if (!v || v.k === "out") return;
   if (S.ch === 1) { if (v.k === "clamps") { S.drop = v.a; win("q1end", [["w1"], ["take1"]], ["clamps"], ["jawL", "jawR"]); } return; }
   if (S.ch === 3 || S.ch === BAL) return;
-  if (S.ch === END) { if (v.k === "gripUp") { if (!S.up) { S.up = true; S.head = "a5"; S.say = [["w5"]]; find(["grip"], ["wheel", "cwBuf"]); } words(); } else if (v.k === "cushion" || v.k === "soft") { S.down = true; win("a5b", [["w5b", P.bufS, g.sim.landV]], ["cushion"], ["buf"]); } return; }
+  if (S.ch === END) { if (v.k === "gripUp") { if (!S.up) { S.up = true; S.head = "a5"; S.say = [...g5(-1), ["w5"], ["s5b"]]; find(["grip"], ["wheel", "cwBuf"]); } words(); } else if ((v.k === "cushion" || v.k === "soft") && !S.down) land5(); return; }
   S.creep = /^motor/.test(v.k) ? p : false; S.say = [["v", v.k, v.a]]; const nd = nudge(v); if (nd) S.say.push([nd]); find(v.found, v.lit); words();
 }
 function win(head, say, found, lit) { once("finish_step", { step: "ch" + S.ch }, ["ch" + S.ch], S.ch); S.head = head; S.say = say; S.hot = true; S.done.add(S.ch); snd.play("found"); if (found.length) find(found, lit); words(); }
 // in the game: after a try that did not work, one line about what to try next
 function nudge(v) {
-  const s = S.g.sim, o = s.ok, watch = o.gov && o.govRope, go = S.goal;
+  const s = S.g.sim, o = s.ok, watch = o.gov && o.govRope, go = S.goal; if (allFound()) return null;   // free play: no telling what to do
   if (go === "cables") return /^(clamp|still)/.test(v.k) ? "n_again" : s.n === 6 && !watch ? "n_cutall" : s.n === 6 && (!o.brake || !o.motor || !o.buf || !o.cwBuf) && o.jawL && o.jawR ? "n_extra" : s.n === 6 && o.jawL && o.jawR ? "n_who" : s.n < 6 && watch && o.jawL && o.jawR ? "n_rest" : !watch ? "n_cutall" : null;
   const creep = Math.abs(s.v) > .2 ? (s.v > 0 ? "n_creepUp" : "n_creepDn") : "n_motor", late = !o.brake && !o.motor;   // brake first: a warning while it creeps; too late: how to do it with no hurry
   if (go === "up") return !o.brake && o.motor ? creep : o.brake && !o.motor ? "n_brake" : late && /^(softUp|cushionTop|rest|clamp|still)/.test(v.k) ? "n_lateUp" : /^(softUp|cushionTop|rest)/.test(v.k) ? "n_low" : o.brake ? "n_wheel" : null;
@@ -124,11 +124,11 @@ function story() {
     act.append(el("button", S.guest ? t.yourTurn : all ? t.freeGo : t.another, "big", S.guest ? reset : nextGoal), el("button", t.savep, "sub", save), el("button", t.share, "sub", share)); const exact = bk.rope === 6 && bk.govRope && e.n === 7; say.append(ul); $("#coda").append(el("p", e.way === "cables" ? t.coda + (exact ? t.coda7 : "") + t.coda2 : bk.rope ? t.ahaCut : (got.includes("up") && got.includes("nocable") ? t.aha : t.aha1) + (e.way === "up" ? sp + t.ahaCode : ""), "new")); return;
   }
   S.say.forEach(x => { for (const p of line(x)) if (p) say.append(el("p", tap(p), "new" + (x[0] === "s1hist" ? " d" : x[0] === "take" ? " take" : ""))); });
-  if (S.ch === 1 && !S.head) { const d = el("div"); d.id = "dots"; for (let i = 0; i < 6; i++) d.append(el("i", null, i < 6 - S.g.sim.n ? "cut" : "")); act.append(d); if (!snd.on && !S.sndAsked) act.append(el("button", t.soundOn, "sub", () => { S.sndAsked = 1; $("#sound").click(); })); }
+  if (S.ch === 1 && !S.head) { const d = el("div"); d.id = "dots"; for (let i = 0; i < 6; i++) d.append(el("i", null, i < 6 - S.g.sim.n ? "cut" : "")); d.role = "button"; d.tabIndex = 0; d.ariaLabel = t.key.rope; d.onclick = () => hitKey("rope"); d.onkeydown = q => { if (q.key === "Enter") hitKey("rope"); }; act.append(d); if (!snd.on && !S.sndAsked) act.append(el("button", t.soundOn, "sub", () => { S.sndAsked = 1; $("#sound").click(); })); }
   if (S.ch === 2) { if (S.hot) act.append(el("button", t.again2, "sub", replay2)); else if (S.tries >= 2 && !S.lock && !S.helped) act.append(el("button", t.s2help, "big", pullForMe)); }
   if (S.ch === 3 && S.stage === 0) act.append(el("button", t.up, "big", () => guess(1)), el("button", t.down, "big", () => guess(-1)));
   if (S.ch === BAL) { const m = bar(t.iron + " " + kg(S.g.sim.Mw)); m.classList.add("bal"); act.append(m); act.append(stepper("p")); }
-  if (S.ch === END && !S.hot) { const b = S.up ? el("button", t.runDown, "big", () => run(-1)) : el("button", t.runUp, "big", () => run(1)); if (S.busy4()) b.disabled = true; act.append(b); }
+  if (S.ch === END && !S.hot) { const d = S.up ? -1 : 1, w = S.up ? t.g5dn : t.g5up; for (const [i, txt] of w.entries()) { const b = el("button", txt, "big", () => run(d, i ? -1 : 1)); if (S.busy4()) b.disabled = true; act.append(b); } }
   if (S.ch === STUCK && !S.hot) act.append(el("button", t.wait6, "big", () => stuck(1)), el("button", t.climb6, "big", () => stuck(0)));
   if (S.ch === GAME) { if (!S.pending && (S.g.sim.set && S.g.sim.n === 0 || S.say.some(x => RESET.has(x[0])))) act.append(el("button", t.reset, "big", reset)); act.append(goals(null)); }
 }
@@ -142,12 +142,34 @@ const RESET = new Set(["n_again", "n_noticed", "n_low", "n_high", "n_lateUp", "n
 const allFound = () => ROUTES.every(r => S.best[r]);
 const kgN = m => Math.round((lang === "zh" ? m : m * 2.2046) / 10) * 10, kg = m => kgN(m) + (lang === "zh" ? " 公斤" : " lb");
 function bar(label) { const m = el("div"); m.id = "meter"; m.innerHTML = `<i></i><b></b><u></u><span></span><em>${label}</em>`; return m; }
-function goals(e) { const ul = el("ul"); ul.id = "ways"; for (const r of ROUTES) { const you = S.best[r], now = e ? r === e.way : r === S.goal, li = el("li", null, (you ? "on" : "") + (now ? " now" : "")); li.append(el("span", (you ? "✓ " : "") + t.way[r]), el("span", (you ? fill(t.wayYou, { n: you }) + " · " : e && now && S.guest ? fill(t.wayThey, { n: e.n }) + " · " : "") + fill(t.wayMin, { n: MIN[r] }))); if (!e) { li.tabIndex = 0; li.role = "button"; li.onclick = () => { S.goalNext = r; go(GAME); }; li.onkeydown = q => { if (q.key === "Enter") li.onclick(); }; } ul.append(li); } return ul; }
-function stuck(ok) { if (ok) { S.alarm = S.now; S.force = null; snd.play("alarm"); buzz(40); S.say = [["ring6"]]; story(); $$("#act .big").forEach(b => b.disabled = true); setTimeout(() => { if (S.ch === STUCK && S.alarm != null) { S.reply = 1; win("a6", [["w6"]], [], []); } }, 2200); } else { S.force = S.now; S.say = [["no6"]]; buzz(30); story(); snd.play("break"); } }
+function goals(e) { const ul = el("ul"); ul.id = "ways"; if (!e) { const c = el("li", tap(fill(t.wayPick, { n: ROUTES.filter(r => S.best[r]).length })), "cap"); c.onclick = () => { S.waysAll = !S.waysAll; ul.classList.toggle("all", S.waysAll); }; ul.append(c); ul.classList.toggle("all", !!S.waysAll); }   /* the rows are a choice, and it says so */ for (const r of ROUTES) { const you = S.best[r], now = e ? r === e.way : r === S.goal, li = el("li", null, (you ? "on" : "") + (now ? " now" : "")); li.append(el("span", (you ? "✓ " : "") + t.way[r]), el("span", (you ? fill(t.wayYou, { n: you }) + " · " : e && now && S.guest ? fill(t.wayThey, { n: e.n }) + " · " : "") + fill(t.wayMin, { n: MIN[r] }))); if (!e) { li.tabIndex = 0; li.role = "button"; li.onclick = () => { S.goalNext = r; go(GAME); }; li.onkeydown = q => { if (q.key === "Enter") li.onclick(); }; } ul.append(li); } return ul; }
+function stuck(ok) { if (ok) { S.alarm = S.now; S.force = null; S.tag = null; S.halos = []; snd.play("alarm"); buzz(40); S.say = [["ring6"]]; story(); $$("#act .big").forEach(b => b.disabled = true); setTimeout(() => { if (S.ch === STUCK && S.alarm != null) { S.reply = 1; win("a6", [["w6"]], [], []); } }, 2200); } else { S.force = S.now; S.say = [["no6"]]; S.tag = { name: "gap6", key: "under", t: S.now + 1, keep: 1 }; S.lit = {}; S.halos = [{ key: "under", a: 0, r: 1.6 }]; S.lit.under = S.now + 1e6; buzz(30); story(); snd.play("break"); } }
 function replay2() { S.hot = true; S.head = null; S.lock = S.lock2 = null; S.stage = 0; use(setup[2]()); S.tag = null; S.lit = {}; S.hand = { key: -4.6, auto: 1, y: 0, t: 0 }; S.say = [["re2"]]; story(); }
 function stepper(kind) { const d = el("div", null, "st"); d.append(el("span", t.riders), el("button", "−"), el("b", S.g.sim.people), el("button", "+")); const [m, p] = d.querySelectorAll("button"); m.setAttribute("aria-label", t.less); p.setAttribute("aria-label", t.more); m.onclick = () => { act("p" + (S.g.sim.people - 1)); d.querySelector("b").textContent = S.g.sim.people; }; p.onclick = () => { act("p" + (S.g.sim.people + 1)); d.querySelector("b").textContent = S.g.sim.people; }; p.className = "plus"; return d; }
 function guess(d) { if (S.stage) return; S.guess = d; S.stage = 1; S.say = [["s3go"]]; S.lit = { brake: S.now + 1e6 }; S.halos = [{ key: "brake", a: 0, r: 3 }]; S.t3 = S.now; words(); }
-function run(d) { if (S.busy4()) return; S.head = null; S.tag = null; S.lit = {}; use(new Game({ floor: d > 0 ? 11 : 3, people: 1 })); S.say = [["s4f", d > 0 ? 11 : 3]]; S.slipT = 0; S.f4 = 0; act(d > 0 ? "U" : "D"); S.stageDir = d; words(); }
+// ---------- the fall (step 7, all three ways; step 1 too): a readout of speed and distance, a camera on the car, sparks off the rails, a rumble,
+// slow motion just before the hit, and a burst at the hit. Only the picture: the simulation runs as it always did.
+const runaway = s => (S.ch === GAME || S.ch === 1) && !S.auto && (s.n === 0 || !s.ok.brake && !s.ok.motor) && !s.run && Math.abs(s.v) > 1.2;
+const toHit = s => { const v = Math.abs(s.v) || 1e-3; return s.v < 0 ? (s.y - (s.ok.buf ? P.carLow + P.bufTop : P.carLow)) / v : (P.ceil - P.carTop - s.y) / v; };
+function fallFx(d) {
+  const s = S.g.sim;
+  if (!S.run0 && runaway(s) && !S.ended) S.run0 = { y: s.y, dir: s.v > 0 ? 1 : -1, pk: 0 };
+  if (!S.run0) return; const R = S.run0; R.pk = Math.max(R.pk, Math.abs(s.v));
+  if (s.out && !R.hit) { R.hit = { v: s.out.v, d: Math.abs(s.y - R.y), dir: s.out.dir }; const y = view.Yc, top = s.out.dir === "up"; if (view.spark) for (let i = 0; i < 7; i++) view.spark((i % 2 ? 1 : -1) * P_RAIL * (.3 + i * .1), top ? y + 3 : y - .3, .2, 4); }
+  if (!s.out && Math.abs(s.v) < .3 && !runaway(s)) { R.stop = (R.stop || 0) + d; if (R.stop > 1.2) S.run0 = null; return; } R.stop = 0;
+  if (!s.out && Math.abs(s.v) > 3 && !s.set && view.spark && Math.random() < Math.min(1, Math.abs(s.v) / 14)) view.spark((Math.random() < .5 ? -1 : 1) * P_RAIL, view.Yc + (s.v > 0 ? 2.9 : -.4), .16, 1);
+  if (!s.out && !calm) S.kick = Math.max(S.kick, Math.min(.45, Math.abs(s.v) / 30));
+}
+function fallHud() {
+  const e = $("#fall"), R = S.run0, s = S.g.sim, on = !!R && (S.ch === GAME || S.ch === 1) && (R.pk > 2 || !!R.hit) && !S.ended; if (e.hidden === on) e.hidden = !on; if (!on) return;
+  const hit = R.hit, v = hit ? hit.v : Math.abs(s.v), dd = hit ? hit.d : Math.abs(s.y - R.y), up = (hit ? hit.dir === "up" : R.dir > 0);
+  e.children[0].textContent = !hit && S.slow < .6 ? t.fSlow : ""; e.children[1].textContent = spd(v); e.children[2].textContent = fill(hit ? (up ? t.fHitUp : t.fHit) : up ? t.fUp : t.fDown, { d: dist(dd) });
+  const r = S.rect; e.style.transform = `translate(${Math.round(r.x + r.w - 10)}px,${Math.round(r.y + 10)}px) translate(-100%,0)`; e.classList.toggle("hit", !!hit);
+}
+// step 5: a guess first (as in step 3), then the run; the answer comes the moment the car rests on the cushion
+const g5 = right => S.g5 ? [[S.g5 === right ? "right5" : "wrong5"]] : [];
+function land5() { S.down = true; S.pending = null; win("a5b", [...g5(-1), ["w5b", P.bufS, S.g.sim.landV]], ["cushion"], ["buf"]); }
+function run(d, guess) { if (S.busy4()) return; S.g5 = guess || 0; S.head = null; S.tag = null; S.lit = {}; use(new Game({ floor: d > 0 ? 11 : 3, people: 1 })); S.say = [["s4f", d > 0 ? 11 : 3]]; S.slipT = 0; S.f4 = 0; act(d > 0 ? "U" : "D"); S.stageDir = d; words(); }
 function words() {
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; document.title = t.title; $("#title").textContent = t.title; $("#home").textContent = t.home; $("#lang").textContent = t.other; $("#lang").setAttribute("aria-label", t.otherL); $("#aboutb").textContent = t.about; $("#sound").textContent = t.sound[snd.on ? 1 : 0]; $("#sound").setAttribute("aria-pressed", snd.on); $("#theme").innerHTML = ICON; $("#theme").setAttribute("aria-label", t.lightDark); $("#theme").title = t.lightDark; cv.setAttribute("aria-label", t.canvas + " " + t.nobody + " " + t.keys);
   document.body.dataset.ch = S.ch; $("#prev").textContent = t.prev; $("#prev").hidden = S.ch === 1; $("#next").textContent = t.next; $("#next").hidden = S.ch === GAME || !(S.hot || S.done.has(S.ch)); $("#next").classList.toggle("hot", S.hot); $("#skip").textContent = S.ch === GAME ? t.toStart : t.skip; $("#skip").hidden = S.hot;
@@ -164,7 +186,7 @@ const PARTS6 = ["rope", "brake", "motor", "gov", "govRope", "jawL", "jawR", "buf
 function ledger() {
   const on = S.ch === GAME, ol = $("#ll"), g = S.g; $("#ledger").hidden = !on; if (!on || !g) return; const n = g.count();
   $("#ledgerh span").textContent = t.partsH; $("#ledgerh em").textContent = n ? fill(t.partsN, { n }) : "";
-  if (!ol.children.length) for (const k of PARTS6) { const li = el("li"), b = el("button"); b.dataset.k = k; b.append(el("span"), el("i")); b.onclick = () => { if (phone()) $("#ledger").classList.remove("open"); hitKey(k); }; b.onmouseenter = b.onfocus = () => { if (!S.ended) { S.lit = { [k === "rope" ? "ropes" : k]: S.now + 1e6 }; S.hov = k; } }; b.onmouseleave = b.onblur = () => { if (S.hov === k) { S.lit = {}; S.hov = null; } }; li.append(b); ol.append(li); }
+  if (!ol.children.length) for (const k of PARTS6) { const li = el("li"), b = el("button"); b.dataset.k = k; b.append(el("span"), el("i")); b.onclick = () => { if (phone() && !(k === "rope" && S.g.sim.n > 1)) $("#ledger").classList.remove("open"); hitKey(k); }; b.onmouseenter = b.onfocus = () => { if (!S.ended) { S.lit = { [k === "rope" ? "ropes" : k]: S.now + 1e6 }; S.hov = k; } }; b.onmouseleave = b.onblur = () => { if (S.hov === k) { S.lit = {}; S.hov = null; } }; li.append(b); ol.append(li); }
   for (const li of ol.children) { const b = li.firstChild, k = b.dataset.k, cutN = g.cuts.filter(Boolean).length, gone = k === "rope" ? cutN === 6 && !g.cuts.some(c => c.self) : g.b[k] != null; b.firstChild.textContent = k === "rope" ? t.ropes : cap(t.parts[k]); const self = g.cuts.filter(c => c?.self).length; b.lastChild.textContent = k === "rope" ? (self ? fill(t.snapped, { n: self }) : (6 - cutN) + " / 6") : ""; li.classList.toggle("gone", gone); b.disabled = gone || !!S.ended; }
 }
 function kb() { const d = $("#kb"); d.replaceChildren(); if (S.ch === 1) for (const k of Object.keys(t.key)) if (allow(k)) d.append(el("button", t.key[k], "", () => hitKey(k))); }
@@ -173,7 +195,7 @@ function kb() { const d = $("#kb"); d.replaceChildren(); if (S.ch === 1) for (co
 const isDark = () => { const d = document.documentElement.dataset.theme; return d ? d === "dark" : mq("(prefers-color-scheme:dark)").matches; };
 function pace() {
   const s = S.g.sim; let k = 1; if (S.ch === 3 && S.stage === 2) return 0; if (S.ch === 3 && S.stage === 1.5) return 1.5; if (S.ch === 2 && S.lock && !S.lock2) return performance.now() - S.lock < 2600 ? .004 : .3; if (S.ch === 2 && S.lock2) return .12; if (calm) return 1; if (S.ch === END && S.stageDir < 0 && s.y - P.carLow < P.bufTop && s.v < -.1) return .22; const falling = s.n === 0 && s.v < -.4 && s.hand === null;
-  if (S.ch === 1 && falling) k = .22; else if (S.ch === GAME && falling && s.set) k = .3; else if (S.ch === GAME && falling && s.y > P.bufTop + 3 && -s.v < 4) k = .5; if (s.out) k = S.now - S.outAt < .16 ? .18 : 1; return k;
+  if (S.ch === 1 && falling) k = .22; else if (S.ch === GAME && falling && s.set) k = .3; else if (S.ch === GAME && falling && s.y > P.bufTop + 3 && -s.v < 4) k = .5; if (S.run0 && !s.out && S.ch === GAME && toHit(s) < .45 && Math.abs(s.v) > 4) k = .25; if (s.out) k = S.now - S.outAt < .16 ? .18 : 1; return k;
 }
 function tick(dt) {
   const g = S.g, s = g.sim; { const q = pace(); if (S.ch === 2 && q < .2) S.slow = q; else S.slow += (q - S.slow) * (1 - Math.exp(-dt * 16)); } const d = dt * S.slow; S.now += d; g.now = S.now;
@@ -183,7 +205,7 @@ function tick(dt) {
   const T = steps * s.dt; S.aRest = T > 0 ? Math.max(-12, Math.min(45, (s.v - v0) / T)) : 0; if (Math.abs(s.v) > Math.abs(S.peak)) S.peak = s.v; if (!s.run) { if (S.target != null && Math.abs(s.v) < .05) { S.target = null; tools(); } }
   for (const e of s.events.slice(ev)) event(e);
   const gv = s.ok.govRope && !s.tripped ? Math.abs(s.v) : 0; if (s.ok.govRope && !s.set) g.gth -= s.v * T; S.govV = gv; g.govPh += gv * 5.2 * Math.min(T || 0, .05);
-  if (s.set && s.v < -.15) { const y = view.Yc; if (view.spark) { view.spark(-P_RAIL, y - .44, .16, 2); view.spark(P_RAIL, y - .44, .16, 2); } }
+  fallFx(d); if (s.set && s.v < -.15) { const y = view.Yc; if (view.spark) { view.spark(-P_RAIL, y - .44, .16, 2); view.spark(P_RAIL, y - .44, .16, 2); } }
   // what happened?
   if (s.out && S.outAt == null) { S.outAt = S.now; S.kick = 2.2; snd.play("crash"); buzz(60); } if (!s.out) S.outAt = null;
   if (s.out && !S.ended && S.now - S.outAt > 1.5) finish();
@@ -191,9 +213,10 @@ function tick(dt) {
   if (S.ch === 2 && (S.drag || S.try || S.hand?.flick)) S.tryPk = Math.max(S.tryPk || 0, -s.v);
   if (S.ch === 2) { const m = $("#meter"), v = Math.max(0, -s.v); S.pk = Math.max(v, (S.pk || 0) * Math.exp(-dt * .7)); if (m) { m.children[1].style.transform = `scaleX(${Math.min(1, v / 5)})`; m.children[2].style.left = Math.min(100, S.pk / 5 * 100) + "%"; m.children[3].textContent = spd1(v); m.classList.toggle("hot", s.set); } }
   if (S.ch === 3) three(); if (S.ch === BAL) four(); if (S.ch === 2) two();
-  if (S.ch === END && s.run && !S.up && s.y > 40.6 && Math.abs(s.v) < .25) { S.slipT = (S.slipT || 0) + d; if (S.slipT > 1.1) { S.up = true; S.pending = null; S.head = "a5"; S.say = [["w5"]]; find(["grip"], ["wheel", "cwBuf"]); words(); } }
-  if (S.ch === END && s.run && (!S.up || S.stageDir < 0)) { const f = Math.round((s.y - P.y1) / P.floorH) + 1, past = s.y > 40.6 ? "s4r1" : s.y < 1.7 ? "s4r2" : null, key = past || f; if (key !== S.f4) { S.f4 = key; S.say = past ? [[past]] : [["s4f", f]]; story(); } }
-  if ((S.ch === 1 || S.ch === GAME) && !S.ended && !S.auto) { let l = null; const av = Math.abs(s.v); if (s.n === 0 && s.v < -.8 && !s.set) l = "lFall"; else if (S.ch === GAME && s.n > 0 && !s.run && av > .2 && !s.ok.brake && !S.creep) l = (s.ok.motor ? (s.v > 0 ? "lUpS" : "lDownS") : s.v > 0 ? "lUp" : "lDown"); if (l && l !== S.live) { S.live = l; S.say = [[l]]; story(); } if (!l) S.live = null; }
+  if (S.ch === END && S.stageDir < 0 && !S.down && s.y - P.carLow <= P.bufTop + .02 && Math.abs(s.v) < .05) { S.rest5 = (S.rest5 || 0) + d; if (S.rest5 > .3) land5(); } else if (S.ch === END) S.rest5 = 0;
+  if (S.ch === END && s.run && !S.up && s.y > 40.6 && Math.abs(s.v) < .25) { S.slipT = (S.slipT || 0) + d; if (S.slipT > 1.1) { S.up = true; S.pending = null; S.head = "a5"; S.say = [...g5(-1), ["w5"], ["s5b"]]; find(["grip"], ["wheel", "cwBuf"]); words(); } }
+  if (S.ch === END && s.run && !S.hot && (!S.up || S.stageDir < 0)) { const f = Math.round((s.y - P.y1) / P.floorH) + 1, past = s.y > 40.6 ? "s4r1" : s.y < 1.7 ? "s4r2" : null, key = past || f; if (key !== S.f4) { S.f4 = key; S.say = past ? [[past]] : [["s4f", f]]; story(); } }
+  if ((S.ch === 1 || S.ch === GAME) && !S.ended && !S.auto && S.g.sim.hits.length === (S.hitsAt ?? 0)) {   /* after the first hit (a bounce), the words stay put */ let l = null; const av = Math.abs(s.v); if (s.n === 0 && s.v < -.8 && !s.set) l = "lFall"; else if (S.ch === GAME && s.n > 0 && !s.run && av > .2 && !s.ok.brake && !S.creep) l = (s.ok.motor ? (s.v > 0 ? "lUpS" : "lDownS") : s.v > 0 ? "lUp" : "lDown"); if (l && l !== S.live) { S.live = l; S.say = [[l]]; story(); } if (!l) S.live = null; }
   if (S.creep && g.frozen() && !s.out) { const v = verdict(g, "b", S.creep.before), q = v && /^(rest|balance|cushion)/.test(v.k) ? v : null; S.creep = false; if (q) { const on = s.w <= P.bufTop + .02 ? "restTop" : s.y - P.carLow <= P.bufTop + .02 ? "restBottom" : "balance"; S.say = [["v", on]]; if (on !== "balance" && (S.goal === "up" || S.goal === "nocable")) S.say.push(["n_room"]); find(on === "balance" ? ["weight"] : ["cushion"], on === "restTop" ? ["cwBuf"] : on === "restBottom" ? ["buf"] : ["cw"]); words(); } }
   
   S.kick *= Math.exp(-dt * 6); view.shake = calm ? 0 : S.kick; snd.frame(s.v, s.vs, gv, s.set && s.v < -.1);
@@ -201,6 +224,7 @@ function tick(dt) {
 const P_RAIL = .99;
 function event(e) {
   if (e.k === "trip") { snd.play("brake"); if (S.ch === 2) { S.lock = performance.now(); S.hand = { key: -3.4, auto: 1, y: 0, t: 0 }; S.lit = { gov: S.now, govRope: S.now + 2.5 }; S.halos = [{ key: "gov", a: 0, r: 2.2 }]; S.tag = { name: "govRope", key: "govRopeTop", t: S.now, keep: 1 }; S.say = [["lock1"]]; story(); } } else if (e.k === "set") { snd.play("clamp"); S.kick = 1; buzz(30); if (S.ch === 2) { S.stage = 2; S.hand = null; S.lock2 = performance.now(); S.lit = { jawL: S.now, jawR: S.now }; S.halos = [{ key: "jawL", a: 0, r: 1.9 }, { key: "jawR", a: 0, r: 1.9 }]; S.tag = { name: "bite", key: "jawR", t: S.now, keep: 1 }; S.say = [["lock2"]]; story(); } else if (S.ch === 1) S.drop0 = S.g.carAll; if (S.ch !== 2) { S.zoom = S.now; } }
+  else if (e.k === "cwbuf" && S.ch === END && S.stageDir > 0) { S.tag = { name: "ironDown", key: "cwBuf", t: S.now, keep: 1 }; snd.play("thud"); S.kick = Math.max(S.kick, .6); }
   else if (e.k === "buf" || e.k === "cwbuf") { if (e.v > .6) { snd.play("thud"); S.kick = Math.max(S.kick, Math.min(1, e.v / 3)); } } else if (e.k === "cwhit") { snd.play("thud"); S.kick = Math.max(S.kick, .8); } else if (e.k === "arrive") snd.play("brake"); else if (e.k === "hit" && e.v > .5) snd.play("thud"); else if (e.k === "ropeBreak") { snd.play("snip"); }
 }
 function three() {
@@ -228,7 +252,7 @@ function gauge() {
 function state() {
   const g = S.g, s = g.sim, lit = {}; for (const k in S.lit) { const a = S.now - S.lit[k]; lit[k] = a < 0 ? .55 + .35 * Math.sin(S.now * 4) : Math.max(0, Math.min(1, ((S.ch < GAME && S.hot ? 1e9 : 4.5) - a) / 1.2)); }
   for (const h of S.halos) h.a += ((lit[h.key] || 0) - h.a) * .15;
-  return { now: S.now, cuts: g.cuts, b: g.b, lit, halos: S.halos, brakeOpen: s.run ? 1 : 0, govV: s.tripped && s.ok.gov && s.ok.govRope ? P.vTrip * 1.06 : S.govV || 0, govPh: g.govPh, gth: g.gth, gap: S.force != null ? Math.min(1, (S.now - S.force) / .7) : 0, jolt: S.force != null && S.now - S.force > 1 ? -.16 * Math.exp(-(S.now - S.force - 1) * 1.2) * Math.cos((S.now - S.force - 1) * 9) : 0, wreck: s.out && S.outAt != null ? Math.min(1, (S.now - S.outAt) * 5) : 0, light: S.alarm != null && S.now - S.alarm < 6 ? .55 + .65 * (Math.sin((S.now - S.alarm) * 7) > 0) : s.out && S.now - (S.outAt ?? S.now) > .05 ? (Math.random() < .12 ? .7 : .3) : 1, acc: S.aRest || 0, trem: S.kick, cwAll: g.cwAll, carAll: g.carAll, govCutY: g.govCutY, jump: S.jump };
+  return { now: S.now, cuts: g.cuts, b: g.b, lit, halos: S.halos, brakeOpen: s.run ? 1 : 0, govV: s.tripped && s.ok.gov && s.ok.govRope ? P.vTrip * 1.06 : S.govV || 0, govPh: g.govPh, gth: g.gth, gap: S.force != null ? Math.min(1, (S.now - S.force) / .7) : 0, jolt: S.force != null && S.now - S.force > 1 ? -.5 * Math.exp(-(S.now - S.force - 1) * 1.4) * Math.cos((S.now - S.force - 1) * 7) : 0, wreck: s.out && S.outAt != null ? Math.min(1, (S.now - S.outAt) * 5) : 0, light: S.alarm != null && S.now - S.alarm < 6 ? .55 + .65 * (Math.sin((S.now - S.alarm) * 7) > 0) : s.out && S.now - (S.outAt ?? S.now) > .05 ? (Math.random() < .12 ? .7 : .3) : 1, acc: S.aRest || 0, trem: S.kick, cwAll: g.cwAll, carAll: g.carAll, govCutY: g.govCutY, jump: S.jump };
 }
 let st;
 function draw1(dt = 0) { st = state(); view.update(S.g.sim, st, dt); S.jump = false; }
@@ -241,14 +265,15 @@ function loop(ts) {
 // camera frames
 function frame() {
   const H = view.H || 12, m = view.m0 || 2, Hm = 4.7, s = S.g.sim; let b = { x0: -2.35, x1: 3.15, y0: -.5, y1: H + .1 };
-  const narrow = phone() || land(); if (!narrow && (S.ch <= BAL || S.ch === STUCK)) b.y0 = m - .45; if (narrow) { b = { x0: -2.2, x1: 2.95, y0: -.5, y1: H + .1 }; if (S.ch === 1 || S.ch === 2) b.y0 = m - .25; if (S.ch === 3 || S.ch === BAL || S.ch === STUCK) b.y0 = m - .25; if (S.ch === END && S.stageDir < 0) b.y1 = m + Hm + .1; }
+  const narrow = phone() || land(); if (!narrow && (S.ch <= BAL || S.ch === STUCK || S.ch === END && !S.up && S.stageDir >= 0)) b.y0 = m - .45;   /* step 5 up to the roof: the pit plays no part, so the car is drawn bigger (the down run frames the pit below) */ if (narrow) { b = { x0: -2.2, x1: 2.95, y0: -.5, y1: H + .1 }; if (S.ch === 1 || S.ch === 2) b.y0 = m - .25; if (S.ch === 3 || S.ch === BAL || S.ch === STUCK) b.y0 = m - .25; if (S.ch === END && S.stageDir < 0) b.y1 = m + Hm + .1; }
   // chapters 1-6 frame the car and crop the pit: the "more below" chip (or the mouse wheel) widens the frame to the whole tower, as in chapter 5
   const crop = !S.ended && b.y0 > 0; if (crop && S.pan) b.y0 = -.5; const b0 = b;
   if (S.ch === 2 && S.lock) { const yc = view.Yc ?? 5; b = S.lock2 ? (narrow ? { x0: -1.8, x1: 2.1, y0: yc - 1.1, y1: yc + 2.4 } : { x0: -2.6, x1: 2.9, y0: yc - 1.3, y1: yc + 2.4 }) : (narrow ? { x0: -2.3, x1: 1.2, y0: view.t0 + 1.2, y1: view.t0 + 4.1 } : { x0: -2.35, x1: 1.75, y0: view.t0 + .7, y1: view.t0 + 4.6 }); }
   document.body.classList.toggle("close2", S.ch === 2 && !!S.lock);
   if (S.ch === END && S.stageDir < 0 && s.y < 4.2) b = narrow ? { x0: -1.8, x1: 2.2, y0: -.4, y1: 3.4 } : { x0: -2.0, x1: 2.6, y0: -.5, y1: 5.6 };
   if (S.zoom != null && s.n === 0 && !s.out) { const a = S.now - S.zoom, yc = view.Yc ?? 5; document.body.classList.toggle("close", S.ch === 1 && a < .34); if (S.ch === 1 && a < .34) b = narrow ? { x0: -.1, x1: 2.1, y0: yc - 1.15, y1: yc + .95 } : { x0: -.6, x1: 2.6, y0: yc - 1.25, y1: yc + .95 }; else if (a < (S.ch === 1 ? 1.7 : 1.4)) { b = narrow ? { x0: -1.95, x1: 2.3, y0: (view.Yc ?? 5) - 1.5, y1: (view.Yc ?? 5) + 3.2 } : { x0: -2.7, x1: 3.1, y0: (view.Yc ?? 5) - 2.6, y1: (view.Yc ?? 5) + 4 }; } else S.zoom = null; } else document.body.classList.remove("close");
-  if (s.out && S.outAt != null && S.now - S.outAt < 1.4) { const up = s.out.dir === "up", y = view.Yc ?? 2; b = { x0: narrow ? -2.3 : -3, x1: narrow ? 2.6 : 3.7, y0: up ? y - 1 : -.5, y1: up ? y + 6.5 : 5.2 }; }
+  if (S.run0 && !s.out && S.ch === GAME && !S.ended) { const yc = view.Yc ?? 5; b = narrow ? { x0: -2.3, x1: 2.7, y0: yc - 2.4, y1: yc + 5.2 } : { x0: -3, x1: 3.6, y0: yc - 2.8, y1: yc + 5.6 }; }
+  if (s.out && S.outAt != null && (S.now - S.outAt < 1.4 || narrow && S.ended)) {   /* the phone keeps the close-up of the crash under the ending */ const up = s.out.dir === "up", y = view.Yc ?? 2; b = { x0: narrow ? -2.3 : -3, x1: narrow ? 2.6 : 3.7, y0: up ? y - 1 : -.5, y1: up ? y + 6.5 : 5.2 }; }
   view.boxT = b; more(crop && b === b0);
 }
 function more(on) { const e = $("#more"); S.canMore = on; if (e.hidden !== !on) e.hidden = !on; if (!on) return; const r = S.rect; e.textContent = t.below[S.pan ? 1 : 0]; const ph = phone(); e.classList.toggle("end", ph); e.style.left = (ph ? r.x + r.w - 6 : r.x + r.w / 2) + "px"; e.style.top = r.y + r.h - (ph ? 8 : 18) + "px"; }
@@ -264,7 +289,7 @@ function makeDial() { const d = $("#dial"); let h = `<path d="M-84 0A84 84 0 0 1
 function dial() { const a = ang(S.g.sim.y); $("#dial .hand").setAttribute("transform", `rotate(${90 - a * 180 / Math.PI})`); }
 // name of what saved you, with a leader line
 function tag() {
-  const e = $("#tag"), g = S.tag; if (!g || !g.keep && S.now - g.t > (S.hot ? 1e9 : 6) || S.ended) { e.classList.remove("on"); return; }
+  const e = $("#tag"), g = S.tag; if (!g || S.now < g.t || S.run0 && !g.keep || !g.keep && S.now - g.t > (S.hot ? 1e9 : 6) || S.ended) { e.classList.remove("on"); return; }
   const v = view.anchor(g.key, S.g.sim, st), p = view.project(v), r = S.rect; const cwOut = g.key === "cw" && view.lo != null && !(S.g.sim.w + 1.4 > view.lo && S.g.sim.w + 1.4 < view.hi || S.g.sim.w + 1.4 < view.lo && S.g.sim.w < 3.4); if (cwOut || !(p.y > r.y + 4 && p.y < r.y + r.h - 4 && p.x > r.x && p.x < r.x + r.w)) { e.classList.remove("on"); return; } const w = Math.min(innerWidth - 90, r.x + r.w - 10); const right = p.x < r.x + r.w * .5 || !phone(); const tx = phone() ? Math.max(12, Math.min(innerWidth - 150, p.x + 40)) : p.x + 90, ty = Math.max(r.y + 14, Math.min(r.y + r.h - 20, p.y - 46)), dx = tx - p.x, dy = ty - p.y, L = Math.hypot(dx, dy);
   const nr = S.g.sim.n; e.querySelector("span").textContent = g.name === "cables" && nr < 6 ? (lang === "zh" ? nr + " 根钢缆" : nr === 1 ? "1 cable" : nr + " cables") : t.names[g.name] || t[g.name] || t.parts[g.name]; e.querySelector("span").style.transform = `translate(${tx}px,${ty - 14}px)`; e.querySelector("i").style.cssText = `width:${L}px;transform:translate(${p.x}px,${p.y}px) rotate(${Math.atan2(dy, dx)}rad)`; e.classList.add("on");
 }
@@ -323,13 +348,15 @@ function six() {
 // the car's floor: the same rule as the words ("Floor 11"), the dial and the numbers on the walls
 const floorOf = y => Math.max(1, Math.min(P.floors, Math.round((y - P.y1) / P.floorH) + 1));
 function flr() {
+  if (S.ch === GAME && !S.ended) { const s = S.g.sim; if (!s.run && S.target != null && Math.abs(s.y - floorY(Math.max(1, Math.min(P.floors, S.target)))) > .3) S.target = null; const f = Math.round((s.y - P.y1) / P.floorH) + 1, b = $("#stF b"), v = S.target != null ? (S.target > 12 ? t.roof : S.target < 1 ? t.pit : String(S.target)) : s.y > 41 ? t.roof : s.y < 1.6 ? t.pit : String(f); if (b && b.textContent !== v) b.textContent = v; }   // the floor in the tools follows the car
   const e = $("#fl"), s = S.g.sim, on = S.ch !== STUCK && !S.ended && view.Yc != null; if (e.hidden === on) e.hidden = !on; if (!on) return;
   const f = floorOf(s.y), top = s.y > floorY(P.floors) + .6, bot = s.y < floorY(1) - .6, cap = top ? t.pastTop : bot ? t.pastBottom : f === P.floors ? t.topF : f === 1 ? t.botF : "", dir = s.v > .15 ? "▲" : s.v < -.15 ? "▼" : "";
   if (e.dataset.k !== f + dir + cap) { e.dataset.k = f + dir + cap; e.children[0].textContent = f; e.children[1].textContent = dir; e.children[2].textContent = cap; }
-  e.classList.toggle("pass", Math.abs(s.v) > .15); const right = S.ch === 2, p = view.project3(right ? 2.22 : -1.9, view.Yc + 1.25, .42); e.style.transform = `translate(${Math.round(p.x + (right ? 8 : -8))}px,${Math.round(p.y)}px)` + (right ? " translate(0,-50%)" : " translate(-100%,-50%)");
+  e.classList.toggle("pass", Math.abs(s.v) > .15); const right = S.ch === 2, p = view.project3(right ? 2.22 : -1.9, view.Yc + 1.25, .42), W = e.offsetWidth, H = e.offsetHeight, r = S.rect || { y: 0, h: innerHeight };   // the whole plate stays on screen, beside the car's height
+  const x = Math.max(6, Math.min(innerWidth - W - 6, right ? p.x + 8 : p.x - 8 - W)), y = Math.max(r.y + 4, Math.min(r.y + r.h - H - 4, p.y - H / 2)); e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
 }
-function marks() { six(); flr();
-  const box = $("#rings"), on = S.ch === GAME && !S.ended && !S.auto && !S.g.sim.run; box.hidden = !on; const gb = $("#grab"), gOn = S.ch === 2 && !S.hot && !S.lock && !S.drag && !S.hand?.key; if (gb.hidden === gOn) gb.hidden = !gOn;
+function marks() { six(); flr(); fallHud();
+  const box = $("#rings"), on = S.ch === GAME && !S.ended && !S.auto && !S.g.sim.run && !S.run0; box.hidden = !on; const gb = $("#grab"), gOn = S.ch === 2 && !S.hot && !S.lock && !S.drag && !S.hand?.key; if (gb.hidden === gOn) gb.hidden = !gOn;
   if (gOn) { if (gb.dataset.lang !== lang) { gb.dataset.lang = lang; gb.children[3].textContent = t.s2grab; gb.children[4].textContent = touchy ? "" : t.s2keys; } const q = view.project3(.58, (view.Yc || 5) + 1.5, .72); gb.style.transform = `translate(${Math.round(q.x)}px,${Math.round(q.y)}px)`; } gauge();
   const h = $("#halo1"), live = S.ch === 1 && S.g.sim.n > 0, idle = live && (S.g.sim.n === 6 || S.g.sim.n === 1); h.hidden = !idle; S.haloAt = null; if (live) { const j = S.g.cuts.findIndex(c => !c), y = (view.hitchY(S.g.sim) + view.hi) / 2, rx = view.ropeX(j < 0 ? 0 : j, y, S.g.sim), q = S.g.sim.n === 1 ? view.project3(rx[0], view.Y(y), rx[1]) : view.project3(0, (view.m0 || 2) + 4.05, 0); S.haloAt = q; if (idle) { h.style.left = q.x - 52 + "px"; h.style.top = q.y - 52 + "px"; } }
   if (!on) return; const seen = new Set(), list = []; for (const q of view.targets(S.g.sim, st)) { if (q.weak || q.key === "car" || seen.has(q.key) && q.key !== "rope") continue; if (q.key === "rope" && (seen.has("rope") || q.side !== "car")) continue; seen.add(q.key); const a = q.pts[0], b = q.pts[q.pts.length - 1], mid = q.pts.length === 3 ? q.pts[1] : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; list.push([q.key, q.key === "rope" ? view.project3(0, view.Y(view.hitchY ? view.hitchY(S.g.sim) : S.g.sim.y + 3.1) + .45, 0) : mid]); }

@@ -336,7 +336,7 @@ export class View {
   // ---- where things are (display space)
   anchor(k, sim, st) {
     const o = this.offT, cy = this.Yc, v = { motor: [G.R + .55, G.SY + .35 + o, -1.1], brake: [G.R + .0, G.SY + .86 + o, -.75], wheel: [G.R, G.SY + o, .35], gov: [this.gov.x, this.gov.wy + .62 + o, 0], jawL: [-G.rail, cy - .36, 0], jawR: [G.rail, cy - .36, 0], buf: [0, .75, 0], cwBuf: [G.cw, .75, 0], car: [0, cy + 1.2, .7], cw: [G.cw, 0, .4] }[k];
-    if (k === "ropes") { const y = (this.hitchY(sim) + this.hi) / 2, i = Math.max(0, st.cuts.findIndex((c, j) => !c && j >= 2)), l = st.cuts.map((c, j) => c ? -1 : j).filter(j => j >= 0), j = l.length ? l[l.length >> 1] : i, [x, z] = this.ropeX(j, y, sim); return V3(x, this.Y(y), z); } if (k === "govRope") return V3(G.gA, cy + 1.6, 0); if (k === "govRopeTop") return V3(G.gA, this.gov.wy - 1.2 + o, 0); if (k === "lever") return V3(G.gA, cy + 1.02, 0); if (k === "cw") { const y = sim.w + 1.6; return V3(G.cw, this.Y(Math.max(this.lo, Math.min(this.hi, y))), .4); } return V3(...v);
+    if (k === "ropes") { const y = (this.hitchY(sim) + this.hi) / 2, i = Math.max(0, st.cuts.findIndex((c, j) => !c && j >= 2)), l = st.cuts.map((c, j) => c ? -1 : j).filter(j => j >= 0), j = l.length ? l[l.length >> 1] : i, [x, z] = this.ropeX(j, y, sim); return V3(x, this.Y(y), z); } if (k === "govRope") return V3(G.gA, cy + 1.6, 0); if (k === "under") return V3(0, cy - .7, .55); if (k === "govRopeTop") return V3(G.gA, this.gov.wy - 1.2 + o, 0); if (k === "lever") return V3(G.gA, cy + 1.02, 0); if (k === "cw") { const y = sim.w + 1.6; return V3(G.cw, this.Y(Math.max(this.lo, Math.min(this.hi, y))), .4); } return V3(...v);
   }
   // picking: list of {key,i,x,y,r|line} in css px
   targets(sim, st) {
