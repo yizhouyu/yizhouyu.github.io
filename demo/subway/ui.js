@@ -1,17 +1,55 @@
-import { track, once, first, reached } from "./track.js";
+import { track, once, first, reached } from "./track.js?v=fcba3645";
 // Words and controls: the question, the five chapters, the panels.
-import { initMore } from "./more.js";
+import { initMore } from "./more.js?v=fcba3645";
 export function initUI(A, core) {
   const { $, S, E, D, net } = A, side = $("#side"), z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ui = A.ui = {}; const L = {}; ui.L = L;                   // L = what has been done in the lesson
   const name = k => A.tag(k);
   // ---------- the question
   ui.ask = () => {
-    const q = S.pick ? z().askHome("\u0001") : z().ask("\u0001", "\u0002"), n = z().mins(S.lim); document.title = z().title;
-    $("#ask").innerHTML = esc(q).replace("\u0001", `<span role="button" tabindex="0" class="nw" data-a="lim" aria-label="${z().askMins(S.lim)}">${n}</span>`).replace("\u0002", `<span role="button" tabindex="0" data-a="find" aria-label="${esc(z().askSt(A.cxName[S.cx]))}">${A.tag(S.cx)}</span>`);
+    const q = S.pick ? z().askHome("\u0001") : z().ask("\u0001", "\u0002"), n = z().mins(S.lim), fixed = !!S.game; document.title = z().title(S.lim);
+    $("#ask").innerHTML = esc(q).replace("\u0001", `<span role="button" tabindex="0" class="nw lim${fixed ? " fixed" : ""}" data-a="lim" aria-haspopup="dialog" aria-expanded="${!!lim.open}" aria-label="${z().askMins(S.lim)}${fixed ? ". " + z().limFixed : ""}"${fixed ? ` aria-disabled="true" title="${z().limFixed}"` : ""}>${n}${fixed ? "" : SPIN}</span>${lim.note ? `<small class="limnote">${lim.note}</small>` : ""}`).replace("\u0002", `<span role="button" tabindex="0" data-a="find" aria-label="${esc(z().askSt(A.cxName[S.cx]))}">${A.tag(S.cx)}</span>`);
     document.body.classList.toggle("nohead", S.step === 2 && S.dest >= 0 || S.step > 3 || (S.tool === "sta" && S.step === 0 && !S.game && !S.follow) || !!S.follow?.legs || (S.route && !S.step)); document.body.classList.toggle("nostrip", S.step > 0 && S.step < 6); document.body.classList.toggle("pick", !!S.pick); document.body.classList.toggle("topside", (S.pick || S.step === 2 && S.dest >= 0 || S.step >= 5) && !S.game);; $("#ask").hidden = S.hide; document.body.classList.toggle("long", A.cxName[S.cx].length > 20);
   };
-  const LIMS = [15, 30, 45, 60];
+  // ---------- the minutes: any whole number from 5 to 90, typed, dragged or picked; the map follows while it changes
+  const SPIN = `<svg class="spin" viewBox="0 0 10 18" aria-hidden="true"><path d="M1.8 7 5 3.6 8.2 7M1.8 11 5 14.4 8.2 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const PRESETS = [15, 20, 30, 45, 60], lim = ui.lim = { open: false, was: 30, note: "", noteT: 0, raf: 0, want: 0 };
+  // a typed text -> [minutes or null, note]; empty or not a number keeps the minutes as they are
+  ui.parseLim = s => { s = String(s ?? "").trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(",", "."); const t = z().lim; if (!s) return [null, ""]; if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return [null, t.nan]; const v = +s, r = Math.round(v); if (r < A.LO) return [A.LO, t.lo]; if (r > A.HI) return [A.HI, t.hi]; return [r, r !== v ? t.round(r) : ""]; };
+  const apply = () => {                                           // once a frame at most: the answer, the strip, the words, the frame
+    lim.raf = 0; const v = lim.want; if (v === S.lim && !lim.stale) return; const now = performance.now(); if (lim.busy && now - (lim.last || 0) < 45) { lim.raf = requestAnimationFrame(apply); return; } lim.last = now;   // held slider: about 20 new answers a second, the frames in between stay smooth
+    S.lim = v; if (lim.busy) lim.stale = true; else { lim.stale = false; if (S.step === 3) { L.g3 = 0; L.sh = ui.sharp(); S.m = L.sh.at; } if (S.step === 6) { L.sh = ui.sharp(); S.m = L.sh.at + 1; } } A.pokeStrip(); core.solve(); ui.ask(); A.numbers(); if (!lim.busy) ui.render(); if (!A.moved) A.recentre(); A.saveURL(); popSync();   // while the slider is held only the map, the number and the question follow; the panel after
+  };
+  ui.setLim = (v, now) => { lim.want = Math.max(A.LO, Math.min(A.HI, Math.round(v))); if (now) { cancelAnimationFrame(lim.raf); apply(); } else if (!lim.raf) lim.raf = requestAnimationFrame(apply); };
+  const showNote = s => { lim.note = s; clearTimeout(lim.noteT); if (s) { $("#live").textContent = s; lim.noteT = setTimeout(() => { lim.note = ""; ui.ask(); }, 3500); } ui.ask(); };
+  let pop = null;
+  const popSync = () => { if (!pop) return; const i = pop.querySelector("input[type=text]"), r = pop.querySelector("input[type=range]"); if (document.activeElement !== i) i.value = S.lim; r.value = S.lim; r.setAttribute("aria-valuetext", z().mins(S.lim)); for (const b of pop.querySelectorAll("[data-p]")) { const on = +b.dataset.p === S.lim; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); } popPlace(); };
+  // under the question and the answer, so that the number of stations stays in sight while the minutes change
+  const popPlace = () => { const b = $("#ask .lim"); if (!pop || !b) return; const r = b.getBoundingClientRect(), w = pop.offsetWidth, ph = A.phone(), pad = ph ? 10 : 18, ans = $("#ans"), y = Math.max(r.bottom, $("#ask").getBoundingClientRect().bottom, ans.hidden || !ans.offsetParent ? 0 : ans.getBoundingClientRect().bottom); pop.style.left = Math.max(pad, Math.min(innerWidth - w - pad, ph ? pad : $("#ask").getBoundingClientRect().left - 1)) + "px"; pop.style.top = y + (ph ? 8 : 14) + "px"; };
+  ui.limOpen = () => {
+    if (S.game || lim.open) return; const t = z().lim; lim.open = true; lim.was = S.lim; showNote("");
+    pop = document.createElement("div"); pop.id = "limpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", t.name);
+    pop.innerHTML = `<div class="lr"><button type="button" data-d="-1" aria-label="${t.less}">−</button><label><input type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" spellcheck="false" maxlength="5" aria-label="${t.field}" value="${S.lim}"><span>${t.unit}</span></label><button type="button" data-d="1" aria-label="${t.more}">+</button></div><input type="range" min="${A.LO}" max="${A.HI}" step="1" value="${S.lim}" aria-label="${t.name}"><div class="lp">${PRESETS.map(p => `<button type="button" data-p="${p}">${p}</button>`).join("")}</div><p class="ln" aria-live="polite"></p>`;
+    document.body.append(pop); ui.ask(); popSync();
+    const i = pop.querySelector("input[type=text]"), r = pop.querySelector("input[type=range]"), ln = pop.querySelector(".ln");
+    i.addEventListener("input", () => { const [v, note] = ui.parseLim(i.value); ln.textContent = i.value.trim() ? note : ""; if (v !== null && !note) ui.setLim(v); });
+    i.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); ui.limClose(true); } else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); ui.setLim(S.lim + (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 5 : 1), true); i.value = S.lim; i.select(); } });
+    r.addEventListener("input", () => { ln.textContent = ""; ui.setLim(+r.value); });
+    r.addEventListener("pointerdown", () => { lim.busy = true; }); for (const q of ["pointerup", "pointercancel", "change"]) r.addEventListener(q, () => { if (lim.busy) { lim.busy = false; if (lim.stale) ui.setLim(S.lim, true); A.numbers(); A.poke(); } });   // while the slider is held: names stay put, the strip fills more slowly, as when the clock is dragged
+    pop.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ln.textContent = ""; if (b.dataset.d) ui.setLim(S.lim + +b.dataset.d * (e.shiftKey ? 5 : 1), true); if (b.dataset.p) ui.setLim(+b.dataset.p, true); i.value = S.lim; });
+    pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); ui.setLim(lim.was, true); ui.limClose(false); } });
+    pop.addEventListener("focusout", e => { if (lim.open && e.relatedTarget && !pop.contains(e.relatedTarget) && !e.relatedTarget.closest?.(".lim")) ui.limClose(true, true); });
+    if (!matchMedia("(pointer:coarse)").matches) { i.focus({ preventScroll: true }); i.select(); }
+  };
+  // done: the typed text counts (with a word beside the number when it had to be changed); back = where the focus goes
+  ui.limClose = (take, away) => {
+    if (!lim.open) return; const i = pop.querySelector("input[type=text]"); let note = "";
+    if (take) { const [v, n] = ui.parseLim(i.value); note = n; if (v !== null) ui.setLim(v, true); }
+    const st = lim.busy && lim.stale; lim.open = lim.busy = false; cancelAnimationFrame(lim.raf); if (lim.raf || st) apply(); pop.remove(); pop = null; showNote(note); if (!away) $("#ask .lim")?.focus({ preventScroll: true });
+    if (S.lim !== lim.was) A.startReveal();
+  };
+  document.addEventListener("pointerdown", e => { if (lim.open && !pop.contains(e.target) && !e.target.closest?.("#ask .lim")) ui.limClose(true, true); }, true);
+  addEventListener("resize", () => popPlace());
   // ---------- fixed words
   ui.words = () => {
     document.documentElement.lang = A.lang === "zh" ? "zh-Hans" : "en"; $("#lang").textContent = z().other; $("#lang").lang = A.lang === "zh" ? "en" : "zh-Hans"; $("#home").textContent = z().home; $("#aboutB").textContent = z().about; $("#map").setAttribute("aria-label", z().map); $("#strip").setAttribute("aria-label", z().strip); $("#back1").setAttribute("aria-label", z().back1); $("#fwd1").setAttribute("aria-label", z().fwd1); theme(); ui.ask(); A.numbers(); ui.render(); A.pokeStrip();
@@ -68,14 +106,14 @@ export function initUI(A, core) {
   const clk = m => z().time(m);
   // step 3: the sharpest minute of this station's night, and which train is missed
   // the minute of the night (0 to 5 a.m.) that costs most: in places everyone knows, and where none is lost, in stations
-  ui.sharp = () => { const pc = [], sc = []; for (let m = 0; m <= 300; m++) { E.reach(net, Rx, S.cx, m * 60, 1800, { countOnly: true }); sc.push(Rx.count); let n = 0; for (const [k] of PLACES) if (A.arrCx(k, Rx.arr) <= 1800) n++; pc.push(n); } let at = 0, best = -1; for (let m = 0; m < 300; m++) { const d = Math.max(0, pc[m] - pc[m + 1]) * 1000 + (sc[m] - sc[m + 1]); if (d > best) { best = d; at = m; } } const u = pc[at] > pc[at + 1], v = u ? pc : sc; return { at, a: v[at], b: v[at + 1], places: u, miss: E.missed(net, S.cx, at) }; };
+  ui.sharp = () => { const pc = [], sc = []; for (let m = 0; m <= 300; m++) { E.reach(net, Rx, S.cx, m * 60, S.lim * 60, { countOnly: true }); sc.push(Rx.count); let n = 0; for (const [k] of PLACES) if (A.arrCx(k, Rx.arr) <= S.lim * 60) n++; pc.push(n); } let at = 0, best = -1; for (let m = 0; m < 300; m++) { const d = Math.max(0, pc[m] - pc[m + 1]) * 1000 + (sc[m] - sc[m + 1]); if (d > best) { best = d; at = m; } } const u = pc[at] > pc[at + 1], v = u ? pc : sc; return { at, a: v[at], b: v[at + 1], places: u, miss: E.missed(net, S.cx, at) }; };
   ui.showPlaces = () => (S.step === 1 && !S.pick) || (S.step === 3 && !!L.sh?.places);
   // step 5: mean minutes from a to b over an hour
   const meanTrip = (a, b, h) => { let t = 0; for (let m = h * 60; m < h * 60 + 60; m += 5) t += tripMin(a, b, m) / 12; return t / 60; };
   ui.homes2 = () => { const key = [S.cx, S.alt, work()].join(); if (L.h2key !== key) { L.h2key = key; const w = work(); L.h2 = { A: [meanTrip(S.cx, w, 8), meanTrip(w, S.cx, 0)], B: [meanTrip(S.alt, w, 8), meanTrip(w, S.alt, 0)] }; } return L.h2; };
   const n0 = x => Math.round(x);
   const steps = {
-    1: () => { if (!L.s1) return `<p class="big">${z().s1}</p>${box()}${bar(1, false)}`; const p = ui.places(), first = p.no[0]; return `<p class="big s">${first ? z().s1no(first.name, first.a < E.INF ? Math.ceil(first.a / 60) : 0) : z().s1all}</p><p class="sm">${z().s1key}</p>${bar(1, true)}`; },
+    1: () => { if (!L.s1) return `<p class="big">${z().s1}</p>${box()}${bar(1, false)}`; const p = ui.places(), first = p.no[0]; return `<p class="big s">${first ? z().s1no(first.name, first.a < E.INF ? Math.ceil(first.a / 60) : 0) : z().s1all}</p><p class="sm">${z().s1key(S.lim)}</p>${bar(1, true)}`; },
     2: () => {
       if (S.dest < 0) return `<p class="big">${z().w1}</p>${box()}${bar(2, false)}`;
       const l = A.legs; if (!l || !l.length) return `<p class="big s">${z().toNone}</p><p class="sm">${z().sir}</p><div class="row"><button type="button" data-a="again2">${z().other1}</button></div>${bar(2, false)}`;
@@ -101,7 +139,7 @@ export function initUI(A, core) {
   const routes5 = () => { const w = work(), night = S.alt >= 0, m = night ? 30 : 510; S.m = m; A.legs = A.legs2 = null; E.reachRounds(net, A.Q, night ? w : S.cx, m * 60, 3 * 3600); if (w !== S.cx) A.legs = E.pathTo(net, A.Q, night ? S.cx : w); if (night) A.legs2 = E.pathTo(net, A.Q, S.alt); for (const l of A.legs || []) l.side = .85; for (const l of A.legs2 || []) l.side = -.85; A.pokeStrip(); };
   ui.goStep = n => {
     once("open_step", { step: "s" + n }, ["s" + n], n); if (n === 6) reached("end");
-    stopFollow(); S.tool = ""; A.legs2 = null; S.playing = false; S.hide = false; S.game = null; S.step = n; S.ch = 9; S.view = "map"; L.anim = null; if (n && n < 6) { S.lim = 30; S.homes = S.trains = S.all = false; } if (n === 6) A.store.set("done", "1"); if (n === 0 || n === 1) { S.dest = -1; S.alt = -1; A.legs = null; }
+    stopFollow(); S.tool = ""; A.legs2 = null; S.playing = false; S.hide = false; S.game = null; S.step = n; S.ch = 9; S.view = "map"; L.anim = null; if (n && n < 6) { S.homes = S.trains = S.all = false; } if (n === 6) A.store.set("done", "1"); if (n === 0 || n === 1) { S.dest = -1; S.alt = -1; A.legs = null; }
     if (n === 1 || n === 2) S.m = 510; if (n === 2) { L.g2 = 0; ui.route(); } if (n === 3) { L.g3 = 0; L.sh = ui.sharp(); S.m = L.sh.at; } if (n === 4) { L.night = false; ui.raceSetup(8 * 60 + 31); } if (n === 5) { L.g5 = 0; S.m = 510; routes5(); } if (n === 6) { L.sh = ui.sharp(); S.m = L.sh.at + 1; A.legs = null; }
     A.moved = false; core.solve(); ui.render(); if (n !== 4) A.recentre(); A.numbers(); ui.render(); if (n !== 4) A.recentre(); A.saveURL(); A.pokeStrip();
   };
@@ -177,12 +215,12 @@ export function initUI(A, core) {
   ui.find = () => {
     ui.modal(`<h2>${S.step === 2 ? z().w1 : S.step === 5 ? z().h1 : S.step === 1 ? z().s1 : z().find}</h2><input type="search" autocomplete="off" spellcheck="false" aria-label="${z().typeName}" placeholder="${z().typeName}"><ul class="list">${items("")}</ul>`, "find", ui.find); const i = $("#modal input"); i.addEventListener("input", () => { $("#modal .list").innerHTML = items(i.value); }); i.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); $("#modal .list button")?.click(); } });
   };
-  ui.about = () => ui.modal(`<h2>${z().aboutH}</h2>${z().aboutP.map(p => `<p>${p}</p>`).join("")}<h3>${z().aboutQ}</h3><p>${z().aboutA}</p><div class="row"><button type="button" data-a="lesson">${z().tools.lesson}</button></div><div class="src">${z().src}</div>`, "about", ui.about);
+  ui.about = () => ui.modal(`<h2>${z().aboutH}</h2>${z().aboutP(S.lim).map(p => `<p>${p}</p>`).join("")}<h3>${z().aboutQ}</h3><p>${z().aboutA}</p><div class="row"><button type="button" data-a="lesson">${z().tools.lesson}</button></div><div class="src">${z().src}</div>`, "about", ui.about);
   // ---------- clicks
   const act = {
     lay: v => { if (v === 'open') L.lay = !L.lay; else { S[v] = !S[v]; if (v === 'homes') { A.refit(); if (A.moved) A.look({ pitch: S.homes ? .62 : 0 }); } } ui.tools(); document.querySelector(`#layers [data-v="${v}"]`)?.focus({ preventScroll: true }); A.saveURL(); A.poke(); },
     best: v => A.setTime(+v, true),
-    lim: () => { if (S.game || (S.step && S.step < 6)) return; S.lim = LIMS[(LIMS.indexOf(S.lim) + 1) % LIMS.length] || 30; A.startReveal(); A.pokeStrip(); core.solve(); ui.ask(); A.numbers(); ui.render(); if (!A.moved) A.recentre(); A.saveURL(); },
+    lim: () => { if (S.game) return ui.toast(z().limFixed); lim.open ? ui.limClose(true) : ui.limOpen(); },
     find: () => { if (!S.game && !(S.follow)) ui.find(); }, close: () => ui.close(), recentre: () => { if (S.follow?.race) return raceCam(); A.recentre(); },
     pick: v => { ui.close(); const k = +v; if (!ui.named(k)) { A.moved = false; A.setStart(k, false, true); } },
     next: () => ui.goStep(S.step >= 5 ? 6 : S.step + 1), g2: v => { L.g2 = +v; ui.render(); }, g3: v => { L.g3 = +v || 1; S.playing = false; A.setTime(L.sh.at + 1, true); ui.render(); core.solve(); A.numbers(); }, late: v => { A.setTime(L.sh.at + +v, true); ui.scene(); core.solve(); A.numbers(); }, g5: v => { L.g5 = v; ui.render(); }, again2: () => { S.dest = -1; L.g2 = 0; A.legs = null; ui.render(); A.recentre(); }, again5: () => { S.alt = -1; L.g5 = 0; routes5(); ui.render(); A.recentre(); }, prev: () => ui.goStep(S.step - 1), skip: () => ui.goStep(0), lesson: () => { ui.close(); for (const k of ["s1", "s4", "night", "g2", "g3", "g5"]) L[k] = 0; ui.goStep(1); }, free: () => ui.goStep(0),
@@ -202,7 +240,8 @@ export function initUI(A, core) {
   document.addEventListener("click", e => { const b = e.target.closest?.("[data-a]"); if (!b) return; const a = b.dataset.a; if (act[a] || ui.act[a]) { if (NAMED[a]) track(NAMED[a], { step: "s" + (S.step || 0) }, ["s" + (S.step || 0)]); else once("use_tool", { tool: a }, [a], a); first("s" + (S.step || 0)); } act[b.dataset.a]?.(b.dataset.v, b); });
   document.addEventListener("keydown", e => {
     if ((e.key === "Enter" || e.key === " ") && e.target.getAttribute?.("role") === "button") { e.preventDefault(); e.target.click(); return; }
-    if (e.key === "Escape") { if (!$("#modal").hidden) return ui.close(); if (S.follow && !S.follow.race) return act.rideEnd(); if (S.tool) { S.tool = ""; S.dest = -1; A.legs = null; ui.render(); A.saveURL(); } return; }
+    if (e.target.classList?.contains("lim") && !S.game && /^(ArrowUp|ArrowDown|PageUp|PageDown)$/.test(e.key)) { e.preventDefault(); const d = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key]; const was = S.lim; ui.setLim(S.lim + d, true); if (S.lim === was) showNote(d > 0 ? z().lim.hi : z().lim.lo); $("#ask .lim")?.focus({ preventScroll: true }); return; }
+    if (e.key === "Escape") { if (lim.open) return ui.limClose(false); if (!$("#modal").hidden) return ui.close(); if (S.follow && !S.follow.race) return act.rideEnd(); if (S.tool) { S.tool = ""; S.dest = -1; A.legs = null; ui.render(); A.saveURL(); } return; }
     if (/INPUT|TEXTAREA/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === "Tab" && !$("#modal").hidden) { const f = [...$("#modal").querySelectorAll("button,input,a")], i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } return; } if (!$("#modal").hidden) return;
     if (e.key === "/") { e.preventDefault(); ui.find(); } else if (e.key === " " && S.step === 0 && !S.game && !S.follow && e.target.tagName !== "BUTTON") { e.preventDefault(); act.play(); } else if (e.key === "m" && (S.step === 0 || S.step === 5) && !S.game && !S.follow) act.min(); else if (e.key === "0") { A.moved = false; A.recentre(); }
   });

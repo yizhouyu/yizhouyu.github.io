@@ -7,10 +7,11 @@ const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "
 const half = sec => { const m = Math.round(sec / 30) / 2, w = Math.floor(m); return m === w ? `${w}` : w ? `${w}½` : "½"; };
 export const T = {
   en: {
-    title: "How Far in 30 Minutes?", home: "← All demos", other: "中文", about: "About",
+    title: n => `How Far in ${n} Minutes?`, home: "← All demos", other: "中文", about: "About",
     ask: (n, s) => `How far can I get in ${n} from ${s}?`, mins: n => `${n} minutes`,
     askHome: n => `How far can I get from home in ${n}?`,
-    askMins: n => `${n} minutes. Change the limit.`, askSt: s => `${s}. Choose another station.`,
+    askMins: n => `Minutes, ${n}`, limFixed: "Always 30 in the challenge",
+    lim: { name: "Minutes", field: "Minutes, 5 to 90", less: "1 minute less", more: "1 minute more", unit: "min", lo: "5 at least", hi: "90 at most", round: n => `rounded to ${n}`, nan: "numbers only" }, askSt: s => `${s}. Choose another station.`,
     time: m => c12(m).join(" "), clock: m => { const [a, b] = c12(m); return `${a}<small>${b}</small>`; },
     hours: { 3: "3 a.m.", 6: "6", 9: "9", 12: "noon", 15: "3 p.m.", 18: "6", 21: "9" }, hoursS: { 3: "3 a.m.", 6: "6", 12: "noon", 18: "6 p.m.", 21: "9" },
     cap: "Drag to another hour. Higher: more stations within reach.", ans: n => `of 444 stations`, homes: p => `and the front doors of ${p}% of the city’s homes, the walk included`,
@@ -23,7 +24,7 @@ export const T = {
     layers: { cap: n => `Tinted: within ${n} min`, name: "Layers", homes: "Homes", trains: "Trains", all: "All stations" },
     of5: n => `${n} of 5`, next: "Next", skip: "Skip, just play", done: "Finish", again: "Again", free: "Just play", close: "Close",
     s1: "Tap the station nearest your home.", typeIt: "Type its name", other1: "Choose another",
-s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: ${p}.`, s1all: "Every one of them is within reach.", s1key: "Solid dot: you get there in 30 minutes. Hollow: you do not.", ans1: n => `of ${n} places every New Yorker knows`, ans1b: n => `${n} of 444 stations`,
+s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: ${p}.`, s1all: "Every one of them is within reach.", s1key: n => `Solid dot: you get there in ${n} minutes. Hollow: you do not.`, ans1: n => `of ${n} places every New Yorker knows`, ans1b: n => `${n} of 444 stations`,
     places: { times: "Times Square", park: "Central Park", grand: "Grand Central", wall: "Wall Street", china: "Chinatown", will: "Williamsburg", barc: "Barclays Center", yank: "Yankee Stadium", colu: "Columbia University", flus: "Flushing", coney: "Coney Island", jfk: "the JFK AirTrain" },
     w1: "Now tap where you go to work, or to see a friend.", w2: t => `Leaving at ${t}. How long does it take?`, w3: (d, t) => `minutes, there at ${t}. ${d === 0 ? "You guessed it." : d > 0 ? `You guessed ${d} too many.` : `You guessed ${-d} too few.`}`, w4: (r, o, big) => big ? `Only ${r} of them are spent moving. The other ${o} you stand on a platform, waiting and changing.` : o === 0 ? `All ${r} of them are spent moving: no wait, no change.` : `${r} of them moving, ${o} on a platform.`,
     m1: (t, n, p) => p ? `It is ${t}. You could reach ${n} of the 12 places.` : `It is ${t}. From here you could reach ${n} stations.`, m2: "You tie your shoes and leave one minute later. How many now?", m4: (a, b) => `${b}, not ${a}. One minute cost you ${a - b}.`, m5: (l, t, n) => `The ${l} left at ${t}. The next one: ${n}.`, m6: w => `minutes to ${w}`,
@@ -60,10 +61,10 @@ s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: $
     nogl: "A plain map: this browser does not offer WebGL 2. The numbers are the same.", loading: "Unfolding the timetable…", failed: "The timetable did not load. Check the connection and reload the page.",
     sir: "The Staten Island Railway has no track to the rest of the system, so only its 21 stations count here. The free ferry from St George to Manhattan, about 25 minutes, is not in this timetable.",
     aboutH: "How it is worked out",
-    aboutP: [
+    aboutP: n => [
       "The trains are the MTA’s published timetable for a normal weekday: all 8,498 of them, not live positions. Holidays, planned work and delays are not in it.",
       "You start on the platform. You take the first train that gets you anywhere sooner, and change wherever it helps. A change takes the time the MTA lists for that station, usually 3 minutes. Stations where the fare lets you change, like all of Times Sq, count as one (a few of them by a walk outside, such as Lexington Av/63 St to 59 St); that makes 444 (423 without Staten Island’s railway). The walk from your door to the platform is not counted.",
-      "Homes: whatever is left of your 30 minutes, up to 10, is spent walking at 80 meters (260 feet) a minute, with streets taken as 30% longer than a straight line. The city is cut into squares of 120 meters; a square whose middle you can reach counts with all its homes. Rivers and fences in the way are ignored.",
+      `Homes: whatever is left of your ${n} minutes, up to 10, is spent walking at 80 meters (260 feet) a minute, with streets taken as 30% longer than a straight line. The city is cut into squares of 120 meters; a square whose middle you can reach counts with all its homes. Rivers and fences in the way are ignored.`,
       "The map is turned 29 degrees so that Manhattan’s avenues run up the page; the N shows north. Lines that run close together are moved apart by up to 300 meters so that you can tell them apart. Each station you reach is tinted at least 300 meters around, even if you arrive at the last minute. The comparison of two homes is the mean of 12 departures, one every 5 minutes. Layers adds the homes (real floors, averaged over squares of 120 meters, drawn taller than life), the running trains, or every station. The place of a train between two stops is estimated; its times at the stops are the timetable’s. ",
       "The light follows the hour, not the date: light from 6:45 a.m. to 5 p.m., as on a November day.",
       "The page only counts visits and which tools are used, anonymously, as short codes; the stations and times you pick are never counted.",
@@ -73,10 +74,11 @@ s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: $
     geo: { man: "MANHATTAN", bk: "BROOKLYN", qn: "QUEENS", bx: "THE BRONX", si: "STATEN ISLAND", nj: "NEW JERSEY", hud: "Hudson River", bay: "Upper Bay", jam: "Jamaica Bay", sea: "Atlantic Ocean", snd: "Long Island Sound", lb: "Lower Bay", er: "East River" },
   },
   zh: {
-    title: "30分钟能到哪里？", home: "← 全部 demo", other: "EN", about: "说明",
+    title: n => `${n}分钟能到哪里？`, home: "← 全部 demo", other: "EN", about: "说明",
     ask: (n, s) => `从 ${s} 出发，${n}能到多远？`, mins: n => `${n}分钟`,
     askHome: n => `从你家出发，${n}能到多远？`,
-    askMins: n => `${n}分钟，点击更改`, askSt: s => `${s}，点击换一个车站`,
+    askMins: n => `分钟数，${n}`, limFixed: "挑战固定30分钟",
+    lim: { name: "分钟数", field: "分钟数，5到90", less: "少1分钟", more: "多1分钟", unit: "分钟", lo: "最少5分钟", hi: "最多90分钟", round: n => `取整为${n}`, nan: "只能填数字" }, askSt: s => `${s}，点击换一个车站`,
     time: m => zc(m).join(""), clock: m => { const [a, b] = zc(m); return `<small>${a}</small>${b}`; },
     hours: { 3: "3点", 6: "6点", 9: "9点", 12: "12点", 15: "15点", 18: "18点", 21: "21点" }, hoursS: { 3: "3点", 6: "6点", 12: "12点", 18: "18点", 21: "21点" },
     cap: "拖到别的时间。越高，能到的站越多。", ans: () => `个车站（共444个）`, homes: p => `和全城${p}%的住宅（走到门口也算在内）`,
@@ -89,7 +91,7 @@ s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: $
     layers: { cap: n => `涂色：${n}分钟内到得了`, name: "图层", homes: "住宅", trains: "列车", all: "所有车站" },
     of5: n => `第${n}步，共5步`, next: "下一步", skip: "跳过，自己玩", done: "看结果", again: "再来一次", free: "自己玩", close: "关闭",
     s1: "点一下离你家最近的地铁站。", typeIt: "输入站名", other1: "换一个",
-s1no: (p, m) => m ? `差一点的是${p}，要${m}分钟。` : `坐地铁到不了${p}。`, s1all: "全都到得了。", s1key: "实心点：30分钟到得了。空心点：到不了。", ans1: n => `个到得了，共${n}个纽约人都知道的地方`, ans1b: n => `444个车站里的${n}个`,
+s1no: (p, m) => m ? `差一点的是${p}，要${m}分钟。` : `坐地铁到不了${p}。`, s1all: "全都到得了。", s1key: n => `实心点：${n}分钟到得了。空心点：到不了。`, ans1: n => `个到得了，共${n}个纽约人都知道的地方`, ans1b: n => `444个车站里的${n}个`,
     places: { times: "时代广场", park: "中央公园", grand: "大中央车站", wall: "华尔街", china: "曼哈顿唐人街", will: "威廉斯堡", barc: "巴克莱中心", yank: "洋基体育场", colu: "哥伦比亚大学", flus: "法拉盛", coney: "康尼岛", jfk: "肯尼迪机场快线" },
     w1: "再点你上班（或者看朋友）要去的站。", w2: t => `${t}出发，你猜要多久？`, w3: (d, t) => `分钟，${t}到。${d === 0 ? "你猜对了。" : d > 0 ? `你多猜了${d}分钟。` : `你少猜了${-d}分钟。`}`, w4: (r, o, big) => big ? `真正在车上的只有${r}分钟，另外${o}分钟都站在站台上：等车和换乘。` : o === 0 ? `${r}分钟都在车上，不用等，也不用换。` : `${r}分钟在车上，${o}分钟在站台上。`,
     m1: (t, n, p) => p ? `现在是${t}，12个地方里到得了${n}个。` : `现在是${t}，从这里能到${n}个车站。`, m2: "你系了一下鞋带，晚了1分钟出门。现在还能到几个？", m4: (a, b) => `只剩${b}个。晚1分钟，少了${a - b}个。`, m5: (l, t, n) => `${l} 在${t}开走了，下一班${n}。`, m6: w => `分钟，去 ${w}`,
@@ -125,10 +127,10 @@ s1no: (p, m) => m ? `差一点的是${p}，要${m}分钟。` : `坐地铁到不�
     nogl: "这是简化的平面图，因为当前浏览器不支持 WebGL 2。数字完全一样。", loading: "正在展开时刻表……", failed: "时刻表没有加载成功，请检查网络后刷新。",
     sir: "史泰登岛铁路和其他线路没有轨道相连，所以这里只算它自己的21个站。从 St George 去曼哈顿的免费渡轮约25分钟，不在这份时刻表里。",
     aboutH: "怎么算出来的",
-    aboutP: [
+    aboutP: n => [
       "画面上的车来自 MTA 公布的普通工作日时刻表，一共8,498班，不是实时位置。节假日、施工和晚点都不在里面。",
       "你从站台出发，坐上第一班能让你更早到达的车，需要时就换乘。换乘时间用 MTA 给每个站列出的时间，一般是3分钟。可以免费换乘的车站（比如整个 Times Sq）算1个，其中少数要出站走一段（比如 Lexington Av/63 St 到 59 St），这样一共444个（不含史泰登岛铁路是423个）。从家门口走到站台的时间没有算。",
-      "住宅：30分钟里剩下的时间用来走路，最多10分钟，每分钟80米，街道按直线距离的1.3倍算。全城分成120米见方的小格，走得到格子的中心，就把里面的住宅全部算上。路上的河和围栏没有考虑。",
+      `住宅：${n}分钟里剩下的时间用来走路，最多10分钟，每分钟80米，街道按直线距离的1.3倍算。全城分成120米见方的小格，走得到格子的中心，就把里面的住宅全部算上。路上的河和围栏没有考虑。`,
       "地图转了29度，让曼哈顿的大道竖着走，N 指向北。靠得太近的线路错开了最多300米，方便分清。到得了的车站，周围至少涂300米，哪怕你是最后1分钟才到。两处房子的比较，是每5分钟出发1次、共12次的平均。「图层」里可以加上住宅（真实楼层数，按120米见方取平均，画得比实际高）、正在开的列车，或者所有车站。列车在两站之间的位置是估计的，到站和发车时间与时刻表一致。",
       "画面的明暗跟着钟点走，不跟着日期：早上6:45天亮，下午5:00天黑，大约是11月的样子。",
       "页面只匿名统计访问次数和用了哪些工具，记的是短代码；你选的车站和时间都不统计。",

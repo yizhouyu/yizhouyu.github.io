@@ -162,3 +162,20 @@ nav a,nav button{pointer-events:auto;padding:0;min-height:40px;font-size:14px;co
 nav #home{margin-right:auto}
 @media (max-width:999px),(max-height:519px){nav{height:48px;padding:0 16px;gap:14px}}
 @media (max-height:519px){nav{background:var(--bg)}header{padding-top:50px}}
+/* the minutes: the number in the question is the control (underline + a small up/down mark); its box is a paper slip under it */
+h1 .spin{display:inline-block;width:.3em;height:.56em;margin-left:.12em;vertical-align:.02em;opacity:.78;overflow:visible}h1 .lim:hover .spin{opacity:1}
+h1 .lim.fixed{cursor:default;text-decoration:none}
+h1 .limnote{font-size:15px;line-height:1.2;color:var(--soft);margin-left:10px;white-space:nowrap;letter-spacing:0;vertical-align:.35em}
+#limpop{position:absolute;z-index:9;width:min(300px,calc(100vw - 20px));background:var(--bg);border:1px solid var(--ink);padding:8px 12px 4px;font-size:16px;pointer-events:auto;transition:background .3s}
+#limpop .lr{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+#limpop .lr button{height:44px;font-size:26px;line-height:1;text-align:center}
+#limpop label{display:flex;align-items:baseline;justify-content:center;gap:6px}
+#limpop input[type=text]{width:2.6ch;font:inherit;font-size:34px;line-height:1.1;text-align:center;color:var(--ink);background:none;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;padding:0;font-variant-numeric:lining-nums tabular-nums;-webkit-appearance:none;appearance:none;outline-offset:4px}
+#limpop label span{color:var(--soft)}
+#limpop input[type=range]{display:block;width:100%;height:36px;margin:2px 0;accent-color:var(--ink);background:none;cursor:pointer}
+#limpop .lp{display:flex;border:1px solid var(--ink);margin:2px 0 6px}
+#limpop .lp button{flex:1;min-height:40px;text-align:center;border-left:1px solid var(--ink);font-variant-numeric:lining-nums tabular-nums}#limpop .lp button:first-child{border-left:0}
+#limpop .lp .on{background:var(--ink);color:var(--bg)}
+#limpop .ln{font-size:14px;color:var(--soft);margin:0 0 4px;min-height:0}#limpop .ln:empty{display:none}
+#limpop button:focus-visible,#limpop input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (max-width:999px),(max-height:519px){h1 .spin{width:.24em;margin-left:.05em}:lang(zh) h1{letter-spacing:-.03em}}

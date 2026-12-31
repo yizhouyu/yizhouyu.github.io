@@ -1,12 +1,12 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js";
-import { makeGL } from "./gl.js";
-import { makeFlat } from "./flat.js";
-import { T } from "./i18n.js";
-import * as sky from "./sky.js";
-import { initUI } from "./ui.js";
-import { makeLabels } from "./labels.js";
-import { start, first } from "./track.js";
+import * as E from "./engine.js?v=fcba3645";
+import { makeGL } from "./gl.js?v=fcba3645";
+import { makeFlat } from "./flat.js?v=fcba3645";
+import { T } from "./i18n.js?v=fcba3645";
+import * as sky from "./sky.js?v=fcba3645";
+import { initUI } from "./ui.js?v=fcba3645";
+import { makeLabels } from "./labels.js?v=fcba3645";
+import { start, first } from "./track.js?v=fcba3645";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -16,6 +16,7 @@ A.lang = ["en", "zh"].includes(qs.get("lang")) ? qs.get("lang") : ["en", "zh"].i
 A.t = () => T[A.lang];
 A.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 A.phone = () => innerWidth < 1000 && !(innerHeight < 520);
+A.LO = 5; A.HI = 90;                                              // the minutes one may ask for
 const S = A.S = { cx: 0, m: 8.5 * 60, lim: 30, ch: 9, view: "map", dest: -1, step: 1, theme: "auto", tool: "", playing: false, follow: null, game: null, hide: false, alt: -1, route: false, focus: null, homes: false, trains: false, all: false };
 
 // ---------- load
@@ -59,7 +60,7 @@ A.fromURL = () => {
   const h = new URLSearchParams(location.hash.slice(1)), n = (k, d, lo, hi) => { const v = parseInt(h.get(k), 10); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
   if (h.has("s")) { const c = A.byId(h.get("s")); if (c >= 0) S.cx = c; }
   if (h.has("t")) { const x = /^(\d{1,2})(\d{2})$/.exec(h.get("t")); if (x) S.m = Math.min(1439, +x[1] * 60 + +x[2]); }
-  S.lim = n("n", 30, 10, 60); S.ch = n("c", 9, 0, 9); if (S.ch > 2) S.ch = 9; S.view = h.get("v") === "min" ? "min" : "map";
+  S.lim = n("n", 30, A.LO, A.HI); S.ch = n("c", 9, 0, 9); if (S.ch > 2) S.ch = 9; S.view = h.get("v") === "min" ? "min" : "map";
   S.dest = h.has("d") ? A.byId(h.get("d")) : -1; if (S.dest === S.cx) S.dest = -1; S.alt = h.has("e") ? A.byId(h.get("e")) : -1;
   if (["auto", "light", "dark"].includes(h.get("l"))) S.theme = h.get("l");
   { const y = h.get("y") || ""; S.homes = y.includes("h"); S.trains = y.includes("t"); S.all = y.includes("s"); }
@@ -79,7 +80,7 @@ export function solve() {
     else { const Q = A.QC ??= E.newRounds(net, 3), q = { ...Q, K: S.ch + 1 }; E.reachRounds(net, q, S.cx, m * 60, lim, true); Q.gen = q.gen; A.arr = Q.arr[S.ch]; A.hops = Q.hops; }
     A.raw = A.hops; A.hops = null; A.homes = E.litHomes(net, HM, { arr: A.arr }, S.lim * 60); if (G) G.uploadLit(HM.lit);
     warpDirty = true; dirty = true;
-  } else if (cache.lim !== S.lim) { A.homes = E.litHomes(net, HM, { arr: A.arr }, S.lim * 60); dirty = true; }
+  } else if (cache.lim !== S.lim) { const top = HM.top; A.homes = E.litHomes(net, HM, { arr: A.arr }, S.lim * 60); if (G && HM.top !== top) G.uploadLit(HM.lit); dirty = true; }
   { const gk = A.ghostAt == null || S.follow ? "" : [S.cx, S.lim, A.ghostAt].join(); if (gk !== A.ghostKey) { A.ghostKey = gk; if (gk) { E.reach(net, Rt, S.cx, A.ghostAt * 60, S.lim * 60, { countOnly: true }); A.ghost = Float32Array.from(Rt.arr); } else A.ghost = null; } }
   if (!A.hops || A.hopsLim !== S.lim) tidy(m); cache.lim = S.lim; A.count = A.countOf(A.arr, S.lim * 60);
 }
@@ -120,9 +121,9 @@ function routeBox(yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), ks = [S.cx,
 A.reachBox = yaw => reachBox(yaw);
 function frameFor() {                                             // where the camera wants to be for the current view
   const [x0, y0, x1, y1] = free(), w = Math.max(120, x1 - x0), h = Math.max(120, y1 - y0), o = { ox: (x0 + x1) / 2 - W / 2, oy: (y0 + y1) / 2 - H / 2 };
-  if (S.view === "min") { const r = 60 * MIN; return { ...o, x: cxXY[2 * S.cx], y: cxXY[2 * S.cx + 1], mpp: r / (Math.min(w, h) * .5 * (A.phone() ? 1.6 : 1.12)), yaw: 0, pitch: 0 }; }
+  if (S.view === "min") { const r = Math.max(60, S.lim) * MIN; return { ...o, x: cxXY[2 * S.cx], y: cxXY[2 * S.cx + 1], mpp: r / (Math.min(w, h) * .5 * (A.phone() ? 1.6 : 1.12)), yaw: 0, pitch: 0 }; }
   const b = S.route && S.focus?.length ? routeBox(YAW) : S.hide || S.pick ? [cxXY[2 * S.cx] * .75, cxXY[2 * S.cx + 1] * .75, 10500, 10500] : reachBox(YAW), pitch = S.homes ? .62 : 0, ph = A.phone(), mx = ph ? 26 : 64, my = ph ? 30 : 46, need = Math.max((b[2] * 2) / Math.max(80, w - 2 * mx), (b[3] * 2) * Math.cos(pitch * .9) / Math.max(80, h - 2 * my));
-  return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(85, need)), yaw: YAW, pitch };
+  return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(S.lim > 60 ? 120 : 85, need)), yaw: YAW, pitch };
 }
 A.recentre = (instant) => { Object.assign(goal, frameFor()); A.moved = false; if (instant) Object.assign(cam, goal); dirty = true; A.ui?.tools(); };
 A.refit = () => { if (A.moved || S.follow || S.game || S.view === 'min' || drag.strip || S.playing) return; solve(); const f = frameFor(); Object.assign(goal, f); dirty = true; };
@@ -180,7 +181,7 @@ function paint(pal) { const [bg, ink, shore] = [sky.css(pal.bg), sky.css(pal.ink
 let pickA = S.step === 1 ? 1 : 0, notch = 0, layA = 0, homesA = 0, trainA = 0, moveA = 0, hoverMap = false; const EMPTY = new Set();
 const _s = [], INKC = [25, 27, 38];
 function drawGL() {
-  const lim = S.lim * 60; GS.lim = lim; GS.reveal = reveal; GS.night = F; GS.warp = A.warp; GS.reachA = reachA; GS.ride = !!S.follow && !S.follow.race; GS.reachA = reachA * (1 - .72 * trainA);
+  const lim = S.lim * 60; GS.lim = lim; GS.litTop = HM.top; GS.reveal = reveal; GS.night = F; GS.warp = A.warp; GS.reachA = reachA; GS.ride = !!S.follow && !S.follow.race; GS.reachA = reachA * (1 - .72 * trainA);
   // dots: the named ones; every reached one as a small notch in its line when you look closer, choose a start, or ask for them
   const dz = Math.max(.8, Math.min(1.35, 30 / cam.mpp)), shown = Math.min(lim, reveal), named = A.named || EMPTY, nt = notch * (S.hide ? 0 : 1);
   for (let s = 0; s < net.nS; s++) {
@@ -223,9 +224,9 @@ function drawOver() {
   const g = oc, z = A.t(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); A.named = EMPTY; if (!G) return;
   const [, pal] = A.palette(), ink = sky.css(pal.ink), phone = A.phone(), view = A.mapRect(), [x0, y0, x1, y1] = view, w = A.warp, lim = Math.min(S.lim * 60, reveal), rings = [];
   if (w > .02) {                                                  // rings of 10 minutes
-    const c = G.project(cxXY[2 * S.cx], cxXY[2 * S.cx + 1]); g.save(); const gr = g.createLinearGradient(x0 - 40, 0, x0 + 160, 0); gr.addColorStop(0, ink.replace('rgb', 'rgba').replace(')', ',0)')); gr.addColorStop(1, ink); g.strokeStyle = phone ? ink : gr;         for (let k = 10; k <= 120; k += 10) { const r = k * MIN / cam.mpp; if (r > Math.hypot(W, H)) break; g.globalAlpha = w * (k === S.lim ? .95 : .16); g.lineWidth = k === S.lim ? 1.3 : 1; g.beginPath(); g.arc(c[0], c[1], r, 0, 7); g.stroke(); }
+    const c = G.project(cxXY[2 * S.cx], cxXY[2 * S.cx + 1]); g.save(); const gr = g.createLinearGradient(x0 - 40, 0, x0 + 160, 0); gr.addColorStop(0, ink.replace('rgb', 'rgba').replace(')', ',0)')); gr.addColorStop(1, ink); g.strokeStyle = phone ? ink : gr;         for (const k of [...Array(12).keys()].map(i => 10 * i + 10).concat(S.lim % 10 ? [S.lim] : [])) { const r = k * MIN / cam.mpp; if (r > Math.hypot(W, H)) continue; g.globalAlpha = w * (k === S.lim ? .95 : .16); g.lineWidth = k === S.lim ? 1.3 : 1; g.beginPath(); g.arc(c[0], c[1], r, 0, 7); g.stroke(); }
     g.font = `15px ${FONT()}`; g.textAlign = "center"; g.lineJoin = "round"; g.fillStyle = ink; g.strokeStyle = sky.css(pal.bg); g.lineWidth = 6;
-    const seg = LB.lines([x0, y0, x1, y1]); for (const k of [10, 30, 60]) { const r = k * MIN / cam.mpp, tx = z.ring(k), tw = g.measureText(tx).width; if (r < 30) continue; let bb = null, bh = 1e9; for (let i = 0; i < 24; i++) { const an = Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, x = c[0] + r * Math.cos(an), yy = c[1] + r * Math.sin(an), q = [x - tw / 2 - 4, yy - 10, x + tw / 2 + 4, yy + 10]; if (q[0] < x0 || q[2] > x1 || q[1] < y0 || q[3] > y1 || rings.some(t => q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1])) continue; let n = 0; for (let j = 0; j < seg.length; j += 4) { const mx = (seg[j] + seg[j + 2]) / 2, my = (seg[j + 1] + seg[j + 3]) / 2, hw = Math.abs(seg[j] - seg[j + 2]) / 2, hh = Math.abs(seg[j + 1] - seg[j + 3]) / 2; if (Math.abs(mx - x) < tw / 2 + 6 + hw && Math.abs(my - yy) < 12 + hh) n++; } if (n < bh) { bh = n; bb = [q, x, yy]; } } if (!bb) continue; rings.push(bb[0]); g.globalAlpha = w; g.strokeText(tx, bb[1], bb[2] + 5); g.fillText(tx, bb[1], bb[2] + 5); }
+    const seg = LB.lines([x0, y0, x1, y1]); for (const k of S.lim < 10 ? [S.lim, 30, 60] : S.lim > 60 ? [10, 30, S.lim] : [10, S.lim, 60]) { const r = k * MIN / cam.mpp, tx = z.ring(k), tw = g.measureText(tx).width; if (r < 30) continue; let bb = null, bh = 1e9; for (let i = 0; i < 24; i++) { const an = Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, x = c[0] + r * Math.cos(an), yy = c[1] + r * Math.sin(an), q = [x - tw / 2 - 4, yy - 10, x + tw / 2 + 4, yy + 10]; if (q[0] < x0 || q[2] > x1 || q[1] < y0 || q[3] > y1 || rings.some(t => q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1])) continue; let n = 0; for (let j = 0; j < seg.length; j += 4) { const mx = (seg[j] + seg[j + 2]) / 2, my = (seg[j + 1] + seg[j + 3]) / 2, hw = Math.abs(seg[j] - seg[j + 2]) / 2, hh = Math.abs(seg[j + 1] - seg[j + 3]) / 2; if (Math.abs(mx - x) < tw / 2 + 6 + hw && Math.abs(my - yy) < 12 + hh) n++; } if (n < bh) { bh = n; bb = [q, x, yy]; } } if (!bb) continue; rings.push(bb[0]); g.globalAlpha = w; g.strokeText(tx, bb[1], bb[2] + 5); g.fillText(tx, bb[1], bb[2] + 5); }
     g.restore();
   }
   for (const id of ["#layers", "#recentre"]) { const e = document.querySelector(id); if (e && !e.hidden) { const r = e.getBoundingClientRect(); if (r.width) rings.push([r.left - 2, r.top + 6, r.right + 2, r.bottom - 6]); } }
@@ -235,7 +236,7 @@ function drawOver() {
   const fs = phone ? 14 : 15; g.save(); g.lineJoin = "round";
   const halo = (tx, x, yy, col, lw = 4) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeText(tx, x, yy); g.fillStyle = ink; g.fillText(tx, x, yy); };
   if (still) {
-    const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? pl.all.map(x => x.k) : S.focus || []; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim, quiet = !!S.route;
+    const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? pl.all.map(x => x.k) : S.focus || []; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
     placed = LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8 });
     A.placed = placed; A.named = pl ? EMPTY : new Set(placed.filter(p => !p.plate).map(p => p.k)); if (pl) for (const x of pl.all) { if (x.k === S.cx) continue; const q = G.project(...cxPos(x.k)); if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) continue; const ok = x.a <= lim; g.globalAlpha = 1; g.beginPath(); g.arc(q[0], q[1], ok ? 5.2 : 4.6, 0, 7); g.fillStyle = ok ? ink : sky.css(pal.land); g.fill(); g.lineWidth = 1.5; g.strokeStyle = ok ? sky.css(pal.bg) : ink; g.stroke(); } const bgc = sky.css(w > .5 ? pal.bg : pal.land);
     g.font = `${fs}px ${FONT()}`; g.textAlign = "left";
@@ -276,10 +277,10 @@ A.redrawStrip = drawStrip;
 // ---------- numbers
 let shownN = -1, lastMin = -1;
 export function numbers() {
-  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip].join(); if (key === shownN) return; shownN = key;
+  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy].join(); if (key === shownN) return; shownN = key;
   $("#clock").innerHTML = z.clock(m); const st = $("#strip"); st.setAttribute("aria-valuenow", m); st.setAttribute("aria-valuetext", z.slider(z.time(m), A.count, A.cxName[S.cx]));
   const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
-  let bm = -1; if (S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
+  let bm = -1; if (S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip && !A.ui?.lim?.busy) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
 }
 A.numbers = () => { shownN = -1; numbers(); };
 // ---------- loop
@@ -296,7 +297,7 @@ function frame(now) {
   if (dirty || warpDirty) { solve(); numbers(); }
   if (A.warp > 0 || warpGoal) { if (warpDirty) { warpGoals(); if (A.warp < .02) wp.set(wg); } if (warpStep(dt) || warpDirty) dirty = true; } warpDirty = false;
   const k = A.calm || drag.on ? (drag.on ? .55 : 1) : 1 - Math.exp(-dt / (S.follow ? 160 : 170)); let mv = false; for (const q of ["x", "y", "mpp", "yaw", "pitch", "ox", "oy"]) { const d = goal[q] - cam[q], eps = q === "yaw" || q === "pitch" ? 1e-4 : q === "mpp" ? .01 : .4; if (Math.abs(d) > eps) { cam[q] += d * k; mv = true; } else cam[q] = goal[q]; } if (mv) dirty = true;
-  dayWork(S.playing || drag.strip ? 2 : 7);
+  dayWork(A.ui?.lim?.busy ? 1 : S.playing || drag.strip ? 2 : 7);
   const pal = A.palette()[1]; paint(pal);
   if (dirty) { dirty = false; if (G) { G.setCam(cam); } drawOver(); if (G) drawGL(); }
   if (stripDirty) { stripDirty = false; drawStrip(); }
@@ -336,7 +337,7 @@ map.addEventListener("pointerleave", () => { hideTip(); hoverMap = false; dirty 
 map.addEventListener("pointerenter", e => { if (e.pointerType === 'mouse') { hoverMap = true; dirty = true; } });
 map.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // no second, ghost click on whatever appears under the finger
 const tip = $("#tip"); const hideTip = () => { tip.hidden = true; A.hover = -1; };
-function hover(e) { if (e.pointerType === "touch" || S.follow) return; const k = near(e.clientX, e.clientY, 16); map.classList.toggle("hit", k >= 0); if (k < 0) return hideTip(); const z = A.t(), a = A.arrCx(k); tip.hidden = false; tip.innerHTML = `<b>${A.cxName[k]}</b><span>${A.letters(A.cxRoutes[k])}</span>${S.hide ? "" : `<em>${k === S.cx ? z.tipStart : a <= 3600 ? z.tipMin(Math.ceil(a / 60)) : z.tipNo(60)}</em>`}`; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${Math.min(W - w - 8, e.clientX + 16)}px,${Math.max(8, e.clientY - h - 12)}px)`; A.hover = k; }
+function hover(e) { if (e.pointerType === "touch" || S.follow) return; const k = near(e.clientX, e.clientY, 16); map.classList.toggle("hit", k >= 0); if (k < 0) return hideTip(); const z = A.t(), a = A.arrCx(k); tip.hidden = false; tip.innerHTML = `<b>${A.cxName[k]}</b><span>${A.letters(A.cxRoutes[k])}</span>${S.hide ? "" : `<em>${k === S.cx ? z.tipStart : a <= Math.max(3600, S.lim * 60) ? z.tipMin(Math.ceil(a / 60)) : z.tipNo(Math.max(60, S.lim))}</em>`}`; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${Math.min(W - w - 8, e.clientX + 16)}px,${Math.max(8, e.clientY - h - 12)}px)`; A.hover = k; }
 A.tap = (x, y, type) => { const hitN = (A.placed || []).find(r => !r.plate && x > r.box[0] - 5 && x < r.box[2] + 5 && y > r.box[1] - 5 && y < r.box[3] + 5), k = hitN ? hitN.k : near(x, y, type === "touch" ? 34 : 24); if (k < 0) return; if (A.ui.tapStation(k)) return; A.setStart(k, false, true); };
 A.setStart = (k, live, done) => {
   const was = S.cx; S.cx = k; if (S.dest === k) S.dest = -1; if (!live && was !== k) A.startReveal(); dirty = true; stripDirty = true; A.saveURL();  if (S.view === "min") { Object.assign(goal, frameFor()); wp.set(wg); } A.ui.ask(); if (!live) { const p = G ? G.project(...cxPos(k)) : null, [x0, y0, x1, y1] = free(); if (p && S.view === "map" && (p[0] < x0 + 30 || p[0] > x1 - 30 || p[1] < y0 + 40 || p[1] > y1 - 30 || !A.moved)) { solve(); const f = frameFor(); if (A.moved) f.mpp = goal.mpp; Object.assign(goal, f); } } if (done || !live) A.ui.startChanged();

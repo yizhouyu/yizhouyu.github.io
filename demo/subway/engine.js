@@ -155,8 +155,8 @@ export function buildHomes(net, city) {
 export function litHomes(net, HM, R, lim) {
   const { n, off, st, w, lit, at, H } = HM; at.set(R.arr);
   for (let s = 0; s < net.nS; s++) if (R.arr[s] < INF) for (const [b, sec] of net.tx[s]) if (R.arr[s] + sec < at[b]) at[b] = R.arr[s] + sec;
-  let homes = 0;
-  for (let i = 0; i < n; i++) { let best = INF; for (let k = off[i]; k < off[i + 1]; k++) { const a = at[st[k]] + w[k]; if (a < best) best = a; } if (best <= lim) homes += H[i]; lit[i] = best <= 3600 ? 1 + Math.round(best / 3600 * 250) : 0; }
+  let homes = 0; const top = HM.top = Math.max(3600, lim);         // the light of a block: 1..251 over the first hour, or over the whole limit when it is longer
+  for (let i = 0; i < n; i++) { let best = INF; for (let k = off[i]; k < off[i + 1]; k++) { const a = at[st[k]] + w[k]; if (a < best) best = a; } if (best <= lim) homes += H[i]; lit[i] = best <= top ? 1 + Math.round(best / top * 250) : 0; }
   return homes;
 }
 // ---------- the same question with a limit on changes (and the trips to take): round r = r+1 trains
