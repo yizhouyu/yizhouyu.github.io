@@ -115,10 +115,12 @@ STEP.near = stage => {
       else { const w = Math.min(W - b.x - b.w - 34, 190), h = w * 1.25; if (w > 90) { put(cmp, b.x + b.w + 34, b.h - h - 34, w, h); put(ccap, b.x + b.w + 34, b.h - 26, w); } else { const w2 = 120, h2 = 150; put(cmp, b.x + b.w - w2 - 8, 8, w2, h2); put(ccap, b.x + b.w - w2 - 8, 164, w2); } sit.place(b, false); }
       ccap.textContent = T.s1.was;
     },
-    refresh() { p.setMast(st.d); meter(T.pc(O.noseGrowth(head(), st.d)), T.s1.cap(T.whose[st.head])); if (st.done.near && cmp.style.display === 'none') this.layout(stage.clientWidth, stage.clientHeight); aria(p.ph, st.d); }
+    refresh() { p.setMast(st.d); meter(T.pc(O.noseGrowth(head(), shown(st.d))), T.s1.cap(T.whose[st.head])); if (st.done.near && cmp.style.display === 'none') this.layout(stage.clientWidth, stage.clientHeight); aria(p.ph, st.d); }
   };
 };
-function aria(el, d) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', T.aria(T.cm(d), T.pc(O.noseGrowth(head(), d)))); }
+// the number at the distance as it is written (whole cm, as setMast): "60 cm" always shows what the closing page says for 60 cm
+const shown = d => Math.round(d / 10) * 10;
+function aria(el, d) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', T.aria(T.cm(d), T.pc(O.noseGrowth(head(), shown(d))))); }
 
 // 2 ---------------------------------------------------------------- why
 STEP.why = stage => {
@@ -272,7 +274,7 @@ STEP.studio = stage => {
   p.ph.addEventListener('pointerdown', e => { a = [e.clientX, e.clientY, st.az, st.el]; p.ph.setPointerCapture(e.pointerId); e.preventDefault(); }); p.ph.addEventListener('pointermove', e => { if (!a) return; st.az = Math.max(-75, Math.min(75, a[2] + (e.clientX - a[0]) * .3)); st.el = Math.max(-40, Math.min(50, a[3] - (e.clientY - a[1]) * .25)); refresh(); }); for (const n of ['pointerup', 'pointercancel']) p.ph.addEventListener(n, () => { if (a) { a = null; hash(); } });
   p.ph.tabIndex = 0; p.ph.addEventListener('keydown', e => { const k = { ArrowLeft: ['az', -3], ArrowRight: ['az', 3], ArrowUp: ['el', 3], ArrowDown: ['el', -3] }[e.key]; if (k) { st[k[0]] = Math.max(k[0] === 'az' ? -75 : -40, Math.min(k[0] === 'az' ? 75 : 50, st[k[0]] + k[1])); refresh(); e.preventDefault(); } });
   say({ h: T.studio.h, d: T.studio.do }); $('acts').replaceChildren(btn('next', T.studio.save, () => { const W = 1600, H = 2000; track('save_image', { step: 'studio' }, ['studio']); dl(poster(gl, head(), T, { single: true, W, H, cam, d: st.sd, look: LOOK(), dark: dark(), lift: lift(st.head), lang, growth: O.noseGrowth }), 'portrait'); kick(); }), btn('lnk', T.end.link, () => copy(url('studio'))), btn('lnk', T.studio.reset, () => { st.az = st.el = 0; st.sd = 500; refresh(); hash(); }));
-  return { layout(W, H) { p.layout(W, H); const b = p.box; sit.place(b, phone()); }, refresh() { p.setMast(st.sd); meter(Math.abs(st.az) < 12 && Math.abs(st.el) < 12 ? T.pc(O.noseGrowth(head(), st.sd)) : null, T.s1.cap(T.whose[st.head])); const s = T.studio.say(st.el); after(`<p>${s}</p>`, [...$('acts').children]); aria(p.ph, st.sd); } };
+  return { layout(W, H) { p.layout(W, H); const b = p.box; sit.place(b, phone()); }, refresh() { p.setMast(st.sd); meter(Math.abs(st.az) < 12 && Math.abs(st.el) < 12 ? T.pc(O.noseGrowth(head(), shown(st.sd))) : null, T.s1.cap(T.whose[st.head])); const s = T.studio.say(st.el); after(`<p>${s}</p>`, [...$('acts').children]); aria(p.ph, st.sd); } };
 };
 
 // ---------- url, language, light, toast
