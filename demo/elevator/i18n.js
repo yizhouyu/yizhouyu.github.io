@@ -124,7 +124,7 @@ const en = {
  a6: "Right. Stay in.",
  
  
- q7: "Now make it fall.", fSlow: "slow motion", fDown: "fell {d}", fUp: "rose {d}", fHit: "hit the pit after {d}", fHitUp: "hit the roof after {d}", orbitTip: "Drag the empty space beside it to look around.", q7g: { cables: "Cut the cables and make it fall.", up: "Make it fall up.", nocable: "Make it fall without cutting a cable." }, s7n: "{n} cables left. Keep cutting.", s7n1: "1 cable left. Keep cutting.",
+ q7: "Now make it fall.", fSlow: "slow motion", fDown: "fell {d}", fUp: "rose {d}", fHit: "hit the pit after {d}", fHitBuf: "hit the cushion after {d}", fHitUp: "hit the roof after {d}", orbitTip: "Drag the empty space beside it to look around.", q7g: { cables: "Cut the cables and make it fall.", up: "Make it fall up.", nocable: "Make it fall without cutting a cable." }, s7n: "{n} cables left. Keep cutting.", s7n1: "1 cable left. Keep cutting.",
  q7free: "Break what you like.",
  snapped: "{n} torn off",
  eBuf: "The cushion can take about {b}. This one came at {l}.",
@@ -258,7 +258,7 @@ const zh = {
  a6: "对，待在里面。",
  
  
- q7: "想办法​让它掉下去。", fSlow: "慢放", fDown: "已掉 {d}", fUp: "已升 {d}", fHit: "掉了 {d} 后撞上井底", fHitUp: "升了 {d} 后撞上屋顶", orbitTip: "拖动旁边的空白处，可以转着看。", q7g: { cables: "剪钢缆，​让它掉下去。", up: "让它​往上掉。", nocable: "不剪钢缆，​让它掉下去。" }, s7n: "还剩 {n} 根钢缆，接着剪。", s7n1: "还剩 1 根钢缆，接着剪。",
+ q7: "想办法​让它掉下去。", fSlow: "慢放", fDown: "已掉 {d}", fUp: "已升 {d}", fHit: "掉了 {d} 后撞上井底", fHitBuf: "掉了 {d} 后撞上缓冲器", fHitUp: "升了 {d} 后撞上屋顶", orbitTip: "拖动旁边的空白处，可以转着看。", q7g: { cables: "剪钢缆，​让它掉下去。", up: "让它​往上掉。", nocable: "不剪钢缆，​让它掉下去。" }, s7n: "还剩 {n} 根钢缆，接着剪。", s7n1: "还剩 1 根钢缆，接着剪。",
  q7free: "想拆什么，​就拆什么。",
  snapped: "扯断 {n} 根",
  eBuf: "缓冲器最多接得住 {b} 左右，它来的时候是 {l}。",
