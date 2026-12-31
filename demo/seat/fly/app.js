@@ -1,13 +1,13 @@
 // The interactive version of one airport (/demo/seat/<slug>/fly/): three chapters and a card. The airport is a parameter
 // (<body data-ap="sfo">); its world, real tracks and numbers come from fly/<ap>/ (built by airports/fly_ground.py and fly_scene.py).
 // New York keeps its own five-step page at /demo/seat/ (app.js); both share gl.js and cabin.js.
-import { World, seatCamera, project, light, V } from '../gl.js?v=251726a0';
-import { Cabin } from '../cabin.js?v=251726a0';
-import * as E from './eng.js?v=251726a0';
-import { landmarkMesh } from './lm.js?v=251726a0';
-import { Wall } from './wall.js?v=251726a0';
-import { T, fmt } from './i18n.js?v=251726a0';
-import { PORTS } from './ports.js?v=251726a0';
+import { World, seatCamera, project, light, V } from '../gl.js?v=8a89c1a8';
+import { Cabin } from '../cabin.js?v=8a89c1a8';
+import * as E from './eng.js?v=8a89c1a8';
+import { landmarkMesh } from './lm.js?v=8a89c1a8';
+import { Wall } from './wall.js?v=8a89c1a8';
+import { T, fmt } from './i18n.js?v=8a89c1a8';
+import { PORTS } from './ports.js?v=8a89c1a8';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -47,7 +47,7 @@ function layout() {
   const a = $('aisle'); if (ph) { const ft = f.getBoundingClientRect().top || Hd - 120, mid = (plB + ft) / 2; a.style.left = Wd / 2 + 'px'; a.style.top = mid + 'px'; S.band = [plB + 4, Math.max(plB + 20, ft - 6)]; } else { a.style.left = Wd / 2 + 'px'; a.style.top = R.L.cy + 'px'; S.band = null; }
   S.ringW = ph ? clamp((S.band[1] - S.band[0]) - 30 - ($('goals')?.offsetHeight || 0) - ($('sw') && !$('sw').hidden ? 48 : 0), 96, 190) : Math.round(clamp(gap - wd * .18, 170, 270));
   const q = $('tool'); if (card) { if (ph) q.style.cssText = `left:0;right:0;top:${plB + 8}px;bottom:0;padding:0 20px 24px`; else { const x = R.R.cx + R.R.w / 2 + Math.max(44, Wd * .045); q.style.cssText = `left:${x}px;right:${Math.max(32, Wd * .04)}px;top:${top + 16}px;bottom:16px`; } }
-  const ring = document.querySelector('#aisle svg'); if (ring) { ring.setAttribute('width', S.ringW); ring.setAttribute('height', S.ringW); }
+  const ring = document.querySelector('#aisle svg'); if (ring) { ring.setAttribute('width', S.ringW); ring.setAttribute('height', S.ringW); ringNames(); }
 }
 function resize() { layout(); dpr = Math.min(devicePixelRatio || 1, 2) * scale; cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -104,7 +104,7 @@ function mapView() {
   const sc = S.sc, L = rect.L, ph = phone(); let px, py, s, clip, corner, cx = sc.mapc[0], cy = sc.mapc[1];
   if (S.ch === 2) { cx = sc.airport[0] / 1000; cy = sc.airport[1] / 1000; }
   if (S.ch === 4) { if (ph) { clip = [0, 0, 0, 0]; px = py = 0; s = 1; corner = []; } else { const y = L.cy + L.h / 2 + 58, x1 = rect.R.cx + rect.R.w / 2 + 20; clip = [0, y, x1, Hd - y]; px = (L.cx + rect.R.cx) / 2; py = y + (Hd - y) / 2; s = Math.min((Hd - y) / (sc.span * .8), x1 / sc.span / 1.1); corner = [[px, Hd - 18]]; } }
-  else if (ph) { const [y, y1] = S.band; clip = [0, y, Wd, Math.max(0, y1 - y)]; px = Wd / 2; py = (y + y1) / 2; s = Math.min(Wd / sc.span * .9, (y1 - y) / (sc.span * .62)); if (S.ch === 2) s = S.ringW / 2 / 16; corner = []; }
+  else if (ph) { const y = S.band[0], ft = S.ch === 2 ? S.band[1] : Math.min(S.band[1], ...[...document.querySelectorAll('#say,#go button,#bar.on')].filter(e => e.innerText?.trim() || e.id === 'bar').map(e => e.getBoundingClientRect()).filter(r => r.height > 2 && r.top > y).map(r => r.top - 14)), y1 = Math.max(y, ft); clip = [0, y, Wd, Math.max(0, y1 - y)]; px = Wd / 2; py = (y + y1) / 2; s = Math.min(Wd / sc.span * .9, (y1 - y) / (sc.span * .62)); if (S.ch === 2) s = S.ringW / 2 / 16; else { const city = sc.names.find(n => n[3] === 'city'); if (city) { const a = sc.airport[1] / 1000, c = city[2] / 1000; s = Math.min(s, Math.max(1, y1 - y - 64) / Math.max(1, Math.abs(c - a))); cy = (a + c) / 2; py = (y + y1) / 2 + 6; } } corner = []; }
   else { clip = [0, 0, Wd, Hd]; px = Wd / 2; py = L.cy; const free = (S.gap || 300) - L.w * .2; s = S.ch === 2 ? S.ringW / 2 / 16 : clamp(free / sc.span, 5, 16); corner = [[Wd / 2, L.cy + L.h / 2 + 2], [Wd / 2, L.cy - L.h / 2 - 8]]; }
   return { px, py, s, x: cx, y: cy, clip, corner };
 }
@@ -172,7 +172,23 @@ function ring() {
   let d = false; sv.addEventListener('pointerdown', e => { d = true; sv.setPointerCapture(e.pointerId); set(e); }); sv.addEventListener('pointermove', e => d && set(e)); for (const n of ['pointerup', 'pointercancel']) sv.addEventListener(n, e => { if (d) set(e, true); d = false; });
   sv.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!k) return; e.preventDefault(); const ids = [...S.sc.from].sort((a, b) => midOf(a.id) - midOf(b.id)).map(g => g.id), i = ids.indexOf(S.from); setFrom(ids[(i + k + ids.length) % ids.length]); knob(); });
 }
-function knob(deg) { const a = deg ?? midOf(S.from), g = $('kn'); if (!g) return; g.setAttribute('transform', `rotate(${a}) translate(0 -104) rotate(180)`); for (const e of document.querySelectorAll('#aisle [data-g]')) e.classList.toggle('on', e.dataset.g === S.from); const sv = g.ownerSVGElement; sv.setAttribute('aria-valuetext', w().from[S.from]); }
+// the names round the ring keep 13 px on screen whatever the ring's size; when they do not all fit, only the chosen one shows, inside the ring
+const NAMEPX = 13, px2u = () => 264 / (S.ringW || 264);
+function ringNames() {
+  const sv = document.querySelector('#aisle svg.dial.from'); if (!sv) return; const u = px2u(); sv.classList.remove('only');
+  for (const e of sv.querySelectorAll('.gl')) e.style.fontSize = NAMEPX * u + 'px';
+  const R = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right + 4 && a.right + 4 > b.left && a.top < b.bottom + 3 && a.bottom + 3 > b.top, L = [...sv.querySelectorAll('.gl')].map(R);
+  const other = [...document.querySelectorAll('#goals span, #sw:not([hidden]) button, #pL > *, #pR > *, #h, #p, #say, #go button')].map(R).filter(r => r.width > 1 && r.height > 1);
+  const fits = L.every((r, i) => r.left >= 6 && r.right <= Wd - 6 && !L.some((q, j) => j !== i && hit(r, q)) && !other.some(q => hit(r, q)));
+  if (!fits) sv.classList.add('only'); centreName();
+}
+function centreName() {
+  const sv = document.querySelector('#aisle svg.dial.from'); if (!sv) return; let t = sv.querySelector('.rn'); if (!sv.classList.contains('only')) { t?.remove(); return; }
+  if (!t) { t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'rn'); sv.querySelector('.apt').after(t); }
+  const u = px2u(), name = w().from[S.from] || '', fs = NAMEPX * u; t.style.fontSize = fs + 'px'; t.textContent = name; t.setAttribute('x', 0); t.setAttribute('y', 34);
+  const room = 2 * Math.sqrt(104 * 104 - 46 * 46) - 24; if (t.getComputedTextLength() > room) { const sp = [...name].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0).sort((x, y) => Math.abs(x - name.length / 2) - Math.abs(y - name.length / 2))[0], m = /^(.+?[,、，])\s*(.+)$/.exec(name) || (sp ? [null, name.slice(0, sp), name.slice(sp + 1)] : [null, name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))]); t.textContent = ''; [m[1], m[2]].forEach((x, i) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('x', 0); s.setAttribute('y', 26 + i * fs * 1.15); s.textContent = x; t.append(s); }); }
+}
+function knob(deg) { const a = deg ?? midOf(S.from), g = $('kn'); if (!g) return; g.setAttribute('transform', `rotate(${a}) translate(0 -104) rotate(180)`); for (const e of document.querySelectorAll('#aisle [data-g]')) e.classList.toggle('on', e.dataset.g === S.from); const sv = g.ownerSVGElement; sv.setAttribute('aria-valuetext', w().from[S.from]); centreName(); }
 // a place where both sides happen often: the majority side flies first; two small buttons swap to the other real flight, and a goal counts only for the side actually watched
 const goalSide = q => /^([LR])/.exec(q.test)[1];
 function setFrom(g, init) {

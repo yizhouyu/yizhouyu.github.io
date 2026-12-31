@@ -1,7 +1,7 @@
 // The world outside: New York as seen from an airliner window. Raw WebGL2.
 // World frame: metres, x east, y north, z up, azimuthal-equidistant around 40.72 N 73.98 W.
-import earcut from './vendor/earcut.js?v=251726a0';
-import { landmarkMesh, RUNWAYS } from './models.js?v=251726a0';
+import earcut from './vendor/earcut.js?v=8a89c1a8';
+import { landmarkMesh, RUNWAYS } from './models.js?v=8a89c1a8';
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;

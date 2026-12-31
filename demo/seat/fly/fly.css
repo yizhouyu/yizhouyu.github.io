@@ -54,4 +54,4 @@ body.ch4 .credit{display:block}
 #aisle .sw button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:none}
 @media (max-width:759px){body[data-ap].ch2 #aisle .goals{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:14px}body[data-ap] #aisle .sw button{min-height:36px}}
 @media (max-width:759px){body[data-ap].ch2 #aisle{width:calc(100vw - 32px)}body[data-ap].ch2 #aisle svg{margin:0 auto}}
-@media (max-width:759px){#aisle .dial.from .gl{font-size:21px}}
+.dial.from .rn{fill:var(--ink);font-weight:500;text-anchor:middle;dominant-baseline:central}.dial.from.only .gl{display:none}
