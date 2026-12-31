@@ -19,7 +19,7 @@ float win(vec3 p,vec3 R,vec3 C,vec3 U,vec3 W,float soft){vec3 n=normalize(cross(
 `;
 const LENS = `
  if(lens>0.){vec3 q=lp.xyz/lp.w*.5+.5;float s=0.;if(lp.w>0.&&all(greaterThan(q.xy,vec2(0)))&&all(lessThan(q.xy,vec2(1)))){for(int i=0;i<9;i++){vec2 d=vec2(float(i%3)-1.,float(i/3)-1.)/1024.;s+=texture(ts,vec3(q.xy+d,q.z-.0006));}s/=9.;}
-  vec3 dl=normalize(eye-wp);float fc=dot(N0,dl);s*=smoothstep(-.06,.02,fc);s*=smoothstep(-262.,-250.,wp.y);vec3 seen=c*.34+acc*(.30+.62*max(dot(N,dl),0.))*s;vec3 not_=vec3(dot(c,vec3(.3,.6,.1)))*.42;c=mix(c,mix(not_,seen,s),lens);}
+  vec3 dl=normalize(eye-wp);float fc=dot(N0,dl);s*=smoothstep(-.06,.02,fc);vec3 seen=c*.34+acc*(.30+.62*max(dot(N,dl),0.))*s;vec3 not_=vec3(dot(c,vec3(.3,.6,.1)))*.42;c=mix(c,mix(not_,seen,s),lens);}
 `;
 // the same "what the lens sees" colouring for what is not skin (hat, collar, strands, fur): the lens's depth map holds the skin, so a
 // surface in front of it is seen; N is the surface normal (useN 0: a strand, no normal)
@@ -27,7 +27,7 @@ const LENSF = `
 uniform highp sampler2DShadow ts;uniform mat4 lvp;
 vec3 lensSeen(vec3 c,vec3 wp,vec3 N,float useN){vec4 lp=lvp*vec4(wp,1.);vec3 q=lp.xyz/lp.w*.5+.5;float s=0.;
  if(lp.w>0.&&all(greaterThan(q.xy,vec2(0)))&&all(lessThan(q.xy,vec2(1)))){for(int i=0;i<9;i++){vec2 d=vec2(float(i%3)-1.,float(i/3)-1.)/1024.;s+=texture(ts,vec3(q.xy+d,q.z-.0012));}s/=9.;}
- vec3 dl=normalize(eye-wp);float fc=mix(1.,dot(N,dl),useN);s*=smoothstep(-.06,.02,fc);s*=smoothstep(-262.,-250.,wp.y);
+ vec3 dl=normalize(eye-wp);float fc=mix(1.,dot(N,dl),useN);s*=smoothstep(-.06,.02,fc);
  vec3 seen=c*.34+acc*(.30+.62*mix(.7,max(dot(N,dl),0.),useN))*s;vec3 not_=vec3(dot(c,vec3(.3,.6,.1)))*.42;return mix(c,mix(not_,seen,s),lens);}
 `;
 const SKIN_VS = `#version 300 es
@@ -39,7 +39,7 @@ void main(){vec3 q=lo+p*(hi-lo);vec4 w=model*vec4(q,1.);wp=w.xyz;op=q;on=n.xyz;v
  vec3 tw=pow(abs(normalize(n.xyz)),vec3(4.));tw/=tw.x+tw.y+tw.z;vec4 d2=tri(q*1.618+3.1,tw,1./23.);vd=vec4(d2.xy,d2.a,tri(q,tw,1./45.).a);}`;
 const SKIN_FS = `#version 300 es
 precision highp float;in vec3 wp,op,on;in vec4 vk,vf,vr,vm,vx,lp,vu,vd;out vec4 o;
-uniform sampler2D tp,tsk;uniform vec3 skt,shirtC;uniform vec4 ls;uniform float hcap,neck,stx;uniform highp sampler2DShadow ts;uniform mat4 model;uniform vec3 eye,keyC,fillC,rimC,acc,ink,viewDir,kc,ku,kw,tint;uniform float expo,grain,ghost,ortho,lens,tr,detail,fadeY;
+uniform sampler2D tp,tsk;uniform vec3 skt,shirtC;uniform vec4 ls;uniform float hcap,neck,stx;uniform highp sampler2DShadow ts;uniform mat4 model;uniform vec3 eye,keyC,fillC,rimC,acc,ink,viewDir,kc,ku,kw,tint;uniform float expo,grain,ghost,ortho,lens,tr,detail,fadeY,armF;
 ${COMMON}
 vec4 tri(vec3 p,vec3 w,float s){return texture(tp,p.zy*s)*w.x+texture(tp,p.xz*s)*w.y+texture(tp,p.xy*s)*w.z;}
 void main(){
@@ -87,8 +87,9 @@ void main(){
   c=mix(c,ch,hv);}
  ${LENS}
  c=tone(c,expo);c=mix(c,ink,ghost);c+=(h12(gl_FragCoord.xy+tr)-.5)*grain;
- // the bust's lowest 7 cm fade into the backdrop, as in an old studio portrait: no cut edge, from any height (premultiplied: the page shows through)
- float fa=smoothstep(fadeY,fadeY+68.,op.y);o=vec4(c*fa,fa);}`;
+ // the bust's lowest 11 cm (with the gap under the arms) and the ends of the upper arms fade into the backdrop, as in an old studio portrait: no cut edge, from any height
+ // (premultiplied: the page shows through)
+ float fa=smoothstep(fadeY,fadeY+110.,op.y)*(1.-armF*smoothstep(-95.,-150.,op.y)*smoothstep(138.,188.,abs(op.x))*step(-1e3,fadeY));o=vec4(c*fa,fa);}`;
 
 const EYE_VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 p;uniform mat4 vp,model,lvp;uniform mat3 gaze;out vec3 lq,wp,hn;out vec4 lp;
@@ -235,7 +236,7 @@ function strandMesh(st, bin) {
 
 const FUR_VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec4 au;layout(location=2)in vec4 n;layout(location=3)in vec4 ak;layout(location=4)in vec4 af;layout(location=5)in vec4 ar;layout(location=6)in vec4 am;layout(location=7)in vec4 ax;
-uniform mat4 vp,model;uniform vec3 lo,hi,eye,keyC,fillC,rimC,viewDir,kc;uniform float k,flen,ortho,fch,fden;uniform vec3 fcol;out vec3 op,cb,bt,dif,spc;out float L,dn,ef,sv;
+uniform mat4 vp,model;uniform vec3 lo,hi,eye,keyC,fillC,rimC,viewDir,kc;uniform float k,flen,ortho,fch,fden,fcurl;uniform vec3 fcol;out vec3 op,cb,bt,dif,spc;out float L,dn,ef,sv;
 void main(){vec3 q=lo+p*(hi-lo);vec3 nn=normalize(n.xyz);float cv=ax.a;
  // a short cut thins out over the last centimetre: fewer hairs (density squared), a little shorter, fainter
  L=mix(ax.g,.45+.55*smoothstep(.05,.7,cv),fch)*flen;dn=mix(1.,min(1.,pow(cv,1.6)*fden*1.75),fch);ef=mix(step(.3,L),smoothstep(.0,.45,cv),fch);
@@ -243,7 +244,7 @@ void main(){vec3 q=lo+p*(hi-lo);vec3 nn=normalize(n.xyz);float cv=ax.a;
  {vec3 w0=(model*vec4(q,1.)).xyz;vec3 V0=ortho>.5?viewDir:normalize(eye-w0);float gz=1.-abs(dot(normalize(mat3(model)*nn),V0));L*=1.+(1.-fch)*.45*gz*gz;}   // the cat's outline: hairs seen side on stand a little farther out
  // combed: away from the nose on the head, downward on the neck and chest
  vec3 c=normalize(q-vec3(0.,-14.,30.))+vec3(0.,-1.4,0.)*smoothstep(-20.,-60.,q.y)+vec3(0.,-.5,0.);c=c-nn*dot(c,nn);c=length(c)>1e-4?normalize(c):vec3(0,-1,0);
- vec3 s=q+nn*L*k+c*L*k*k*.55;op=q;cb=c;bt=normalize(cross(nn,c));vec4 w=model*vec4(s,1.);gl_Position=vp*w;
+ vec3 s=q+nn*L*k+c*L*k*k*.55*(1.-.85*fcurl);op=q;cb=c;bt=normalize(cross(nn,c));vec4 w=model*vec4(s,1.);gl_Position=vp*w;
  // the light, per vertex and shell (it changes slowly over the fur): what the albedo is multiplied by, and the sheen added
  vec3 Ek=ak.rgb*ak.rgb,Ef=af.rgb*af.rgb,Er=ar.rgb*ar.rgb;vec3 N=normalize(mat3(model)*nn);vec3 T=normalize(mat3(model)*normalize(nn*.6+c*(.4+k)));
  vec3 V=ortho>.5?viewDir:normalize(eye-w.xyz);vec3 Lk=normalize(kc-w.xyz);float TL=dot(T,Lk);vec3 H=normalize(Lk+V);float TH=dot(T,H);
@@ -252,21 +253,25 @@ void main(){vec3 q=lo+p*(hi-lo);vec3 nn=normalize(n.xyz);float cv=ax.a;
  spc=keyC*smoothstep(.02,.5,Ek.b)*pow(sqrt(max(0.,1.-TH*TH)),60.)*.06*k;}`;
 const FUR_FS = `#version 300 es
 precision highp float;in vec3 op,cb,bt,dif,spc;in float L,dn,ef,sv;out vec4 o;
-uniform mat4 model;uniform sampler2D tf;uniform vec3 ink,eye;uniform float expo,grain,ghost,tr,k,lens,ftile,acmp,tsat;uniform vec3 acc;
+uniform mat4 model;uniform sampler2D tf;uniform vec3 ink,eye;uniform float expo,grain,ghost,tr,k,lens,ftile,acmp,tsat,fcurl;uniform vec4 cA,cB;uniform vec3 acc;
 ${COMMON}
 ${LENSF}
 void main(){
  // the hairs: tufts (6 mm tile) and single hairs (2 mm tile), in the fur's own frame, stretched along the way it is combed (hairs that
  // flow, not noise); a hair is there while its own height is above this shell. Blended, not discarded (cheaper on tiled phone GPUs)
- vec3 q=op-cb*k*L*.9;vec2 pq=vec2(dot(q,bt),dot(q,cb)*.33);vec4 a=texture(tf,pq/(6.*ftile)),b=texture(tf,pq/(2.1*ftile)+.37);
+ // (tight curls, fcurl 1: round tufts, no combed lean)
+ vec3 q=op-cb*k*L*.9*(1.-fcurl);vec2 pq=vec2(dot(q,bt),dot(q,cb)*mix(.33,1.,fcurl));vec4 a=texture(tf,pq/(6.*ftile)),b=texture(tf,pq/(2.1*ftile)+.37);
  // which hairs grow where it thins: a random number per small cell (the texture's tone channel is averaged away by the mip levels,
  // which made the thinning a hard line)
  float r1=h12(floor(pq*1.4/ftile)),r2=h12(floor(pq*3.6/ftile)+17.);
- float hgt=max(a.r*(.65+.35*a.g)*step(r1,dn),b.r*(.7+.3*b.g)*.92*step(r2,dn));float al=smoothstep(k*.98,k*.98+.05,hgt)*ef*mix(1.,.5,step(ftile,.99));if(acmp>1.001)al=1.-pow(1.-min(al,.995),acmp);   // (acmp > 1: fewer shells standing in for more)
+ float hgt=max(a.r*(.65+.35*a.g)*step(r1,dn),b.r*(.7+.3*b.g)*.92*step(r2,dn));float al=smoothstep(k*.98,k*.98+.05,hgt);
+ // too small for single hairs (the fine layer's mip level above ~1): the share of the area its hairs cover at this height instead
+ float lam=log2(max(length(dFdx(pq)),length(dFdy(pq)))*256./(2.1*ftile));if(lam>.6&&acmp>1.001){float pA=clamp(((cA.x*k+cA.y)*k+cA.z)*k+cA.w,0.,1.),pB=clamp(((cB.x*k+cB.y)*k+cB.z)*k+cB.w,0.,1.);al=mix(al,1.-(1.-pA*dn)*(1.-pB*dn),smoothstep(.6,2.,lam));}
+ al*=ef*mix(1.,.5,step(ftile,.99));if(acmp>1.001)al=1.-pow(1.-min(al,.995),acmp*(1.+.6*smoothstep(1.5,3.,lam)));   // (acmp > 1: fewer shells standing in for more)
  if(al<.004){o=vec4(0);return;}   // (a buzz cut's hairs are half see-through: the scalp shows)
  vec3 c=dif*(.80+.4*a.b)+spc;
  if(sv>.02&&sv<.98){float rq=h12(floor(pq*1.1)+5.3)*.7+r1*.3;c*=mix(1.,.42,step(rq,sv))/(1.-sv*.58);}   // dark or light hair, not a blend
- if(tsat<.999)c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,tsat)*mix(.9,1.,tsat);   // the cat in the side diagram: as grey-brown as in the photo (its lights are warmer)
+ if(tsat<.999)c*=tsat;   // the cat in a small view: its dense fur as dark as the coat it covers (the lower shells' shade is missing)
  if(lens>0.)c=lensSeen(c,(model*vec4(op,1.)).xyz,normalize(mat3(model)*cross(cb,bt)),1.);   // (the root's place and normal: bt = normal x comb)
  c=tone(c,expo);c=mix(c,ink,ghost);c+=(h12(gl_FragCoord.xy+tr)-.5)*grain;o=vec4(c*al,al);}`;
 /** fur: round tufts and single hairs, r = height profile (1 at the centre of a hair), g = its length, b = its tone */
@@ -276,7 +281,10 @@ function furTexture() {
   for (let i = 0; i < 2600; i++) { const cx = r() * N, cy = r() * N, rad = 2.2 + 3.5 * r() ** 2, len = .55 + .45 * r(), tn = r();
     for (let y = Math.floor(cy - rad - 1); y <= cy + rad + 1; y++) for (let x = Math.floor(cx - rad - 1); x <= cx + rad + 1; x++) { const d = Math.hypot(x - cx, y - cy) / rad; if (d >= 1) continue; const j = ((y + N) % N) * N + ((x + N) % N), v = (1 - d * d) * len; if (v > H[j]) { H[j] = v; G[j] = len; B[j] = tn; } } }
   for (let j = 0; j < N * N; j++) { out[j * 4] = H[j] * 255; out[j * 4 + 1] = G[j] * 255; out[j * 4 + 2] = B[j] * 255; out[j * 4 + 3] = 255; }
-  return out;
+  // how much of the area the hairs of each layer cover above a height t (17 steps 0..1): what a shell shows when the picture is too small
+  // for single hairs (the texture's coarse mip levels average them away, and the scalp would show through)
+  const cov = (a, b) => Array.from({ length: 17 }, (_, i) => { const t = i / 16 * .98; let n = 0; for (let j = 0; j < N * N; j++) if (Math.round(H[j] * 255) / 255 * (a + b * Math.round(G[j] * 255) / 255) > t) n++; return n / (N * N); });
+  out.cA = cov(.65, .35); out.cB = cov(.7 * .92, .3 * .92); return out;
 }
 
 /** pores, fine lines and blotches on a 256 x 256 tile that repeats: rg = slope, b = cavity, a = blotch */
@@ -324,7 +332,7 @@ export function installReal(GL) {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
     const an = g.getExtension('EXT_texture_filter_anisotropic'); if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     this.eyes_ = {}; this.furP = this.prog(FUR_VS, FUR_FS);
-    const f = this.furTex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, f); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, 256, 256, 0, g.RGBA, g.UNSIGNED_BYTE, furTexture()); g.generateMipmap(g.TEXTURE_2D);
+    const f = this.furTex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, f); const ft = furTexture(); this.furCov = [cubic(ft.cA), cubic(ft.cB)]; g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, 256, 256, 0, g.RGBA, g.UNSIGNED_BYTE, ft); g.generateMipmap(g.TEXTURE_2D);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT); if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   };
   P.eyeMesh = function (RL) {
@@ -382,8 +390,12 @@ export function installReal(GL) {
     const set = u => { g.uniformMatrix4fv(u.vp, false, v.vp); g.uniformMatrix4fv(u.model, false, model); g.uniformMatrix4fv(u.lvp, false, lvp || ident()); g.uniform3fv(u.eye, v.lens ? v.lens.pos : v.eye); g.uniform1f(u.ortho, v.ortho ? 1 : 0); g.uniform3fv(u.viewDir, v.viewDir || [0, 0, 1]);
       g.uniform3fv(u.keyC, L.key); g.uniform3fv(u.fillC, L.fill); g.uniform3fv(u.rimC, L.rim); g.uniform1f(u.grain, L.grain); g.uniform1f(u.tr, 0); g.uniform1f(u.expo, L.expo * (it.expo || 1)); g.uniform1f(u.ghost, it.ghost || 0); g.uniform3fv(u.ink, it.ink || [0, 0, 0]);
       g.uniform1f(u.lens, v.lens ? v.lens.amount : 0); g.uniform3fv(u.acc, v.lens ? v.lens.acc : [0, 0, 0]); g.uniform1i(u.ts, 2); g.uniform3fv(u.kc, KEY.c); g.uniform3fv(u.ku, KEY.u); g.uniform3fv(u.kw, KEY.w); };
-    set(u); g.uniform3fv(u.lo, h.lo); g.uniform3fv(u.hi, h.hi); g.uniform1i(u.tp, 3); g.uniform1f(u.detail, h.fur ? 0 : v.detail ?? 1); g.uniform3fv(u.tint, h.tint || [1, 1, 1]); g.uniform1i(u.tsk, 6); g.uniform4fv(u.ls, h.ls); g.uniform1f(u.hcap, h.fur ? 0 : h.buzz ? h.buzz.hcap ?? 0 : 1); g.uniform1f(u.neck, h.shirt ? 1 : 0); const fade = !h.fur && footSeen(mul(v.vp, model), h.lo[1] + 68); g.uniform1f(u.fadeY, fade ? h.lo[1] + .5 : -1e4); g.uniform1f(u.stx, h.buzz ? h.buzz.stx ?? 1 : 0); g.uniform3fv(u.shirtC, h.shirt || [0, 0, 0]); g.uniform3fv(u.skt, h.skt || [1, 1, 1]); g.activeTexture(g.TEXTURE6); g.bindTexture(g.TEXTURE_2D, h.skinTex || this.poreTex);
-    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.poreTex); g.bindVertexArray(h.vao); const sk = this.skip || ''; if (!sk.includes('s')) { if (fade) { g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); } g.drawElements(g.TRIANGLES, h.t * 3, g.UNSIGNED_INT, 0); g.disable(g.BLEND); }   // (blended only while the bust's faded foot is in the picture)
+    set(u); g.uniform3fv(u.lo, h.lo); g.uniform3fv(u.hi, h.hi); g.uniform1i(u.tp, 3); g.uniform1f(u.detail, h.fur ? 0 : v.detail ?? 1); g.uniform3fv(u.tint, h.tint || [1, 1, 1]); g.uniform1i(u.tsk, 6); g.uniform4fv(u.ls, h.ls); g.uniform1f(u.hcap, h.fur ? 0 : h.buzz ? h.buzz.hcap ?? 0 : 1); g.uniform1f(u.neck, h.shirt ? 1 : 0); const fade = !h.fur; g.uniform1f(u.fadeY, fade ? h.lo[1] + .5 : -1e4);
+    { // the arm ends fade only for a camera in front; seen from the side they are a bust's rounded shoulders
+      const ax = [model[0], model[1], model[2]], la = Math.hypot(...ax), c = [model[12], model[13], model[14]], e = v.lens ? v.lens.pos : v.eye;
+      const d = v.ortho ? v.viewDir || [0, 0, 1] : [e[0] - c[0], e[1] - c[1], e[2] - c[2]], ld = Math.hypot(...d) || 1, sx = Math.abs(ax[0] * d[0] + ax[1] * d[1] + ax[2] * d[2]) / la / ld;
+      g.uniform1f(u.armF, 1 - Math.min(1, Math.max(0, (sx - .3) / .3))); } g.uniform1f(u.stx, h.buzz ? h.buzz.stx ?? 1 : 0); g.uniform3fv(u.shirtC, h.shirt || [0, 0, 0]); g.uniform3fv(u.skt, h.skt || [1, 1, 1]); g.activeTexture(g.TEXTURE6); g.bindTexture(g.TEXTURE_2D, h.skinTex || this.poreTex);
+    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.poreTex); g.bindVertexArray(h.vao); const sk = this.skip || ''; if (!sk.includes('s')) { const t0 = fade ? h.tf ?? 0 : h.t; if (t0) g.drawElements(g.TRIANGLES, t0 * 3, g.UNSIGNED_INT, 0); if (t0 < h.t) { g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.drawElements(g.TRIANGLES, (h.t - t0) * 3, g.UNSIGNED_INT, t0 * 12); g.disable(g.BLEND); } }   // (only the triangles that can fade are blended: pack.py puts them last, so this costs next to nothing)
     // what is worn and hair cards first: opaque, they hide the shells under them (a hat over the hair)
     if (h.cvao && v.hair !== false && !sk.includes('c')) {   // hair cards: both sides, alpha to coverage, depth written
       const Cu = this.cardP.u; g.useProgram(this.cardP.p); set(Cu); g.uniform3fv(Cu.lo, h.cards.lo); g.uniform3fv(Cu.hi, h.cards.hi); g.uniform3fv(Cu.hcol, h.cards.col); g.uniform3fv(Cu.collarC, h.cards.collar || [.3, .3, .3]); g.uniform1f(Cu.uvs, h.cards.uvs || 1); g.uniform1i(Cu.th, 7);
@@ -398,7 +410,7 @@ export function installReal(GL) {
     }
     if ((h.fur || h.buzz) && !sk.includes('u')) { // fur: the same mesh drawn again as shells, each a little farther out, the hairs thinning toward their tips
       const F = this.furP.u; g.useProgram(this.furP.p); set(F); g.uniform3fv(F.lo, h.lo); g.uniform3fv(F.hi, h.hi); g.uniform1i(F.tf, 5); g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.furTex);
-      g.uniform1f(F.flen, h.fur || h.buzz.len); g.uniform1f(F.fch, h.fur ? 0 : 1); g.uniform3fv(F.fcol, h.fur ? [0, 0, 0] : h.buzz.col); g.uniform1f(F.ftile, h.fur ? 1 : .45); g.uniform1f(F.fden, h.buzz ? h.buzz.den ?? .62 : 1); const N0 = v.furN ?? this.furN ?? [h.fur ? [6, 5, 4] : [7, 5, 4]][0][Math.min(2, this.hairTier || 0)], N = tiny ? 2 : N0; g.uniform1f(F.acmp, N0 / N); g.uniform1f(F.tsat, tiny && h.fur ? .6 : 1);   // slow devices: fewer shells
+      g.uniform1f(F.flen, h.fur || h.buzz.len); g.uniform1f(F.fch, h.fur ? 0 : 1); g.uniform3fv(F.fcol, h.fur ? [0, 0, 0] : h.buzz.col); g.uniform1f(F.ftile, h.fur ? 1 : h.buzz.curl ? .34 : .45); g.uniform1f(F.fden, h.buzz ? h.buzz.den ?? .62 : 1); g.uniform1f(F.fcurl, h.buzz?.curl || 0); g.uniform4fv(F.cA, this.furCov[0]); g.uniform4fv(F.cB, this.furCov[1]); const N0 = v.furN ?? this.furN ?? [h.fur ? [6, 5, 4] : [7, 5, 4]][0][Math.min(2, this.hairTier || 0)], N = tiny ? 2 : N0; g.uniform1f(F.acmp, N0 / N); g.uniform1f(F.tsat, tiny && h.fur ? .74 : 1);   // slow devices: fewer shells
       g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false);   // shells blended from the inside out (each one is on top of the last)
       g.bindVertexArray(h.fvao); const Ns = h.fs ? tiny ? 2 : Math.max(3, Math.round(N * .65)) : N;
       for (let k = 1; k <= N; k++) { g.uniform1f(F.k, k / N); g.drawElements(g.TRIANGLES, h.fn - h.fs, g.UNSIGNED_INT, h.fs * 4); }   // long fur: every shell
@@ -435,8 +447,10 @@ export function installReal(GL) {
     g.bindVertexArray(null);
   };
 }
-/** is any of the bust's faded foot (below y) inside the picture? (blending the skin costs; most views never show the foot) */
-function footSeen(M, y) { for (const [x, z] of [[-210, 0], [210, 0], [0, 90], [0, -110], [-150, 60], [150, 60]]) { const w = M[3] * x + M[7] * y + M[11] * z + M[15], cy = M[1] * x + M[5] * y + M[9] * z + M[13]; if (w > 0 && cy / w > -1.02) return true; } return false; }
+// least squares cubic through the 17 coverage steps (within 0.012 of them): the fur shader evaluates it, no indexed uniform array
+function cubic(Y) { const A = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]); Y.forEach((y, i) => { const t = i / 16, p = [t ** 3, t * t, t, 1]; for (let r = 0; r < 4; r++) { for (let c = 0; c < 4; c++) A[r][c] += p[r] * p[c]; A[r][4] += p[r] * y; } });
+  for (let c = 0; c < 4; c++) { for (let r = c + 1; r < 4; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k < 5; k++) A[r][k] -= f * A[c][k]; } }
+  const x = [0, 0, 0, 0]; for (let r = 3; r >= 0; r--) { let v = A[r][4]; for (let c = r + 1; c < 4; c++) v -= A[r][c] * x[c]; x[r] = v / A[r][r]; } return x; }
 function apply(m, p) { return [0, 1, 2].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]); }
 function transpose3(m) { return [m[0], m[4], m[8], m[1], m[5], m[9], m[2], m[6], m[10]]; }
 function mat3v(a, v) { return [a[0] * v[0] + a[3] * v[1] + a[6] * v[2], a[1] * v[0] + a[4] * v[1] + a[7] * v[2], a[2] * v[0] + a[5] * v[1] + a[8] * v[2]]; }
