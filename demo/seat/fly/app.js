@@ -1,13 +1,13 @@
 // The interactive version of one airport (/demo/seat/<slug>/fly/): three chapters and a card. The airport is a parameter
 // (<body data-ap="sfo">); its world, real tracks and numbers come from fly/<ap>/ (built by airports/fly_ground.py and fly_scene.py).
 // New York keeps its own five-step page at /demo/seat/ (app.js); both share gl.js and cabin.js.
-import { World, seatCamera, project, light, V } from '../gl.js?v=8a89c1a8';
-import { Cabin } from '../cabin.js?v=8a89c1a8';
-import * as E from './eng.js?v=8a89c1a8';
-import { landmarkMesh } from './lm.js?v=8a89c1a8';
-import { Wall } from './wall.js?v=8a89c1a8';
-import { T, fmt } from './i18n.js?v=8a89c1a8';
-import { PORTS } from './ports.js?v=8a89c1a8';
+import { World, seatCamera, project, light, V } from '../gl.js?v=f9c93a5f';
+import { Cabin } from '../cabin.js?v=f9c93a5f';
+import * as E from './eng.js?v=f9c93a5f';
+import { landmarkMesh } from './lm.js?v=f9c93a5f';
+import { Wall } from './wall.js?v=f9c93a5f';
+import { T, fmt } from './i18n.js?v=f9c93a5f';
+import { PORTS } from './ports.js?v=f9c93a5f';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -34,7 +34,9 @@ function layout() {
     else { h = Math.min(Hd * .50, 520, Wd * .38); wd = h * .70; gap = Math.max(52, Wd * .045); const x0 = Math.max(Wd * .05, 44); y0 = top + Math.max(24, (Hd - top - h) * .30); if (wd * 2 + gap > Wd * .52) { wd = (Wd * .52 - gap) / 2; h = wd / .7; } R.L = { cx: x0 + wd / 2, cy: y0 + h / 2, w: wd, h }; R.R = { cx: x0 + wd * 1.5 + gap, cy: y0 + h / 2, w: wd, h }; }
     if (ph) { R.L = { cx: Wd / 2 - gap / 2 - wd / 2, cy: y0 + h / 2, w: wd, h }; R.R = { cx: Wd / 2 + gap / 2 + wd / 2, cy: y0 + h / 2, w: wd, h }; }
   } else if (ph) { // the frames (8.5 % of the width round each window) keep 8 px from each other and from the words
-    const mg = 18; wd = (Wd - mg * 2 - 8) / 2.17; gap = wd * .17 + 8; y0 = top + headH + wd * .085 + 8; h = Math.min(wd * 1.36, Hd * (Hd < 700 ? (S.ch === 2 ? .2 : .27) : S.ch === 2 ? .28 : .31)); R.L = { cx: mg + wd / 2, cy: y0 + h / 2, w: wd, h }; R.R = { cx: Wd - mg - wd / 2, cy: y0 + h / 2, w: wd, h };
+    const mg = 18; wd = (Wd - mg * 2 - 8) / 2.17; gap = wd * .17 + 8; y0 = top + headH + wd * .085 + 8; const h1 = Math.min(wd * 1.36, Hd * (Hd < 700 ? .27 : .31)); h = Math.min(wd * 1.36, Hd * (Hd < 700 ? (S.ch === 2 ? .2 : .27) : S.ch === 2 ? .28 : .31));
+    if (h < h1) { const w2 = h / (h1 / wd); gap += (wd - w2) * 1.1; wd = w2; y0 = top + headH + wd * .085 + 8; }   // a shorter window in chapter 2 is also narrower: the same shape as in chapter 1
+    R.L = { cx: Wd / 2 - gap / 2 - wd / 2, cy: y0 + h / 2, w: wd, h }; R.R = { cx: Wd / 2 + gap / 2 + wd / 2, cy: y0 + h / 2, w: wd, h };
   } else {
     y0 = top + headH + clamp(Hd * .04, 18, 40); h = Math.max(200, Math.min(Hd * .55, 600, Hd - y0 - (S.ch === 3 ? 370 : 300))); gap = clamp(Wd * .27, 240, 520); wd = h * .70; if (wd * 2 + gap > Wd - 80) { wd = (Wd - 80 - gap) / 2; h = wd / .7; }
     R.L = { cx: Wd / 2 - gap / 2 - wd / 2, cy: y0 + h / 2, w: wd, h }; R.R = { cx: Wd / 2 + gap / 2 + wd / 2, cy: y0 + h / 2, w: wd, h };
@@ -58,7 +60,7 @@ const aimAt = (p, side, x, y, z) => { const c = seatCamera(p, side), d = Math.hy
 function targets() { const sc = S.sc; return [...sc.sight.map(([x, y, z]) => ({ x, y, z: z * .6, w: 3, km: 34 })), ...sc.lm.filter(m => m.rank >= 8 && m.ty !== 'label').map(m => ({ x: m.x, y: m.y, z: (m.z || 0) + m.top * .5, w: 1, km: 18 }))]; }
 function gaze(side, p, dt) {
   const lk = S.look[side], s = side === 'L' ? -1 : 1; let yaw, tilt, fov = 31, best = null;
-  for (const m of targets()) { const r = E.relBearing(p, m.x, m.y), d = Math.hypot(m.x - p.x, m.y - p.y); if (Math.sign(r) !== s || Math.abs(r) < 28 || Math.abs(r) > 152 || d > m.km * 1000) continue; const sc = m.w / (d / 1000 + 2); if (!best || sc > best.sc) best = { ...m, d, sc }; }
+  for (const m of targets()) { const r = E.relBearing(p, m.x, m.y), d = Math.hypot(m.x - p.x, m.y - p.y); if (Math.sign(r) !== s || Math.abs(r) < 28 || Math.abs(r) > 152 || d > m.km * 1000) continue; const sc = m.w / (d / 1000 + 2) * (Math.atan2(p.z - m.z, d) * 57.3 > 32 ? .15 : 1); if (!best || sc > best.sc) best = { ...m, d, sc }; }
   if (best) { const a = aimAt(p, side, best.x, best.y, best.z); fov = clamp(170 / (best.d / 1000), 12, 31); yaw = a.yaw; tilt = a.tilt - fov * .05; }
   else { const h = p.h / 57.2958, a = aimAt(p, side, p.x + Math.cos(h) * s * 30000, p.y - Math.sin(h) * s * 30000, el()); yaw = 0; tilt = a.tilt - fov * .08; }
   yaw = clamp(yaw, -55, 57); tilt = clamp(tilt, -32, 18); const k = 1 - Math.exp(-dt * (S.speed > 20 ? 6 : 3)); lk.yaw += (yaw - lk.yaw) * k; lk.fov += (fov - lk.fov) * k; lk.tilt += (tilt - lk.tilt) * k;
@@ -178,7 +180,7 @@ function ringNames() {
   const sv = document.querySelector('#aisle svg.dial.from'); if (!sv) return; const u = px2u(); sv.classList.remove('only');
   for (const e of sv.querySelectorAll('.gl')) e.style.fontSize = NAMEPX * u + 'px';
   const R = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right + 4 && a.right + 4 > b.left && a.top < b.bottom + 3 && a.bottom + 3 > b.top, L = [...sv.querySelectorAll('.gl')].map(R);
-  const other = [...document.querySelectorAll('#goals span, #sw:not([hidden]) button, #pL > *, #pR > *, #h, #p, #say, #go button')].map(R).filter(r => r.width > 1 && r.height > 1);
+  const other = [...document.querySelectorAll('#goals span, #sw:not([hidden]) button, #pL > *, #pR > *, #h, #p, #say, #go button, #wL, #wR')].map(R).filter(r => r.width > 1 && r.height > 1);
   const fits = L.every((r, i) => r.left >= 6 && r.right <= Wd - 6 && !L.some((q, j) => j !== i && hit(r, q)) && !other.some(q => hit(r, q)));
   if (!fits) sv.classList.add('only'); centreName();
 }
@@ -190,7 +192,7 @@ function centreName() {
 }
 function knob(deg) { const a = deg ?? midOf(S.from), g = $('kn'); if (!g) return; g.setAttribute('transform', `rotate(${a}) translate(0 -104) rotate(180)`); for (const e of document.querySelectorAll('#aisle [data-g]')) e.classList.toggle('on', e.dataset.g === S.from); const sv = g.ownerSVGElement; sv.setAttribute('aria-valuetext', w().from[S.from]); centreName(); }
 // a place where both sides happen often: the majority side flies first; two small buttons swap to the other real flight, and a goal counts only for the side actually watched
-const goalSide = q => /^([LR])/.exec(q.test)[1];
+const goalSide = q => (/^([LR]) /.exec(q.test) || [])[1];   // N (neither side) and E (nearly even) count for either side
 function setFrom(g, init) {
   if (g === S.from) return; S.from = g; const n = S.sc.num['A.' + g], win = E.winner(n), oth = win === 'L' ? 'R' : 'L'; S.alt = S.sc.tracks[`A.${g}.${oth}`] && Math.min(n[0], n[1]) >= 20 ? oth : null;
   plates(s => `<b>${s === 'L' ? t().seatL : t().seatR}</b><span class="big ${s === win ? 'hot' : ''}">${n[s === 'L' ? 0 : 1]}%</span>`); shades(true); knob();
@@ -201,7 +203,7 @@ function showSide(side, init) {
   const g = S.from, n = S.sc.num['A.' + g], win = E.winner(n), tr = trk(side === win ? 'A.' + g : `A.${g}.${side}`); if (!tr) return; S.shown = side;
   for (const b of document.querySelectorAll('#sw button')) b.setAttribute('aria-pressed', String(b.dataset.s === side));
   const tk = S.token, set = () => loopBest(tr, tr.side); if (init) set(); else { const keep = { ...S.want }; S.want.L = S.want.R = 0; setTimeout(() => { if (tk !== S.token || S.from !== g || S.shown !== side) return; set(); S.want.L = keep.L; S.want.R = keep.R; }, still ? 10 : 480); }
-  if (!init) { S.sc.goals.forEach((q, i) => { if (q.ids.includes(g) && goalSide(q) === side) S.goals[i] = 1; }); goals(); }
+  if (!init) { S.sc.goals.forEach((q, i) => { if (q.ids.includes(g) && (!goalSide(q) || goalSide(q) === side)) S.goals[i] = 1; }); goals(); }
   if (!S.done2) say(S.alt ? cl(t().c2both) : ''); layout();
 }
 function goals() { const e = $('goals'); if (!e) return; if (S.goals[0] && S.goals[1] && !S.done2) { S.done2 = true; head(''); say(`<b>${cl(w().why2)}</b>`); go({ t: t().n2, f: () => setCh(3) }); requestAnimationFrame(layout); } e.innerHTML = w().goals.map((x, i) => `<span class="${S.goals[i] ? 'ok' : ''}">${x}</span>`).join(''); }
@@ -280,7 +282,7 @@ async function boot() {
   const h = hp(), n = clamp(+(h.get('s') || 1) || 1, 1, 4);
   if (!gl) { document.body.classList.add('nogl'); cv.hidden = true; setCh(4); $('boot').textContent = t().noGL; return; }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('boot').textContent = t().err; $('boot').style.opacity = 1; });
-  cabin = new Cabin(gl); world = new World(gl, { wext: 2 * sc.inner, win: sc.inner - 768, oext: 2 * sc.outer, text: 2 * sc.outer, hdec: 'sq', hmax: sc.hmax, rw: new Float32Array(sc.rw), lm: landmarkMesh(sc.lm), holes: true, grids: [[-240000, 480000], [-sc.outer, 2 * sc.outer], [-sc.inner * 1.25, sc.inner * 2.5]], files: { w: 'w.webp' + VQ, g: 'gb.webp' + VQ, o: 'o.webp' + VQ, t: 't.webp' + VQ, box: 'box.bin' + VQ, pol: 'pol.bin' + VQ } });
+  cabin = new Cabin(gl); world = new World(gl, { wext: 2 * sc.inner, win: sc.inner - 768, oext: 2 * sc.outer, text: 2 * sc.outer, hdec: 'sq', hmax: sc.hmax, hmin: sc.hmin || 0, dry: sc.dry || 0, avg: sc.avg, avk: sc.avk, boxz: sc.boxz || 0, shade: 1, tpx: sc.tpx || 1024, hot: sc.hot, rw: new Float32Array(sc.rw), lm: landmarkMesh(sc.lm), holes: true, grids: [[-240000, 480000], [-sc.outer, 2 * sc.outer], [-sc.inner * 1.25, sc.inner * 2.5], ...(sc.fine ? [[-sc.fine, 2 * sc.fine]] : [])], files: { w: 'w.webp' + VQ, g: 'gb.webp' + VQ, o: 'o.webp' + VQ, t: 't.webp' + VQ, box: 'box.bin' + VQ, pol: 'pol.bin' + VQ } });
   window.__world = world; resize(); requestAnimationFrame(frame); setCh(n, { from: h.get('from') });
   try { await world.load(BASE); $('boot').style.opacity = 0; } catch (e) { console.warn(e); $('boot').textContent = t().err; }
   window.__ready = true;

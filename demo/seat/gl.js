@@ -1,7 +1,7 @@
 // The world outside: New York as seen from an airliner window. Raw WebGL2.
 // World frame: metres, x east, y north, z up, azimuthal-equidistant around 40.72 N 73.98 W.
-import earcut from './vendor/earcut.js?v=8a89c1a8';
-import { landmarkMesh, RUNWAYS } from './models.js?v=8a89c1a8';
+import earcut from './vendor/earcut.js?v=f9c93a5f';
+import { landmarkMesh, RUNWAYS } from './models.js?v=f9c93a5f';
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
@@ -37,12 +37,13 @@ P.sky = [`in vec2 a; out vec2 v; void main(){ v=a; gl_Position=vec4(a,.9999,1.);
  if(uTime.z>.5){ vec2 s=floor(d.xy/(d.z+.2)*140.); float h=hash(s+7.); c+=vec3(.8)*step(.994,h)*smoothstep(.12,.4,d.z)*(uTime.z-.5)*fract(h*77.); } }
  o=vec4(tone(c),1.); }`];
 P.ground = [`in vec2 a; uniform vec4 uGrid; uniform sampler2D tT; out vec3 vp; void main(){ vec2 p=uGrid.xy+a*uGrid.zw; float h=0.; vec2 u=p/TEXT+.5; u.y=1.-u.y; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) h=TH(u); vp=vec3(p,h); gl_Position=uVP*vec4(curve(vp)-uEye,1.); }`,
-GROUNDFN + `in vec3 vp; uniform float uHole; out vec4 o;
+GROUNDFN + `in vec3 vp; uniform float uHole; uniform sampler2D tT; out vec4 o;
 vec3 land(vec2 p, vec2 cv, float px){
   float built=cv.x, tree=cv.y;
   vec3 grass=mix(vec3(.56,.58,.42),vec3(.64,.62,.46),noise(p/260.));
   vec3 wood=mix(vec3(.30,.37,.28),vec3(.41,.45,.31),noise(p/46.)); 
   float f1=1.-smoothstep(4.,16.,px); wood*=mix(1.,.80+.36*noise(p/8.),f1);
+  grass=mix(grass,mix(vec3(.70,.60,.47),vec3(.80,.70,.55),noise(p/340.))*(.93+.12*noise(p/23.)),DRY);
   vec3 c=mix(grass,wood,smoothstep(.12,.70,tree));
   // town: soft blocks, small roofs, trees between them
   float ang=floor(noise(p/5200.)*5.)*.42; mat2 R=mat2(cos(ang),-sin(ang),sin(ang),cos(ang)); vec2 q=R*p;
@@ -67,12 +68,20 @@ void main(){ vec2 p=vp.xy; if(uHole>0.&&max(abs(p.x),abs(p.y))<uHole) discard; v
       if(dd<220.&&dd>120.) L=mix(L,vec3(.52,.52,.51),.55*smoothstep(12.,9.,abs(dd-170.)-4.));
       float rw=1.-smoothstep(23.,23.+max(pxn,1.),dd); L=mix(L,vec3(.40,.40,.41),rw); float al=t*L2; float off=dot(p-a,vec2(-b.y,b.x)/L2);
       float ml=rw*(smoothstep(1.2+pxn*.5,.4,abs(off))*step(.4,fract(al/60.))+smoothstep(1.2,.5,abs(abs(off)-21.))+step(6.,al)*step(al,40.)*step(.5,fract(off/5.8))+step(400.,al)*step(al,446.)*step(abs(abs(off)-9.),3.)); L=mix(L,vec3(.86),clamp(ml,0.,1.)*(1.-smoothstep(1.,7.,pxn))); }
-    vec3 light=uAmb+uSunCol*pow(max(uSun.z,0.),.55)*.92*uTime.x; vec3 day=L*light;
+    float sh=1.;
+#if SHADE
+    { vec2 u=p/TEXT+.5; u.y=1.-u.y; float e=1./TPX, dm=TEXT/TPX; float hx=TH(u+vec2(e,0.))-TH(u-vec2(e,0.)), hy=TH(u-vec2(0.,e))-TH(u+vec2(0.,e)); vec3 n=normalize(vec3(-hx,-hy,2.*dm)); float fl=smoothstep(30.,90.,px); sh=mix(clamp((dot(n,uSun)+.25)/(max(uSun.z,.12)+.25),.35,1.6),1.,fl); }
+#endif
+    vec3 light=uAmb*mix(1.,sh,.35)+uSunCol*pow(max(uSun.z,0.),.55)*.92*uTime.x*sh; vec3 day=L*light;
     // night: street lamps and glow
     float lit=smoothstep(.15,.7,cv.x); vec2 lc=floor(p/34.); vec2 lo=(hash2(lc)-.5)*.5; vec2 lp=abs(fract(p/34.)-.5-lo); float on=step(hash(lc+3.),lit*.85); float r=max(.05,pxn/34.*.8);
     float dot_=on*smoothstep(r,r*.3,length(lp))*min(1.,.11/r)*(1.-smoothstep(9.,30.,pxn)); vec3 warm=mix(vec3(1.,.72,.38),vec3(1.,.93,.80),step(.7,hash(lc+9.)));
-    vec2 bq=abs(fract(p/vec2(210.,260.))-.5)*vec2(210.,260.); float av=max(smoothstep(105.-8.-pxn,105.-3.,bq.x),smoothstep(130.-8.-pxn,130.-3.,bq.y))*(1.-smoothstep(14.,60.,pxn));
-    vec3 ni=warm*dot_*1.5+vec3(1.,.74,.42)*(lit*av*.60+lit*(.10+.30*pow(noise(p/330.),2.)+.09*noise(p/37.))); c=day+ni*uTime.z; }
+    vec2 G=AVG; vec2 bq=abs(fract(p/G)-.5)*G; float av=max(smoothstep(G.x*.5-8.-pxn,G.x*.5-3.,bq.x),smoothstep(G.y*.5-8.-pxn,G.y*.5-3.,bq.y))*(1.-smoothstep(14.,60.,pxn))*AVK;
+    vec3 ni=warm*dot_*1.5+vec3(1.,.74,.42)*(lit*av*.60+lit*(.10+.30*pow(noise(p/330.),2.)+.09*noise(p/37.)));
+#if NHOT > 0
+    for(int i=0;i<NHOT;i++){ vec2 a=HOTS[i].xy,b=HOTS[i].zw-a; float t=clamp(dot(p-a,b)/dot(b,b),0.,1.); float dd=length(p-a-b*t); ni+=vec3(1.,.88,.68)*(2.4*exp(-dd/120.)+.6*exp(-dd/600.))*(.75+.5*noise(p/60.)); }
+#endif
+    c=day+ni*uTime.z; }
   if(lf<1.){ float t=uTime.w; float hz=clamp(-v.z,0.,1.);
     float s1=noise(p/vec2(31.,23.)+t*.15)-.5, s2=noise(p/vec2(9.,7.)-t*.4)-.5, s3=noise(p/140.+t*.02)-.5; float near=1.-smoothstep(8.,60.,px);
     vec3 n=normalize(vec3(s1*.07*near+s3*.030+s2*.06*near*near,s2*.07*near+s1*.03-s3*.026,1.)); vec3 r=reflect(v,n); r.z=abs(r.z);
@@ -105,7 +114,7 @@ vec3 tint(float kind,float s,float h){ vec3 c;
   return mix(c,vec3(.90,.88,.85),.26); }
 `;
 P.box = [`in vec3 a; in vec3 an; in vec2 iP; in vec2 iS; in float iA; in float iB; in float iH; in float iK; out vec3 vw,vn; out vec4 vm; out float vu; 
-void main(){ float ang=iA/256.*3.14159265; vec2 c=vec2(cos(ang),sin(ang)); vec2 l=a.xy*iS; vec2 p=iP+vec2(c.x*l.x-c.y*l.y,c.y*l.x+c.x*l.y); vec3 w=vec3(p,iB-2.+a.z*(iH+2.)); vn=vec3(c.x*an.x-c.y*an.y,c.y*an.x+c.x*an.y,an.z); vw=w; vu=abs(an.x)>.5?l.y+iS.y:l.x+iS.x; float s=fract(sin(dot(iP,vec2(12.9898,78.233)))*43758.5453); vm=vec4(iB,iB+iH,s,iK); gl_Position=uVP*vec4(curve(w)-uEye,1.); }`,
+void main(){ float ang=iA/256.*3.14159265; vec2 c=vec2(cos(ang),sin(ang)); vec2 l=a.xy*iS; vec2 p=iP+vec2(c.x*l.x-c.y*l.y,c.y*l.x+c.x*l.y); vec3 w=vec3(p,iB+BOXZ-2.+a.z*(iH+2.)); vn=vec3(c.x*an.x-c.y*an.y,c.y*an.x+c.x*an.y,an.z); vw=w; vu=abs(an.x)>.5?l.y+iS.y:l.x+iS.x; float s=fract(sin(dot(iP,vec2(12.9898,78.233)))*43758.5453); vm=vec4(iB,iB+iH,s,iK); gl_Position=uVP*vec4(curve(w)-uEye,1.); }`,
 `uniform float uPix;` + FACE + `in vec3 vw,vn; in vec4 vm; in float vu; out vec4 o; void main(){ vec3 rel=curve(vw)-uEye; vec3 b=tint(vm.w,vm.z,vm.y-vm.x); if(vn.z>.5){ b=mix(vec3(.56,.54,.52),vec3(.74,.72,.69),vm.z); }
  vec3 c=wall(b,normalize(vn),vw,vu,vm.x,vm.y,vm.z,0.,rel); o=vec4(tone(fog(c,rel)),1.); }`];
 P.wall = [`in vec2 a; in vec4 iE; in vec4 iM; out vec3 vw,vn; out vec4 vm; out float vu; void main(){ vec2 p=mix(iE.xy,iE.zw,a.x); vec2 d=iE.zw-iE.xy; float L=length(d); vn=vec3(d.y,-d.x,0.)/max(L,.01); vec3 w=vec3(p,mix(iM.x-2.,iM.y,a.y)); vw=w; vu=a.x*L; vm=vec4(iM.x,iM.y,iM.w,iM.z); gl_Position=uVP*vec4(curve(w)-uEye,1.); }`,
@@ -148,7 +157,7 @@ export function project(cam, p) { // -> ndc x,y and depth (metres); curvature in
 export const NYSCENE = { wext: 65536, win: 32000, oext: 163840, text: 81920, hdec: 'lin', rw: null, grids: [[-240000, 480000], [-40960, 81920]], files: { w: 'w.webp', g: 'gb.webp', o: 'o.webp', t: 'terrain.png', box: 'box.bin', pol: 'pol.bin' } };
 export class World {
   constructor(gl, sc = NYSCENE) { this.gl = gl; this.pr = {}; this.ready = false; this.lowDetail = false; this.sc = sc = { ...NYSCENE, ...sc }; this.rw = sc.rw || RUNWAYS;
-    const f = v => (+v).toFixed(1); this.defs = `#define WEXT ${f(sc.wext)}\n#define WIN ${f(sc.win)}\n#define OEXT ${f(sc.oext)}\n#define TEXT ${f(sc.text)}\n#define NRW ${this.rw.length / 4}\n` + (sc.hdec === 'sq' ? `#define TH(u) (pow(texture(tT,u).r,2.)*${f(sc.hmax)})\n` : `#define TH(u) (texture(tT,u).r*255.)\n`);
+    const f = v => (+v).toFixed(1); this.defs = `#define WEXT ${f(sc.wext)}\n#define WIN ${f(sc.win)}\n#define OEXT ${f(sc.oext)}\n#define TEXT ${f(sc.text)}\n#define NRW ${this.rw.length / 4}\n` + `#define DRY ${(+(sc.dry || 0)).toFixed(2)}\n#define AVG vec2(${f((sc.avg || [210, 260])[0])},${f((sc.avg || [210, 260])[1])})\n#define AVK ${(+(sc.avk ?? 1)).toFixed(2)}\n#define BOXZ ${f(sc.boxz || 0)}\n#define SHADE ${sc.shade ? 1 : 0}\n#define NHOT ${(sc.hot || []).length}\n${(sc.hot || []).length ? `const vec4 HOTS[${sc.hot.length}]=vec4[](${sc.hot.map(h => `vec4(${h.map(f).join(',')})`).join(',')});\n` : ''}#define TPX ${f(sc.tpx || 1024)}\n` + (sc.hdec === 'sq' ? `#define TH(u) (${f(sc.hmin || 0)}+pow(texture(tT,u).r,2.)*${f(sc.hmax - (sc.hmin || 0))})\n` : `#define TH(u) (texture(tT,u).r*255.)\n`);
     for (const k in P) this.pr[k] = this.program(P[k][0], P[k][1]);
     const b = (a, t = gl.ARRAY_BUFFER) => { const x = gl.createBuffer(); gl.bindBuffer(t, x); gl.bufferData(t, a, gl.STATIC_DRAW); return x; }; this.buf = b;
     this.quad = b(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])); this.unit = b(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
@@ -183,7 +192,7 @@ export class World {
   }
   boxes(u8) { const dv = new DataView(u8.buffer, u8.byteOffset), n = dv.getUint32(0, true), gl = this.gl; let o = 4; const rd = (sz, f) => { const a = new Int32Array(n); for (let i = 0; i < n; i++, o += sz) a[i] = f(o); return a; }; const X = rd(2, p => dv.getInt16(p, true)), Y = rd(2, p => dv.getInt16(p, true)), [W, D, A, B, H, K] = [0, 0, 0, 0, 0, 0].map(() => rd(1, p => dv.getUint8(p)));
     const T = 2048, key = i => Math.floor((X[i] + 32768) / T) * 64 + Math.floor((Y[i] + 32768) / T), ord = [...Array(n).keys()].sort((a, b) => key(a) - key(b) || H[b] - H[a]); const ab = new ArrayBuffer(n * 12), v = new DataView(ab); this.boxT = []; let cur = null;
-    ord.forEach((i, k) => { const p = k * 12; v.setInt16(p, X[i], true); v.setInt16(p + 2, Y[i], true); v.setUint8(p + 4, W[i]); v.setUint8(p + 5, D[i]); v.setUint8(p + 6, A[i]); v.setUint8(p + 7, B[i]); v.setUint8(p + 8, H[i]); v.setUint8(p + 9, K[i]); const q = key(i); if (!cur || cur.q !== q) { cur = { q, s: k, n: 0, tall: 0, x: (Math.floor(q / 64) + .5) * T - 32768, y: (q % 64 + .5) * T - 32768, r: T * .72 + 120, h: 0 }; this.boxT.push(cur); } cur.n++; if (H[i] > 24) cur.tall++; cur.h = Math.max(cur.h, H[i] + B[i]); });
+    ord.forEach((i, k) => { const p = k * 12; v.setInt16(p, X[i], true); v.setInt16(p + 2, Y[i], true); v.setUint8(p + 4, W[i]); v.setUint8(p + 5, D[i]); v.setUint8(p + 6, A[i]); v.setUint8(p + 7, B[i]); v.setUint8(p + 8, H[i]); v.setUint8(p + 9, K[i]); const q = key(i); if (!cur || cur.q !== q) { cur = { q, s: k, n: 0, tall: 0, x: (Math.floor(q / 64) + .5) * T - 32768, y: (q % 64 + .5) * T - 32768, r: T * .72 + 120, h: 0 }; this.boxT.push(cur); } cur.n++; if (H[i] > 24) cur.tall++; cur.h = Math.max(cur.h, H[i] + B[i] + (this.sc.boxz || 0)); });
     this.boxB = this.buf(new Uint8Array(ab)); this.nBox = n; }
   polys(u8) { let i = 0; const u = () => { let v = 0, m = 1, b; do { b = u8[i++]; v += (b & 127) * m; m *= 128; } while (b > 127); return v; }, s = () => { const v = u(); return v & 1 ? -(v + 1) / 2 : v / 2; }; const n = new DataView(u8.buffer, u8.byteOffset).getUint32(0, true); i = 4; let px = 0, py = 0; const P = [];
     for (let k = 0; k < n; k++) { const c = s(), kind = s(), base = s(), top = s() / 2, r = new Float32Array(c * 2); for (let j = 0; j < c; j++) { px += s(); py += s(); r[j * 2] = px / 2; r[j * 2 + 1] = py / 2; } P.push({ r, kind, base, top, q: Math.floor((r[0] + 32768) / 2048) * 64 + Math.floor((r[1] + 32768) / 2048) }); }
