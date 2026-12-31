@@ -10,6 +10,8 @@
 .dial.from .gl.on{fill:var(--ink);font-weight:500}
 .dial.from .apt{fill:var(--ink)}
 .dial.from .pl{fill:var(--ink)}
+.dial.from .gust{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:12 8;animation:gust 1.3s linear infinite}.dial.from .wk{fill:var(--ink)}
+@keyframes gust{from{stroke-dashoffset:20}to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.dial.from .gust{animation:none}}
 .dial.from{overflow:visible;cursor:grab}
 #aisle .goals{margin-top:6px;flex-wrap:wrap;row-gap:4px}
 #tool{overflow:visible}
