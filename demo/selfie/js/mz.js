@@ -1,7 +1,7 @@
 // mz.js: a lifelike sitter's download (<id>.mz, written by build/real/squeeze.mjs) back into the layouts build/real/pack.py writes.
 // gzip (unzipped by the browser) around: the mesh streams in meshoptimizer's codecs (vendor/, MIT) and the hair in a small codec of its own:
 // each strand's points as second differences (strands are smooth, so they are tiny numbers), zigzag, split into byte planes.
-import { MeshoptDecoder as D } from './vendor/meshopt_decoder.module.js';
+import { MeshoptDecoder as D } from './vendor/meshopt_decoder.module.js?v=93a5c805';
 
 export async function gunzip(buf) { const s = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip')); return new Uint8Array(await new Response(s).arrayBuffer()); }
 

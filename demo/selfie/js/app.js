@@ -1,15 +1,15 @@
-import * as O from './optics.js';
-import { GL, STONE } from './gl.js';
-import { S } from './i18n.js';
-import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js';
-import { Rail } from './rail.js';
-import { about } from './about.js';
-import { poster } from './poster.js';
-import { start, track, once, first, reached } from './track.js';
+import * as O from './optics.js?v=93a5c805';
+import { GL, STONE } from './gl.js?v=93a5c805';
+import { S } from './i18n.js?v=93a5c805';
+import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=93a5c805';
+import { Rail } from './rail.js?v=93a5c805';
+import { about } from './about.js?v=93a5c805';
+import { poster } from './poster.js?v=93a5c805';
+import { start, track, once, first, reached } from './track.js?v=93a5c805';
 
 const $ = id => document.getElementById(id), doc = document.documentElement, store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const REAL = !/[?&]real=0/.test(location.search), PEOPLE = REAL ? ['w1', 'm1', 'm2', 'cat1'] : [], STONES = [...HUMANS, 'cat'], ALL = [...PEOPLE, ...STONES];
+const REAL = !/[?&]real=0/.test(location.search), PEOPLE = REAL ? ['w1', 'w2', 'w3', 'm1', 'm2', 'cat1'] : [], STONES = [...HUMANS, 'cat'], ALL = [...PEOPLE, ...STONES];
 // weak devices (2 GB or less, 2 cores or less, data saver) open on the stone bust; the lifelike sitters stay one tap away
 const LOW = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2 || !!navigator.connection?.saveData, DEF = REAL && !LOW ? 'w1' : 'plaster';
 const REC = /[?&]rec=1/.test(location.search);   // recording a video: no chrome, frames drawn only when asked (window.__rec)
@@ -77,6 +77,8 @@ function picker(host, get, set) {
   const pick = async n => { await need(n); set(n); refresh(); mark(); };
   const mk = (n, cls, bg) => { const b = btn(cls, '', () => pick(n)); b.dataset.n = n; if (bg) b.style.backgroundImage = `url(assets/real/av-${bg}.webp)`; else b.style.background = DOT[n]; b.title = T.studio.names[n]; b.setAttribute('aria-label', T.studio.names[n]); return b; };
   const avs = REAL ? [...PEOPLE.map(n => mk(n, 'av', n)), mk('plaster', 'av', 'plaster')] : []; if (REAL) { avs.at(-1).dataset.stone = 1; avs.at(-1).onclick = () => pick(stone(get()) ? get() : 'plaster'); avs.at(-1).title = T.studio.stone; avs.at(-1).setAttribute('aria-label', T.studio.stone); }
+  // women, men, the animals, the stone bust: a little space between the groups (a phone: the people in one column, the rest in the next)
+  for (const b of avs) if (['m1', 'cat1', 'plaster'].includes(b.dataset.n) || b.dataset.stone) b.classList.add('g0');
   const sw = div('sw', e); for (const n of STONES) sw.append(mk(n, '')); e.prepend(...avs);
   const mark = () => { const g = get(); for (const b of avs) b.setAttribute('aria-pressed', b.dataset.stone ? stone(g) : b.dataset.n === g); for (const b of sw.children) b.setAttribute('aria-pressed', b.dataset.n === g); sw.hidden = REAL && !stone(g); };
   mark(); e.mark = mark;
@@ -216,13 +218,15 @@ STEP.group = stage => {
   if (ok) setTimeout(boot); else need(...G).then(() => { ok = true; if (st.step === 'group') boot(); }, () => { load.innerHTML = ''; load.append(btn('next', T.retry, () => location.reload())); });
   return {
     layout(W, H) {
-      const p = phone(), rh = rl ? (p ? 112 : Math.min(170, H * .24)) : 0, w = W, h0 = Math.min(w / GA, H * .5), hh = h0 * CROP()[1], gap = p ? 8 : 24, room = H - h0 - rh - gap * 2 - (p ? 0 : 8), lh = Math.max(60, Math.min(room, p ? 150 : 250)), lw = lh * .95, used = hh + gap + lh + (rl ? gap + rh : 0), y = p ? 0 : Math.max(0, (H - used) / 2);
-      if (p) stage.style.height = Math.max(used + 4, innerHeight * .48) + 'px'; put(ph, 0, y, w, hh); this.b = { x: 0, y, w, hh }; const ly = y + hh + gap;
-      loupes.forEach((l, k) => { const on = rl || k === 0; l.el.style.display = l.cap.style.display = on ? '' : 'none'; const x = rl ? (k ? w - lw - (p ? 10 : 0) : (p ? 10 : 0)) : (w - lw) / 2; put(l.el, x, ly, lw, lh); const cw = rl ? Math.min(180, (w - 2 * lw - (p ? 48 : 60)) / 2) : Math.min(180, (w - lw) / 2 - 24); l.cap.style.top = 'auto'; if (rl && k) { put(l.cap, x - cw - 12, ly + (p ? 0 : lh - 50), cw); l.cap.style.textAlign = 'right'; } else { put(l.cap, x + lw + 12, ly + (p ? 0 : lh - 50), cw); l.cap.style.textAlign = 'left'; } });
+      const p = phone(), rh = rl ? (p ? 112 : Math.min(170, H * .24)) : 0, w = W, h0 = Math.min(w / GA, H * .5), hh = h0 * CROP()[1], gap = p ? 8 : 24, room = H - h0 - rh - gap * 2 - (p ? 0 : 8), one = p && !rl, lab = one ? 30 : 0,
+        lh = one ? Math.max(150, Math.min(300, innerHeight * .48 - hh - gap - lab - 30)) : Math.max(60, Math.min(room, p ? 150 : 250)), lw = lh * .95, used = hh + gap + lab + lh + (one ? 28 : 0) + (rl ? gap + rh : 0), y = p ? 0 : Math.max(0, (H - used) / 2);
+      // (a phone, before stepping back: the drag label sits in a row under the photo, never on a head; the one loupe fills the room left, its caption under it)
+      if (p) stage.style.height = Math.max(used + 4, innerHeight * .48) + 'px'; put(ph, 0, y, w, hh); this.b = { x: 0, y, w, hh, one }; const ly = y + hh + gap + lab;
+      loupes.forEach((l, k) => { const on = rl || k === 0; l.el.style.display = l.cap.style.display = on ? '' : 'none'; const x = rl ? (k ? w - lw - (p ? 10 : 0) : (p ? 10 : 0)) : (w - lw) / 2; put(l.el, x, ly, lw, lh); const cw = rl ? Math.min(180, (w - 2 * lw - (p ? 48 : 60)) / 2) : Math.min(180, (w - lw) / 2 - 24); l.cap.style.top = 'auto'; if (one) { put(l.cap, x, ly + lh + 6, lw); l.cap.style.textAlign = 'left'; } else if (rl && k) { put(l.cap, x - cw - 12, ly + (p ? 0 : lh - 50), cw); l.cap.style.textAlign = 'right'; } else { put(l.cap, x + lw + 12, ly + (p ? 0 : lh - 50), cw); l.cap.style.textAlign = 'left'; } });
       if (rl) rl.place(p ? 10 : 0, ly + lh + gap, p ? W - 20 : W, rh);
     },
     refresh() {
-      if (!ok || !this.b) return; const b = this.b; let i = idx(), s = scr(pos[i]); const pin = !!st.done.group; who.style.display = rl ? 'none' : ''; who.classList.toggle('pin', pin); if (pin) { i = 4; s = scr(pos[4]); } const R = b.hh / CROP()[1] * .19, px = O.edgeStretch(Math.atan(pos[i] / D0)); put(ringEl, -R * px, -R, 2 * R * px, 2 * R); who.style.left = b.x + s[0] + 'px'; who.style.top = b.y + s[1] + 'px'; arr.style.top = Math.max(-R - (phone() ? 26 : 34), 4 - s[1]) + 'px'; arr.style.left = Math.min(0, b.w - s[0] - 40) + 'px'; arr.textContent = pin ? T.pc(edgeOf(4)) : (pos[i] > 100 ? '← ' : '') + T.s4.drag;
+      if (!ok || !this.b) return; const b = this.b; let i = idx(), s = scr(pos[i]); const pin = !!st.done.group; who.style.display = rl ? 'none' : ''; who.classList.toggle('pin', pin); if (pin) { i = 4; s = scr(pos[4]); } const R = b.hh / CROP()[1] * .19, px = O.edgeStretch(Math.atan(pos[i] / D0)); put(ringEl, -R * px, -R, 2 * R * px, 2 * R); who.style.left = b.x + s[0] + 'px'; who.style.top = b.y + s[1] + 'px'; arr.style.top = (b.one ? b.hh - s[1] + 5 : Math.max(-R - (phone() ? 26 : 34), 4 - s[1])) + 'px'; arr.style.left = Math.min(0, b.w - s[0] - 40) + 'px'; arr.textContent = pin ? T.pc(edgeOf(4)) : (pos[i] > 100 ? '← ' : '') + T.s4.drag;
       const own = Math.max(0, pulled(gl.heads[mover], pos[idx()], D())); loupes.forEach((l, k) => { const v = rl ? edgeOf(k ? 4 : 0) : own; l.cap.innerHTML = rl ? `<b>${T.pc(v)}</b><br>${T.s4b.who[k]}` : T.s4.who; });
       if (rl) meter(null); else meter(T.p0(own), T.s4.cap); ph.setAttribute('role', 'img'); ph.setAttribute('aria-label', T.s4.do);
     }
@@ -253,7 +257,7 @@ STEP.eye = stage => {
 // extra: guess the distance -------------------------------------------
 // the five photos: guessSet() deals the five stone busts over five distance bands from the day (or the shared link's g=); with the lifelike
 // sitters each bust stands for one of them (the distances, so a shared link's answers, stay as they were; slow devices keep the busts)
-const GUESS_REAL = { plaster: 'w1', basalt: 'm2', honey: 'm1', terracotta: 'w1', child: 'cat1' }, GH = n => realGroup() ? GUESS_REAL[n] : n;
+const GUESS_REAL = { plaster: 'w3', basalt: 'm2', honey: 'm1', terracotta: 'w2', child: 'cat1' }, GH = n => realGroup() ? GUESS_REAL[n] : n;
 const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 STEP.guess = stage => {
   const seed = st.seed || today(); const g = st.guess && st.guess.seed === seed ? st.guess : (st.guess = { seed, i: 0, list: guessSet(seed), ans: [], d: 600, shown: false }); let ok = g.list.every(x => gl.heads[GH(x.h)]);
@@ -308,7 +312,7 @@ async function main() {
   if (st.step === 'near' && st.head === 'w1' && st.d === 200) { const b = photoBox(stage.clientWidth, stage.clientHeight, true), ph = div('photo still', stage, `<div class="mast" style="font-size:${Math.min(b.w * .25, b.h * .20)}px">20<i>${T.unit[0]}</i></div>`); put(ph, b.x, 0, b.w, b.h); }
   else l = div('load', stage, T.loading);
   try { gl = new GL($('gl')); } catch (e) { console.info(e.message); return fail(T.nogl); } gl.onrestore = kick;
-  try { meta = await (await fetch('assets/meta.json')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
+  try { meta = await (await fetch('assets/meta.json?v=93a5c805')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=93a5c805')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
   const still = stage.querySelector('.still'); still?.remove();
   ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1;
   // the still stays under the canvas until the 3D has drawn over it: no empty frame
