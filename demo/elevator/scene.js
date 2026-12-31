@@ -83,7 +83,7 @@ export class View {
     this.modules(); this.machineRoom(); this.governor(); this.buffers(); this.makeCar(); this.makeCw(); this.makeRopes(); this.riders = []; this.makeSparks();
     // carved people (people/riders.js) once they have arrived; until then, or with ?people=0, the turned figures stand in
     // carved people (people/riders.js), fetched after the first picture; until they are in, or with ?people=0, the turned figures stand in
-    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => console.info("people off:", e.message)), 600);
+    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => { this.folkErr = 1; console.info("people off:", e.message); }), 600);
     // red ends
     const tip = new T.InstancedMesh(new T.SphereGeometry(.036, 12, 8), m.red, 28); tip.frustumCulled = false; root.add(tip); this.tips = tip; this.tipN = 0;
     const hb = this.halo = []; const ht = blob(); for (let i = 0; i < 3; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: ht, color: "#ffd58a", transparent: true, depthWrite: false, depthTest: false, opacity: 0, toneMapped: false })); sp.renderOrder = -1; root.add(sp); hb.push(sp); }
@@ -250,7 +250,7 @@ export class View {
   setFolk(n, show) {
     const F = this.folk, C = F.crowds[n - 1] || [], out = [];
     for (let i = 0; i < n; i++) {
-      const c = C[i], key = i + ":" + c.h; let P = F.pool[i]; if (!P || P.key !== key) { P?.dispose(); P = F.pool[i] = new F.M.Rider(F.b[i % 4], { h: c.h / .0254, ...F.M.look(i) }); P.key = key; }
+      const c = C[i], lk = F.M.look(i, n), key = [i, c.h, lk.style, lk.shirt, lk.pants, lk.hair, lk.skin].join(":"); let P = F.pool[i]; if (!P || P.key !== key) { P?.dispose(); P = F.pool[i] = new F.M.Rider(F.b[lk.style], { h: c.h / .0254, ...lk }); P.key = key; }
       const g = new T.Group(); g.add(P.g); P.g.rotation.y = c.turn; g.position.set(c.x, 0, c.z); out.push({ g, P, c, i, off: 0, v: 0, h: c.h, fear: 0, down: 0, base: F.M.stance(P.d) });
     }
     if (!show) return out;
@@ -283,7 +283,7 @@ export class View {
     const lo = G.Pb + this.Hm / 2, hi = G.Ta - this.Hm / 2; const h2 = this.Hm / 2; let want = c + (this.co ?? 1.36); if (this.tall) { want = !this.cReady || jump ? c - .62 + h2 : this.c; if (c - .5 < want - h2) want = c - .5 + h2; if (c + 3.25 > want + h2) want = c + 3.25 - h2; } want = Math.max(lo, Math.min(hi, want));
     if (!this.cReady || jump || Math.abs(want - this.c) > 12) { this.c = want; this.cReady = true; } else if (this.tall) this.c = want;
     else { // the window lags behind the car like a camera: the car is seen to move in it, and the floors pass at the true speed (display y = sim y + one offset)
-      const L = Math.max(0, h2 - 1.95); this.c += (want - this.c) * (1 - Math.exp(-dt * (this.follow ?? 1.3))); this.c = Math.max(want - L, Math.min(want + L, this.c)); }
+      const L = Math.max(0, h2 - 1.95), raw = c + (this.co ?? 1.36); this.c += (want - this.c) * (1 - Math.exp(-dt * (this.follow ?? 1.3))); this.c = Math.max(Math.max(want, raw) - L, Math.min(Math.min(want, raw) + L, this.c)); }   // the bounds follow the car itself, not the clamped aim: a car falling into the pit or flying up into the roof never leaves the window behind (before 2026-12-31 the window lagged up to 2.6 m above it, the car was drawn in the wrong part, a metre off its cushion and its ropes)
     this.c = Math.max(lo, Math.min(hi, this.c)); this.gp = G.gap * sm(0, 1.2, this.c - lo); this.gt = G.gap * sm(0, 1.2, hi - this.c);
     this.m0 = G.Pb + this.gp; this.off = this.m0 + this.Hm / 2 - this.c; this.t0 = this.m0 + this.Hm + this.gt; this.offT = this.t0 - G.Ta; this.lo = this.c - this.Hm / 2; this.hi = this.c + this.Hm / 2;
     this.H = this.t0 + (G.roof - G.Ta);
@@ -326,35 +326,37 @@ export class View {
     for (const k in this.lit) { const a = k.startsWith("rope") && k !== "ropes" ? (st.cuts[+k[4]] ? 0 : (st.lit.ropes || 0) * .75) : st.lit[k] || 0; for (const q of this.lit[k]) { if (a > 0) { q.m.emissive.set("#ffb84a"); q.m.emissiveIntensity = a * (k === "cw" ? .2 : .42); } else { q.m.emissive.copy(q.e); q.m.emissiveIntensity = q.i; } } }
     this.halo.forEach((h, i) => { const q = st.halos?.[i]; if (q && q.a > .01) { const v = this.anchor(q.key, sim, st); h.visible = true; h.position.copy(v); h.scale.setScalar(q.r || 2.4); h.material.opacity = q.a * (this.dark ? .5 : .75); } else h.visible = false; });
   }
+  hitchL(i) { return [kOf(i) * G.xh, P.hitch + .24, 0]; }   // where rope i is tied on, in the car's own metres (for the tests)
   tip(x, y, z) { if (this.tipN > 27) return; this.tips.setMatrixAt(this.tipN++, new T.Matrix4().makeTranslation(x, y, z)); }
   hitchY(sim) { return sim.y + P.hitch + .24; }
   ropeX(i, y, sim) { const t = Math.max(0, Math.min(1, (G.SY - y) / (G.SY - G.GP))); return [kOf(i) * G.xh * t, kOf(i) * G.zs * (1 - t)]; }
   drawRopes(sim, st) {
     const now = st.now, hy = this.hitchY(sim), cwTop = sim.w + P.cwH, cx = G.R, EX = G.EX, DX = EX - cx, DYv = G.DY - G.SY, D = Math.hypot(DX, DYv), th = Math.atan2(DYv, DX) + Math.acos((G.R - G.r) / D), topLo = this.gt > .01 ? G.Ta : this.hi, n0 = sim.n === 0;
     const cwFall = n0 ? Math.max(0, st.cwAll - sim.w) : 0, carFall = n0 ? Math.max(0, st.carAll - sim.y) : 0;
+    const ca = this.car.rotation.z, cc = Math.cos(ca), cs = Math.sin(ca), hl = hy - sim.y;   // rope ends on the car follow the car as it is drawn (jolt, the tilt after a crash), not only the mapping
     for (let i = 0; i < 6; i++) {
-      const R = this.rp[i], c = st.cuts[i], k = kOf(i), z = k * G.zs, off = sim.xr, at = y => { const [x, zz] = this.ropeX(i, y, sim); return [x, this.Y(y), zz]; };
+      const R = this.rp[i], c = st.cuts[i], k = kOf(i), z = k * G.zs, off = sim.xr, hx0 = k * G.xh, ex = hx0 * cc - hl * cs - hx0, dj = this.car.position.y + hx0 * cs + hl * cc - this.Y(hy), at = y => { const [x, zz] = this.ropeX(i, y, sim); return [x, this.Y(y), zz]; };
       for (const q of ["top", "mid", "cw", "stub", "tail"]) R[q].hide();
       const slack1 = c ? 0 : Math.max(0, Math.min(.6, sim.l1 - (P.sheaveY - (sim.y + P.hitch)))), slack2 = c ? 0 : Math.max(0, Math.min(.6, sim.l2 - (P.sheaveY - cwTop)));
       const trem = c || !st.trem ? 0 : Math.sin(now * 95 + i * 2) * st.trem * .03, bow = (s, t) => Math.sin(t * Math.PI) * s;
       // where the rope ends on each side
       let carLo = hy, cwLo = cwTop, carTail = false, cwTail = false, gone = false, dtc = 0, wig = 0;
       if (c) { dtc = now - c.t; const rec = .55 * (1 - Math.exp(-dtc * 9)), moved = sim.xr - c.th; wig = Math.exp(-dtc * 1.5) * .2 * Math.sin(dtc * 13 + i);
-        if (c.side === "car") { carLo = c.y + rec + moved + cwFall; carTail = true; if (carLo > G.SY) gone = true; } else { cwLo = c.y + rec - moved + carFall; cwTail = true; if (cwLo > G.DY) gone = true; } }
+        if (c.side === "car") { carLo = Math.max(c.y, c.hy + .3) + rec + moved + cwFall; carTail = true; if (carLo > G.SY) gone = true; } else { cwLo = c.y + rec - moved + carFall; cwTail = true; if (cwLo > G.DY) gone = true; } }
       const lowC = Math.max(topLo, carLo), lowW = Math.max(topLo, cwLo);
       if (!gone) {
-        const pts = []; if (lowC < G.SY) { const n = 9; for (let j = 0; j <= n; j++) { const y = lowC + (G.SY - lowC) * j / n, p = at(y), f = 1 - j / n; if (carTail && carLo >= topLo) { p[0] += wig * f; p[2] += wig * .6 * f; } else if (slack1 > .01) p[0] += bow(slack1 * .5, .7 + .3 * j / n); else if (trem) p[0] += trem; pts.push(p); } }
+        const pts = []; if (lowC < G.SY) { const n = 9; for (let j = 0; j <= n; j++) { const y = lowC + (G.SY - lowC) * j / n, p = at(y), f = 1 - j / n; const onH = !c && carLo >= topLo; if (onH) { p[0] += ex * f; p[1] += dj * f; } if (carTail && carLo >= topLo) { p[0] += wig * f; p[2] += wig * .6 * f; } else if (slack1 > .01) p[0] += bow(slack1 * .5, onH ? j / n : .7 + .3 * j / n); else if (trem) p[0] += trem * (onH ? j / n : 1);   /* a rope tied to the hitch below never sways at its end */ pts.push(p); } }
         const yS = G.SY + this.offT, yD = G.DY + this.offT; for (let j = 1; j <= 20; j++) { const a = Math.PI - (Math.PI - th) * j / 20; pts.push([cx + Math.cos(a) * (G.R + .008), yS + Math.sin(a) * (G.R + .008), z]); }
         for (let j = 0; j <= 10; j++) { const a = th * (1 - j / 10); pts.push([EX + Math.cos(a) * (G.r + .008), yD + Math.sin(a) * (G.r + .008), z]); }
         if (lowW < G.DY) for (let j = 1; j <= 5; j++) { const y = G.DY + (lowW - G.DY) * j / 5; pts.push([G.cw + .008 + (cwTail && cwLo >= topLo ? wig * j / 5 : 0) + (slack2 > .01 ? bow(slack2 * .35, j / 5) : 0), this.Y(y), z]); }
         R.top.set(pts, off); if (carTail && carLo >= topLo) this.tip(...pts[0]); if (cwTail && cwLo >= topLo) this.tip(...pts[pts.length - 1]);
       }
       // window, car side
-      const wTop = Math.min(this.hi, topLo), end = Math.max(carLo, this.lo); if (!gone && end < wTop && !(cwTail && gone)) { const pts = [], n = 10; for (let j = 0; j <= n; j++) { const y = end + (wTop - end) * j / n, p = at(y), f = 1 - j / n; if (carTail) { p[0] += wig * f * 1.2 + k * .04 * f; p[2] += wig * .5 * f; } else { if (slack1 > .01) { p[0] += bow(slack1 * .55, j / n) * (i % 2 ? 1 : -1); p[2] += bow(slack1 * .4, j / n); } else if (trem) p[0] += trem * Math.sin(j / n * Math.PI); } pts.push(p); } R.mid.set(pts, off - 5); if (carTail && carLo >= this.lo) this.tip(...pts[0]); }
+      const wTop = Math.min(this.hi, topLo), end = Math.max(carLo, this.lo); if (!gone && end < wTop && !(cwTail && gone)) { const pts = [], n = 10; for (let j = 0; j <= n; j++) { const y = end + (wTop - end) * j / n, p = at(y), f = 1 - j / n; if (carTail) { p[0] += wig * f * 1.2 + k * .04 * f; p[2] += wig * .5 * f; } else { if (carLo >= this.lo) { p[0] += ex * f; p[1] += dj * f; } if (slack1 > .01) { p[0] += bow(slack1 * .55, j / n) * (i % 2 ? 1 : -1); p[2] += bow(slack1 * .4, j / n); } else if (trem) p[0] += trem * Math.sin(j / n * Math.PI); } pts.push(p); } R.mid.set(pts, off - 5); if (carTail && carLo >= this.lo) this.tip(...pts[0]); }
       // window, other side
       const cEnd = Math.max(cwLo, this.lo); if (!gone && cEnd < wTop) { const pts = [], n = 8; for (let j = 0; j <= n; j++) { const y = cEnd + (wTop - cEnd) * j / n, f = 1 - j / n; pts.push([G.cw + .008 + (cwTail ? wig * f : 0) + (slack2 > .01 ? bow(slack2 * .4, j / n) * (i % 2 ? 1 : -1) : 0), this.Y(y), z]); } R.cw.set(pts, -off + 5); if (cwTail && cwLo >= this.lo) this.tip(...pts[0]); }
       // stub on the car roof (or the whole rope that ran over the wheel, piled up)
-      if (c && (c.side === "car" || gone)) { const len = c.side === "car" ? Math.min(1.5, Math.max(.22, c.y - c.hy)) : 1.5, q = Math.min(1, dtc / .4), e = q * q * (3 - 2 * q), sd = i % 2 ? 1 : -1, hx = k * G.xh, hY = this.Y(hy), dx = sd * (.26 + .09 * (i % 3)), dz = ((i * 5) % 6 - 2.5) * .13; R.stub.set(bez([hx, hY, 0], [hx, hY + len * .55 * (1 - e * .6), 0], [hx + dx * .5 * e, hY + len * .75 * (1 - e * .6), dz * .5 * e], [hx + dx * e * 1.4, hY + len * (1 - e) - e * (.42 + .02 * i), dz * e + e * .12]), 0); this.tip(hx + dx * e * 1.4, hY + len * (1 - e) - e * (.42 + .02 * i), dz * e + e * .12); }
+      if (c && (c.side === "car" || gone)) { const len = c.side === "car" ? Math.min(1.5, Math.max(.3, c.y - c.hy)) : 1.5, q = Math.min(1, dtc / .4), e = q * q * (3 - 2 * q), sd = i % 2 ? 1 : -1, hx = hx0 + ex, hY = this.Y(hy) + dj, dx = sd * (.26 + .09 * (i % 3)), dz = ((i * 5) % 6 - 2.5) * .13; R.stub.set(bez([hx, hY, 0], [hx, hY + len * .55 * (1 - e * .6), 0], [hx + dx * .5 * e, hY + len * .75 * (1 - e * .6), dz * .5 * e], [hx + dx * e * 1.4, hY + len * (1 - e) - e * (.42 + .02 * i), dz * e + e * .12]), 0); this.tip(hx + dx * e * 1.4, hY + len * (1 - e) - e * (.42 + .02 * i), dz * e + e * .12); }
       if (c && (c.side === "cw" || gone)) { const yT = this.Y(cwTop), vis = (cwTop > this.lo && cwTop < this.hi) || cwTop > topLo || cwTop < (this.gp > .01 ? G.Pb : this.lo); if (vis) { const q = Math.min(1, dtc / .45), sd = i % 2 ? 1 : -1; R.tail.set(bez([G.cw, yT, z], [G.cw, yT + .5 * (1 - q) + .2, z], [G.cw + sd * .15 * q, yT + .4, z], [G.cw + sd * .22 * q, yT + .6 * (1 - q) - .25 * q, z + sd * .1 * q]), 0); this.tip(G.cw + sd * .22 * q, yT + .6 * (1 - q) - .25 * q, z + sd * .1 * q); } }
     }
   }
@@ -393,6 +395,8 @@ export class View {
   }
   project(v) { const p = v.clone().project(this.cam); return { x: (p.x + 1) / 2 * this.w, y: (1 - p.y) / 2 * this.h }; }
   project3(x, y, z) { return this.project(V3(x, y, z)); }
+  // the people are in, or will not come (off, a slow machine, failed to load): what a recording waits for
+  ready() { return !PEOPLE || !!this.noFolk || !!this.folkErr || (!!this.folk && !this.swap); }
   cheap() { if (this.folkOn || this.folk) { this.noFolk = true; this.swap = this.folkOn ? 3 : 0; } this.r.shadowMap.enabled = false; this.key.castShadow = false; this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
   // ---- camera
   resize(w, h, dpr, rect) { this.w = w; this.h = h; this.rect = rect; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); }

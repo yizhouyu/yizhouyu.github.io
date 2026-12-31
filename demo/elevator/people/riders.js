@@ -139,7 +139,13 @@ export const HAIRS = ['p0', 'p1', 'p2', 'p3'];
 const SKINS = ['#EAC3A2', '#C98F68', '#F1CDB0', '#9C6A4A', '#D9A27E', '#7A5038', '#E7BB98'], HAIRC = ['#2B211D', '#1E1714', '#6E4B32', '#2A1E18', '#A0703F', '#4A3426', '#8A8580'];
 // trousers and shirts stand apart from the car's orange-brown wood (no browns, no ochre): navy, light grey, off-white, slate, blue-grey
 const SHIRTS = ['#34506b', '#d8d2c4', '#4f5d3a', '#b8485e', '#6d8fb0', '#2f6e78', '#7a4a6a'], PANTS = ['#1f2a44', '#c4c6c8', '#e8e2d4', '#3a4a63', '#6f7f95'], SHOES = ['#2a2420', '#1d1d20', '#3b3430', '#e9e6df'];
-export const look = i => ({ skin: SKINS[(i * 3) % 7], hair: HAIRC[(i * 5 + 1) % 7], shirt: SHIRTS[(i * 3) % 7], pants: PANTS[(i * 2) % 5], shoe: SHOES[i % 4], iris: i % 3 ? '#4a3424' : '#3d4f5e' });
+// rider i stands in row r, column c of spots(): each colour is a + r*dr + c*dc over its list, with steps chosen so that no two people
+// side by side, one behind the other or corner to corner share a top, trousers, skin or hair colour (a, dr, dc, a +- dr +- dc never 0 mod
+// the list's length; tops also two rows apart); the four hair styles go in 2 x 2 blocks, shifted every two rows.
+// Top + trousers: 10 different outfits for 12 (the two repeats stand three rows apart), none all light or all dark. Before 2026-12-31
+// it went by i alone and two green and two teal tops stood corner to corner.
+const cell = (i, n) => { const r = Math.floor(i / 3), k = Math.min(3, n - r * 3); return [r, k === 1 ? 1 : i % 3]; };   // a lone rider in the last row stands in the middle
+export const look = (i, n = 12) => { const [r, c] = cell(i, n); return { skin: SKINS[(r + 2 * c) % 7], hair: HAIRC[(3 * r + c + 1) % 7], shirt: SHIRTS[(r + 3 * c) % 7], pants: PANTS[(r + 3 * c + 2) % 5], shoe: SHOES[(r + 2 * c) % 4], iris: (r + c) % 3 ? '#4a3424' : '#3d4f5e', style: 2 * (r % 2) + (c + (r >> 1)) % 2 }; };
 
 /* ---------- the crowd: where each rider stands and what each one does (car metres: x across, z toward the viewer, floor y = 0) ----------
    The car inside: walls at x = ±CAR.x, the door (back) at z = CAR.zb, the open front at z = CAR.zf, the ceiling at CAR.top.

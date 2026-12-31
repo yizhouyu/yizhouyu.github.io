@@ -260,10 +260,22 @@ let st;
 function draw1(dt = 0) { st = state(); view.update(S.g.sim, st, dt); S.jump = false; }
 let last = 0, ema = 16, dpr = 1, slowN = 0;
 function loop(ts) {
-  requestAnimationFrame(loop); if (document.hidden) { last = ts; return; } const raw = ts - last; last = ts; const dt = Math.min(.05, Math.max(0, raw / 1000)); if (raw < 200) ema += (raw - ema) * .05;
+  requestAnimationFrame(loop); if (document.hidden || REC) { last = ts; return; } const raw = ts - last; last = ts; const dt = Math.min(.05, Math.max(0, raw / 1000)); if (raw < 200) ema += (raw - ema) * .05;
   if (!flat && ema > 26 && ++slowN > 45) { slowN = 0; if (dpr > 1.01) { dpr = Math.max(1, dpr * .75); layout(); } else if (view.r.shadowMap.enabled && !S.noShadow && ema > 34) { S.noShadow = true; view.cheap(); } } else if (ema < 22) slowN = 0;
-  tick(dt); frame(); draw1(dt * Math.min(1, S.slow + .05)); view.look(dt, S.jumpCam); S.jumpCam = false; view.render(); dial(); tag(); cursor();
+  one(dt);
 }
+function one(dt, show = true) { tick(dt); frame(); draw1(dt * Math.min(1, S.slow + .05)); view.look(dt, S.jumpCam); S.jumpCam = false; if (show) view.render(); dial(); tag(); cursor(); }
+/* Recording a video frame by frame (?rec=60, or __el.rec(60)): the screen no longer drives the page; each __el.step() is one frame of 1/60 s of the page's own clock, drawn once.
+   step(n) runs n frames and draws the last; __el.rec(0) gives the clock back to the screen. No slow-machine fallbacks while recording. */
+let REC = +(location.search.match(/[?&]rec=(\d+)/)?.[1] || 0);
+function rec(fps = 60) { REC = Math.max(0, +fps || 0); return REC; }
+function step(n = 1) { const dt = 1 / (REC || 60); for (let i = 0; i < n; i++) one(dt, i === n - 1); return { now: S.now, y: S.g.sim.y, v: S.g.sim.v, out: !!S.g.sim.out, ended: !!S.ended }; }
+/* ready(way, n): step 7 set up for one of the three falls with n riders (none = the step's own number), once the people are in; fall(way, n): the same, then the cuts, a few frames apart as a hand would make them (0.12 s for the cables, 1.2 s otherwise) */
+const WAYS = { cables: ["g", "r0", "r1", "r2", "r3", "r4", "r5"], up: ["b", "m"], nocable: ["g", "b", "m"] };
+async function ready(way = "cables", n) { if (!WAYS[way]) return false; S.goalNext = way; go(GAME); if (n != null) act("p" + n);
+  for (let i = 0; i < 400 && !(view.ready?.() ?? true); i++) { if (REC) step(1); await new Promise(r => setTimeout(r, 25)); }   /* the people first: they never come in during a fall */
+  if (REC) step(30); return true; }
+async function fall(way = "cables", n, gap) { if (!await ready(way, n)) return false; const seq = WAYS[way], k = Math.round((gap ?? (way === "cables" ? .12 : 1.2)) * (REC || 60)); for (const c of seq) { if (REC) step(k); act(/^r\d$/.test(c) ? c + "a" + Math.round((S.g.sim.y + 4.1) * 10) : c); } return true; }   /* a cut 4.1 m above the car floor, as the keys 1-6 make it */
 // camera frames
 function frame() {
   const H = view.H || 12, m = view.m0 || 2, Hm = 4.7, s = S.g.sim; let b = { x0: -2.35, x1: 3.15, y0: -.5, y1: H + .1 };
@@ -382,6 +394,6 @@ async function boot() {
   if (gl) try { const { View } = await import("./scene.js"); view = new View(cv, { small, calm }); } catch (e) { console.info("3D off:", e.message); view = null; }
   if (!view) { const { Flat } = await import("./flat.js"); view = new Flat(cv, { calm }); flat = true; S.flat = true; }
   start("elevator", { lang }); theme(); readHash(); bind(); layout(); draw1(0); frame(); draw1(0); frame(); view.look(0, true); view.render(); document.body.classList.remove("boot"); if (flat) toast(t.noGL); requestAnimationFrame(ts => { last = ts; loop(ts); });
-  window.__el = { S, view, act, go, undo, reset, hitKey, guess, run, save, share, shareURL, pullForMe, Game, near, allow, flat, stats: () => ({ ema, dpr, calls: view.r?.info.render.calls, tri: view.r?.info.render.triangles }) };
+  window.__el = { S, view, act, go, rec, step, ready, fall, undo, reset, hitKey, guess, run, save, share, shareURL, pullForMe, Game, near, allow, flat, stats: () => ({ ema, dpr, calls: view.r?.info.render.calls, tri: view.r?.info.render.triangles }) };
 }
 boot();
