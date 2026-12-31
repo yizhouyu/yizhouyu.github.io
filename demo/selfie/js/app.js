@@ -23,8 +23,8 @@ const LOOK = () => dark() ? { key: [.84, .785, .70], fill: [.085, .094, .112], r
 // the group photo (step 4): the lifelike sitters (two cats between the men; cat2 only here), or the stone busts (stone only, a slow GPU, ?real=0).
 // The last one is the one dragged to the middle; DONE: the order once she is there
 const realGroup = () => REAL && !LOW && !(gl && gl.realOff), GROUP = () => realGroup() ? ['m2', 'cat1', 'cat2', 'm1', 'w1'] : ['terracotta', 'basalt', 'child', 'plaster', 'honey'], DONE = g => [g[0], g[1], g[4], g[2], g[3]];
-// where each stands: the cats sit lower than the people (their faces clear of the shoulders) and fade at the chest as the busts do; cat2 a little smaller, its head turned a little
-const PLACE = { child: { y: -60 }, cat1: { y: -95, fade: 70 }, cat2: { y: -112, s: .9, t: .3, fade: 70 } };   // (fade: mm above a cat's paws where it starts to fade, so its legs do not show; at most 80, pack.py)
+// where each stands: the cats sit lower than the people (their faces clear of the shoulders); cat2 a little smaller, its head turned a little
+const PLACE = { child: { y: -60 }, cat1: { y: -95, fade: 0 }, cat2: { y: -112, s: .9, t: .3, fade: 0 } };   // (fade 0: the cats do not fade, the photo is cropped above their paws; else mm above the paws where a cat starts to fade, at most 80, pack.py)
 const lift = n => dark() ? { basalt: 1.5, cat: 1.7, child: 1.25 }[n] || 1 : 1;
 const rgb = v => { const m = getComputedStyle(doc).getPropertyValue(v).trim(); return [1, 3, 5].map(i => (parseInt(m.slice(i, i + 2), 16) / 255) ** 2.2); };
 
@@ -180,9 +180,12 @@ STEP.group = stage => {
   const ph = div('photo', stage), who = div('who', stage, `<div class="ring"></div><div class="arr"></div>`), ringEl = who.children[0], arr = who.children[1]; let drag = null, pos = SLOT.slice(); let ok = G.every(n => gl.heads[n]), rl = null;
   const loupes = [0, 1].map(() => ({ el: div('photo loupe', stage), cap: div('cap', stage) }));
   const D0 = GD + 46, D = () => st.gd + 46, f = () => 13 * D() / D0, CY = -60, SH = -.085;
-  const vpOf = (w, h) => O.phoneCam(f(), w / h, [0, CY, D()], 0, SH);
+  // the lifelike group is cropped at the chest (rows 6-62.5 % of the frame the busts had): nothing in it fades (a fading shirt looked like a ghost): the frame cuts the shirts, as a photo does.
+  // A crop of the same picture: the faces, the stretch and every number stay as they were. The stone busts keep the full frame and their plinths.
+  const CROP = () => realGroup() ? [.06, .565] : [0, 1];
+  const vpOf = (w, h) => { const [t0, c] = CROP(), V = O.phoneCam(f(), w / (h / c), [0, CY, D()], 0, SH); if (c === 1) return V; const yt = 1 - 2 * t0, yb = 1 - 2 * (t0 + c), m = O.ident(); m[5] = 2 / (yt - yb); m[13] = -(yt + yb) / (yt - yb); return O.mul(m, V); };
   const sc = k => { const m = O.ident(); m[0] = m[5] = m[10] = k; return m; };
-  const items = () => st.order.map((n, i) => { const q = PLACE[n] || {}; return { head: gl.heads[n], expo: lift(n), fade: q.fade || 1, model: O.mul(O.mul(O.translate(pos[i], q.y || 0, 0), O.rotY(turn(pos[i], D()) + (q.t || 0))), sc(q.s || 1)) }; });
+  const items = () => st.order.map((n, i) => { const q = PLACE[n] || {}; return { head: gl.heads[n], expo: lift(n), fade: q.fade ?? (realGroup() ? 0 : 1), model: O.mul(O.mul(O.translate(pos[i], q.y || 0, 0), O.rotY(turn(pos[i], D()) + (q.t || 0))), sc(q.s || 1)) }; });
   const base = () => ({ eye: [0, CY, D()], look: LOOK(), items: items() });
   views.push(() => { if (!ok) return null; const b = box(ph); return { ...b, vp: vpOf(b.w, b.h), ...base() }; });
   const idx = () => st.order.indexOf(mover);
@@ -213,13 +216,13 @@ STEP.group = stage => {
   if (ok) setTimeout(boot); else need(...G).then(() => { ok = true; if (st.step === 'group') boot(); }, () => { load.innerHTML = ''; load.append(btn('next', T.retry, () => location.reload())); });
   return {
     layout(W, H) {
-      const p = phone(), rh = rl ? (p ? 112 : Math.min(170, H * .24)) : 0, w = W, hh = Math.min(w / GA, H * .5), gap = p ? 8 : 24, room = H - hh - rh - gap * 2 - (p ? 0 : 8), lh = Math.max(60, Math.min(room, p ? 150 : 250)), lw = lh * .95, used = hh + gap + lh + (rl ? gap + rh : 0), y = p ? 0 : Math.max(0, (H - used) / 2);
+      const p = phone(), rh = rl ? (p ? 112 : Math.min(170, H * .24)) : 0, w = W, h0 = Math.min(w / GA, H * .5), hh = h0 * CROP()[1], gap = p ? 8 : 24, room = H - h0 - rh - gap * 2 - (p ? 0 : 8), lh = Math.max(60, Math.min(room, p ? 150 : 250)), lw = lh * .95, used = hh + gap + lh + (rl ? gap + rh : 0), y = p ? 0 : Math.max(0, (H - used) / 2);
       if (p) stage.style.height = Math.max(used + 4, innerHeight * .48) + 'px'; put(ph, 0, y, w, hh); this.b = { x: 0, y, w, hh }; const ly = y + hh + gap;
       loupes.forEach((l, k) => { const on = rl || k === 0; l.el.style.display = l.cap.style.display = on ? '' : 'none'; const x = rl ? (k ? w - lw - (p ? 10 : 0) : (p ? 10 : 0)) : (w - lw) / 2; put(l.el, x, ly, lw, lh); const cw = rl ? Math.min(180, (w - 2 * lw - (p ? 48 : 60)) / 2) : Math.min(180, (w - lw) / 2 - 24); l.cap.style.top = 'auto'; if (rl && k) { put(l.cap, x - cw - 12, ly + (p ? 0 : lh - 50), cw); l.cap.style.textAlign = 'right'; } else { put(l.cap, x + lw + 12, ly + (p ? 0 : lh - 50), cw); l.cap.style.textAlign = 'left'; } });
       if (rl) rl.place(p ? 10 : 0, ly + lh + gap, p ? W - 20 : W, rh);
     },
     refresh() {
-      if (!ok || !this.b) return; const b = this.b; let i = idx(), s = scr(pos[i]); const pin = !!st.done.group; who.style.display = rl ? 'none' : ''; who.classList.toggle('pin', pin); if (pin) { i = 4; s = scr(pos[4]); } const R = b.hh * .19, px = O.edgeStretch(Math.atan(pos[i] / D0)); put(ringEl, -R * px, -R, 2 * R * px, 2 * R); who.style.left = b.x + s[0] + 'px'; who.style.top = b.y + s[1] + 'px'; arr.style.top = -R - (phone() ? 26 : 34) + 'px'; arr.style.left = Math.min(0, b.w - s[0] - 40) + 'px'; arr.textContent = pin ? T.pc(edgeOf(4)) : (pos[i] > 100 ? '← ' : '') + T.s4.drag;
+      if (!ok || !this.b) return; const b = this.b; let i = idx(), s = scr(pos[i]); const pin = !!st.done.group; who.style.display = rl ? 'none' : ''; who.classList.toggle('pin', pin); if (pin) { i = 4; s = scr(pos[4]); } const R = b.hh / CROP()[1] * .19, px = O.edgeStretch(Math.atan(pos[i] / D0)); put(ringEl, -R * px, -R, 2 * R * px, 2 * R); who.style.left = b.x + s[0] + 'px'; who.style.top = b.y + s[1] + 'px'; arr.style.top = Math.max(-R - (phone() ? 26 : 34), 4 - s[1]) + 'px'; arr.style.left = Math.min(0, b.w - s[0] - 40) + 'px'; arr.textContent = pin ? T.pc(edgeOf(4)) : (pos[i] > 100 ? '← ' : '') + T.s4.drag;
       const own = Math.max(0, pulled(gl.heads[mover], pos[idx()], D())); loupes.forEach((l, k) => { const v = rl ? edgeOf(k ? 4 : 0) : own; l.cap.innerHTML = rl ? `<b>${T.pc(v)}</b><br>${T.s4b.who[k]}` : T.s4.who; });
       if (rl) meter(null); else meter(T.p0(own), T.s4.cap); ph.setAttribute('role', 'img'); ph.setAttribute('aria-label', T.s4.do);
     }
@@ -248,21 +251,25 @@ STEP.eye = stage => {
 };
 
 // extra: guess the distance -------------------------------------------
+// the five photos: guessSet() deals the five stone busts over five distance bands from the day (or the shared link's g=); with the lifelike
+// sitters each bust stands for one of them (the distances, so a shared link's answers, stay as they were; slow devices keep the busts)
+const GUESS_REAL = { plaster: 'w1', basalt: 'm2', honey: 'm1', terracotta: 'w1', child: 'cat1' }, GH = n => realGroup() ? GUESS_REAL[n] : n;
 const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 STEP.guess = stage => {
-  const seed = st.seed || today(); const g = st.guess && st.guess.seed === seed ? st.guess : (st.guess = { seed, i: 0, list: guessSet(seed), ans: [], d: 600, shown: false }); let ok = g.list.every(x => gl.heads[x.h]);
-  const q = () => g.list[Math.min(g.i, 4)], hd = () => gl.heads[q().h] || gl.heads.plaster; const load = ok ? null : div('load', stage, T.loading);
+  const seed = st.seed || today(); const g = st.guess && st.guess.seed === seed ? st.guess : (st.guess = { seed, i: 0, list: guessSet(seed), ans: [], d: 600, shown: false }); let ok = g.list.every(x => gl.heads[GH(x.h)]);
+  // (until its heads arrive: the one loaded at boot; a shared link opens here first)
+  const q = () => g.list[Math.min(g.i, 4)], hd = () => gl.heads[GH(q().h)] || gl.heads[st.head] || gl.heads.plaster; const load = ok ? null : div('load', stage, T.loading);
   const p = photoAndRail(stage, { ready: () => ok, min: 150, max: 1800, head: hd, aria: T.railAria, label: T.cm, lines: '', get: () => g.d, set: d => { if (!g.shown) { g.d = d; refresh(); } }, off: () => g.shown }, { mast: false });
   views.push(() => ok && p.ph.style.display !== 'none' ? portraitView(p.ph, hd, () => q().d)() : null);
   const err = (a, t) => Math.abs(a - t) / t, avg = () => g.ans.reduce((s, a, i) => s + err(a, g.list[i].d), 0) / g.ans.length;
-  const thumbs = []; const sheet = () => { if (thumbs.length) return; p.ph.style.display = 'none'; rail.el.style.display = 'none'; g.list.forEach((x, i) => { const t = div('photo', stage), c = div('cap', stage, `<b>${T.cm(x.d)}</b><br>${T.guess.you(T.cm(g.ans[i]))}`); thumbs.push([t, c]); views.push(portraitView(t, () => gl.heads[x.h], () => x.d)); }); rail = null; layout(); };
+  const thumbs = []; const sheet = () => { if (thumbs.length) return; p.ph.style.display = 'none'; rail.el.style.display = 'none'; g.list.forEach((x, i) => { const t = div('photo', stage), c = div('cap', stage, `<b>${T.cm(x.d)}</b><br>${T.guess.you(T.cm(g.ans[i]))}`); thumbs.push([t, c]); views.push(portraitView(t, () => gl.heads[GH(x.h)], () => x.d)); }); rail = null; layout(); };
   const ui = () => {
     if (g.i >= 5) { const e = T.cm(g.ans.reduce((x, a, i) => x + Math.abs(a - g.list[i].d), 0) / 5); { const gr = avg() < .15 ? 'close' : avg() < .35 ? 'near' : 'far'; once('end_game', { game: 'guess', grade: gr }, ['guess', gr], 'guess'); } say({ kick: '', h: T.guess.end(e), d: T.guess.grade[avg() < .15 ? 0 : avg() < .35 ? 1 : 2] }); sheet(); after('', [btn('next', T.guess.share, () => copy(T.guess.shareText(e) + ' ' + url('guess'))), btn('lnk', T.guess.again, () => { st.seed = (seed * 7 + 13) % 100000000; st.guess = null; build(); hash(); })]); return; }
     say({ kick: T.guess.n(g.i + 1, 5), h: T.guess.h, d: g.shown ? '' : T.guess.do });
     if (g.shown) after(`<p class="big">${T.guess.res(T.cm(q().d), T.cm(g.d))}</p>${g.i === 0 ? `<p>${T.guess.tip}</p>` : ''}`, [btn('next', g.i < 4 ? T.guess.next : T.guess.last, () => { g.i++; g.shown = false; g.d = 600; if (rail) rail.moved = false; ui(); refresh(); }, 'next')]);
     else after(g.i === 0 ? `<p class="kick" style="display:block">${T.guess.today}</p>` : '', [btn('next', T.guess.btn, () => { g.ans.push(g.d); g.shown = true; g.moved = false; flash(); ui(); refresh(); hash(); }, 'next')]);
   };
-  if (!ok) need(...HUMANS).then(() => { ok = true; load.remove(); refresh(); }, () => { });
+  if (!ok) need(...new Set(g.list.map(x => GH(x.h)))).then(() => { ok = true; load.remove(); refresh(); }, () => { });
   setTimeout(() => { if (g.i >= 5) ui(); }); if (g.i < 5) ui(); return { layout(W, H) { if (!thumbs.length) return p.layout(W, H); const ph = phone(), n = ph ? 3 : 5, gp = ph ? 10 : 18, w = Math.min((W - gp * (n - 1) - (ph ? 36 : 0)) / n, ph ? 999 : (H - 120) * .8), h = w * 1.25, y = ph ? 0 : (H - h) / 2 - 20, x0 = (W - n * w - (n - 1) * gp) / 2; thumbs.forEach(([t, c], i) => { const X = x0 + (i % n) * (w + gp), Y = y + Math.floor(i / n) * (h + 62); put(t, X, Y, w, h); put(c, X, Y + h + 8, w); }); }, refresh() { if (!rail) return; rail.o.goal = g.shown && g.i < 5 ? { d: q().d, text: T.cm(q().d) } : null; } };
 };
 
@@ -306,7 +313,7 @@ async function main() {
   ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1;
   // the still stays under the canvas until the 3D has drawn over it: no empty frame
   if (still) { stage.append(still); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => still.remove()))); }
-  window.__st = st; window.__api = { kick, O, gl, st, go, pulled, guessSet, human, faceShare, zoomFor, tier: () => ({ hair: gl.hairTier || 0, dpr, off: !!gl.realOff }), stoneOnly };
+  window.__st = st; window.__api = { kick, O, gl, st, go, pulled, guessSet, GH, human, faceShare, zoomFor, tier: () => ({ hair: gl.hairTier || 0, dpr, off: !!gl.realOff }), stoneOnly };
   if (REC) window.__rec = rec();
   // the stone busts (the group photo, the guessing game) arrive quietly once the page is idle; the lifelike ones only when picked
   setTimeout(() => idleLoad(HUMANS), REAL ? 6000 : 1500);

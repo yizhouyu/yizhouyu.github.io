@@ -39,7 +39,7 @@ void main(){vec3 q=lo+p*(hi-lo);vec4 w=model*vec4(q,1.);wp=w.xyz;op=q;on=n.xyz;v
  vec3 tw=pow(abs(normalize(n.xyz)),vec3(4.));tw/=tw.x+tw.y+tw.z;vec4 d2=tri(q*1.618+3.1,tw,1./23.);vd=vec4(d2.xy,d2.a,tri(q,tw,1./45.).a);}`;
 const SKIN_FS = `#version 300 es
 precision highp float;in vec3 wp,op,on;in vec4 vk,vf,vr,vm,vx,lp,vu,vd;out vec4 o;
-uniform sampler2D tp,tsk;uniform vec3 skt,shirtC,shw,browC;uniform float browK,lite;uniform vec4 ls;uniform float hcap,neck,stx;uniform highp sampler2DShadow ts;uniform mat4 model;uniform vec3 eye,keyC,fillC,rimC,acc,ink,viewDir,kc,ku,kw,tint;uniform float expo,grain,ghost,ortho,lens,tr,detail,fadeY,armF;
+uniform sampler2D tp,tsk;uniform vec3 skt,shirtC,shw,browC;uniform float browK,lite,sock;uniform vec3 eyeP;uniform vec4 ls;uniform float hcap,neck,stx;uniform highp sampler2DShadow ts;uniform mat4 model;uniform vec3 eye,keyC,fillC,rimC,acc,ink,viewDir,kc,ku,kw,tint;uniform float expo,grain,ghost,ortho,lens,tr,detail,fadeY,armF;
 ${COMMON}
 vec4 tri(vec3 p,vec3 w,float s){return texture(tp,p.zy*s)*w.x+texture(tp,p.xz*s)*w.y+texture(tp,p.xy*s)*w.z;}
 void main(){
@@ -72,6 +72,8 @@ void main(){
  float pb=1.-.85*tw;alb*=1.+(bl.a-.5)*.26*skin*pb;alb.r*=1.+(d2.a-.5)*.10*skin;alb.g*=1.-(bl.a-.5)*.04*skin;alb*=1.+(d1.a-.5)*.05*skin;
  vec3 Ek=vk.rgb*vk.rgb,Ef=vf.rgb*vf.rgb,Er=vr.rgb*vr.rgb;float Eb=vk.a*vk.a,ao=vf.a;
  // shw: the fill (the shadow side's light) on the skin warmed per head: dark skin in a cool fill reads grey, its shadows are a warm brown
+ // sock: more fill in the eye sockets (deep sockets on dark skin baked near black; a photographer would bounce light in there)
+ float sm=sock*smoothstep(27.,15.,length(vec3(abs(op.x)-eyeP.x,(op.y-eyeP.y)*1.2,op.z-eyeP.z)));Ef+=sm*(1.-Ef)*.55;
  vec3 c=alb*(keyC*Ek*ls.x+fillC*mix(vec3(1),shw,skin)*Ef*ls.y+rimC*Er*ls.z)*.347*cav;   // each baked light at its real strength (as the stone shader: L3*ls), .347 = the stone's units
  c+=rimC*Eb*vec3(1.,.30,.16)*sqrt(alb)*.45;
  vec3 V=ortho>.5?viewDir:normalize(eye-wp);float nv=clamp(dot(N,V),0.,1.);float F=.028+.972*pow(1.-nv,5.);
@@ -248,7 +250,7 @@ void main(){vec3 q=lo+p*(hi-lo);vec3 nn=normalize(n.xyz);float cv=ax.a;
  // a short cut thins out over the last centimetre: fewer hairs (density squared), a little shorter, fainter
  L=mix(ax.g,.45+.55*smoothstep(.05,.7,cv),fch)*flen;dn=mix(1.,min(1.,pow(cv,1.6)*fden*1.75),fch);ef=mix(step(.3,L),smoothstep(.0,.45,cv),fch);
  sv=cv*(1.-fch);   // the cat: how much of a stripe is here (each hair is then either dark or light, so the stripe's edge is broken up by hairs)
- {vec3 w0=(model*vec4(q,1.)).xyz;vec3 V0=ortho>.5?viewDir:normalize(eye-w0);float gz=1.-abs(dot(normalize(mat3(model)*nn),V0));L*=1.+(1.-fch)*.45*gz*gz;}   // the cat's outline: hairs seen side on stand a little farther out
+ {vec3 w0=(model*vec4(q,1.)).xyz;vec3 V0=ortho>.5?viewDir:normalize(eye-w0);float gz=1.-abs(dot(normalize(mat3(model)*nn),V0));L*=1.+(1.-fch)*.45*gz*gz-fch*.55*gz*gz*gz;}   // the cat's outline: hairs seen side on stand a little farther out; a short cut's a little nearer in (its shells seen edge on read as a blurred rim round the head)
  // combed: away from the nose on the head, downward on the neck and chest
  vec3 c=normalize(q-vec3(0.,-14.,30.))+vec3(0.,-1.4,0.)*smoothstep(-20.,-60.,q.y)+vec3(0.,-.5,0.);c=c-nn*dot(c,nn);c=length(c)>1e-4?normalize(c):vec3(0,-1,0);
  vec3 s=q+nn*L*k+c*L*k*k*.55*(1.-.85*fcurl);op=q;cb=c;bt=normalize(cross(nn,c));vec4 w=model*vec4(s,1.);gl_Position=vp*w;
@@ -273,19 +275,21 @@ void main(){
  float r1=h12(floor(pq*1.4/ftile)),r2=h12(floor(pq*3.6/ftile)+17.);
  float hgt=max(a.r*(.65+.35*a.g)*step(r1,dn),b.r*(.7+.3*b.g)*.92*step(r2,dn));float al=smoothstep(k*.98,k*.98+.05,hgt);
  // too small for single hairs (the fine layer's mip level above ~1): the share of the area its hairs cover at this height instead
- // (a short cut always: with every shell drawn its sub-pixel hairs made the hairline a row of hard pixels)
- float lam=log2(max(length(dFdx(pq)),length(dFdy(pq)))*256./(2.1*ftile)),wcv=0.;if(lam>.6&&(acmp>1.001||ftile<.99)){wcv=smoothstep(.6,2.,lam);float pA=clamp(((cA.x*k+cA.y)*k+cA.z)*k+cA.w,0.,1.),pB=clamp(((cB.x*k+cB.y)*k+cB.z)*k+cB.w,0.,1.);al=mix(al,1.-(1.-pA*dn)*(1.-pB*dn),smoothstep(.6,2.,lam));}
+ // (a short cut with every shell drawn too, once its thinning cells are under 2-3 px (the group): there they made the hairline a row of hard
+ // pixels; nearer, the single hairs are what makes it look like hair)
+ float lam=log2(max(length(dFdx(pq)),length(dFdy(pq)))*256./(2.1*ftile)),wcv=0.,cpx=length(fwidth(pq))*1.4/ftile;if(lam>.6&&(acmp>1.001||ftile<.99&&cpx>1.6)){wcv=smoothstep(.6,2.,lam)*(acmp>1.001?1.:smoothstep(1.6,3.,cpx));float pA=clamp(((cA.x*k+cA.y)*k+cA.z)*k+cA.w,0.,1.),pB=clamp(((cB.x*k+cB.y)*k+cB.z)*k+cB.w,0.,1.);al=mix(al,1.-(1.-pA*dn)*(1.-pB*dn),wcv);}
  al*=ef*mix(1.,mix(.5,.95,fcurl),step(ftile,.99));if(acmp>1.001)al=1.-pow(1.-min(al,.995),acmp*(1.+.6*smoothstep(1.5,3.,lam)));   // (acmp > 1: fewer shells standing in for more)
  al*=smoothstep(fadeY,fadeY+110.,op.y);   // the bust's fade (a cat's fur in the group)
  if(al<.004){o=vec4(0);return;}   // (a buzz cut's hairs are half see-through: the scalp shows)
- vec3 c=dif*(.80+.4*a.b)+spc;
+ vec3 c=dif*(ftile>.99?.84+.2*a.b+.12*b.b:.80+.4*a.b)+spc;   // (a cat: the tufts' tone a little less, the single hairs' a little more: no patches of 6 mm)
  // a cat's pale fur (muzzle, chin, bib) shows its hairs by the shade between them: more tone there (ftile 1 = a cat's coat)
- if(ftile>.99)c*=mix(1.,(.66+.68*a.b*a.b+.25*(hgt-k))/(.80+.4*a.b),smoothstep(.10,.35,dot(dif,vec3(.3,.6,.1))));
+ if(ftile>.99)c*=mix(1.,(.66+.68*a.b*a.b+.25*(hgt-k))/(.84+.2*a.b+.12*b.b),smoothstep(.10,.35,dot(dif,vec3(.3,.6,.1))));
  // tight curls: every small tuft a little dome, dark at its edge, a dim sheen on top (a cap of coils, not a smooth felt)
  if(fcurl>0.){float dm=max(a.r,b.r);c=c*mix(1.,.2+1.3*dm,fcurl)+(dif*1.4+spc*2.)*fcurl*dm*dm*dm;}
  // (with few shells standing in for many, the curls lose their dark edges: as dark again as with all of them)
  if(fcurl>0.)c*=1.-fcurl*max(.2*smoothstep(1.2,3.,acmp),.32*wcv);   // (so do the curls too small to draw one by one)
- if(sv>.02&&sv<.98){float rq=h12(floor(pq*1.1)+5.3)*.7+r1*.3,cp=length(fwidth(pq))*1.1;c*=mix(mix(1.,.42,step(rq,sv))/(1.-sv*.58),1.-.3*sv,smoothstep(.35,.8,cp));}   // dark or light hair, not a blend; where a cell is only a few pixels, about their average: soft stripes, not specks
+ if(sv>.02&&sv<.98){float rq=(a.r*(.65+.35*a.g)*step(r1,dn)>=b.r*(.7+.3*b.g)*.92*step(r2,dn)?a.b:b.b)*.8+r1*.2,cp=length(fwidth(pq))*1.1;c*=mix(mix(1.,.42,step(rq,sv))/(1.-sv*.58),1.-.3*sv,smoothstep(.35,.8,cp));}   // dark or light hair, not a blend: each hair by its own tone (furTexture b), so a stripe's edge follows the hairs (cells of 1 mm made blocks);
+ // where a cell is only a few pixels, about their average: soft stripes, not specks
  if(tsat<.999)c*=tsat;   // the cat in a small view: its dense fur as dark as the coat it covers (the lower shells' shade is missing)
  if(lens>0.)c=lensSeen(c,(model*vec4(op,1.)).xyz,normalize(mat3(model)*cross(cb,bt)),1.);   // (the root's place and normal: bt = normal x comb)
  c=tone(c,expo);c=mix(c,ink,ghost);c+=(h12(gl_FragCoord.xy+tr)-.5)*grain;o=vec4(c*al,al);}`;
@@ -412,11 +416,11 @@ export function installReal(GL) {
     const set = u => { g.uniformMatrix4fv(u.vp, false, v.vp); g.uniformMatrix4fv(u.model, false, model); g.uniformMatrix4fv(u.lvp, false, lvp || ident()); g.uniform3fv(u.eye, v.lens ? v.lens.pos : v.eye); g.uniform1f(u.ortho, v.ortho ? 1 : 0); g.uniform3fv(u.viewDir, v.viewDir || [0, 0, 1]);
       g.uniform3fv(u.keyC, L.key); g.uniform3fv(u.fillC, L.fill); g.uniform3fv(u.rimC, L.rim); g.uniform1f(u.grain, L.grain); g.uniform1f(u.tr, 0); g.uniform1f(u.expo, L.expo * (it.expo || 1)); g.uniform1f(u.ghost, it.ghost || 0); g.uniform3fv(u.ink, it.ink || [0, 0, 0]);
       g.uniform1f(u.lens, v.lens ? v.lens.amount : 0); g.uniform3fv(u.acc, v.lens ? v.lens.acc : [0, 0, 0]); g.uniform1i(u.ts, 2); g.uniform3fv(u.kc, KEY.c); g.uniform3fv(u.ku, KEY.u); g.uniform3fv(u.kw, KEY.w); };
-    set(u); g.uniform3fv(u.lo, h.lo); g.uniform3fv(u.hi, h.hi); g.uniform1i(u.tp, 3); g.uniform1f(u.detail, h.fur ? 0 : v.detail ?? 1); g.uniform3fv(u.tint, h.tint || [1, 1, 1]); g.uniform1i(u.tsk, 6); g.uniform4fv(u.ls, h.ls); g.uniform1f(u.hcap, h.fur ? 0 : h.buzz ? h.buzz.hcap ?? 0 : 1); g.uniform1f(u.neck, h.shirt ? 1 : 0); const fade = !h.fur || !!it.fade, fy = h.lo[1] + (h.fur && it.fade > 1 ? Math.min(it.fade, 80) : .5); g.uniform1f(u.fadeY, fade ? fy : -1e4);   // (a cat fades only when asked: in the group, sitting among the busts)
+    set(u); g.uniform3fv(u.lo, h.lo); g.uniform3fv(u.hi, h.hi); g.uniform1i(u.tp, 3); g.uniform1f(u.detail, h.fur ? 0 : v.detail ?? 1); g.uniform3fv(u.tint, h.tint || [1, 1, 1]); g.uniform1i(u.tsk, 6); g.uniform4fv(u.ls, h.ls); g.uniform1f(u.hcap, h.fur ? 0 : h.buzz ? h.buzz.hcap ?? 0 : 1); g.uniform1f(u.neck, h.shirt ? 1 : 0); const fade = h.fur ? !!it.fade : it.fade !== 0, fy = h.lo[1] + (h.fur && it.fade > 1 ? Math.min(it.fade, 80) : .5); g.uniform1f(u.fadeY, fade ? fy : -1e4);   // (a cat fades only when asked; a person always, unless asked not to: it.fade 0, the cropped lifelike group)
     { // the arm ends fade only for a camera in front; seen from the side they are a bust's rounded shoulders
       const ax = [model[0], model[1], model[2]], la = Math.hypot(...ax), c = [model[12], model[13], model[14]], e = v.lens ? v.lens.pos : v.eye;
       const d = v.ortho ? v.viewDir || [0, 0, 1] : [e[0] - c[0], e[1] - c[1], e[2] - c[2]], ld = Math.hypot(...d) || 1, sx = Math.abs(ax[0] * d[0] + ax[1] * d[1] + ax[2] * d[2]) / la / ld;
-      g.uniform1f(u.armF, 1 - Math.min(1, Math.max(0, (sx - .3) / .3))); } g.uniform1f(u.stx, h.buzz ? h.buzz.stx ?? 1 : 0); g.uniform3fv(u.shirtC, h.shirt || [0, 0, 0]); g.uniform3fv(u.skt, h.skt || [1, 1, 1]); g.uniform3fv(u.shw, h.shw || [1, 1, 1]); g.uniform1f(u.browK, h.skinTex && h.strands ? .8 : 0); g.uniform1f(u.lite, px10 < 90 && !v.lens ? 1 : 0); if (h.strands) { const sc_ = h.strands.col, gr_ = h.strands.grey || 0; g.uniform3fv(u.browC, h.strands.brow ? sc_.map(x => x * h.strands.brow) : sc_.map(x => (x * (1 - gr_) + .32 * gr_) * .62)); } g.activeTexture(g.TEXTURE6); g.bindTexture(g.TEXTURE_2D, h.skinTex || this.poreTex);
+      g.uniform1f(u.armF, 1 - Math.min(1, Math.max(0, (sx - .3) / .3))); } g.uniform1f(u.stx, h.buzz ? h.buzz.stx ?? 1 : 0); g.uniform3fv(u.shirtC, h.shirt || [0, 0, 0]); g.uniform3fv(u.skt, h.skt || [1, 1, 1]); g.uniform3fv(u.shw, h.shw || [1, 1, 1]); g.uniform1f(u.browK, h.skinTex && h.strands ? .8 : 0); g.uniform1f(u.lite, px10 < 90 && !v.lens ? 1 : 0); g.uniform1f(u.sock, h.sock || 0); g.uniform3fv(u.eyeP, h.eyes ? [Math.abs(h.eyes[0][0]), h.eyes[0][1], h.eyes[0][2]] : [0, 0, -1e4]); if (h.strands) { const sc_ = h.strands.col, gr_ = h.strands.grey || 0; g.uniform3fv(u.browC, h.strands.brow ? sc_.map(x => x * h.strands.brow) : sc_.map(x => (x * (1 - gr_) + .32 * gr_) * .62)); } g.activeTexture(g.TEXTURE6); g.bindTexture(g.TEXTURE_2D, h.skinTex || this.poreTex);
     g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.poreTex); g.bindVertexArray(h.vao); const sk = this.skip || ''; if (!sk.includes('s')) { const lo_ = px10 < 90 && h.lvao, T_ = lo_ ? h.lod.t : h.t, t0 = fade ? (lo_ ? h.lod.tf : h.tf) ?? 0 : T_; if (lo_) g.bindVertexArray(h.lvao); if (t0) g.drawElements(g.TRIANGLES, t0 * 3, g.UNSIGNED_INT, 0); if (t0 < T_) { g.colorMask(false, false, false, false); g.drawElements(g.TRIANGLES, (T_ - t0) * 3, g.UNSIGNED_INT, t0 * 12); g.colorMask(true, true, true, true); g.depthFunc(g.LEQUAL); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.drawElements(g.TRIANGLES, (T_ - t0) * 3, g.UNSIGNED_INT, t0 * 12); g.disable(g.BLEND); g.depthFunc(g.LESS); } }   // the fading part: its depth first, so only its nearest layer is blended   // (small on screen: the lighter triangle list)   // (only the triangles that can fade are blended: pack.py puts them last, so this costs next to nothing)
     // what is worn and hair cards first: opaque, they hide the shells under them (a hat over the hair)
     if (h.cvao && v.hair !== false && !sk.includes('c')) {   // hair cards: both sides, alpha to coverage, depth written
