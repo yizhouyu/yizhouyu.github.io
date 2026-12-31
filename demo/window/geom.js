@@ -1,5 +1,5 @@
 // decoded band -> GPU arrays, in 400 m chunks (runs in the worker)
-import earcut from './vendor/earcut.js';
+import earcut from './vendor/earcut.js?v=c9c3ff9737';
 export const CH = 400;
 export function kind(h, year, src, r) { // painted material: 0 brick 1 brown brick 2 limestone 3 white 4 glass 5 concrete
   if ((year >= 1955 && h > 70 && r < .72) || (year >= 1985 && h > 45 && r < .7) || (src && h > 60)) return 4;

@@ -1,5 +1,5 @@
 // window + date -> everything the page says. Main thread (a skyline takes ~5 ms).
-import * as C from './core.js'; import * as S from './sun.js'; import { kind } from './geom.js'; import { NAMES, STOREY, nice, niceZh } from './names.js';
+import * as C from './core.js?v=8a64654b31'; import * as S from './sun.js?v=be3c7e929c'; import { kind } from './geom.js?v=7a8d1ea7e1'; import { NAMES, STOREY, nice, niceZh } from './names.js?v=e6fca46579';
 export { C, S };
 export const city = new C.City(), txt = [], bins = new Map(), kinds = [];
 export let place = S.PLACE_NY, Y = S.nyNow().y, T = null;
