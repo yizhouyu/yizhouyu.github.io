@@ -30,7 +30,7 @@ let dpr = Math.min(2, devicePixelRatio || 1), slow = 0, lastT = 0;
 function frame(t) {
   dirty = false; if (!ready || gl.lost || document.hidden && !REC) return; const dt = REC ? 16 : t - lastT; lastT = t;
   // too slow: first less hair on the lifelike heads, then fewer pixels, and only then the stone heads in their place
-  if (dt > 45 && dt < 200) { if (++slow > 12) { slow = 0; const real = REAL && !gl.realOff && Object.values(gl.heads).some(h => h.real); if (real && (gl.hairTier || 0) < 2) gl.hairTier = (gl.hairTier || 0) + 1; else if (dpr > 1) dpr = Math.max(1, dpr - .5); else if (real) { gl.realOff = true; for (const n of ['plaster', 'cat']) if (!gl.heads[n]) gl.load(n, meta[n]).then(kick, () => { }); } } } else if (dt <= 45) slow = Math.max(0, slow - 1);
+  if (dt > 45 && dt < 200) { if (++slow > 12) { slow = 0; const real = REAL && !gl.realOff && Object.values(gl.heads).some(h => h.real); if (real && (gl.hairTier || 0) < 2) gl.hairTier = (gl.hairTier || 0) + 1; else if (dpr > 1) dpr = Math.max(1, dpr - .5); else if (real) stoneOnly(); } } else if (dt <= 45) slow = Math.max(0, slow - 1);
   gl.size(innerWidth, innerHeight, dpr); gl.begin(); for (const v of views) { const q = v(); if (q) gl.view(q); } window.__frames = (window.__frames || 0) + 1;
 }
 /** a photo box: host element + function giving the camera */
@@ -117,9 +117,11 @@ function aria(el, d) { el.setAttribute('role', 'img'); el.setAttribute('aria-lab
 
 // 2 ---------------------------------------------------------------- why
 STEP.why = stage => {
-  if (isCat(st.head)) st.head = person(); const h = human(); gl.earTable(h); let target = 1000; for (let d = 1000; d > 150; d -= 5) if (gl.earShare(h, d) < .12) { target = d; break; } st.target = target; if (!st.d2 || (st.enter && !st.done.why)) st.d2 = 950;
+  if (isCat(st.head)) st.head = person(); const h = human(); gl.earTable(h);
+  // ears "almost hidden": under 12 % of their far-away size, or for ears that stand out more (m1) just above what the closest phone leaves
+  const thr = Math.max(.12, gl.earShare(h, 160) + .01); let target = 1000; for (let d = 1000; d > 150; d -= 5) if (gl.earShare(h, d) < thr) { target = d; break; } st.target = target; if (!st.d2 || (st.enter && !st.done.why)) st.d2 = 950;
   const goal = { d: target, text: T.s2.goal, done: !!st.done.why };
-  rail = new Rail(stage, { min: 150, max: 1050, head: human, aria: T.railAria, label: T.cm, goal, lines: 'why', ring: () => gl.earShare(human(), st.d2) > .12, ringText: T.s2.hidden, bars: () => [[T.s2.toNose, 'nose'], [T.s2.toEar, 'ear']].map(([t, k]) => [t + ' ' + T.cm(O.reach(human(), st.d2, k)), k]), get: () => st.d2, set: d => { st.d2 = d; if (!st.done.why && d <= target) { once("finish_step", { step: "why" }, ["why"], "why"); st.done.why = true; goal.done = true; flash(); finish(); } refresh(); }, end: () => hash() });
+  rail = new Rail(stage, { min: 150, max: 1050, head: human, aria: T.railAria, label: T.cm, goal, lines: 'why', ring: () => gl.earShare(human(), st.d2) > thr, ringText: T.s2.hidden, bars: () => [[T.s2.toNose, 'nose'], [T.s2.toEar, 'ear']].map(([t, k]) => [t + ' ' + T.cm(O.reach(human(), st.d2, k)), k]), get: () => st.d2, set: d => { st.d2 = d; if (!st.done.why && d <= target) { once("finish_step", { step: "why" }, ["why"], "why"); st.done.why = true; goal.done = true; flash(); finish(); } refresh(); }, end: () => hash() });
   const mini = div('photo', stage), mcap = div('cap', stage);
   views.push(() => rail.view({ left: 0, top: 0 }, LOOK(), { head: human(), pos: [0, 0, O.lensZ(human(), st.d2)], acc: rgb('--accFill').map(x => x * 1.1), amount: 1 })); views.push(portraitView(mini, human, () => st.d2));
   const cmr = (d, k) => Math.round(O.reach(h, d, k) / 10), ratio = d => cmr(d, 'ear') / cmr(d, 'nose');
@@ -294,11 +296,14 @@ async function main() {
   ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1;
   // the still stays under the canvas until the 3D has drawn over it: no empty frame
   if (still) { stage.append(still); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => still.remove()))); }
-  window.__st = st; window.__api = { kick, O, gl, st, go, pulled, guessSet, human, faceShare, zoomFor, tier: () => ({ hair: gl.hairTier || 0, dpr, off: !!gl.realOff }) };
+  window.__st = st; window.__api = { kick, O, gl, st, go, pulled, guessSet, human, faceShare, zoomFor, tier: () => ({ hair: gl.hairTier || 0, dpr, off: !!gl.realOff }), stoneOnly };
   if (REC) window.__rec = rec();
   // the stone busts (the group photo, the guessing game) arrive quietly once the page is idle; the lifelike ones only when picked
   setTimeout(() => idleLoad(HUMANS), REAL ? 6000 : 1500);
 }
+/** too slow for the lifelike heads: the stone busts from now on, and the page says so (picker, caption, numbers follow the bust) */
+function stoneOnly() { gl.realOff = true; document.body.classList.add('stone-only'); const to = isCat(st.head) ? 'cat' : PEOPLE.includes(st.head) ? 'plaster' : st.head;
+  Promise.all(['plaster', 'cat'].map(n => gl.load(n, meta[n]))).then(() => { st.head = to; hash(); build(); kick(); }, () => { }); }
 const idleQ = new Set(); function idleLoad(names) { const idle = window.requestIdleCallback || (f => setTimeout(f, 600)); const was = idleQ.size; for (const n of names) if (!gl.heads[n]) idleQ.add(n); if (was) return; const next = () => { const n = idleQ.values().next().value; if (!n) return; idleQ.delete(n); gl.load(n, meta[n]).then(() => idle(next), () => idle(next)); }; idle(next); }
 /** recording a video (?rec=1&notrack=1): the page draws only when asked. __rec.set({ s, h, d, gd, az, el, theme }) moves it; __rec.frame() draws one frame now */
 function rec() { return { async set(o = {}) { if (o.h && ALL.includes(o.h)) { await need(o.h); st.head = o.h; } if (o.s && o.s !== st.step) go(o.s, { silent: true }); if (o.d != null) { if (st.step === 'why') st.d2 = o.d * 10; else if (st.step === 'studio') st.sd = o.d * 10; else if (st.step === 'group') st.gd = o.d * 10; else st.d = o.d * 10; } if (o.az != null) st.az = o.az; if (o.el != null) st.el = o.el; if (o.theme) { doc.dataset.light = o.theme === 'dark' ? 'off' : 'on'; } refresh(); }, frame() { frame(performance.now()); return window.__frames; } }; }

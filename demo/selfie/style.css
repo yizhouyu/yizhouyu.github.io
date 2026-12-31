@@ -71,3 +71,6 @@ body.eye .say{display:none}body.eye main{grid-template-columns:1fr}body.eye .ste
 .rail .er{fill:none;stroke:var(--accFill);stroke-width:2}.rail .er.off{stroke:var(--ink);stroke-dasharray:3 3}
 @media (max-width:820px){main:has(.do.done) h1{display:none}}
 .meter b{flex:none}
+
+/* too slow for the lifelike heads: only the stone bust is offered */
+.stone-only .pick .av:not([data-stone]){display:none}
