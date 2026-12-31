@@ -2,6 +2,9 @@
 import { T, Build, Rope, M4, bevel, ring, web, helix, brick, lay, wood, words, checker, blob } from "./kit.js";
 import { P, floorY } from "./sim.js";
 
+// carved people instead of the turned figures: on unless ?people=0, or the machine is small (2 cores or less, 2 GB or less)
+const PEOPLE = (() => { try { const q = new URLSearchParams(location.search).get("people"); if (q === "0") return false; if (q === "1") return true; return !((navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2); } catch (e) { return false; } })();
+const RAIL = { x: .8, y: .92, z0: -.5, z1: .36 };   // the car's handrails, on both side walls (riders hold them in a fall)
 export const G = { Ta: 44.0, Pb: 1.72, Hm: 4.7, gap: .34, base: -.42, roof: 48.3, wl: -1.58, wr: 1.92, wt: .26, zb: -1.12, zf: .42, rail: .99, gA: -1.17, gB: -1.43, cw: P.geo.xCw, R: P.geo.R, r: P.geo.r, SY: P.sheaveY, DY: P.sheaveY - P.geo.dy, EX: P.geo.xCw - P.geo.r, zs: .115, xh: .135, MR: 45.5, GP: 45.16 };
 const kOf = i => i - 2.5, V3 = (x, y, z) => new T.Vector3(x, y, z), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const COATS = ["#34506b", "#8a6a33", "#4f5d3a", "#7d7a70", "#22302c", "#a08254", "#5b4436"];
@@ -78,6 +81,9 @@ export class View {
     // pit floor
     { const b = new Build(); b.box(m.ink, G.wl - G.wt, G.base, G.zb - G.wt, G.wr - G.wl + 2 * G.wt, -G.base, G.zf - G.zb + G.wt); b.box(m.conc, G.wl, 0, G.zb, G.wr - G.wl, .015, G.zf - G.zb - .02); b.done(this.pit); const a = G.wl - G.wt, c = G.wr + G.wt, z = G.zf; this.pit.add(this.lines([a, G.base, z, c, G.base, z, a, G.base, z, a, 0, z, c, G.base, z, c, 0, z, G.wl, 0, z, G.wr, 0, z, c, G.base, z, c, G.base, G.zb - G.wt], this.edge)); }
     this.modules(); this.machineRoom(); this.governor(); this.buffers(); this.makeCar(); this.makeCw(); this.makeRopes(); this.riders = []; this.makeSparks();
+    // carved people (people/riders.js) once they have arrived; until then, or with ?people=0, the turned figures stand in
+    // carved people (people/riders.js), fetched after the first picture; until they are in, or with ?people=0, the turned figures stand in
+    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => console.info("people off:", e.message)), 600);
     // red ends
     const tip = new T.InstancedMesh(new T.SphereGeometry(.036, 12, 8), m.red, 28); tip.frustumCulled = false; root.add(tip); this.tips = tip; this.tipN = 0;
     const hb = this.halo = []; const ht = blob(); for (let i = 0; i < 3; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: ht, color: "#ffd58a", transparent: true, depthWrite: false, depthTest: false, opacity: 0, toneMapped: false })); sp.renderOrder = -1; root.add(sp); hb.push(sp); }
@@ -195,7 +201,7 @@ export class View {
     // shell
     b.box(m.iron, -w, H, -d, 2 * w, .06, 2 * d, .01); b.box(m.brass, -w, H - .05, d - .03, 2 * w, .05, .03); b.box(m.brass, -w, -.06, d - .01, 2 * w, .06, .02);
     b.box(m.wood, -w, 0, -d, .035, H, 2 * d - .02); b.box(m.wood, w - .035, 0, -d, .035, H, 2 * d - .02); for (const q of [-1, 1]) b.box(m.brass, q < 0 ? -w : w - .04, 0, d - .04, .04, H - .05, .03);
-    b.box(m.wood, -w, 0, -d, .3, H, .03); b.box(m.wood, w - .3, 0, -d, .3, H, .03); b.box(m.wood, -w, 2.1, -d, 2 * w, H - 2.1, .03); // the car's own door: two leaves with a window each and a gap between them, so the landings are seen going past
+    for (const q of [-1, 1]) { b.rod(m.brass, [q * RAIL.x, RAIL.y, RAIL.z0], [q * RAIL.x, RAIL.y, RAIL.z1], .018); for (const z of [RAIL.z0, RAIL.z1]) b.rod(m.brass, [q * RAIL.x, RAIL.y, z], [q * (w - .035), RAIL.y, z], .012); } b.box(m.wood, -w, 0, -d, .3, H, .03); b.box(m.wood, w - .3, 0, -d, .3, H, .03); b.box(m.wood, -w, 2.1, -d, 2 * w, H - 2.1, .03); // the car's own door: two leaves with a window each and a gap between them, so the landings are seen going past
     const gl = new Build(), glass = new T.MeshPhysicalMaterial({ color: "#e4eee8", transparent: true, opacity: .14, roughness: .06, metalness: 0, depthWrite: false });
     for (const q of [0, 1]) { const x0 = q ? .022 : -.6, lw = .578, wx = x0 + .085, ww = lw - .17, y0 = 1.1, y1 = 1.96; b.box(m.wood, x0, 0, -d, lw, y0, .03); b.box(m.wood, x0, y1, -d, lw, 2.1 - y1, .03); b.box(m.wood, x0, y0, -d, wx - x0, y1 - y0, .03); b.box(m.wood, wx + ww, y0, -d, x0 + lw - wx - ww, y1 - y0, .03);
       for (const [a, c, e, f] of [[wx - .012, y0 - .012, ww + .024, .012], [wx - .012, y1, ww + .024, .012], [wx - .012, y0, .012, y1 - y0], [wx + ww, y0, .012, y1 - y0]]) b.box(m.brassD, a, c, -d + .028, e, f, .008);
@@ -230,6 +236,7 @@ export class View {
   makeSparks() { const n = 90, g = new T.BufferGeometry(); this.sp = { n, p: new Float32Array(n * 3).fill(-99), v: new Float32Array(n * 3), life: new Float32Array(n), i: 0 }; g.setAttribute("position", new T.BufferAttribute(this.sp.p, 3)); const q = new T.Points(g, this.m.spark); q.frustumCulled = false; this.root.add(q); this.sp.g = g; }
   spark(x, y, z, k = 2) { if (this.calm) return; const s = this.sp; for (let q = 0; q < k; q++) { const i = s.i++ % s.n; s.p.set([x, y, z], i * 3); s.v.set([(Math.random() - .5) * 2.2, 1.2 + Math.random() * 2.6, Math.random() * 1.6], i * 3); s.life[i] = .25 + Math.random() * .35; } }
   setRiders(n) {
+    this.nR = n; if (this.folk && this.swap !== 1 && !this.noFolk) return this.setFolk(n, true);
     const m = this.m; for (const r of this.riders) this.car.remove(r.g); this.riders = []; const rows = n > 8 ? 3 : n > 3 ? 2 : 1;
     for (let i = 0; i < n; i++) {
       const row = i % rows, k = Math.floor(i / rows), per = Math.ceil((n - row) / rows), h = 1.48 + ((i * 37) % 7) * .045, g = new T.Group(), b = new Build(), coat = this.coats ||= COATS.map(c => new T.MeshStandardMaterial({ color: c, roughness: .55 })), c = coat[(i * 3) % 7], kS = h / 1.6;
@@ -237,6 +244,37 @@ export class View {
       if (i % 3 === 0) b.lathe(m.black, [[0, 1.66], [.115, 1.655], [.125, 1.645], [.135, 1.48], [.235, 1.475], [.237, 1.46], [.13, 1.45]], 0, 0, 0, "y", 36); else if (i % 3 === 1) b.lathe(coat[(i * 3 + 2) % 7], [[0, 1.6], [.08, 1.59], [.15, 1.53], [.185, 1.43], [.18, 1.4], [.17, 1.4]], 0, 0, 0, "y", 36);
       b.done(g); const x = (per > 1 ? -.64 + (n > 3 ? 1.02 : .62) * k / (per - 1) : (n === 1 ? -.18 : -.2)) + (rows > 1 && row % 2 ? .09 : 0) * (per > 2 ? 1 : 0), z = rows === 1 ? (n === 1 ? .12 : .05 + (i % 2) * .12) : -.42 + row * (.86 / (rows - 1)); g.position.set(Math.max(-.68, Math.min(.68, x)), 0, z); this.car.add(g); this.riders.push({ g, off: 0, v: 0, rx: 0, rz: 0, wx: 0, wz: 0, h: h * 1.03, k: .6 + ((i * 31) % 9) / 10, sq: 0 });
     }
+  }
+  // the carved people, n of them, where crowd.json puts them (built once per index and kept). show: in the picture now; otherwise they are
+  // only made and their shaders compiled, and the swap happens on a later frame, so the car is never empty for a frame
+  setFolk(n, show) {
+    const F = this.folk, C = F.crowds[n - 1] || [], out = [];
+    for (let i = 0; i < n; i++) {
+      const c = C[i], key = i + ":" + c.h; let P = F.pool[i]; if (!P || P.key !== key) { P?.dispose(); P = F.pool[i] = new F.M.Rider(F.b[i % 4], { h: c.h / .0254, ...F.M.look(i) }); P.key = key; }
+      const g = new T.Group(); g.add(P.g); P.g.rotation.y = c.turn; g.position.set(c.x, 0, c.z); out.push({ g, P, c, i, off: 0, v: 0, h: c.h, fear: 0, down: 0, base: F.M.stance(P.d) });
+    }
+    if (!show) return out;
+    for (const r of this.riders) this.car.remove(r.g); this.riders = out; for (const r of out) { this.car.add(r.g); r.P.set(r.base, 0); } this.folkOn = true; return out;
+  }
+  // swapping between the turned figures and the people: only while the car is still (never during a fall) and no hand is on it
+  // (building them takes a moment: a drag measured across it would read too fast), shaders compiled first
+  swapFolk(sim, st) {
+    if (!this.swap || st.busy || (st.fall && !st.wreck) || Math.abs(sim.v) > .3 || this.riders.some(r => r.off > .005)) return;   // after a crash the car is still too: they come in already down
+    if (this.swap === 2) { this.swap = 0; const rs = this.setFolk(this.nR, true); if (st.wreck) for (const r of rs) { r.fear = r.down = 1; this.fallT0 = -1e9; } this.dirty = true; return; }
+    if (this.swap === 3) { this.swap = 0; this.folkOn = false; this.setRiders(this.nR); this.dirty = true; return; }
+    if (this.swap === 1) { this.swap = -1; const tmp = new T.Scene(), rs = this.setFolk(this.nR, false); for (const r of rs) tmp.add(r.g); const done = () => { for (const r of rs) tmp.remove(r.g); this.swap = 2; };
+      (this.r.compileAsync ? this.r.compileAsync(tmp, this.cam, this.scene) : Promise.resolve(this.r.compile(tmp, this.cam, this.scene))).then(done, done); }
+  }
+  // one carved rider each frame: calm; scared and holding on while the car runs away (each a moment after the next, as people react);
+  // a little startled when the cushion catches it or the doors are forced (steps 5 and 6); down on the floor after a crash.
+  // A hand on the rail, the door or a neighbour stays there however the body floats (the target is turned into the rider's own inches).
+  poseRider(r, st, dt) {
+    const M = this.folk.M, now = st.now, scare = st.fall || st.wreck; if (scare && this.fallT0 == null) this.fallT0 = now; if (!scare) this.fallT0 = null;
+    const hard = scare && now - this.fallT0 >= r.c.delay ? 1 : 0, mild = !hard && (Math.abs(st.jolt || 0) > .02 || (st.acc || 0) > 3) ? 1 : 0;
+    r.fear += (hard - r.fear) * Math.min(1, dt * (hard ? 7 : 1.1)); r.mild = (r.mild || 0) + (mild - (r.mild || 0)) * Math.min(1, dt * (mild ? 6 : 1.4)); r.down += ((st.wreck ? 1 : 0) - r.down) * Math.min(1, dt * 2.6);
+    const C = this.folk.crowds[this.riders.length - 1];
+    let j = r.base; if (r.mild > .01) j = M.mix(j, M.poseOf(C, r.i, "mild", RAIL, r.off), Math.min(1, r.mild)); if (r.fear > .01) j = M.mix(j, M.poseOf(C, r.i, "fall", RAIL, r.off), Math.min(1, r.fear)); if (r.down > .01) j = M.mix(j, M.poseOf(C, r.i, "after", RAIL, 0), Math.min(1, r.down));
+    r.P.set(j, r.fear);
   }
   // big = the 9.1 m window (2.6 floors); frozen = it stays put until the car reaches its edge (chapters 3 and 4)
   setTall(on, big = on) { this.tall = on; const H = big || on ? 9.1 : G.Hm; if (H !== this.Hm) this.cReady = false; this.Hm = H; this.midA.visible = H !== 9.1; this.midB.visible = H === 9.1; if (on) this.cReady = false; }
@@ -263,7 +301,7 @@ export class View {
     const set = sim.set ? 1 : 0; this.jk = (this.jk ?? 0) + (set - (this.jk ?? 0)) * (1 - Math.exp(-dt * 30)); for (const j of this.jaws) { const br = st.b[j.key]; j.h.visible = true; if (br != null) { const t = now - br, yy = Math.max(-6, -4.9 * t * t); j.h.position.y = -.36 + yy; j.h.rotation.z = j.q * t * 4; j.h.visible = t < 1.2; } else { j.h.position.y = -.36; j.h.rotation.z = 0; } j.ws.forEach((w, i) => { const p = i ? 1 : -1; w.position.set(p * (.026 - .054 * this.jk), -.03 + .09 * this.jk, 0); }); }
     const tr = sim.tripped || sim.set ? 1 : 0; this.lk = (this.lk ?? 0) + (tr - (this.lk ?? 0)) * (1 - Math.exp(-dt * 20)); this.lever.rotation.z = -this.lk * .42; this.link.position.y = this.lk * .07;
     // riders: the same gravity the car feels
-    const geff = P.g + st.acc; for (const r of this.riders) {
+    this.swapFolk(sim, st); const geff = P.g + st.acc; if (this.folkOn) { for (const r of this.riders) { if (dt > 0) { r.v -= geff * dt * (r.off > 0 || geff < 0 ? 1 : 0); r.off += r.v * dt; if (r.off < 0) { r.off = 0; r.v = 0; } if (r.off > .05) { r.off = .05; r.v = Math.min(r.v, 0); } } r.g.position.y = (st.wreck ? 0 : r.off) + .002; this.poseRider(r, st, dt); } } else for (const r of this.riders) {
       if (dt > 0) { r.v -= geff * dt * (r.off > 0 || geff < 0 ? 1 : 0); r.off += r.v * dt; const top = 2.3 - r.h; if (r.off <= 0) { if (r.v < -1) { r.sq = Math.min(.16, -r.v * .04); } r.off = 0; r.v = r.v < -1.2 ? -r.v * .22 : 0; r.wx *= .5; r.wz *= .5; } if (r.off > top) { r.off = top; if (r.v > 0) r.v = -r.v * .3; }
         if (r.off > .01 && Math.abs(r.wx) < .05) { r.wx = (Math.random() - .5) * 1.4; r.wz = (Math.random() - .5) * 1.4; } if (r.off > 0) { r.rx += r.wx * dt; r.rz += r.wz * dt; } else { const kk = Math.exp(-dt * 7); r.rx *= kk; r.rz *= kk; } if (!st.wreck) { r.rx = Math.max(-.5, Math.min(.5, r.rx)); r.rz = Math.max(-.5, Math.min(.5, r.rz)); } const load = Math.max(0, geff / P.g - 1.25); r.sq += (Math.min(.12, load * .07) - r.sq) * (1 - Math.exp(-dt * 10)); }
       if (st.wreck) { const w = st.wreck, side = r.g.position.x >= 0 ? 1 : -1, lone = this.riders.length === 1; r.rz += ((lone ? -1.56 : side * (.16 + .14 * r.k)) * -w - r.rz) * Math.min(1, dt * 9); r.rx *= .95; if (lone) { r.g.position.x += (.72 * w - r.g.position.x) * Math.min(1, dt * 6); r.off = Math.max(r.off, .185 * w); } } r.g.position.y = r.off + .002; r.g.rotation.set(r.rx, 0, r.rz); r.g.scale.set(1 + r.sq * .3, 1 - r.sq, 1 + r.sq * .3); }
@@ -355,7 +393,7 @@ export class View {
   }
   project(v) { const p = v.clone().project(this.cam); return { x: (p.x + 1) / 2 * this.w, y: (1 - p.y) / 2 * this.h }; }
   project3(x, y, z) { return this.project(V3(x, y, z)); }
-  cheap() { this.r.shadowMap.enabled = false; this.key.castShadow = false; this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+  cheap() { if (this.folkOn || this.folk) { this.noFolk = true; this.swap = this.folkOn ? 3 : 0; } this.r.shadowMap.enabled = false; this.key.castShadow = false; this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
   // ---- camera
   resize(w, h, dpr, rect) { this.w = w; this.h = h; this.rect = rect; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); }
   look(dt, jump) {

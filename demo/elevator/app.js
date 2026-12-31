@@ -58,7 +58,7 @@ function readHash() {
 const allow = k => S.auto ? false : S.ended ? false : S.ch === 1 ? k === "rope" && S.g.sim.n > 0 : S.ch === GAME ? k !== "car" : false;
 function act(code, { live } = {}) {
   const g = S.g, s = g.sim; if (S.ended || (S.auto && !live)) return false; S.idle = S.now; if (!live && S.guest) S.guest = false; if (g.log.length > 390) return false;
-  const before = { y: s.y, n: s.n, ev: s.events.length, hits: s.hits.length, run: !!s.run, t: s.t }; S.hitsAt = s.hits.length;
+  const before = { y: s.y, n: s.n, ev: s.events.length, hits: s.hits.length, run: !!s.run, t: s.t }; S.hitsAt = s.hits.length; S.actY = s.y;
   if (!g.apply(code, S.now)) return false; s.quiet = 0; S.dirty = true;
   if (!S.auto) { first("ch" + S.ch); if (isBreak(code)) { const part = code[0] === "r" ? "rope" : PART[code[0]]; once("break_part", { part, step: "ch" + S.ch }, [part], part); } }
   if (code[0] === "p") view.setRiders(s.people);
@@ -150,12 +150,14 @@ function guess(d) { if (S.stage) return; S.guess = d; S.stage = 1; S.say = [["s3
 // ---------- the fall (step 7, all three ways; step 1 too): a readout of speed and distance, a camera on the car, sparks off the rails, a rumble,
 // slow motion just before the hit, and a burst at the hit. Only the picture: the simulation runs as it always did.
 const runaway = s => (S.ch === GAME || S.ch === 1) && !S.auto && (s.n === 0 || !s.ok.brake && !s.ok.motor) && !s.run && Math.abs(s.v) > 1.2;
+const going = s => (S.ch === GAME || S.ch === 1) && !S.auto && (s.n === 0 || !s.ok.brake && !s.ok.motor) && !s.run && !s.set && Math.abs(s.v) > .05;   /* already moving on its own: a part's name would sit on the falling car */
 const toHit = s => { const v = Math.abs(s.v) || 1e-3; return s.v < 0 ? (s.y - (s.ok.buf ? P.carLow + P.bufTop : P.carLow)) / v : (P.ceil - P.carTop - s.y) / v; };
 function fallFx(d) {
   const s = S.g.sim;
-  if (!S.run0 && runaway(s) && !S.ended) S.run0 = { y: s.y, dir: s.v > 0 ? 1 : -1, pk: 0 };
+  if (!S.run0 && runaway(s) && !S.ended) S.run0 = { y: S.actY ?? s.y, dir: s.v > 0 ? 1 : -1, pk: 0 };   /* measured from the last cut, as the verdict's drop is */
   if (!S.run0) return; const R = S.run0; R.pk = Math.max(R.pk, Math.abs(s.v));
-  if (s.out && !R.hit) { R.hit = { v: s.out.v, d: Math.abs(s.y - R.y), dir: s.out.dir }; const y = view.Yc, top = s.out.dir === "up"; if (view.spark) for (let i = 0; i < 7; i++) view.spark((i % 2 ? 1 : -1) * P_RAIL * (.3 + i * .1), top ? y + 3 : y - .3, .2, 4); }
+  if (!R.buf && s.inBuf && s.landV > 0) R.buf = { v: s.landV, d: Math.abs(s.y - R.y) };
+  if (s.out && !R.hit) { const cu = s.out.dir === "down" && s.ok.buf && R.buf; R.hit = cu ? { v: R.buf.v, d: R.buf.d, dir: "down", buf: 1 } : { v: s.out.v, d: Math.abs(s.y - R.y), dir: s.out.dir }; const y = view.Yc, top = s.out.dir === "up"; if (view.spark) for (let i = 0; i < 7; i++) view.spark((i % 2 ? 1 : -1) * P_RAIL * (.3 + i * .1), top ? y + 3 : y - .3, .2, 4); }
   if (!s.out && Math.abs(s.v) < .3 && !runaway(s)) { R.stop = (R.stop || 0) + d; if (R.stop > 1.2) S.run0 = null; return; } R.stop = 0;
   if (!s.out && Math.abs(s.v) > 3 && !s.set && view.spark && Math.random() < Math.min(1, Math.abs(s.v) / 14)) view.spark((Math.random() < .5 ? -1 : 1) * P_RAIL, view.Yc + (s.v > 0 ? 2.9 : -.4), .16, 1);
   if (!s.out && !calm) S.kick = Math.max(S.kick, Math.min(.45, Math.abs(s.v) / 30));
@@ -163,7 +165,7 @@ function fallFx(d) {
 function fallHud() {
   const e = $("#fall"), R = S.run0, s = S.g.sim, on = !!R && (S.ch === GAME || S.ch === 1) && (R.pk > 2 || !!R.hit) && !S.ended; if (e.hidden === on) e.hidden = !on; if (!on) return;
   const hit = R.hit, v = hit ? hit.v : Math.abs(s.v), dd = hit ? hit.d : Math.abs(s.y - R.y), up = (hit ? hit.dir === "up" : R.dir > 0);
-  e.children[0].textContent = !hit && S.slow < .6 ? t.fSlow : ""; e.children[1].textContent = spd(v); e.children[2].textContent = fill(hit ? (up ? t.fHitUp : t.fHit) : up ? t.fUp : t.fDown, { d: dist(dd) });
+  e.children[0].textContent = !hit && S.slow < .6 ? t.fSlow : ""; e.children[1].textContent = spd(v); e.children[2].textContent = fill(hit ? (up ? t.fHitUp : hit.buf ? t.fHitBuf : t.fHit) : up ? t.fUp : t.fDown, { d: dist(dd) });
   const r = S.rect; e.style.transform = `translate(${Math.round(r.x + r.w - 10)}px,${Math.round(r.y + 10)}px) translate(-100%,0)`; e.classList.toggle("hit", !!hit);
 }
 // step 5: a guess first (as in step 3), then the run; the answer comes the moment the car rests on the cushion
@@ -252,7 +254,7 @@ function gauge() {
 function state() {
   const g = S.g, s = g.sim, lit = {}; for (const k in S.lit) { const a = S.now - S.lit[k]; lit[k] = a < 0 ? .55 + .35 * Math.sin(S.now * 4) : Math.max(0, Math.min(1, ((S.ch < GAME && S.hot ? 1e9 : 4.5) - a) / 1.2)); }
   for (const h of S.halos) h.a += ((lit[h.key] || 0) - h.a) * .15;
-  return { now: S.now, cuts: g.cuts, b: g.b, lit, halos: S.halos, brakeOpen: s.run ? 1 : 0, govV: s.tripped && s.ok.gov && s.ok.govRope ? P.vTrip * 1.06 : S.govV || 0, govPh: g.govPh, gth: g.gth, gap: S.force != null ? Math.min(1, (S.now - S.force) / .7) : 0, jolt: S.force != null && S.now - S.force > 1 ? -.5 * Math.exp(-(S.now - S.force - 1) * 1.4) * Math.cos((S.now - S.force - 1) * 7) : 0, wreck: s.out && S.outAt != null ? Math.min(1, (S.now - S.outAt) * 5) : 0, light: S.alarm != null && S.now - S.alarm < 6 ? .55 + .65 * (Math.sin((S.now - S.alarm) * 7) > 0) : s.out && S.now - (S.outAt ?? S.now) > .05 ? (Math.random() < .12 ? .7 : .3) : 1, acc: S.aRest || 0, trem: S.kick, cwAll: g.cwAll, carAll: g.carAll, govCutY: g.govCutY, jump: S.jump };
+  return { now: S.now, cuts: g.cuts, b: g.b, lit, halos: S.halos, brakeOpen: s.run ? 1 : 0, govV: s.tripped && s.ok.gov && s.ok.govRope ? P.vTrip * 1.06 : S.govV || 0, govPh: g.govPh, gth: g.gth, gap: S.force != null ? Math.min(1, (S.now - S.force) / .7) : 0, jolt: S.force != null && S.now - S.force > 1 ? -.5 * Math.exp(-(S.now - S.force - 1) * 1.4) * Math.cos((S.now - S.force - 1) * 7) : 0, wreck: s.out && S.outAt != null ? Math.min(1, (S.now - S.outAt) * 5) : 0, light: S.alarm != null && S.now - S.alarm < 6 ? .55 + .65 * (Math.sin((S.now - S.alarm) * 7) > 0) : s.out && S.now - (S.outAt ?? S.now) > .05 ? (Math.random() < .12 ? .7 : .3) : 1, acc: S.aRest || 0, trem: S.kick, cwAll: g.cwAll, carAll: g.carAll, govCutY: g.govCutY, jump: S.jump, fall: S.run0 ? 1 : 0, busy: S.hand != null || !!S.drag };
 }
 let st;
 function draw1(dt = 0) { st = state(); view.update(S.g.sim, st, dt); S.jump = false; }
@@ -289,7 +291,7 @@ function makeDial() { const d = $("#dial"); let h = `<path d="M-84 0A84 84 0 0 1
 function dial() { const a = ang(S.g.sim.y); $("#dial .hand").setAttribute("transform", `rotate(${90 - a * 180 / Math.PI})`); }
 // name of what saved you, with a leader line
 function tag() {
-  const e = $("#tag"), g = S.tag; if (!g || S.now < g.t || S.run0 && !g.keep || !g.keep && S.now - g.t > (S.hot ? 1e9 : 6) || S.ended) { e.classList.remove("on"); return; }
+  const e = $("#tag"), g = S.tag; if (!g || S.now < g.t || (S.run0 || going(S.g.sim)) && !g.keep || !g.keep && S.now - g.t > (S.hot ? 1e9 : 6) || S.ended) { e.classList.remove("on"); return; }
   const v = view.anchor(g.key, S.g.sim, st), p = view.project(v), r = S.rect; const cwOut = g.key === "cw" && view.lo != null && !(S.g.sim.w + 1.4 > view.lo && S.g.sim.w + 1.4 < view.hi || S.g.sim.w + 1.4 < view.lo && S.g.sim.w < 3.4); if (cwOut || !(p.y > r.y + 4 && p.y < r.y + r.h - 4 && p.x > r.x && p.x < r.x + r.w)) { e.classList.remove("on"); return; } const w = Math.min(innerWidth - 90, r.x + r.w - 10); const right = p.x < r.x + r.w * .5 || !phone(); const tx = phone() ? Math.max(12, Math.min(innerWidth - 150, p.x + 40)) : p.x + 90, ty = Math.max(r.y + 14, Math.min(r.y + r.h - 20, p.y - 46)), dx = tx - p.x, dy = ty - p.y, L = Math.hypot(dx, dy);
   const nr = S.g.sim.n; e.querySelector("span").textContent = g.name === "cables" && nr < 6 ? (lang === "zh" ? nr + " 根钢缆" : nr === 1 ? "1 cable" : nr + " cables") : t.names[g.name] || t[g.name] || t.parts[g.name]; e.querySelector("span").style.transform = `translate(${tx}px,${ty - 14}px)`; e.querySelector("i").style.cssText = `width:${L}px;transform:translate(${p.x}px,${p.y}px) rotate(${Math.atan2(dy, dx)}rad)`; e.classList.add("on");
 }
