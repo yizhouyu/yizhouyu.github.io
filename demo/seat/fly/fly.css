@@ -57,3 +57,5 @@ body.ch4 .credit{display:block}
 @media (max-width:759px){body[data-ap].ch2 #aisle .goals{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:14px}body[data-ap] #aisle .sw button{min-height:36px}}
 @media (max-width:759px){body[data-ap].ch2 #aisle{width:calc(100vw - 32px)}body[data-ap].ch2 #aisle svg{margin:0 auto}}
 .dial.from .rn{fill:var(--ink);font-weight:500;text-anchor:middle;dominant-baseline:central}.dial.from.only .gl{display:none}
+
+#aisle .mbar{display:flex;gap:3px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}#aisle .mm{flex:1 1 0;min-width:0;height:40px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--paper) 70%,transparent);box-shadow:inset 0 0 0 1.2px var(--line)}#aisle .mm.on{background:var(--ink);color:var(--paper);box-shadow:none}#aisle .mname{text-align:center;font-size:15px;margin-top:8px;min-height:20px;color:var(--ink)}#aisle .mbar:focus-visible{outline:2px solid var(--warm);outline-offset:4px;border-radius:8px}

@@ -1,13 +1,13 @@
 // The interactive version of one airport (/demo/seat/<slug>/fly/): three chapters and a card. The airport is a parameter
 // (<body data-ap="sfo">); its world, real tracks and numbers come from fly/<ap>/ (built by airports/fly_ground.py and fly_scene.py).
 // New York keeps its own five-step page at /demo/seat/ (app.js); both share gl.js and cabin.js.
-import { World, seatCamera, project, light, V } from '../gl.js?v=90011341';
-import { Cabin } from '../cabin.js?v=90011341';
-import * as E from './eng.js?v=90011341';
-import { landmarkMesh } from './lm.js?v=90011341';
-import { Wall } from './wall.js?v=90011341';
-import { T, fmt } from './i18n.js?v=90011341';
-import { PORTS } from './ports.js?v=90011341';
+import { World, seatCamera, project, light, V } from '../gl.js?v=00226740';
+import { Cabin } from '../cabin.js?v=00226740';
+import * as E from './eng.js?v=00226740';
+import { landmarkMesh } from './lm.js?v=00226740';
+import { Wall } from './wall.js?v=00226740';
+import { T, fmt } from './i18n.js?v=00226740';
+import { PORTS } from './ports.js?v=00226740';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -50,6 +50,7 @@ function layout() {
   S.ringW = ph ? clamp((S.band[1] - S.band[0]) - 30 - ($('goals')?.offsetHeight || 0) - ($('sw') && !$('sw').hidden ? 48 : 0) - ($('cm') ? 44 : 0), 96, 190) : Math.round(clamp(gap - wd * .18, 170, 270));
   const q = $('tool'); if (card) { if (ph) q.style.cssText = `left:0;right:0;top:${plB + 8}px;bottom:0;padding:0 20px 24px`; else { const x = R.R.cx + R.R.w / 2 + Math.max(44, Wd * .045); q.style.cssText = `left:${x}px;right:${Math.max(32, Wd * .04)}px;top:${top + 16}px;bottom:16px`; } }
   const ring = document.querySelector('#aisle svg'); if (ring) { ring.setAttribute('width', S.ringW); ring.setAttribute('height', S.ringW); ringNames(); }
+  const mb = $('mb'); if (mb) mb.style.width = Math.round(ph ? Wd - 48 : clamp(gap - wd * .12, 240, 360)) + 'px';
 }
 function resize() { layout(); dpr = Math.min(devicePixelRatio || 1, 2) * scale; cv.width = Math.round(Wd * dpr); cv.height = Math.round(Hd * dpr); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -107,7 +108,7 @@ const pool = []; function labels(cams, p) {
 function textRects() { const o = [], add = r => { if (r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < Hd) o.push({ x: r.left, y: r.top, w: r.width, h: r.height }); }, text = e => { const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) add(r); } for (const p of e.querySelectorAll('.pile')) { const k = [...p.children].map(c => c.getBoundingClientRect()); if (k.length) { const l = Math.min(...k.map(r => r.left)), t = Math.min(...k.map(r => r.top)); add({ left: l, top: t, width: Math.max(...k.map(r => r.right)) - l, height: Math.max(...k.map(r => r.bottom)) - t, bottom: Math.max(...k.map(r => r.bottom)) }); } } };
   for (const q of ['#h', '#p', '#say', '#pL', '#pR', '#boot', '#goals', '#tool', '.credit']) { const e = document.querySelector(q); if (!e || e.closest('[hidden]') || getComputedStyle(e).opacity === '0' || getComputedStyle(e).visibility === 'hidden') continue; text(e); }
   for (const e of document.querySelectorAll('#go button, #top > *:not(.sp), .plate .sh, #h button, #goals span, #sw:not([hidden]) button, #cm:not([hidden]) button')) if (getComputedStyle(e).visibility !== 'hidden') add(e.getBoundingClientRect()); if ($('bar').classList.contains('on')) add($('bar').getBoundingClientRect()); if (!$('tool').hidden) add($('tool').getBoundingClientRect());
-  for (const e of document.querySelectorAll('#aisle .gl, #kn, #sw:not([hidden]) button')) add(e.getBoundingClientRect()); const ring = document.querySelector('#aisle svg'); if (ring) { const r = ring.getBoundingClientRect(); o.push({ x: r.left + r.width * .06, y: r.top + r.height * .06, w: r.width * .88, h: r.height * .88, r: r.width * .44 }); } return o; }
+  for (const e of document.querySelectorAll('#aisle .gl, #kn, #sw:not([hidden]) button, #mb, #mn')) add(e.getBoundingClientRect()); const ring = document.querySelector('#aisle svg'); if (ring) { const r = ring.getBoundingClientRect(); o.push({ x: r.left + r.width * .06, y: r.top + r.height * .06, w: r.width * .88, h: r.height * .88, r: r.width * .44 }); } return o; }
 function mapView() {
   const sc = S.sc, L = rect.L, ph = phone(); let px, py, s, clip, corner, cx = sc.mapc[0], cy = sc.mapc[1];
   if (S.ch === 2) { cx = sc.airport[0] / 1000; cy = sc.airport[1] / 1000; }
@@ -161,17 +162,24 @@ async function guess(s) {
   if (ok) say(`<b>${cl(fmt(t().c1ok, { t: mmss(sec), side: win === 'L' ? t().sideL : t().sideR }))}</b>`);
   else say(`<b>${cl(t().c1no)}</b>`);
   S.want.L = S.want.R = 1; S.canTap = true; shades(true); loopBest(tr, win);
-  go({ t: (S.sc.mode === 'wind' ? t().n1w : t().n1), f: () => setCh(2) }, { t: t().again, cls: 'txt', f: () => { S.token++; const k = S.token; S.flying = 1; S.from = a; go({ t: (S.sc.mode === 'wind' ? t().n1w : t().n1), f: () => setCh(2) }); fly(tr, a, tr.T + 6, 11).then(() => { if (k === S.token) { S.flying = 0; $('bar').classList.remove('on'); loopBest(tr, win); } }); } });
+  go({ t: (S.sc.mode === 'wind' ? t().n1w : S.sc.mode === 'month' ? t().n1m : t().n1), f: () => setCh(2) }, { t: t().again, cls: 'txt', f: () => { S.token++; const k = S.token; S.flying = 1; S.from = a; go({ t: (S.sc.mode === 'wind' ? t().n1w : S.sc.mode === 'month' ? t().n1m : t().n1), f: () => setCh(2) }); fly(tr, a, tr.T + 6, 11).then(() => { if (k === S.token) { S.flying = 0; $('bar').classList.remove('on'); loopBest(tr, win); } }); } });
   $('go').firstChild.focus({ preventScroll: true });
 }
 // 2. change the one thing that decides it: where you come from (wind ring and month bar: later airports, same chapter)
 function ch2(f0) {
-  const WIND = S.sc.mode === 'wind'; head(WIND ? t().c2w : t().c2p); S.goals = [0, 0]; S.done2 = false; S.canTap = true; S.want.L = S.want.R = 1; shades(true);
-  if (!['from', 'wind'].includes(S.sc.mode)) throw new Error('chapter 2 control for ' + S.sc.mode + ' is not built yet');
-  ring(); const g = S.sc.from.some(q => q.id === f0) || (f0 === 'calm' && S.sc.calm) ? f0 : S.sc.start; S.from = null; setFrom(g, true); goals(); go(skip());
+  const WIND = S.sc.mode === 'wind', MONTH = S.sc.mode === 'month'; head(WIND ? t().c2w : MONTH ? t().c2m : t().c2p); S.goals = [0, 0]; S.done2 = false; S.canTap = true; S.want.L = S.want.R = 1; shades(true);
+  if (!['from', 'wind', 'month'].includes(S.sc.mode)) throw new Error('chapter 2 control for ' + S.sc.mode + ' is not built yet');
+  if (MONTH) mbar(); else ring(); const g = S.sc.from.some(q => q.id === f0) || (f0 === 'calm' && S.sc.calm) ? f0 : S.sc.start; S.from = null; setFrom(g, true); goals(); go(skip());
 }
 const fromAt = deg => { deg = (deg % 360 + 360) % 360; let best = null; for (const g of S.sc.from) for (const [lo, hi] of g.b) { const inn = lo < hi ? deg >= lo && deg < hi : deg >= lo || deg < hi; if (inn) return g.id; const d = Math.min(...[lo, hi].map(v => Math.abs(((deg - v) % 360 + 540) % 360 - 180))); if (!best || d < best.d) best = { id: g.id, d }; } return best.id; };
 const midOf = id => { const g = S.sc.from.find(q => q.id === id), [lo, hi] = g.b.reduce((a, b) => (((b[1] - b[0]) + 360) % 360 > ((a[1] - a[0]) + 360) % 360 ? b : a)); return (lo + ((hi - lo + 360) % 360) / 2) % 360; };
+// the month bar (Singapore): twelve months in a row, drag or tap along it; the chosen month's name under it
+function mbar() {
+  const ids = S.sc.from.map(g => g.id); $('aisle').innerHTML = `<div class="mbar hit" id="mb" tabindex="0" role="slider" aria-label="${t().c2mlab}" aria-valuemin="1" aria-valuemax="12">${ids.map(id => `<span class="mm" data-g="${id}">${w().fromI[id]}</span>`).join('')}</div><div class="mname" id="mn"></div><div class="sw" id="sw" role="group" hidden></div><div class="goals" id="goals"></div>`;
+  const mb = $('mb'), at = e => { const r = mb.getBoundingClientRect(); setFrom(ids[clamp(Math.floor((e.clientX - r.left) / r.width * ids.length), 0, ids.length - 1)]); };
+  let d = false; mb.addEventListener('pointerdown', e => { d = true; mb.setPointerCapture(e.pointerId); at(e); }); mb.addEventListener('pointermove', e => d && at(e)); for (const n of ['pointerup', 'pointercancel']) mb.addEventListener(n, () => { d = false; });
+  mb.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!k) return; e.preventDefault(); setFrom(ids[(ids.indexOf(S.from) + k + ids.length) % ids.length]); });
+}
 function ring() {
   const R = 104, arc = (a0, a1, r) => { const p = a => [Math.sin(a / 57.2958) * r, -Math.cos(a / 57.2958) * r], [x0, y0] = p(a0), [x1, y1] = p(a1), big = ((a1 - a0 + 360) % 360) > 180 ? 1 : 0; return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${big} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
   let segs = '', labs = ''; for (const g of S.sc.from) { for (const [lo, hi] of g.b) segs += `<path class="seg" data-g="${g.id}" d="${arc(lo + 1.5, hi - 1.5, R)}"/>`; const m = midOf(g.id), x = Math.sin(m / 57.2958) * (R + 34), y = -Math.cos(m / 57.2958) * (R + 34), cy = Math.cos(m / 57.2958), base = cy > .4 ? 'text-after-edge' : cy < -.4 ? 'text-before-edge' : 'central'; labs += `<text class="gl" data-g="${g.id}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" style="text-anchor:${Math.abs(x) < 20 ? 'middle' : x > 0 ? 'start' : 'end'};dominant-baseline:${base}">${w().from[g.id]}</text>`; }
@@ -197,14 +205,15 @@ function centreName() {
   let name = (w().fromC || w().from)[S.from] || ''; const u = px2u(), fs = NAMEPX * u; t.style.fontSize = fs + 'px'; t.textContent = name; t.setAttribute('x', 0); t.setAttribute('y', 34);
   const room = 2 * Math.sqrt(104 * 104 - 46 * 46) - 24; if (t.getComputedTextLength() > room && w().fromC) { name = w().from[S.from] || name; t.textContent = name; } if (t.getComputedTextLength() > room) { const sp = [...name].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0).sort((x, y) => Math.abs(x - name.length / 2) - Math.abs(y - name.length / 2))[0], m = /^(.+?[,、，])\s*(.+)$/.exec(name) || (sp ? [null, name.slice(0, sp), name.slice(sp + 1)] : [null, name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))]); t.textContent = ''; [m[1], m[2]].forEach((x, i) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('x', 0); s.setAttribute('y', 26 + i * fs * 1.15); s.textContent = x; t.append(s); }); }
 }
-function knob(deg) { const g = $('kn'); if (!g) return; const calm = S.from === 'calm' && deg == null, a = calm ? 0 : deg ?? midOf(S.from); g.style.display = calm ? 'none' : ''; g.setAttribute('transform', S.sc.mode === 'wind' ? `rotate(${a}) translate(0 -104)` : `rotate(${a}) translate(0 -104) rotate(180)`); document.querySelector('#cm button')?.setAttribute('aria-pressed', String(S.from === 'calm')); for (const e of document.querySelectorAll('#aisle [data-g]')) e.classList.toggle('on', e.dataset.g === S.from); const sv = g.ownerSVGElement; sv.setAttribute('aria-valuetext', (w().fromC || w().from)[S.from]); centreName(); }
+function knob(deg) { const mb = $('mb'); if (mb) { for (const e of mb.querySelectorAll('[data-g]')) e.classList.toggle('on', e.dataset.g === S.from); const nm = (w().fromC || w().from)[S.from] || ''; mb.setAttribute('aria-valuenow', S.from); mb.setAttribute('aria-valuetext', nm); $('mn').textContent = nm; return; } const g = $('kn'); if (!g) return; const calm = S.from === 'calm' && deg == null, a = calm ? 0 : deg ?? midOf(S.from); g.style.display = calm ? 'none' : ''; g.setAttribute('transform', S.sc.mode === 'wind' ? `rotate(${a}) translate(0 -104)` : `rotate(${a}) translate(0 -104) rotate(180)`); document.querySelector('#cm button')?.setAttribute('aria-pressed', String(S.from === 'calm')); for (const e of document.querySelectorAll('#aisle [data-g]')) e.classList.toggle('on', e.dataset.g === S.from); const sv = g.ownerSVGElement; sv.setAttribute('aria-valuetext', (w().fromC || w().from)[S.from]); centreName(); }
 // a place where both sides happen often: the majority side flies first; two small buttons swap to the other real flight, and a goal counts only for the side actually watched
 const goalSide = q => (/^([LR]) /.exec(q.test) || [])[1];   // N (neither side) and E (nearly even) count for either side
+// a month is never counted (ANALYTICS.md): fly_pick says only 'month' for the month bar
 function setFrom(g, init) {
   if (g === S.from) return; S.from = g; const n = S.sc.num['A.' + g], win = E.winner(n), oth = win === 'L' ? 'R' : 'L'; S.alt = S.sc.tracks[`A.${g}.${oth}`] && Math.min(n[0], n[1]) >= 20 ? oth : null;
   plates(s => `<b>${s === 'L' ? t().seatL : t().seatR}</b><span class="big ${s === win ? 'hot' : ''}">${n[s === 'L' ? 0 : 1]}%</span>`); shades(true); knob();
   const sw = $('sw'); if (sw) { sw.hidden = !S.alt; sw.innerHTML = S.alt ? 'LR'.split('').map(s => `<button type="button" class="chip" data-s="${s}" aria-pressed="false">${s === 'L' ? t().seatL : t().seatR} ${n[s === 'L' ? 0 : 1]}%</button>`).join('') : ''; for (const b of sw.querySelectorAll('button')) b.onclick = () => showSide(b.dataset.s); }
-  if (!init) { track('fly_pick', [AP, g]); hash(); } showSide(win, init);
+  if (!init) { track('fly_pick', [AP, S.sc.mode === 'month' ? 'month' : g]); hash(); } showSide(win, init);
 }
 function showSide(side, init) {
   const g = S.from, n = S.sc.num['A.' + g], win = E.winner(n), tr = trk(side === win ? 'A.' + g : `A.${g}.${side}`); if (!tr) return; S.shown = side;
@@ -217,7 +226,7 @@ function goals() { const e = $('goals'); if (!e) return; if (S.goals[0] && S.goa
 // 3. book one seat for 100 real flights; take-off is a second, optional try
 function ch3() { book('A'); }
 function book(k) {
-  S.kind = k; S.pick = null; S.want.L = S.want.R = 0; S.canTap = false; head(k === 'A' ? (S.sc.mode === 'wind' ? t().c3w : t().c3p) : fmt(t().c3d, { city: w().city })); say(''); go(k === 'A' ? skip() : null);
+  S.kind = k; S.pick = null; S.want.L = S.want.R = 0; S.canTap = false; head(k === 'A' ? (S.sc.mode === 'wind' ? t().c3w : S.sc.mode === 'month' ? t().c3m : t().c3p) : fmt(t().c3d, { city: w().city })); say(''); go(k === 'A' ? skip() : null);
   plates(s => `${seatPlate(s)}<span class="pc" id="pc${s}"></span><div class="pile ${s}"></div>`); const tr = k === 'A' ? trk('A.' + S.sc.start) : trk('D.any'); S.tr = tr; S.sec = k === 'A' ? Math.max(0, tr.T - 200) : 40; snapGaze(); S.choose = s => booked(k, s);
 }
 async function booked(k, s) {
