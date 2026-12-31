@@ -1,6 +1,6 @@
 // Pixels in, text out. Knows nothing about the original label.
 // find corner squares -> size and grid -> read squares -> label info -> unmask -> blocks -> repair -> text
-import { layout, roles, dataPath, maskBit, formatCode, formatCells, versionCode, LEVELS, ALNUM, EXP, LOG, mul, inv, MAX_VERSION } from "./core.js";
+import { layout, roles, dataPath, maskBit, formatCode, formatCells, versionCode, LEVELS, ALNUM, EXP, LOG, mul, inv, MAX_VERSION } from "./core.js?v=7325eba0";
 
 /* ---------- 1. repair one block (Berlekamp–Massey, Chien, Forney) ---------- */
 export function rsRepair(cw, ec) {

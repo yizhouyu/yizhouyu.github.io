@@ -1,11 +1,11 @@
-import { track } from "./track.js";
-import { el, store, vib, clamp } from "./util.js";
-import { encode, mapOf, LEVELS, MAX_VERSION } from "./core.js";
-import { decodeImage, decodeGrid, sample, threshold } from "./decode.js";
-import { Print, QUIET, quant, packOps, unpackOps, strPack, strUnpack, SCRATCH_W } from "./damage.js";
-import { GREEN, line, bracket, hatch, cellAt } from "./draw.js";
-import { poster } from "./poster.js";
-import { play } from "./sound.js";
+import { track } from "./track.js?v=7325eba0";
+import { el, store, vib, clamp } from "./util.js?v=7325eba0";
+import { encode, mapOf, LEVELS, MAX_VERSION } from "./core.js?v=7325eba0";
+import { decodeImage, decodeGrid, sample, threshold } from "./decode.js?v=7325eba0";
+import { Print, QUIET, quant, packOps, unpackOps, strPack, strUnpack, SCRATCH_W } from "./damage.js?v=7325eba0";
+import { GREEN, line, bracket, hatch, cellAt } from "./draw.js?v=7325eba0";
+import { poster } from "./poster.js?v=7325eba0";
+import { play } from "./sound.js?v=7325eba0";
 
 const ICON = {
   s: '<circle cx="13" cy="13" r="8.5"/><circle cx="13" cy="13" r="5.6"/>', d: '<path d="M16.5 4.5 21.5 9.5 17 11 12.5 15.5 11 21 5 15 10.5 13.5 15 9z M8 18 4 22"/>',

@@ -1,8 +1,8 @@
-import { Chapter } from "./chapter.js";
-import { el, ease, clamp } from "./util.js";
-import { text, line, GREEN } from "./draw.js";
-import { INK } from "./damage.js";
-import { play } from "./sound.js";
+import { Chapter } from "./chapter.js?v=7325eba0";
+import { el, ease, clamp } from "./util.js?v=7325eba0";
+import { text, line, GREEN } from "./draw.js?v=7325eba0";
+import { INK } from "./damage.js?v=7325eba0";
+import { play } from "./sound.js?v=7325eba0";
 const enc = new TextEncoder(), dec = new TextDecoder("utf-8", { fatal: true });
 // order inside a 2-wide column going up: right then left, biggest first
 const SPOT = [[1, 3], [0, 3], [1, 2], [0, 2], [1, 1], [0, 1], [1, 0], [0, 0]];

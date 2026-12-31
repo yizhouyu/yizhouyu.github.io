@@ -1,10 +1,10 @@
 const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg>';
-import { P, floorY } from "./sim.js";
-import { Game, verdict, MIN, PART, CODE, isBreak } from "./core.js";
-import { T, pickLang } from "./i18n.js";
-import { Sound } from "./sound.js";
-import { aboutHTML } from "./about.js";
-import { start, track, once, first, reached } from "./track.js";
+import { P, floorY } from "./sim.js?v=f2c67257";
+import { Game, verdict, MIN, PART, CODE, isBreak } from "./core.js?v=f2c67257";
+import { T, pickLang } from "./i18n.js?v=f2c67257";
+import { Sound } from "./sound.js?v=f2c67257";
+import { aboutHTML } from "./about.js?v=f2c67257";
+import { start, track, once, first, reached } from "./track.js?v=f2c67257";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const ls = { get(k) { try { return localStorage.getItem("elevator." + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("elevator." + k, v); } catch { } } };
@@ -13,7 +13,7 @@ const KEYS = ["cables", "clamps", "watcher", "brake", "motor", "weight", "grip",
 const BAL = 4, END = 5, STUCK = 6, GAME = 7;
 const START = { cables: { floor: 5, people: 1 }, up: { floor: 2, people: 0 }, nocable: { floor: 11, people: 12 } };
 let lang = pickLang(), t = T[lang], view, flat = false;
-const snd = new Sound(), cv = $("#gl");
+const snd = new Sound(ls.get("sound") !== "off"), cv = $("#gl");
 const S = { ch: 1, stage: 0, g: null, found: new Set(), best: (() => { try { const b = JSON.parse(ls.get("best") || "{}"), o = {}; for (const r of ["cables", "up", "nocable"]) if (b && b[r] >= 1 && b[r] <= 20) o[r] = Math.round(b[r]); return o; } catch { return {}; } })(), pending: null, say: [], act: null, lit: {}, litT: {}, halos: [], tag: null, now: 0, slow: 1, jump: true, over: null, knife: null, orbit: null, hand: null, handV: 0, tries: 0, hints: 0, ended: null, ghost: 0, hot: false, guess: 0, up: false, down: false, goal: "cables", done: new Set(), kick: 0, zoom: null, peak: 0 };
 
 
@@ -101,7 +101,7 @@ function reset() { S.auto = null; if (S.ch !== GAME) return go(S.ch); if (S.ende
 function floorStep(d) { const s = S.g.sim, cur = S.target ?? Math.round((s.y - P.y1) / P.floorH) + 1, f = cur + d; if (f > 12) return act("U") && (S.target = 13, tools()); if (f < 1) return act("D") && (S.target = 0, tools()); if (act("f" + f)) { S.target = f; tools(); } }
 function sendTo(f) { if (S.ch === GAME && act("f" + f)) { S.target = f; tools(); } }
 async function share() { const u = shareURL(); track(navigator.share && touchy ? "share_native" : "copy_link", { step: "ch" + S.ch }, ["ch" + S.ch]); try { if (navigator.share && touchy) { await navigator.share({ title: t.title, url: u }); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(u); toast(t.copied); } catch { prompt(t.copyFail, u); } }
-async function save() { track("save_image", { step: "ch" + S.ch }, ["ch" + S.ch]); const { poster } = await import("./poster.js"); const c = await poster({ view, S, t, lang, dist, spd, frame: draw1 }); c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "elevator.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); S.savedBytes = b.size; toast(t.saved); }, "image/png"); }
+async function save() { track("save_image", { step: "ch" + S.ch }, ["ch" + S.ch]); const { poster } = await import("./poster.js?v=f2c67257"); const c = await poster({ view, S, t, lang, dist, spd, frame: draw1 }); c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "elevator.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); S.savedBytes = b.size; toast(t.saved); }, "image/png"); }
 let toastT; function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 2400); }
 
 // ---------- words on the page
@@ -355,7 +355,7 @@ function bind() {
   let rp; $("#tools").addEventListener("pointerdown", e => { const q = e.target.closest(".st button"); if (!q) return; clearTimeout(rp); const again = () => { if (q.disabled) return; q.click(); rp = setTimeout(again, 110); }; rp = setTimeout(again, 420); }); for (const k of ["pointerup", "pointercancel", "pointerleave"]) addEventListener(k, () => clearTimeout(rp));
   $("#lang").onclick = () => { lang = lang === "en" ? "zh" : "en"; track("switch_lang", { to: lang }, [lang]); t = T[lang]; ls.set("lang", lang); const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", lang); try { history.replaceState(null, "", u); } catch { } } words(); if ($("#about").open) about(); };
   $("#theme").onclick = () => { document.documentElement.dataset.theme = isDark() ? "light" : "dark"; ls.set("theme", document.documentElement.dataset.theme); theme(); words(); }; mq("(prefers-color-scheme:dark)").addEventListener?.("change", () => { theme(); words(); });
-  $("#sound").onclick = () => { snd.toggle(!snd.on); words(); if (snd.on) snd.play("tick"); }; $("#aboutb").onclick = () => { track("open_about"); about(); }; $("#ledgerh").onclick = () => { { const o = $("#ledger").classList.toggle("open"); $("#ledgerh").setAttribute("aria-expanded", o); } };
+  $("#sound").onclick = () => { snd.toggle(!snd.on); ls.set("sound", snd.on ? "on" : "off"); words(); if (snd.on) snd.play("tick"); }; $("#aboutb").onclick = () => { track("open_about"); about(); }; $("#ledgerh").onclick = () => { { const o = $("#ledger").classList.toggle("open"); $("#ledgerh").setAttribute("aria-expanded", o); } };
   $$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-x]")) d.close(); }));
   addEventListener("resize", () => { layout(); S.jumpCam = true; }); addEventListener("orientationchange", () => setTimeout(layout, 200)); addEventListener("hashchange", readHash); document.addEventListener("visibilitychange", () => { if (document.hidden) snd.hush(); });
   new ResizeObserver(() => layout()).observe($("#story"));
@@ -405,9 +405,9 @@ async function boot() {
   makeDial(); const force = new URLSearchParams(location.search).has("flat"); let gl = false; if (!force) try { const c = document.createElement("canvas"); gl = !!c.getContext("webgl2"); } catch { }
   try { await Promise.race([document.fonts.load("40px Goudy"), new Promise(r => setTimeout(r, 1200))]); } catch { }
   const small = Math.min(screen.width, screen.height) < 600; dpr = Math.min(devicePixelRatio || 1, small ? 2 : 2);
-  if (gl) try { const { View } = await import("./scene.js"); view = new View(cv, { small, calm }); } catch (e) { console.info("3D off:", e.message); view = null; }
-  if (!view) { const { Flat } = await import("./flat.js"); view = new Flat(cv, { calm }); flat = true; S.flat = true; }
+  if (gl) try { const { View } = await import("./scene.js?v=f2c67257"); view = new View(cv, { small, calm }); } catch (e) { console.info("3D off:", e.message); view = null; }
+  if (!view) { const { Flat } = await import("./flat.js?v=f2c67257"); view = new Flat(cv, { calm }); flat = true; S.flat = true; }
   start("elevator", { lang }); theme(); readHash(); bind(); layout(); draw1(0); frame(); draw1(0); frame(); view.look(0, true); view.render(); document.body.classList.remove("boot"); if (flat) toast(t.noGL); requestAnimationFrame(ts => { last = ts; loop(ts); });
-  window.__el = { S, view, act, go, rec, step, ready, fall, undo, reset, hitKey, guess, run, save, share, shareURL, pullForMe, Game, near, allow, flat, stats: () => ({ ema, dpr, calls: view.r?.info.render.calls, tri: view.r?.info.render.triangles }) };
+  window.__el = { S, snd, view, act, go, rec, step, ready, fall, undo, reset, hitKey, guess, run, save, share, shareURL, pullForMe, Game, near, allow, flat, stats: () => ({ ema, dpr, calls: view.r?.info.render.calls, tri: view.r?.info.render.triangles }) };
 }
 boot();

@@ -1,23 +1,23 @@
-import { $, el, clamp, lerp, store, still } from "./util.js";
-import { T, pickLang, ABOUT } from "./i18n.js";
-import { Paper } from "./paper.js";
-import { PAPER, INK } from "./damage.js";
-import { encode, mapOf } from "./core.js";
-import { play } from "./sound.js";
-import * as sound from "./sound.js";
-import { Ruin } from "./ruin.js";
-import { Find } from "./find.js";
-import { Duel } from "./duel.js";
-import { Quiz } from "./quiz.js";
-import { Mend } from "./mend.js";
-import { Own } from "./own.js";
-import { End } from "./end.js";
-import { Letter } from "./letter.js";
-import { Flip } from "./flip.js";
-import { Path } from "./path.js";
-import { Spare } from "./spare.js";
-import { Make } from "./make.js";
-import { start, track, once, first, reached as reachedEnd } from "./track.js";
+import { $, el, clamp, lerp, store, still } from "./util.js?v=7325eba0";
+import { T, pickLang, ABOUT } from "./i18n.js?v=7325eba0";
+import { Paper } from "./paper.js?v=7325eba0";
+import { PAPER, INK } from "./damage.js?v=7325eba0";
+import { encode, mapOf } from "./core.js?v=7325eba0";
+import { play } from "./sound.js?v=7325eba0";
+import * as sound from "./sound.js?v=7325eba0";
+import { Ruin } from "./ruin.js?v=7325eba0";
+import { Find } from "./find.js?v=7325eba0";
+import { Duel } from "./duel.js?v=7325eba0";
+import { Quiz } from "./quiz.js?v=7325eba0";
+import { Mend } from "./mend.js?v=7325eba0";
+import { Own } from "./own.js?v=7325eba0";
+import { End } from "./end.js?v=7325eba0";
+import { Letter } from "./letter.js?v=7325eba0";
+import { Flip } from "./flip.js?v=7325eba0";
+import { Path } from "./path.js?v=7325eba0";
+import { Spare } from "./spare.js?v=7325eba0";
+import { Make } from "./make.js?v=7325eba0";
+import { start, track, once, first, reached as reachedEnd } from "./track.js?v=7325eba0";
 
 const glc = $("#gl"), over = $("#over"), sheet = $("#sheet"), plane = $("#plane");
 export const S = {
@@ -107,8 +107,8 @@ function words() {
 function chrome() { const t = S.T; $("#mute").textContent = sound.snd.on ? t.mute : t.unmute; $("#mute").setAttribute("aria-pressed", String(!sound.snd.on)); }
 $("#lang").onclick = () => { S.lang = S.lang === "zh" ? "en" : "zh"; track("switch_lang", { to: S.lang }, [S.lang]); try { localStorage.setItem("demo.lang", S.lang); } catch {} const u = new URL(location.href); if (u.searchParams.has("lang")) { u.searchParams.set("lang", S.lang); history.replaceState(null, "", u); } words(); S.mode.words(); S.save(); };
 S.light = () => { S.lights = S.lights === "off" ? "on" : "off"; document.documentElement.dataset.lights = S.lights; store.set("lights", S.lights); chrome(); S.mark(); S.mode.words?.(); };
-$("#mute").onclick = () => { sound.wake(); sound.mute(!sound.snd.on); chrome(); };
-addEventListener("pointerdown", () => sound.wake(), { capture: true });
+$("#mute").onclick = () => { sound.mute(!sound.snd.on); sound.wake(); chrome(); };
+for (const e of ["pointerdown", "pointerup", "touchend", "keydown", "click"]) addEventListener(e, () => sound.wake(), { capture: true, passive: true }); // the first press wakes the audio, so the sound it makes is heard
 const box = $("#aboutBox"); S.about = () => {
   track("open_about", { from: S.mode?.id }, [S.mode?.id]);
   const a = ABOUT[S.lang], own = S.modes.ruin.code, e = own && own.n >= 25 && own.n <= 45 ? own : encode(S.T.ruin.def, "H", { byte: true }), map = mapOf(e), n = e.n, piece = k => map.pieceAt[k] >= 0 ? map.pieces[map.pieceAt[k]] : null;
