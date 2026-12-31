@@ -62,9 +62,12 @@ export function mix(a, b, f) {
 export function caps(j, d) {
   const o = [], c = (a, b, r, part) => o.push({ a, b, r, part }), hd = add(j.head, j.u, d.head * 0.15);
   for (const sg of [-1, 1]) { const x = j.side.map(v => v * sg * d.sw * 0.13); c(add(j.hip, x), add(add(j.neck, j.u, -d.h * 0.035), x), d.rT * 0.82, 'body'); }
-  c(hd, add(hd, j.u, d.head * 0.75), d.head * 0.72, 'head');
+  // the seat: the carved pelvis and buttocks reach further back than the trunk capsules once the body crouches (2026-12-31, the mesh check
+  // of 12 after a crash found hands of the row behind inside the hips in front)
+  { const k = d.h / 66, back = add(j.hip, j.front, -1.2 * k); c(add(back, j.side, -2.4 * k), add(back, j.side, 2.4 * k), 3.2 * k, 'body'); }
+  c(hd, add(hd, j.u, d.head * 0.75), d.head * 0.76, 'head');   // with the hair
   for (const a of [j.armL, j.armR]) { const f = nrm(sub(a[2], a[1])); c(a[0], a[1], d.rA * 1.05, 'arm'); c(a[1], a[2], d.rA * 0.85, 'arm'); c(a[2], add(a[2], f, d.h * 0.09), d.rA * 0.75, 'hand'); }
-  for (const l of [j.legL, j.legR]) { c(l[0], l[1], d.rL * 1.05, 'leg'); c(l[1], l[2], d.rL * 0.75, 'leg'); c(add(l[2], [0, -d.h * 0.02, 0]), add(add(l[2], [0, -d.h * 0.025, 0]), j.front, d.h * 0.11), d.rL * 0.55, 'foot'); }
+  for (const l of [j.legL, j.legR]) { c(l[0], l[1], d.rL * 1.05, 'leg'); c(l[1], l[2], d.rL * 0.75, 'leg'); c(add(add(l[2], [0, -d.h * 0.02, 0]), j.front, -d.h * 0.02), add(add(l[2], [0, -d.h * 0.025, 0]), j.front, d.h * 0.11), d.rL * 0.64, 'foot'); }   // the whole shoe, heel to toe
   return o;
 }
 // the bed's bones keep the hand's back toward the body's front; here it turns as stance() says, the forearm half as much
@@ -191,19 +194,20 @@ export function clash(crowd, i, kind, rail, upto = crowd.length) {   // upto: ho
   const others = Array.isArray(upto) ? upto : [...Array(upto).keys()];
   const C = carCaps(crowd, i, kind, rail); let worst = 0;
   for (const c of C) for (const p of [c.a, c.b]) worst = Math.max(worst, Math.abs(p[0]) + c.r - CAR.x - (c.part === 'hand' ? 0.03 : 0), CAR.zb - (p[2] - c.r), p[2] + c.r - CAR.zf, p[1] + c.r - CAR.top + 0.02);
-  for (const j of others) if (j !== i) { const held = h => Array.isArray(h) && h[0] === 'n' && h[1] === j, mine = kind === 'fall' && crowd[i].fall.hands.some(held), theirs = kind === 'fall' && crowd[j].fall.hands.some(h => Array.isArray(h) && h[0] === 'n' && h[1] === i);
+  for (const j of others) if (j !== i) { const held = h => Array.isArray(h) && h[0] === 'n' && h[1] === j, hold = kind === 'fall' || kind.startsWith('down'), mine = hold && crowd[i].fall.hands.some(held), theirs = hold && crowd[j].fall.hands.some(h => Array.isArray(h) && h[0] === 'n' && h[1] === i);
     for (const b of carCaps(crowd, j, kind, rail)) for (const a of C) { if ((mine && a.part === 'hand') || (theirs && b.part === 'hand')) continue; worst = Math.max(worst, a.r + b.r - segd(a.a, a.b, b.a, b.b)); } }
   return worst;
 }
+export const DOWN = ['down25', 'down50', 'down75', 'after'];
 function fit(crowd, rail) {
   // the front row first: it is the one seen, so it gets the room to go down; those behind fit round it
   const n = crowd.length, order = [...Array(n).keys()].sort((a, b) => crowd[b].z - crowd[a].z || a - b); let all = false;
-  const ok = (i, kind) => clash(crowd, i, kind, rail, all ? n : order.slice(0, order.indexOf(i))) < 0.008;
+  const ok = (i, kind) => kind === 'after' ? DOWN.every(k => clash(crowd, i, k, rail, all ? n : order.slice(0, order.indexOf(i))) < 0.008) : clash(crowd, i, kind, rail, all ? n : order.slice(0, order.indexOf(i))) < 0.008;   // 'after' = the pose and the way down to it
   for (const r of crowd) r.d = dims(r.h / 0.0254);
   const fall = i => { const F = crowd[i].fall, keep = F.hands.map(h => Array.isArray(h) && h[0] !== 'n' ? h : null), h0 = F.hands, c0 = F.crouch;
     for (const [t, cr] of [[h0, c0], [[keep[0] || 'chest', keep[1] || 'head'], c0], [h0, 0], [[keep[0] || 'chest', keep[1] || 'head'], 0], [[keep[0] || 'chest', keep[1]], 0], [[keep[0], keep[1]], 0], [['chest', 'chest'], 0], [['chest', null], 0], [[null, null], 0]]) { F.hands = t; F.crouch = cr; if (ok(i, 'fall')) return; } };
   const after = i => { const r = crowd[i], A = r.after, c0 = A.crouch, h0 = A.hands, sx = r.x < 0 ? 1 : -1;
-    for (const cr of [c0, c0 * 0.8, c0 * 0.6, c0 * 0.4, 0.2]) for (const sh of [[0, 0], [0, -0.06], [sx * 0.05, -0.04], [sx * 0.08, -0.1], [0, 0.05], [sx * 0.1, 0], [-sx * 0.05, -0.05], [0, -0.1]]) for (const hd of [h0, ['knee', 'knee'], ['head', 'head'], [null, null]]) {
+    for (const cr of [c0, c0 * 0.8, c0 * 0.6, c0 * 0.4, 0.2, 0.12, 0.06]) for (const sh of [[0, 0], [0, -0.06], [sx * 0.05, -0.04], [sx * 0.08, -0.1], [0, 0.05], [sx * 0.1, 0], [-sx * 0.05, -0.05], [0, -0.1], [sx * 0.03, 0.03], [-sx * 0.08, 0], [sx * 0.04, -0.07]]) for (const hd of [h0, ['knee', 'knee'], ['head', 'head'], ['chest', 'chest'], ['head', 'chest'], [null, null]]) {
       A.crouch = cr; A.shift = [sh[0], 0, sh[1]]; A.hands = hd; if (ok(i, 'after')) return; }
     Object.assign(A, { crouch: 0, hands: [null, null], shift: [0, 0, 0] }); };   // no room to go down: stays on its feet
   const want = crowd.map(r => ({ f: r.fall.hands.slice(), c: r.fall.crouch, a: { ...r.after }, m: r.mild.hands.slice() }));
@@ -217,6 +221,12 @@ function fit(crowd, rail) {
     if (!got) [F.hands, F.crouch] = was;
     const M = r.mild.hands; r.mild.hands = W.m; if (!ok(i, 'mild')) r.mild.hands = M;
     const A = r.after, wa = { ...A }; Object.assign(A, W.a); if (!ok(i, 'after')) Object.assign(A, wa); }
+  // after a crash nobody should be left just standing: whoever is still upright looks again for room to go down, now that all are placed
+  for (const i of order) { const r = crowd[i], A = r.after; if (A.crouch > 0.05) continue; const wa = { ...A }, c0 = want[i].a.crouch, sx = r.x < 0 ? 1 : -1; let got = false;
+    for (const cr of [c0, c0 * 0.7, c0 * 0.5, 0.3, 0.2, 0.12]) { for (const sh of [[0, 0], [sx * 0.04, -0.04], [0, -0.06], [-sx * 0.04, 0], [sx * 0.06, 0.03]]) { for (const hd of [['knee', 'knee'], ['chest', 'chest'], ['head', 'head'], ['knee', 'chest']]) { Object.assign(A, { crouch: cr, shift: [sh[0], 0, sh[1]], hands: hd }); if (ok(i, 'after')) { got = true; break; } } if (got) break; } if (got) break; }
+    if (!got) Object.assign(A, wa); }
+  // and once more round everyone, until nobody reaches into anybody on the way down
+  for (let k = 0; k < 4; k++) { let bad = 0; for (const i of order) if (!ok(i, 'after')) { bad++; after(i); } if (!bad) break; }
 }
 // car metres <-> a rider's inches (the rider stands at x, off, z, turned by `turn` about the vertical)
 export const toLocal = (p, r, off = 0) => { const dx = p[0] - r.x, dy = p[1] - off, dz = p[2] - r.z, c = Math.cos(r.turn), s = Math.sin(r.turn); return [(dx * c - dz * s) / 0.0254, dy / 0.0254, (dx * s + dz * c) / 0.0254]; };
@@ -226,6 +236,7 @@ export const toCar = (q, r, off = 0) => { const c = Math.cos(r.turn), s = Math.s
 export function poseOf(crowd, i, kind, rail, off = 0, k = 1) {
   const r = crowd[i], d = r.d || (r.d = dims(r.h / 0.0254));
   if (kind === 'stand') return stance(d);
+  if (kind.startsWith('down')) return mix(poseOf(crowd, i, 'fall', rail), poseOf(crowd, i, 'after', rail), +kind.slice(4) / 100);   // on the way down after a crash: 'down25' = a quarter of the way (the page blends the joints the same way)
   if (kind === 'after') return stance(d, { crouch: r.after.crouch * k, sink: r.after.sink, hands: r.after.hands, shift: r.after.shift && dirLocal(r.after.shift, r).map(v => v * k / 0.0254) });
   const P = kind === 'fall' ? r.fall : r.mild, side = r.x < 0 ? -1 : 1;
   const hands = P.hands.map((h, hi) => {

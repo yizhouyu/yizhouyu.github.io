@@ -1,7 +1,7 @@
 // All words. {x} are filled in by app.js. en uses feet, zh uses metres.
 export const pickLang = () => { try { const q = new URLSearchParams(location.search).get("lang"); if (q === "en" || q === "zh") return q; const s = localStorage.getItem("elevator.lang"); if (s === "en" || s === "zh") return s; } catch { } return /^zh/i.test(navigator.language || "") ? "zh" : "en"; };
 const en = {
-  title: "Cut the Cable", home: "← All demos", other: "中文", otherL: "切换到中文", about: "About", sound: ["Sound: off", "Sound: on"], below: ["More below ↓", "Back to the car ↑"], theme: ["Lights off", "Lights on"], lightDark: "Light / dark",
+  title: "Cut the Cable", home: "← All demos", other: "中文", otherL: "切换到中文", about: "About", sound: ["Sound: off", "Sound: on"], theme: ["Lights off", "Lights on"], lightDark: "Light / dark",
   canvas: "A cutaway model of an elevator shaft: the machine on top, the car in the middle, the pit below. You can cut its parts.",
   prev: "Back", next: "Next", 
   hold: "What saves you", holdN: "{n} of 8 found", holdHint: "Each time something saves the car, its name goes here. Tap a name to read what it does.",
@@ -25,7 +25,7 @@ const en = {
   // game
   s4r1: "Past floor 12, and the motor keeps pulling.", s4r2: "Past floor 1, at full speed.",
   take: "So if your elevator stops between floors, it is almost certainly not about to fall: something did its job. Press the alarm, stay inside, never climb out.", s5a: "Break anything. Most think of the cables first; then do it with fewer.",
-  riders: "People", floor: "Floor", undo: "Undo", reset: "Reset", share: "Copy link", save: "Save the picture", hint: "Hint", goUp: "Send it up", goDown: "Send it down", pastTop: "past the top", pastBottom: "past the bottom", topF: "top floor", botF: "bottom floor", held: "Floor {f}", copied: "Link copied", copyFail: "Copy this link:", saved: "Picture saved", less: "Fewer", more: "More",
+  riders: "People", floor: "Floor", undo: "Undo", reset: "Reset", share: "Copy link", save: "Save the picture", hint: "Hint", goUp: "Send it up", goDown: "Send it down", pastTop: "{d} past floor 12", pastBottom: "past the bottom", topF: "top floor", botF: "bottom floor", held: "Floor {f}", copied: "Link copied", copyFail: "Copy this link:", saved: "Picture saved", less: "Fewer", more: "More",
   list: "Broken", none: "nothing yet", things: n => n === 1 ? "1 thing" : n + " things",
   v: {
     cables: n => n === 1 ? "One cable left, and it holds." : `${num(n)} cables still hold it.`, cablesBoth: n => `It holds: ${n === 1 ? "one cable" : num(n).toLowerCase() + " cables"} and the brake.`,
@@ -35,7 +35,7 @@ const en = {
   },
   hints: ["Cut all the cables, and the clamps catch it. Who tells the clamps?", "The thin rope on the left tells the clamps. Cut it before the cables.", "There is a way without touching a single cable. What keeps the wheel from turning?", "Brake and motor gone: an empty car is the light side. Try a low floor.", "And a full car is the heavy side. Fill it, send it high, then brake, motor, and the spinning balls."],
   // ending
-  eUp: "It fell up.", eDown: "It fell.", eDownS: "It hit the pit floor at {v}.",
+  eUp: "It fell up.", eDown: "It fell.", eDownS: "It hit the pit floor at {v}.", eUpHit: "It hit the roof at {v}.", door: "Fear the doorway, not the cables.", extra: "More",
   eDid: "You had to break {n}.", eMin: "The fewest for this way is {m}.", lFall: "Falling …", lUp: "Going up, faster and faster.", lDown: "Going down, faster and faster.", lUpS: "Going up, slowly.", lDownS: "Going down, slowly.", s4f: "Floor {f}. It will not stop.", roof: "roof", pit: "pit", yourTurn: "Your turn", undoLast: "Undo the last one", eDidG: "They had to break {n}.", wayThey: "this one: {n}", take2: "Nobody breaks these all together in real life.", safe1: "So if an elevator jolts, the cables are the last thing I'd worry about. I'd be careful at the doorway.", safe2: "A US report counted 68 people who died using elevators at work from 1992 to 2003. 41 of them fell, almost all into the shaft; 18 times, the door opened and there was no elevator behind it.", safe3: "Look before you step in: make sure the floor is there. Stuck between floors? Press the alarm and stay inside. Never climb out.", ahaCut: "The cable you cut made no difference.", eBestW: "That is the fewest for this way.", eBest: "That is the fewest possible.",
   unknown: "not found yet", ways: "Three ways there are", way: { cables: "Down, by the cables", nocable: "Down, on its cables", }, wayN: "{n} of 3 found", wayPick: "{n} of 3 found. Click a way to try it.", wayMin: "fewest {n}", wayYou: "you: {n}",
   aha: "The cables were never the weak point. The two short ways do not touch one.", aha7: "The way everyone is afraid of takes {n}.",
@@ -141,7 +141,7 @@ gap6: "Open shaft below", no6: "Outside: half a wall and an empty shaft, and the
 };
 const num = n => ["No", "One", "Two", "Three", "Four", "Five", "Six"][n];
 const zh = {
-  title: "剪断电梯", home: "← 全部 demo", other: "EN", otherL: "Switch to English", about: "说明", sound: ["声音：关", "声音：开"], below: ["下面还有 ↓", "回到轿厢 ↑"], theme: ["关灯", "开灯"], lightDark: "浅色 / 深色",
+  title: "剪断电梯", home: "← 全部 demo", other: "EN", otherL: "Switch to English", about: "说明", sound: ["声音：关", "声音：开"],  theme: ["关灯", "开灯"], lightDark: "浅色 / 深色",
   canvas: "一个剖开的电梯井模型：上面是机器，中间是轿厢，下面是井底。你可以剪断里面的零件。",
   prev: "上一步", next: "下一步", 
   hold: "是什么保住了你", holdN: "找到 {n} / 8", holdHint: "每次有东西救了轿厢，它的名字就写在这里。点名字，看它做什么。",
@@ -160,7 +160,7 @@ const zh = {
   s4up: "轮子还在转，钢缆却在上面打滑。钢缆没有绑在轮子上，只是搭在槽里。另一头的铁块一落地，轮子就没有东西可以借力了。", s4down: "它以 {v} 冲过底层，落在缓冲器上。缓冲器缩了 {d}，把里面的油从小孔里慢慢挤出去。", s4now: "再试试另一头。", s4done: "两头都接住了。",
   s4r1: "过了 12 楼，马达还在拉。", s4r2: "全速冲过 1 楼。",
   take: "所以，电梯停在半路，几乎可以肯定不是要掉下去，而是有东西起了作用。按警铃，待在里面等，不要扒开门爬出来。", s5a: "什么都可以拆。先试钢缆，再想办法拆得更少。",
-  riders: "人数", floor: "楼层", undo: "撤销", reset: "重来", share: "复制链接", save: "保存图片", hint: "提示", goUp: "往上开", goDown: "往下开", pastTop: "冲过顶层", pastBottom: "冲过底层", topF: "顶层", botF: "底层", held: "{f} 楼", copied: "链接已复制", copyFail: "请复制这个链接：", saved: "图片已保存", less: "减人", more: "加人",
+  riders: "人数", floor: "楼层", undo: "撤销", reset: "重来", share: "复制链接", save: "保存图片", hint: "提示", goUp: "往上开", goDown: "往下开", pastTop: "冲过 12 楼 {d}", pastBottom: "冲过底层", topF: "顶层", botF: "底层", held: "{f} 楼", copied: "链接已复制", copyFail: "请复制这个链接：", saved: "图片已保存", less: "减人", more: "加人",
   list: "拆了", none: "还没拆", things: n => n + " 样东西",
   v: {
     cables: n => n === 1 ? "只剩 1 根钢缆，它还是吊住了。" : `还有 ${n} 根钢缆吊着。`, cablesBoth: n => `没动：还有 ${n} 根钢缆和刹车。`,
@@ -169,7 +169,7 @@ const zh = {
     motorUp: v => `慢慢往上走，${v}。马达拖着轮子。`, motorDown: v => `慢慢往下走，${v}。马达拖着轮子。`, balance: "什么都没动：两头差不多一样重。", restTop: "停住了：另一头的铁块坐在自己的缓冲器上。", restBottom: "停在井底的缓冲器上。", gripUp: "轮子在转，钢缆在上面打滑。", watcher: "什么都没动。不过，现在要是掉下去，没有东西会察觉了。", noclamp: "什么都没动。不过，现在没有东西能咬住导轨了。", oneclamp: "什么都没动。夹钳还剩 1 个。", nocushion: "什么都没动。它只在最后一刻才用得上。", soft: v => `它以 ${v} 落到底，差不多是从椅子上跳下来，不算掉下去。`, softUp: v => `它以 ${v} 碰到屋顶，太轻了，不算掉。`, arrive: f => `${f} 楼到了。`, switch: "太快了：一个开关切断了电，刹车压紧。", tooHeavy: "它在往下滑：太重了，刹车抱不住。",
   },
   hints: ["剪断全部钢缆，夹钳会接住。那么，是谁告诉夹钳的？", "是左边的细绳告诉夹钳的。先剪它，再剪钢缆。", "还有一种办法，1 根钢缆都不用剪。是什么不让轮子转？", "刹车和马达都没了，空轿厢就是轻的那头。到低一点的楼层试试。", "坐满人的轿厢是重的那头。坐满，开到高处，再拆刹车、马达和铜球。"],
-  eUp: "它往上掉了。", eDown: "它掉下去了。", eDownS: "它以 {v} 撞到井底。",
+  eUp: "它往上掉了。", eDown: "它掉下去了。", eDownS: "它以 {v} 撞到井底。", eUpHit: "它以 {v} 撞上屋顶。", door: "该小心的是门口，不是钢缆。", extra: "更多",
   eDid: "你一共拆了 {n}。", eMin: "这种掉法，最少要拆 {m} 样。", lFall: "正在往下掉……", lUp: "往上走，越来越快。", lDown: "往下走，越来越快。", lUpS: "慢慢往上走。", lDownS: "慢慢往下走。", s4f: "{f} 楼。它停不下来。", roof: "屋顶", pit: "井底", yourTurn: "轮到你了", undoLast: "撤销最后一步", eDidG: "一共拆了 {n}。", wayThey: "这一次：{n} 样", take2: "现实里没有人会把它们一起拆掉。", safe1: "所以电梯晃一下，最不用担心的就是钢缆。真正要小心的是门口。", safe2: "美国一份报告统计了 1992 到 2003 年上班时坐电梯死亡的 68 人，41 人是摔死的，几乎都是掉进井道；其中 18 次是门开了、电梯不在。", safe3: "进门前先看一眼脚下有没有地板。卡在两层之间，就按警铃，待在里面，别往外爬。", ahaCut: "你剪的那根钢缆，没有起什么作用。", eBestW: "这种掉法，这已经是最少的了。", eBest: "这已经是最少的了。",
   unknown: "还没找到", ways: "一共有 3 种掉法", way: { cables: "往下，剪钢缆", nocable: "往下，钢缆还连着", }, wayN: "找到 {n} / 3", wayPick: "找到 {n} / 3。点一种掉法就能换。", wayMin: "最少 {n} 样", wayYou: "你：{n} 样",
   aha: "钢缆从来不是最弱的地方。最短的 2 种掉法，1 根钢缆都没有碰。", aha7: "大家最怕的那一种，要拆 {n} 样。",
