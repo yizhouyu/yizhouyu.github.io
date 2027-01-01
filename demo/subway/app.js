@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=7d225b47";
-import { makeGL } from "./gl.js?v=7d225b47";
-import { makeFlat } from "./flat.js?v=7d225b47";
-import { T } from "./i18n.js?v=7d225b47";
-import * as sky from "./sky.js?v=7d225b47";
-import { initUI } from "./ui.js?v=7d225b47";
-import { makeLabels } from "./labels.js?v=7d225b47";
-import { start, first } from "./track.js?v=7d225b47";
-import { stations, makeMap, YAW } from "./map.js?v=7d225b47";
-import { buildRace, drawRace } from "./race.js?v=7d225b47";
+import * as E from "./engine.js?v=82d28348";
+import { makeGL } from "./gl.js?v=82d28348";
+import { makeFlat } from "./flat.js?v=82d28348";
+import { T } from "./i18n.js?v=82d28348";
+import * as sky from "./sky.js?v=82d28348";
+import { initUI } from "./ui.js?v=82d28348";
+import { makeLabels } from "./labels.js?v=82d28348";
+import { start, first } from "./track.js?v=82d28348";
+import { stations, makeMap, YAW } from "./map.js?v=82d28348";
+import { buildRace, drawRace } from "./race.js?v=82d28348";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -36,6 +36,21 @@ try {
 } catch (e) { load.textContent = A.t().failed; throw e; }
 A.Q = E.newRounds(net, 5);
 
+// ---------- weekday / Saturday / Sunday. The weekend timetables (sat.bin.gz, sun.bin.gz, ~25 KB each) are fetched the first time one
+// is chosen and laid into the same D and net objects (every module keeps its reference); stations and tracks are the weekday ones.
+const WEEK = { wk: "", sat: "data/sat.bin.gz", sun: "data/sun.bin.gz" }, wkD = { ...D, abs: 0, service: "Weekday" }, weekFiles = {};
+let wkNet = null, wkR = null, weekAsk = 0; A.week = "wk";
+const useWeek = (w, W) => { Object.assign(D, W ? E.withDay(wkD, W) : wkD); Object.assign(net, E.buildNet(D)); A.week = S.week = w; day.key = ""; cache.key = ""; shownN = -1; dirty = stripDirty = true; };
+A.setWeek = async w => {
+  if (!(w in WEEK)) w = "wk"; const ask = ++weekAsk; if (w === A.week) return true;
+  let W = null; if (w !== "wk") { try { W = weekFiles[w] ??= E.unpack(await bin(WEEK[w])); } catch (e) { console.warn(e); delete weekFiles[w]; return false; } }
+  if (ask !== weekAsk) return false;                                // chosen again while loading: the last choice wins
+  useWeek(w, W); A.ui?.weekChanged?.(); return true;
+};
+A.weekLoaded = w => w === "wk" || !!weekFiles[w];
+// the same question on a weekday (for "204 on a weekday" beside a weekend number)
+A.countWk = (cx, m, lim = S.lim) => { wkNet ??= E.buildNet(wkD); wkR ??= E.newReach(wkNet); E.reach(wkNet, wkR, cx, m * 60, lim * 60, { countOnly: true }); return wkR.count; };
+
 // ---------- stations (map.js: shared with the other subway demos)
 const XY = D.stopXY, nC = net.nC, ST = stations(net, () => A.isDark), cxXY = ST.cxXY, { hopEnds, stopOff, cxOff } = ST;
 for (const k of ["cxXY", "cxRoutes", "cxName", "weight", "routeName", "letters", "twin", "tag", "byId", "idOf", "dist", "big"]) A[k] = ST[k];
@@ -50,10 +65,11 @@ A.fromURL = () => {
   S.dest = h.has("d") ? A.byId(h.get("d")) : -1; if (S.dest === S.cx) S.dest = -1; S.alt = h.has("e") ? A.byId(h.get("e")) : -1;
   if (["auto", "light", "dark"].includes(h.get("l"))) S.theme = h.get("l");
   { const y = h.get("y") || ""; S.homes = y.includes("h"); S.trains = y.includes("t"); S.all = y.includes("s"); }
+  S.week = ["sat", "sun"].includes(h.get("w")) ? h.get("w") : "wk";
   S.step = n("p", [...h.keys()].length ? 0 : 1, 0, 6); S.seed = h.get("g") || null; return [...h.keys()].length > 0;
 };
 let urlT = 0;
-A.hash = () => { const m = Math.floor(S.m), h = [["s", A.idOf(S.cx)], ["t", String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0")]]; if (S.lim !== 30) h.push(["n", S.lim]); if (S.ch !== 9) h.push(["c", S.ch]); if (S.view === "min") h.push(["v", "min"]); if (S.dest >= 0) h.push(["d", A.idOf(S.dest)]); if (S.alt >= 0) h.push(["e", A.idOf(S.alt)]); if (S.theme !== "auto") h.push(["l", S.theme]); { const y = (S.homes ? "h" : "") + (S.trains ? "t" : "") + (S.all ? "s" : ""); if (y) h.push(["y", y]); } if (S.step) h.push(["p", S.step]); if (S.game) h.push(["g", S.game.seed]); return "#" + h.map(x => x.join("=")).join("&"); };
+A.hash = () => { const m = Math.floor(S.m), h = [["s", A.idOf(S.cx)], ["t", String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0")]]; if (A.week !== "wk") h.push(["w", A.week]); if (S.lim !== 30) h.push(["n", S.lim]); if (S.ch !== 9) h.push(["c", S.ch]); if (S.view === "min") h.push(["v", "min"]); if (S.dest >= 0) h.push(["d", A.idOf(S.dest)]); if (S.alt >= 0) h.push(["e", A.idOf(S.alt)]); if (S.theme !== "auto") h.push(["l", S.theme]); { const y = (S.homes ? "h" : "") + (S.trains ? "t" : "") + (S.all ? "s" : ""); if (y) h.push(["y", y]); } if (S.step) h.push(["p", S.step]); if (S.game) h.push(["g", S.game.seed]); return "#" + h.map(x => x.join("=")).join("&"); };
 A.saveURL = () => { clearTimeout(urlT); urlT = setTimeout(() => { try { history.replaceState(null, "", location.pathname + location.search + A.hash()); } catch { } }, 250); };
 
 // ---------- answer
@@ -83,10 +99,10 @@ A.countAt = (cx, m, lim = S.lim, ch = S.ch) => { if (ch > 4) { E.reach(net, Rt, 
 // 1440 counts, filled a little each frame, coarse first
 export const day = A.day = { key: "", v: new Int16Array(1440).fill(-1), i: 0, order: (() => { const o = [], s = new Set(); for (const st of [32, 8, 4, 2, 1]) for (let i = 0; i < 1440; i += st) if (!s.has(i)) { s.add(i); o.push(i); } return o; })() };
 function dayWork(ms) {
-  const key = [S.cx, S.lim, S.ch].join(); if (day.key !== key) { day.key = key; day.v.fill(-1); day.i = 0; }
+  const key = [S.cx, S.lim, S.ch, A.week].join(); if (day.key !== key) { day.key = key; day.v.fill(-1); day.i = 0; }
   if (day.i >= 1440) return; const t = performance.now(); while (day.i < 1440 && performance.now() - t < ms) { const m = day.order[day.i++]; day.v[m] = A.countAt(S.cx, m); } dirty = true; stripDirty = true;
 }
-A.dayAll = () => { while (day.i < 1440 || day.key !== [S.cx, S.lim, S.ch].join()) dayWork(50); return day.v; };
+A.dayAll = () => { while (day.i < 1440 || day.key !== [S.cx, S.lim, S.ch, A.week].join()) dayWork(50); return day.v; };
 
 // ---------- camera
 const M = A.map = makeMap({
@@ -273,10 +289,11 @@ function drawStrip() {
 A.redrawStrip = drawStrip;
 // ---------- numbers
 let shownN = -1, lastMin = -1;
+// on a weekend the unit says the weekday number for the same station and minute ("204 on a weekday")
 export function numbers() {
-  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy].join(); if (key === shownN) return; shownN = key;
+  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy, A.week].join(); if (key === shownN) return; shownN = key;
   $("#clock").innerHTML = z.clock(m); const st = $("#strip"); st.setAttribute("aria-valuenow", m); st.setAttribute("aria-valuetext", z.slider(z.time(m), A.count, A.cxName[S.cx]));
-  const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
+  const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : A.week !== "wk" && S.ch === 9 && !S.hide ? z.ansWk(A.countWk(S.cx, m)) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
   let bm = -1; if (S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip && !A.ui?.lim?.busy) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
 }
 A.numbers = () => { shownN = -1; numbers(); };
@@ -371,10 +388,11 @@ map.addEventListener("webglcontextlost", e => { e.preventDefault(); A.lost = tru
 const restored = A.fromURL(); F = A.palette()[2] ? 1 : 0; A.isDark = !!F;
 start("subway", { lang: A.lang }); initUI(A, { solve, numbers, frameFor });
 try { await document.fonts.load("16px OST"); } catch { }
+if (S.week !== "wk" && (S.step || !(await A.setWeek(S.week)))) S.week = "wk";   // only an address with w=sat / w=sun fetches a weekend file (not in the lesson)
 solve(); resize(); load.remove(); document.body.classList.add("ready"); if (S.view === "min") { A.warpT = 1; A.warp = 1; warpGoals(); wp.set(wg); A.recentre(true); }
 A.startReveal(); A.ui.start(restored); requestAnimationFrame(frame); A.ready = true;
 // a slow device gets fewer pixels
 { let n0 = 0, t0 = 0; setTimeout(() => { n0 = A.frames; t0 = performance.now(); dirty = true; setTimeout(() => { const f = (A.frames - n0) / (performance.now() - t0) * 1000; if (f < 24 && !document.hidden) { A.lowRes = true; resize(); } }, 2500); }, 1500); }
-addEventListener("hashchange", () => { A.fromURL(); solve(); dirty = stripDirty = true; A.ui.start(true); });
+addEventListener("hashchange", async () => { A.fromURL(); if (S.step) S.week = "wk"; if (S.week !== A.week && !(await A.setWeek(S.week))) S.week = A.week; solve(); dirty = stripDirty = true; A.ui.start(true); });
 { const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--dock", $("#dock").getBoundingClientRect().height + "px")); ro.observe($("#dock")); }
 { A.boxGen = 0; const ro = new ResizeObserver(() => { A.boxGen++; dirty = true; }); for (const q of ["header", "#side", "nav"]) ro.observe($(q)); }   // the words over the map moved: dots chosen again

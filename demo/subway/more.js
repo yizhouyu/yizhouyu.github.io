@@ -1,4 +1,4 @@
-import { track } from "./track.js?v=7d225b47";
+import { track } from "./track.js?v=82d28348";
 // The ending, the challenge, the print.
 export function initMore(A, core, ui) {
   const { $, S, E, D, net } = A, z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -40,7 +40,7 @@ export function initMore(A, core, ui) {
     const nm = A.cxName[S.cx]; both(() => { g.textAlign = "center"; g.font = `${A.lang === "en" ? "italic " : ""}54px ${F}`; g.fillText(T.poster(S.lim), W / 2, 150); let fs = 148; do { g.font = `${fs}px ${F}`; fs -= 4; } while (g.measureText(nm).width > W - 160); g.fillText(nm, W / 2, 310); });
     // marker
     for (const [x0, col, bg] of [[0, pd.ink, pd.bg], [mw, pn.ink, pn.bg]]) { g.fillStyle = css(bg); g.beginPath(); g.arc(x0 + pa[0], 420 + pa[1], 13, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = css(col); g.stroke(); }
-    both(x0 => { const n = x0 ? nb : na, cx = x0 + mw / 2; g.textAlign = "center"; g.font = `190px ${F}`; g.fillText(n, cx, 2056); g.font = `44px ${F}`; g.fillText(T.avg, cx, 2122); g.fillText(x0 ? T.endNight : T.endDay, cx, 2176); });
+    both(x0 => { const n = x0 ? nb : na, cx = x0 + mw / 2; g.textAlign = "center"; g.font = `190px ${F}`; g.fillText(n, cx, 2056); g.font = `44px ${F}`; g.fillText(T.avg, cx, 2122); g.fillText((A.week !== "wk" ? T.week[A.week] + " " : "") + (x0 ? T.endNight : T.endDay), cx, 2176); });
     // the whole day
     const v = A.countsFor(S.cx); let mx = 10; for (const q of v) mx = Math.max(mx, q); const x0 = 100, w = W - 200, base = 2300, hh = 96; both(() => { for (let m = 0; m < 1440; m += 4) { const h = Math.min(v[m], v[m + 1], v[m + 2], v[m + 3]) / mx * hh; g.globalAlpha = .9; g.fillRect(Math.round(x0 + m / 1440 * w), base - h, 2, h); } g.globalAlpha = 1; g.fillRect(x0, base, w, 1.5); g.font = `32px ${F}`; g.textAlign = "center"; for (const k in T.hours) g.fillText(T.hours[k], x0 + k / 24 * w, base + 42); g.font = `32px ${F}`; g.textAlign = "left"; });
     g.globalAlpha = .5; g.lineWidth = 3; g.strokeStyle = ci; g.strokeRect(1.5, 1.5, mw, H - 3); g.strokeStyle = cn; g.strokeRect(mw, 1.5, mw - 1.5, H - 3); g.globalAlpha = 1;
@@ -64,7 +64,8 @@ export function initMore(A, core, ui) {
   const TIMES = [510, 750, 1080, 1410, 200];
   ui.deal = seed => { const r = rng("subway" + seed), used = new Set(), o = []; const hubs = [...Array(net.nC).keys()].filter(k => A.weight[k] > 900), all = [...Array(net.nC).keys()].filter(k => A.weight[k] > 350); for (let i = 0; i < 5; i++) { const pool = i % 2 ? all : hubs; let k, n = 0; do { k = pool[r() * pool.length | 0]; n++; } while (n < 60 && (used.has(k) || net.D.routes[A.cxRoutes[k][0]][0] === "SI")); used.add(k); o.push({ cx: k, m: TIMES[i] + (r() * 40 | 0) }); } return o; };
   const today = () => new Date().toISOString().slice(0, 10);
-  ui.gameOpen = seed => { if (!S.game) A.limKeep = S.lim; ui.stopFollow(); S.step = 0; S.tool = ""; S.dest = -1; A.legs = null; S.view = "map"; S.ch = 9; S.lim = 30; S.playing = false; S.game = { seed: seed || today(), phase: "intro", i: 0, pts: [], link: !!seed && seed !== today() }; S.seed = null; S.hide = false; A.moved = false; ui.render(); A.recentre(); A.saveURL(); };
+  // the challenge is the same for everyone: on a weekday
+  ui.gameOpen = seed => { if (A.week !== "wk") A.setWeek("wk"); if (!S.game) A.limKeep = S.lim; ui.stopFollow(); S.step = 0; S.tool = ""; S.dest = -1; A.legs = null; S.view = "map"; S.ch = 9; S.lim = 30; S.playing = false; S.game = { seed: seed || today(), phase: "intro", i: 0, pts: [], link: !!seed && seed !== today() }; S.seed = null; S.hide = false; A.moved = false; ui.render(); A.recentre(); A.saveURL(); };
   const begin = () => { const G = S.game; G.deck = ui.deal(G.seed); G.i = 0; G.pts = []; round(); };
   const round = () => { const G = S.game, q = G.deck[G.i]; G.phase = "ask"; G.pick = -1; S.lim = 30; S.hide = true; S.cx = q.cx; S.m = q.m; S.dest = -1; A.legs = null; core.solve(); A.moved = false; A.numbers(); ui.render(); A.look({ ...core.frameFor(), mpp: core.frameFor().mpp * 1.15 }); A.saveURL(); A.pokeStrip(); };
   const best = G => { const q = G.deck[G.i]; let b = -1, bd = 0; for (let k = 0; k < net.nC; k++) if (k !== q.cx && A.arrCx(k) <= 1800) { const d = A.dist(k, q.cx); if (d > bd) { bd = d; b = k; } } return [b, bd]; };
