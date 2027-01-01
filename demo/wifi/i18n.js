@@ -2,7 +2,7 @@
 export const T = {
   en: {
     doc: "Where should I put the router?", docBands: "2.4 or 5 GHz: which Wi-Fi should I join?", home: "← All demos", lang: "中文", themeL: "Light / dark", light: "Light", dark: "Dark",
-    bars: (n) => n === 0 ? "almost none" : n === 1 ? "1 bar" : n + " bars", barsShort: (n) => n + (n === 1 ? " bar" : " bars"), mbps: "Mbps", homeS: "← Demos", drag: "drag me", tap: "tap", arriving: "Waves are arriving…",
+    bars: (n) => n === 0 ? "almost none" : n === 1 ? "1 bar" : n + " bars", barsShort: (n) => n + (n === 1 ? "\u00a0bar" : "\u00a0bars"), mbps: "Mbps", homeS: "← Demos", drag: "drag me", tap: "tap", arriving: "Waves are arriving…",
     rooms: { living: "Living room", kitchen: "Kitchen", bath: "Bathroom", bath2: "Bathroom 2", bed1: "Bedroom 1", bed2: "Bedroom 2", study: "Study", hall: "Hallway", closet: "Closet", stairs: "Stairs", dining: "Dining room", common: "Common room", shop: "Shop", meeting: "Meeting room", office: "Office", stock: "Stock room", garage: "Garage", landing: "Landing", cellar: "Cellar", lift: "Goods lift" }, room: (n) => "Room " + n,
     plans: { concrete: "Concrete three-bedroom", railroad: "Railroad apartment", drywall: "Drywall two-bedroom", onebed: "One-bedroom", studio: "New York studio", flex: "Flex two-bedroom", brownstone: "Brownstone floor", loft: "Loft with columns", lshape: "L-shaped home", six: "Classic six", laogong: "Old walk-up, two rooms", suburb: "House with a garage", house: "Two floors and a basement", dorm: "Dorm corridor", shop: "Small shop", own: "Draw mine", custom: "My home" },
     boxes: { fridge: "fridge", car: "car", shelf: "steel shelf", furnace: "boiler" }, fridge: "fridge", cabinet: "metal box", rippleS: (c) => `ripple ${c} cm`, ripple: (c) => `one ripple = ${c} cm, same scale as the plan`,
@@ -90,7 +90,7 @@ export const T = {
   },
   zh: {
     doc: "路由器放哪里？", docBands: "连 2.4 还是 5 GHz 的 Wi-Fi？", home: "← 全部 demo", lang: "EN", themeL: "浅色 / 深色", light: "浅色", dark: "深色",
-    bars: (n) => n === 0 ? "几乎没有" : n + "\u00a0格", barsShort: (n) => n + " 格", mbps: "Mbps", homeS: "← 全部", drag: "拖我", tap: "点我", arriving: "波正在传开……",
+    bars: (n) => n === 0 ? "几乎没有" : n + "\u00a0格", barsShort: (n) => n + "\u00a0格", mbps: "Mbps", homeS: "← 全部", drag: "拖我", tap: "点我", arriving: "波正在传开……",
     rooms: { living: "客厅", kitchen: "厨房", bath: "卫生间", bath2: "次卫", bed1: "主卧", bed2: "次卧", study: "书房", hall: "走廊", closet: "储物间", stairs: "楼道", dining: "餐厅", common: "公共间", shop: "店面", meeting: "会议室", office: "办公室", stock: "库房", garage: "车库", landing: "楼梯口", cellar: "储藏室", lift: "货梯" }, room: (n) => "房间 " + n,
     plans: { concrete: "三室一厅，混凝土", railroad: "直通房", drywall: "石膏板两居", onebed: "一居室", studio: "纽约单间", flex: "隔断两居", brownstone: "褐石排屋的一层", loft: "立柱大开间", lshape: "L 形户型", six: "经典六室", laogong: "老公房两室", suburb: "带车库的独栋", house: "两层加地下室", dorm: "宿舍走廊", shop: "小店铺", own: "画我家", custom: "我家" },
     boxes: { fridge: "冰箱", car: "汽车", shelf: "铁货架", furnace: "锅炉" }, fridge: "冰箱", cabinet: "弱电箱", rippleS: (c) => `一圈 ${c} 厘米`, ripple: (c) => `一圈波纹 ${c} 厘米，和户型图同一比例`,

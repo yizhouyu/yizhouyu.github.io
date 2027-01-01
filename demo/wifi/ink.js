@@ -1,6 +1,6 @@
 // The drafted part: walls, doors, windows, mirrors, the scale. Canvas 2D, any zoom, both orientations.
-import { WALLS, C, BANDS } from "./physics.js?v=81892231";
-import { wallRect, gapRect, leafRect, mirrorEnds, MIRROR_T } from "./plans.js?v=81892231";
+import { WALLS, C, BANDS } from "./physics.js?v=4880184a";
+import { wallRect, gapRect, leafRect, mirrorEnds, MIRROR_T } from "./plans.js?v=4880184a";
 
 export const PAPER = "#f3f5f3", INK = "#061a38", RED = "#e0352b";
 // plan metres <-> picture pixels. v = { x, y, w, h (metres shown), k (pixels per metre), p (portrait) }
@@ -27,7 +27,7 @@ export function drawInk(g, plan, v, o = {}) {
   const px = o.px || Math.max(0.8, Math.min(3.2, v.k / 100)), all = pieces(plan), P = all.filter((p) => p.m !== "metal"), Mx = all.filter((p) => p.m === "metal"), R = (r) => rectV(r, v);
   g.save(); g.lineJoin = "miter"; g.lineCap = "butt";
   // solid masses (experiment 2): the negative of a concrete section, so the print keeps its shape
-  for (const b of plan.blocks || []) { const [x, y, w, h] = R(b.r); g.fillStyle = "rgba(4,18,44,.94)"; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = g.strokeStyle = "rgba(243,245,243,.5)"; const S = 110 * px; for (let X = Math.floor(x / S) * S; X < x + w; X += S) for (let Y = Math.floor(y / S) * S; Y < y + h; Y += S) for (const [i, j, c] of DOTS) { if (c < .45) continue; const sh = Math.abs(Math.sin((X / S) * 12.9 + (Y / S) * 78.2) * 43758.5) % 1, dx = X + ((i + sh) % 1) * S, dy = Y + ((j + sh * 1.7) % 1) * S; if (c < .93) { const q = (.4 + c * .6) * px; g.fillRect(dx, dy, q, q); } else { g.lineWidth = .6 * px; const s = 3 * px; g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx + s, dy + .5 * s); g.lineTo(dx + .2 * s, dy + s); g.closePath(); g.stroke(); } } g.restore(); }
+  for (const b of plan.blocks || []) { const [x, y, w, h] = R(b.r); g.fillStyle = "rgba(4,18,44,.94)"; g.fillRect(x, y, w, h); } /* the solid around the corridor: plain dark, no speckles or triangles (nothing to explain) */
   if (plan.outline) { g.strokeStyle = PAPER; g.lineWidth = 1.6 * px; for (const L of plan.outline) { g.beginPath(); L.forEach((q, i) => { const [x, y] = toView(...q, v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); } }
   // a thin dark halo keeps the paper-white walls crisp on bright waves
   g.fillStyle = "rgba(4,18,44,.9)"; for (const { r } of P) g.fillRect(...grow(R(r), 1.3 * px));
