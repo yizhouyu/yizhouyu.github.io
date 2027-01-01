@@ -1,6 +1,6 @@
 // The cutaway model. Display metres; the shaft is shortened by two breaks (see map()). Knows nothing of the rules.
-import { T, Build, Rope, M4, bevel, ring, web, helix, brick, lay, wood, words, checker, blob } from "./kit.js?v=c87efd3c";
-import { P, floorY } from "./sim.js?v=c87efd3c";
+import { T, Build, Rope, M4, bevel, ring, web, helix, brick, lay, wood, words, checker, blob } from "./kit.js?v=86683c72";
+import { P, floorY } from "./sim.js?v=86683c72";
 
 // carved people instead of the turned figures: on unless ?people=0, or the machine is small (2 cores or less, 2 GB or less)
 const PEOPLE = (() => { try { const q = new URLSearchParams(location.search).get("people"); if (q === "0") return false; if (q === "1") return true; return !((navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2); } catch (e) { return false; } })();
@@ -83,7 +83,7 @@ export class View {
     this.modules(); this.machineRoom(); this.governor(); this.buffers(); this.makeCar(); this.makeCw(); this.makeRopes(); this.riders = []; this.makeSparks();
     // carved people (people/riders.js) once they have arrived; until then, or with ?people=0, the turned figures stand in
     // carved people (people/riders.js), fetched after the first picture; until they are in, or with ?people=0, the turned figures stand in
-    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js?v=c87efd3c").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json?v=c87efd3c", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => { this.folkErr = 1; console.info("people off:", e.message); }), 600);
+    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js?v=86683c72").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json?v=86683c72", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => { this.folkErr = 1; console.info("people off:", e.message); }), 600);
     // red ends
     const tip = new T.InstancedMesh(new T.SphereGeometry(.036, 12, 8), m.red, 28); tip.frustumCulled = false; root.add(tip); this.tips = tip; this.tipN = 0;
     const hb = this.halo = []; const ht = blob(); for (let i = 0; i < 3; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: ht, color: "#ffd58a", transparent: true, depthWrite: false, depthTest: false, opacity: 0, toneMapped: false })); sp.renderOrder = -1; root.add(sp); hb.push(sp); }
