@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=28fa792c";
-import { makeGL } from "./gl.js?v=28fa792c";
-import { makeFlat } from "./flat.js?v=28fa792c";
-import { T } from "./i18n.js?v=28fa792c";
-import * as sky from "./sky.js?v=28fa792c";
-import { initUI } from "./ui.js?v=28fa792c";
-import { makeLabels } from "./labels.js?v=28fa792c";
-import { start, first } from "./track.js?v=28fa792c";
-import { stations, makeMap, YAW } from "./map.js?v=28fa792c";
-import { buildRace, drawRace } from "./race.js?v=28fa792c";
+import * as E from "./engine.js?v=50700315";
+import { makeGL } from "./gl.js?v=50700315";
+import { makeFlat } from "./flat.js?v=50700315";
+import { T } from "./i18n.js?v=50700315";
+import * as sky from "./sky.js?v=50700315";
+import { initUI } from "./ui.js?v=50700315";
+import { makeLabels } from "./labels.js?v=50700315";
+import { start, first } from "./track.js?v=50700315";
+import { stations, makeMap, YAW } from "./map.js?v=50700315";
+import { buildRace, drawRace } from "./race.js?v=50700315";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -238,7 +238,7 @@ function drawGL() {
     let a = vp.at(sv - L, [0, 0, 0, 0]); for (let q = 1; q <= 4; q++) { const b = vp.at(sv - L + L * q / 4, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1, u = y / d * r.side * 40, v = -x / d * r.side * 40; G.trP.push(a[0], a[1], b[0], b[1], u, v, u, v, rgb[0], rgb[1], rgb[2], 255, 1.35, 1, 0); a = b; } }
   else if (only) for (const r of only.trips) trainSeg(r.trip, A.raceX(r, sec), G.trP, len * 1.6, 1, 1.35, r.side, INKP);
   else if (A.warp < .6 && !A.noTrains && (trainA > .02 || moveA > .02 || S.follow)) { const mine = new Set(A.cxRoutes[S.cx]); E.eachTrain(net, sec % 86400, (i, x) => { const f = S.follow && S.follow.trip === i, al = f ? 1 : S.follow ? .5 : S.hide ? 0 : Math.max(trainA, mine.has(D.patRoute[D.tripPat[i]]) ? moveA * .9 : 0); if (al > .02) trainSeg(i, x, G.trP, f ? len * 1.4 : len, al * (1 - A.warp / .6), f ? 1.6 : 1, 0, f ? INKP : null); }); }
-  GS.trainN = G.trP.n;
+  GS.trainN = G.trP.n; GS.trainEdge = trainA > .5 && !S.follow;   // the trains layer: each train with a dark edge (the legend under Layers says so)
   // the way to the chosen station
   G.rtP.reset(); const legs = S.follow?.race ? S.follow.race.legs : S.route ? (A.legs2 ? [...(A.legs || []), ...A.legs2] : A.legs) : null;
   if (legs) for (const pass of [0, 1]) for (const l of legs) A.legPts(l, (a, b, c) => { const x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, k = l.side || 0, u = y / L * k, v = -x / L * k, w = l.w || 1; if (!pass) c = INKP; G.rtP.push(a[0], a[1], b[0], b[1], (a[2] + u) * 40, (a[3] + v) * 40, (b[2] + u) * 40, (b[3] + v) * 40, c[0], c[1], c[2], 255, pass ? w : w * 1.45, 1, 0); }); GS.routeN = G.rtP.n;
@@ -274,8 +274,8 @@ function drawOver() {
   const fs = phone ? 14 : 15; g.save(); g.lineJoin = "round";
   const halo = (tx, x, yy, col, lw = 4) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeText(tx, x, yy); g.fillStyle = ink; g.fillText(tx, x, yy); };
   if (still) {
-    const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? pl.all.map(x => x.k) : S.focus || []; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
-    placed = LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
+    const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? [...pl.all].sort((p, q) => (q.a <= S.lim * 60) - (p.a <= S.lim * 60)).map(x => x.k) : S.focus || [], hard = pl && phone ? new Set(pl.all.filter(x => x.a <= S.lim * 60).map(x => x.k)) : null; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
+    placed = LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, hard, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
     A.placed = placed; A.named = pl ? EMPTY : new Set(placed.filter(p => !p.plate).map(p => p.k)); if (pl) for (const x of pl.all) { if (x.k === S.cx) continue; const q = G.project(...cxPos(x.k)); if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) continue; const ok = x.a <= lim; g.globalAlpha = 1; g.beginPath(); g.arc(q[0], q[1], ok ? 5.2 : 4.6, 0, 7); g.fillStyle = ok ? ink : sky.css(pal.land); g.fill(); g.lineWidth = 1.5; g.strokeStyle = ok ? sky.css(pal.bg) : ink; g.stroke(); } const bgc = sky.css(w > .5 ? pal.bg : pal.land);
     g.font = `${fs}px ${FONT()}`; g.textAlign = "left";
     for (const p of placed) { if (p.lead) { g.globalAlpha = p.plate ? 1 : .6; g.strokeStyle = ink; g.lineWidth = p.plate ? 1.3 : .9; g.beginPath(); g.moveTo(p.lead[0], p.lead[1]); g.lineTo(p.lead[2], p.lead[3]); g.stroke(); g.globalAlpha = 1; } if (p.plate) { if (y.dataset.s !== (p.short ? shortTag() : "0")) { y.dataset.s = p.short ? shortTag() : "0"; y.innerHTML = p.short ? shortTag() : A.tag(S.cx); } y.style.transform = `translate(${p.box[0].toFixed(1)}px,${p.box[1].toFixed(1)}px)`; A.plateBox = p.box; } else { g.font = `${p.k === S.dest ? "bold " : ""}${fs}px ${FONT()}`; if (pl) g.globalAlpha = A.arrCx(p.k) <= lim ? 1 : .68; halo(p.text, p.box[0], p.box[1] + fs - 1, bgc, 3); } }

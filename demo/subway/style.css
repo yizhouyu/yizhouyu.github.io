@@ -196,3 +196,8 @@ body.busy #days{visibility:hidden}
 @media (max-height:519px){#days.nums button{flex-direction:row;align-items:baseline;gap:6px;padding:4px 8px}#days.nums b{font-size:15px;min-height:0}}
 /* 1000-1339 wide: the clock, the day switch and the tools do not fit one row (the play button was cut off): the tools get their own */
 @media (min-width:1000px) and (max-width:1339px) and (min-height:520px){#row1{flex-wrap:wrap}#tools{flex-basis:100%;justify-content:flex-end;margin-top:-4px}}
+/* the layers bar: one line per word (Chinese words were cut in two); on a phone with the layers open, the caption makes room */
+#layers button,#layers #cap{white-space:nowrap}
+@media (max-width:999px){#layers:has([aria-expanded="true"]) #cap{display:none}}
+/* the ending on a phone: the three rules a size smaller so its buttons fit the first screen (390x664 and 360x640) */
+@media (max-width:999px){body.ending .rules b{font-size:20px;line-height:1.18}body.ending .rules span{font-size:14.5px;line-height:1.35}body.ending .rules li{padding:7px 0}}
