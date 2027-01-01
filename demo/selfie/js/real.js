@@ -1,7 +1,7 @@
 // The lifelike sitters: skin lit by the same three studio lights as the stone busts (baked per vertex, the light spread under the
 // skin, red farthest), pores and fine lines from a small tiling texture made here, eyes as separate eyeballs (sclera, iris seen
 // through the cornea, the window reflected in it), hair, brows and lashes as strands. Everything is drawn into the page's canvas.
-import { mul, translate, ident } from './optics.js?v=93a5c805'; import { unpack, unLod } from './mz.js?v=93a5c805';
+import { mul, translate, ident } from './optics.js?v=67e628af'; import { unpack, unLod } from './mz.js?v=67e628af';
 
 const KEY = rect([-1280, 750, 260], [0, -20, 0], 700, 1100);   // as build/real/bake.py
 const FILL = rect([1100, 100, 1300], [0, -50, 0], 1400, 1600);
@@ -39,7 +39,7 @@ void main(){vec3 q=lo+p*(hi-lo);vec4 w=model*vec4(q,1.);wp=w.xyz;op=q;on=n.xyz;v
  vec3 tw=pow(abs(normalize(n.xyz)),vec3(4.));tw/=tw.x+tw.y+tw.z;vec4 d2=tri(q*1.618+3.1,tw,1./23.);vd=vec4(d2.xy,d2.a,tri(q,tw,1./45.).a);}`;
 const SKIN_FS = `#version 300 es
 precision highp float;in vec3 wp,op,on;in vec4 vk,vf,vr,vm,vx,lp,vu,vd;out vec4 o;
-uniform sampler2D tp,tsk;uniform vec3 skt,shirtC,shw,browC;uniform float browK,lite,sock;uniform vec3 eyeP;uniform vec4 ls;uniform float hcap,neck,stx;uniform vec3 bunP;uniform highp sampler2DShadow ts;uniform mat4 model;uniform vec3 eye,keyC,fillC,rimC,acc,ink,viewDir,kc,ku,kw,tint;uniform float expo,grain,ghost,ortho,lens,tr,detail,fadeY,armF;
+uniform sampler2D tp,tsk;uniform vec3 skt,shirtC,shw,browC;uniform float browK,lite,sock,gran;uniform vec3 eyeP;uniform vec4 ls;uniform float hcap,neck,stx;uniform vec3 bunP;uniform highp sampler2DShadow ts;uniform mat4 model;uniform vec3 eye,keyC,fillC,rimC,acc,ink,viewDir,kc,ku,kw,tint;uniform float expo,grain,ghost,ortho,lens,tr,detail,fadeY,armF;
 ${COMMON}
 vec4 tri(vec3 p,vec3 w,float s){return texture(tp,p.zy*s)*w.x+texture(tp,p.xz*s)*w.y+texture(tp,p.xy*s)*w.z;}
 void main(){
@@ -67,8 +67,10 @@ void main(){
  vec3 T1=normalize(cross(n0,abs(n0.y)<.9?vec3(0,1,0):vec3(1,0,0))),T2=cross(n0,T1);
  float amp=detail*skin*(1.-.6*lip);vec3 nd=normalize(n0+(T1*g.x+T2*g.y)*.22*amp);
  nd=normalize(nd+lip*detail*vec3(.10*sin(op.x*2.4+sin(op.y*.9)*1.6),0.,0.));
+ // a dog's nose leather (gran: its mask in the lip channel): small round cells, darker and duller in the grooves between them
+ float gr=1.;if(gran*lip>0.){vec2 q=op.xy/1.25,qi=floor(q);float md=2.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=qi+vec2(i,j);md=min(md,length(q-c-vec2(h12(c),h12(c+7.13))));}gr=1.-smoothstep(.05,.75,md);}   // round cells ~1.2 mm, grooves between them
  vec3 N=normalize(mat3(model)*nd);
- float cav=mix(1.,d1.b*1.25,.22*amp);
+ float cav=mix(1.,d1.b*1.25,.22*amp);alb*=mix(1.,.78+.3*gr,lip*gran);spec*=mix(1.,.8+.3*gr,lip*gran);
  float pb=1.-.85*tw;alb*=1.+(bl.a-.5)*.26*skin*pb;alb.r*=1.+(d2.a-.5)*.10*skin;alb.g*=1.-(bl.a-.5)*.04*skin;alb*=1.+(d1.a-.5)*.05*skin;
  vec3 Ek=vk.rgb*vk.rgb,Ef=vf.rgb*vf.rgb,Er=vr.rgb*vr.rgb;float Eb=vk.a*vk.a,ao=vf.a;
  // shw: the fill (the shadow side's light) on the skin warmed per head: dark skin in a cool fill reads grey, its shadows are a warm brown
@@ -427,7 +429,7 @@ export function installReal(GL) {
     { // the arm ends fade only for a camera in front; seen from the side they are a bust's rounded shoulders
       const ax = [model[0], model[1], model[2]], la = Math.hypot(...ax), c = [model[12], model[13], model[14]], e = v.lens ? v.lens.pos : v.eye;
       const d = v.ortho ? v.viewDir || [0, 0, 1] : [e[0] - c[0], e[1] - c[1], e[2] - c[2]], ld = Math.hypot(...d) || 1, sx = Math.abs(ax[0] * d[0] + ax[1] * d[1] + ax[2] * d[2]) / la / ld;
-      g.uniform1f(u.armF, 1 - Math.min(1, Math.max(0, (sx - .3) / .3))); } g.uniform1f(u.stx, h.buzz ? h.buzz.stx ?? 1 : 0); g.uniform3fv(u.shirtC, h.shirt || [0, 0, 0]); g.uniform3fv(u.skt, h.skt || [1, 1, 1]); g.uniform3fv(u.shw, h.shw || [1, 1, 1]); g.uniform1f(u.browK, h.skinTex && h.strands ? .8 : 0); g.uniform1f(u.lite, px10 < 90 && !v.lens ? 1 : 0); g.uniform1f(u.sock, h.sock || 0); g.uniform3fv(u.bunP, h.bunP || [0, 0, 0]); g.uniform3fv(u.eyeP, h.eyes ? [Math.abs(h.eyes[0][0]), h.eyes[0][1], h.eyes[0][2]] : [0, 0, -1e4]); if (h.strands) { const sc_ = h.strands.col, gr_ = h.strands.grey || 0; g.uniform3fv(u.browC, h.strands.brow ? sc_.map(x => x * h.strands.brow) : sc_.map(x => (x * (1 - gr_) + .32 * gr_) * .62)); } g.activeTexture(g.TEXTURE6); g.bindTexture(g.TEXTURE_2D, h.skinTex || this.poreTex);
+      g.uniform1f(u.armF, 1 - Math.min(1, Math.max(0, (sx - .3) / .3))); } g.uniform1f(u.stx, h.buzz ? h.buzz.stx ?? 1 : 0); g.uniform3fv(u.shirtC, h.shirt || [0, 0, 0]); g.uniform3fv(u.skt, h.skt || [1, 1, 1]); g.uniform3fv(u.shw, h.shw || [1, 1, 1]); g.uniform1f(u.browK, h.skinTex && h.strands ? .8 : 0); g.uniform1f(u.lite, px10 < 90 && !v.lens ? 1 : 0); g.uniform1f(u.sock, h.sock || 0); g.uniform1f(u.gran, h.gran || 0); g.uniform3fv(u.bunP, h.bunP || [0, 0, 0]); g.uniform3fv(u.eyeP, h.eyes ? [Math.abs(h.eyes[0][0]), h.eyes[0][1], h.eyes[0][2]] : [0, 0, -1e4]); if (h.strands) { const sc_ = h.strands.col, gr_ = h.strands.grey || 0; g.uniform3fv(u.browC, h.strands.brow ? sc_.map(x => x * h.strands.brow) : sc_.map(x => (x * (1 - gr_) + .32 * gr_) * .62)); } g.activeTexture(g.TEXTURE6); g.bindTexture(g.TEXTURE_2D, h.skinTex || this.poreTex);
     g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.poreTex); g.bindVertexArray(h.vao); const sk = this.skip || ''; if (!sk.includes('s')) { const lo_ = px10 < 90 && h.lvao, T_ = lo_ ? h.lod.t : h.t, t0 = fade ? (lo_ ? h.lod.tf : h.tf) ?? 0 : T_; if (lo_) g.bindVertexArray(h.lvao); if (t0) g.drawElements(g.TRIANGLES, t0 * 3, g.UNSIGNED_INT, 0); if (t0 < T_) { g.colorMask(false, false, false, false); g.drawElements(g.TRIANGLES, (T_ - t0) * 3, g.UNSIGNED_INT, t0 * 12); g.colorMask(true, true, true, true); g.depthFunc(g.LEQUAL); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.drawElements(g.TRIANGLES, (T_ - t0) * 3, g.UNSIGNED_INT, t0 * 12); g.disable(g.BLEND); g.depthFunc(g.LESS); } }   // the fading part: its depth first, so only its nearest layer is blended   // (small on screen: the lighter triangle list)   // (only the triangles that can fade are blended: pack.py puts them last, so this costs next to nothing)
     // what is worn and hair cards first: opaque, they hide the shells under them (a hat over the hair)
     if (h.cvao && v.hair !== false && !sk.includes('c')) {   // hair cards: both sides, alpha to coverage, depth written
