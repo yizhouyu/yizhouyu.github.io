@@ -2,6 +2,7 @@ const c12 = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; const h = Math.fl
 const part = h => h < 5 ? "凌晨" : h < 12 ? "上午" : h < 13 ? "中午" : h < 18 ? "下午" : "晚上";
 const zc = m => { m = ((Math.floor(m) % 1440) + 1440) % 1440; const h = Math.floor(m / 60); return [part(h), `${h > 12 ? h - 12 : h}:${String(m % 60).padStart(2, "0")}`]; };
 const N = n => n.toLocaleString("en-US");
+const hh = h => (h % 24) % 12 || 12, zh = h => `${part(h)}${h > 12 ? h - 12 : h}点到${h + 1 > 12 ? h - 11 : h + 1}点`;   // 13 -> "1", "下午1点到2点"
 const s1 = n => n === 1 ? "" : "s";
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 const half = sec => { const m = Math.round(sec / 30) / 2, w = Math.floor(m); return m === w ? `${w}` : w ? `${w}½` : "½"; };
@@ -14,7 +15,7 @@ export const T = {
     lim: { name: "Minutes", field: "Minutes, 5 to 90", less: "1 minute less", more: "1 minute more", unit: "min", lo: "5 at least", hi: "90 at most", round: n => `rounded to ${n}`, nan: "numbers only" }, askSt: s => `${s}. Choose another station.`,
     time: m => c12(m).join(" "), clock: m => { const [a, b] = c12(m); return `${a}<small>${b}</small>`; },
     hours: { 3: "3 a.m.", 6: "6", 9: "9", 12: "noon", 15: "3 p.m.", 18: "6", 21: "9" }, hoursS: { 3: "3 a.m.", 6: "6", 12: "noon", 18: "6 p.m.", 21: "9" },
-    cap: "Drag to another hour. Higher: more stations within reach.", ans: n => `of 444 stations`, ansWk: w => `stations (${w} on a weekday)`, week: { name: "Timetable of", wk: "Weekday", sat: "Saturday", sun: "Sunday", failed: d => `The ${d} timetable did not load. Try again.` }, homes: p => `and the front doors of ${p}% of the city’s homes, the walk included`,
+    cap: "Drag to another hour. Higher: more stations within reach.", ans: n => `of 444 stations`, ansWk: w => `stations (${w} on a weekday)`, week: { name: "Timetable of", wk: "Weekday", sat: "Saturday", sun: "Sunday", on: { wk: "a weekday", sat: "a Saturday", sun: "a Sunday" }, of: { wk: "weekday", sat: "Saturday", sun: "Sunday" }, failed: d => `The ${d} timetable did not load. Try again.` }, homes: p => `and the front doors of ${p}% of the city’s homes, the walk included`,
     homesShort: p => `and ${p}% of all homes, walk included`,
     lightDark: "Light / dark", theme: { auto: "Light follows the clock", light: "Always day", dark: "Always night" },
     strip: "Time of day. Arrow keys move it by a minute.", slider: (t, n, s) => `${t}, ${n} stations within reach of ${s}`,
@@ -43,7 +44,9 @@ s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: $
     ring: n => `${n} min`, half: n => `half of all stations: ${n} min`,
     tipMin: n => `${n} min`, tipNo: n => `more than ${n} min`, tipFrom: (f, t) => `from ${f} at ${t}`, tipStart: "start here", you: "start", home1: "home",
     find: "Find a station", typeName: "Type its name", none: "No station by that name.",
-    pulse: n => `${N(n)} trains leave here on a weekday`, busiest: (a, b, n) => `Busiest hour: ${a} to ${b}, ${n} trains`, gap: (l, g, a) => `Longest wait for a line that runs all night: ${g} (${l} after ${a})`,
+    pulse: (n, d) => `${N(n)} trains leave here on ${d || "a weekday"}`,
+    typ: (h, t, d) => `typical ${d ? d + ", " : ", "}${hh(h)} to ${hh(h + 1)} ${h + 1 < 12 ? "a.m." : "p.m."} · map shows ${t}`, one: t => `at ${t} only ·`, typBack: () => "Back to typical",
+    aboutTyp: n => `Here the big number is the typical one: for each of the 60 departure minutes from 1:00 to 1:59 p.m. the page counts the stations within ${n} minutes and takes the middle value (the median, rounded; if no minute gives exactly that, the nearest count one does). The map and the clock show that minute (the one nearest 1:30 if several), each day’s button its own typical number; drag the clock and it counts that one minute only.`, busiest: (a, b, n) => `Busiest hour: ${a} to ${b}, ${n} trains`, gap: (l, g, a) => `Longest wait for a line that runs all night: ${g} (${l} after ${a})`,
     night: "Runs all night:", dayOnly: "Not all night:", firstLast: (f, l) => `first ${f}, last ${l}`, byHour: "Trains in each hour", nextT: "Next trains. Tap one and ride along.",
     inMin: n => n < 1 ? "now" : `${n} min`, dur: s => { const m = Math.floor(s / 60), x = Math.round(s % 60); return m ? (x ? `${m} min ${x} s` : `${m} min`) : `${x} s`; },
     to: h => `to ${h}`, nextStop: "Next stop", at: "Stopped at", last: "Last stop", off: "Get off here", toMap: "Back to the map", waiting: "Waiting at", changing: "Changing at", arrived: "You are there",
@@ -55,8 +58,8 @@ s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: $
     gEnd: n => n >= 450 ? "You could drive the train." : n >= 350 ? "You know this city." : n >= 200 ? "Not bad. The night rounds are cruel." : "The map fooled you. Minutes are not miles.",
     gNextR: "Next round", gSeeEnd: "See the score", gAgain: "Five new ones", gShare: "Send these five", gSelf: "That is where you are.", gShareText: (n) => `I got ${n} of 500 in the 30-minute subway challenge. Same five stations:`,
     dist: m => `${(m / 1609.344).toFixed(1)} miles`,
-    save: "Save image", copy: "Copy link", copied: "Link copied", share: "Share", poster: (n) => `${n} minutes from`, posterBy: "weekday timetable, MTA, autumn 2026",
-    posterAlt: (s, a, b) => `From ${s}: ${a} stations on average between 8 and 9 a.m., ${b} between 3 and 4 a.m.`, making: "Drawing…",
+    save: "Save image", copy: "Copy link", copied: "Link copied", share: "Share", poster: (n) => `${n} minutes from`, posterBy: d => `${d || "weekday"} timetable, MTA, autumn 2026`,
+    posterAlt: (s, a, b, d) => `From ${s}${d ? `, ${d} timetable` : ""}: ${a} stations on average between 8 and 9 a.m., ${b} between 3 and 4 a.m.`, making: "Drawing…",
     posterSt: n => `${n} station${s1(n)}`,
     nogl: "A plain map: this browser does not offer WebGL 2. The numbers are the same.", loading: "Unfolding the timetable…", failed: "The timetable did not load. Check the connection and reload the page.",
     sir: "The Staten Island Railway has no track to the rest of the system, so only its 21 stations count here. The free ferry from St George to Manhattan, about 25 minutes, is not in this timetable.",
@@ -70,7 +73,7 @@ s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: $
       "The page only counts visits and which tools are used, anonymously, as short codes; the stations and times you pick are never counted.",
     ],
     aboutQ: "Why one minute matters", aboutA: "Drag slowly between 2 and 5 a.m. The number jumps up and down every few minutes. Those are the moments just before a train comes and just after it leaves. From a big station by day, every minute is much like the next. Far out on a single line, the minute matters at noon too.",
-    src: `<p>Timetable: <a href="https://www.mta.info/developers">MTA static GTFS</a>, feed 20261028, weekday service valid 1 Nov 2026 to 15 May 2027, stored here on 25 Nov 2026. It may be out of date. This page is not affiliated with or endorsed by the MTA. Line colors are used only to tell lines apart.</p><p>Homes and floors: <a href="https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks">PLUTO 26v3</a>, NYC Planning. Shore and parks: <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne">NYC Open Data</a>; neighbors: <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">US Census Bureau</a>. Ferry: <a href="https://www.nyc.gov/html/dot/html/ferrybus/siferryschedule.shtml">NYC DOT</a>. Type: <a href="font/OFL.txt">Old Standard TT</a>, <a href="font/OFL-NotoSerifSC.txt">Noto Serif SC</a>, both under the Open Font License.</p>`,
+    src: `<p>Timetable: <a href="https://www.mta.info/developers">MTA static GTFS</a>, feed 20261028, weekday, Saturday and Sunday service valid 1 Nov 2026 to 15 May 2027, stored here on 25 Nov 2026. It may be out of date. This page is not affiliated with or endorsed by the MTA. Line colors are used only to tell lines apart.</p><p>Homes and floors: <a href="https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks">PLUTO 26v3</a>, NYC Planning. Shore and parks: <a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne">NYC Open Data</a>; neighbors: <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">US Census Bureau</a>. Ferry: <a href="https://www.nyc.gov/html/dot/html/ferrybus/siferryschedule.shtml">NYC DOT</a>. Type: <a href="font/OFL.txt">Old Standard TT</a>, <a href="font/OFL-NotoSerifSC.txt">Noto Serif SC</a>, both under the Open Font License.</p>`,
     geo: { man: "MANHATTAN", bk: "BROOKLYN", qn: "QUEENS", bx: "THE BRONX", si: "STATEN ISLAND", nj: "NEW JERSEY", hud: "Hudson River", bay: "Upper Bay", jam: "Jamaica Bay", sea: "Atlantic Ocean", snd: "Long Island Sound", lb: "Lower Bay", er: "East River" },
   },
   zh: {
@@ -81,7 +84,7 @@ s1no: (p, m) => m ? `Just out of reach: ${p}, ${m} minutes.` : `Not by subway: $
     lim: { name: "分钟数", field: "分钟数，5到90", less: "少1分钟", more: "多1分钟", unit: "分钟", lo: "最少5分钟", hi: "最多90分钟", round: n => `取整为${n}`, nan: "只能填数字" }, askSt: s => `${s}，点击换一个车站`,
     time: m => zc(m).join(""), clock: m => { const [a, b] = zc(m); return `<small>${a}</small>${b}`; },
     hours: { 3: "3点", 6: "6点", 9: "9点", 12: "12点", 15: "15点", 18: "18点", 21: "21点" }, hoursS: { 3: "3点", 6: "6点", 12: "12点", 18: "18点", 21: "21点" },
-    cap: "拖到别的时间。越高，能到的站越多。", ans: () => `个车站（共444个）`, ansWk: w => `个车站（工作日${w}个）`, week: { name: "时刻表", wk: "工作日", sat: "周六", sun: "周日", failed: d => `${d}的时刻表没有下载下来，再试一次。` }, homes: p => `和全城${p}%的住宅（走到门口也算在内）`,
+    cap: "拖到别的时间。越高，能到的站越多。", ans: () => `个车站（共444个）`, ansWk: w => `个车站（工作日${w}个）`, week: { name: "时刻表", wk: "工作日", sat: "周六", sun: "周日", on: { wk: "工作日", sat: "周六", sun: "周日" }, of: { wk: "工作日", sat: "周六", sun: "周日" }, failed: d => `${d}的时刻表没有下载下来，再试一次。` }, homes: p => `和全城${p}%的住宅（走到门口也算在内）`,
     homesShort: p => `和${p}%的住宅，含走路`,
     lightDark: "浅色 / 深色", theme: { auto: "明暗跟着时间走", light: "一直是白天", dark: "一直是黑夜" },
     strip: "一天中的时间，方向键每次移动1分钟", slider: (t, n, s) => `${t}，从 ${s} 能到${n}个车站`,
@@ -109,7 +112,9 @@ s1no: (p, m) => m ? `差一点的是${p}，要${m}分钟。` : `坐地铁到不�
     ring: n => `${n}分钟`, half: n => `一半的车站：${n}分钟`,
     tipMin: n => `${n}分钟`, tipNo: n => `超过${n}分钟`, tipFrom: (f, t) => `${t}从 ${f} 出发`, tipStart: "从这里出发", you: "起点", home1: "你家",
     find: "找车站", typeName: "输入站名（英文）", none: "没有这个站名。",
-    pulse: n => `工作日一天有${N(n)}班车从这里开出`, busiest: (a, b, n) => `最忙的1小时：${a}到${b.replace(/^[^\d]+/, "")}，${n}班`, gap: (l, g, a) => `通宵线路里最久的一次等车：${g}（${l} ${a}之后）`,
+    pulse: (n, d) => `${d || "工作日"}一天有${N(n)}班车从这里开出`,
+    typ: (h, t, d) => `${d || ""}${part(h)}${h > 12 ? h - 12 : h}到${h + 1 > 12 ? h - 11 : h + 1}点的一般情况 · 地图是${t.replace(/^\D+/, "")}`, one: t => `只算${t}出发 ·`, typBack: () => "回到一般情况",
+    aboutTyp: n => `这里的大数字是一般情况：下午1:00到1:59这60个出发时刻，每个都算一遍${n}分钟能到几个车站，取中间的那个数（中位数，四舍五入；没有哪个时刻正好是这个数时，取最接近的）。地图和时钟显示的就是给出这个数的时刻（有几个时取最靠近1:30的），三个日子的按钮各写自己的一般情况；拖动时钟，就只算那一分钟。`, busiest: (a, b, n) => `最忙的1小时：${a}到${b.replace(/^[^\d]+/, "")}，${n}班`, gap: (l, g, a) => `通宵线路里最久的一次等车：${g}（${l} ${a}之后）`,
     night: "通宵运行：", dayOnly: "夜里停运：", firstLast: (f, l) => `首班${f}，末班${l}`, byHour: "每小时有几班车", nextT: "接下来的车。点一班，跟着它走。",
     inMin: n => n < 1 ? "马上" : `${n}分钟`, dur: s => { const m = Math.floor(s / 60), x = Math.round(s % 60); return m ? (x ? `${m}分${x}秒` : `${m}分钟`) : `${x}秒`; },
     to: h => `开往 ${h}`, nextStop: "下一站", at: "正停在", last: "终点站", off: "在这里下车", toMap: "回到地图", waiting: "在等车", changing: "在换乘", arrived: "到了",
@@ -121,8 +126,8 @@ s1no: (p, m) => m ? `差一点的是${p}，要${m}分钟。` : `坐地铁到不�
     gEnd: n => n >= 450 ? "你可以去开地铁了。" : n >= 350 ? "这座城市你很熟。" : n >= 200 ? "不错，深夜的几题最难。" : "被地图骗了。分钟和距离是两回事。",
     gNextR: "下一轮", gSeeEnd: "看总分", gAgain: "换5题", gShare: "把这5题发给朋友", gSelf: "你就在这一站。", gShareText: n => `地铁30分钟挑战，我得了${n}分（满分500）。同样的5题：`,
     dist: m => `${(m / 1000).toFixed(1)}公里`,
-    save: "保存图片", copy: "复制链接", copied: "链接已复制", share: "分享", poster: n => `${n}分钟，从这里出发`, posterBy: "MTA 工作日时刻表，2026年秋",
-    posterAlt: (s, a, b) => `从 ${s} 出发：上午8点到9点平均能到${a}个车站，凌晨3点到4点平均${b}个`, making: "正在画……",
+    save: "保存图片", copy: "复制链接", copied: "链接已复制", share: "分享", poster: n => `${n}分钟，从这里出发`, posterBy: d => `MTA ${d || "工作日"}时刻表，2026年秋`,
+    posterAlt: (s, a, b, d) => `从 ${s} 出发${d ? `（${d}时刻表）` : ""}：上午8点到9点平均能到${a}个车站，凌晨3点到4点平均${b}个`, making: "正在画……",
     posterSt: n => `${n}个车站`,
     nogl: "这是简化的平面图，因为当前浏览器不支持 WebGL 2。数字完全一样。", loading: "正在展开时刻表……", failed: "时刻表没有加载成功，请检查网络后刷新。",
     sir: "史泰登岛铁路和其他线路没有轨道相连，所以这里只算它自己的21个站。从 St George 去曼哈顿的免费渡轮约25分钟，不在这份时刻表里。",
@@ -136,7 +141,7 @@ s1no: (p, m) => m ? `差一点的是${p}，要${m}分钟。` : `坐地铁到不�
       "页面只匿名统计访问次数和用了哪些工具，记的是短代码；你选的车站和时间都不统计。",
     ],
     aboutQ: "为什么1分钟也很要紧", aboutA: "在凌晨2点到5点之间慢慢拖动时钟，数字每隔几分钟就跳一次。跳起来的地方是车快来的时候，掉下去的地方是车刚走的时候。在大站的白天，哪一分钟都差不多；在只有一条线的远处，中午的1分钟也很要紧。",
-    src: `<p>时刻表：<a href="https://www.mta.info/developers">MTA 静态 GTFS</a>，版本 20261028，工作日班次，有效期2026年11月1日至2027年5月15日，2026年11月25日存放在本站，可能已经过时。本页与 MTA 无关，也未得到其认可。线路颜色只用来区分线路。</p><p>住宅数和楼层：纽约市规划局 <a href="https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks">PLUTO 26v3</a>。海岸线和公园：<a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne">NYC Open Data</a>；周边地区：<a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">美国人口普查局</a>。渡轮：<a href="https://www.nyc.gov/html/dot/html/ferrybus/siferryschedule.shtml">纽约市交通局</a>。字体：<a href="font/OFL.txt">Old Standard TT</a>、<a href="font/OFL-NotoSerifSC.txt">Noto Serif SC</a>，均为开放字体许可。</p>`,
+    src: `<p>时刻表：<a href="https://www.mta.info/developers">MTA 静态 GTFS</a>，版本 20261028，工作日、周六和周日班次，有效期2026年11月1日至2027年5月15日，2026年11月25日存放在本站，可能已经过时。本页与 MTA 无关，也未得到其认可。线路颜色只用来区分线路。</p><p>住宅数和楼层：纽约市规划局 <a href="https://data.cityofnewyork.us/City-Government/Primary-Land-Use-Tax-Lot-Output-PLUTO-/64uk-42ks">PLUTO 26v3</a>。海岸线和公园：<a href="https://data.cityofnewyork.us/City-Government/Borough-Boundaries/gthc-hcne">NYC Open Data</a>；周边地区：<a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html">美国人口普查局</a>。渡轮：<a href="https://www.nyc.gov/html/dot/html/ferrybus/siferryschedule.shtml">纽约市交通局</a>。字体：<a href="font/OFL.txt">Old Standard TT</a>、<a href="font/OFL-NotoSerifSC.txt">Noto Serif SC</a>，均为开放字体许可。</p>`,
     geo: { man: "曼哈顿", bk: "布鲁克林", qn: "皇后区", bx: "布朗克斯", si: "史泰登岛", nj: "新泽西", hud: "哈德逊河", bay: "上湾", jam: "牙买加湾", sea: "大西洋", snd: "长岛海峡", lb: "下湾", er: "东河" },
   },
 };
