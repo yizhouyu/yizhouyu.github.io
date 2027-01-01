@@ -1,13 +1,13 @@
 // How does a microwave oven work? Four small experiments in one oven. Steps: 1 heat, 2 turn, 3 inside, 4 door, 5 keep.
-import { TXT } from './i18n.js?v=221db125';
-import * as P from './phys.js?v=221db125';
-import * as snd from './sound.js?v=221db125';
-import { drawMol } from './mol.js?v=221db125';
-import { start, track, once, first, reached } from './track.js?v=221db125';
-import { DATA } from './data.js?v=221db125';
-import * as step2 from './step2.js?v=221db125';
-import * as step3 from './step3.js?v=221db125';
-import * as step4 from './step4.js?v=221db125';
+import { TXT } from './i18n.js?v=0990cc6c';
+import * as P from './phys.js?v=0990cc6c';
+import * as snd from './sound.js?v=0990cc6c';
+import { drawMol } from './mol.js?v=0990cc6c';
+import { start, track, once, first, reached } from './track.js?v=0990cc6c';
+import { DATA } from './data.js?v=0990cc6c';
+import * as step2 from './step2.js?v=0990cc6c';
+import * as step3 from './step3.js?v=0990cc6c';
+import * as step4 from './step4.js?v=0990cc6c';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -48,6 +48,8 @@ function dur(t) { const m = Math.floor(t / 60), s = Math.round(t % 60), T = L().
   if (lang === 'zh') return m && s ? `${m} 分 ${s} 秒` : m ? `${m} 分钟` : `${s} 秒`;
   const w = (n, a) => `${n} ${a[n === 1 ? 0 : 1]}`; return m && s ? `${w(m, T.mins)} ${w(s, T.secs)}` : m ? w(m, T.mins) : w(s, T.secs); }
 const cap1 = (x) => (lang === 'zh' ? x : x.replace(/^1 minute$/, 'One minute').replace(/^./, (c) => c.toUpperCase()));
+/* while heating: a big countdown where the time and the button were (their room kept, so nothing moves), and that it is played fast */
+function countdown(t0, room) { return `<div class="cdw"><div class="cdroom" aria-hidden="true">${room}</div><div class="cd" role="timer"><b id="cdT">${t0}</b><span>${esc(L().fast)}</span></div></div>`; }
 function timeCtl() { return `<label class="time"><span>${L().s1.time}</span><input id="secs" type="range" min="30" max="180" step="10" value="${S.secs}" aria-label="${L().s1.time}"><b>${esc(dur(S.secs))}</b></label>`; }
 document.addEventListener('input', (e) => { if (e.target.id !== 'secs') return; S.secs = +e.target.value; if (sc) sc.oven.drawDisplay(clock(S.secs), false); const b = e.target.parentNode.querySelector('b'); if (b) b.textContent = dur(S.secs); const g = document.querySelector('[data-a=s1go]'); if (g) g.textContent = S.s1.phase === 'done' ? L().s1.again : L().s1.go.replace('{time}', dur(S.secs)); /* the again label has no time in it: it never changes width (the slider shows the time) */ words(true); });
 document.addEventListener('change', (e) => { if (e.target.id === 'secs') track('set_time', { step: 'heat', secs: S.secs }, [String(S.secs)]); });
@@ -60,11 +62,11 @@ function words(keepActs) {
   if (st === 1) {
     const p = S.s1.phase;
     ask = p === 'done' ? t.s1.done : t.s1.ask;
-    say = p === 'done' ? t.s1.why.replace('{D:2.2}', `{D:${(temps1(S.s1.secs || S.secs).plate - P.STEP1.t0).toFixed(1)}}`) : t.s1.say.replace('{time}', cap1(dur(S.secs)));
-    acts = p === 'running' ? '' : p === 'done' ? timeCtl() + `<button class="btn primary" data-a="next">${t.s1.next}</button><button class="btn" data-a="s1go">${t.s1.again}</button>` : timeCtl() + `<button class="btn primary" data-a="s1go">${t.s1.go.replace('{time}', esc(dur(S.secs)))}</button>`;
+    say = p === 'done' ? t.s1.why.replace('{time}', dur(S.s1.secs || S.secs)).replace('{D:2.2}', `{D:${(temps1(S.s1.secs || S.secs).plate - P.STEP1.t0).toFixed(1)}}`) : t.s1.say.replace('{time}', cap1(dur(S.secs)));
+    acts = p === 'running' ? countdown(clock(S.secs), timeCtl() + `<span class="btn primary">${esc(t.s1.go.replace('{time}', dur(S.secs)))}</span>`) : p === 'done' ? `<p class="heated">${esc(t.s1.heated.replace('{time}', dur(S.s1.secs || S.secs)))}</p>` + timeCtl() + `<button class="btn primary" data-a="next">${t.s1.next}</button><button class="btn" data-a="s1go">${t.s1.again}</button>` : timeCtl() + `<button class="btn primary" data-a="s1go">${t.s1.go.replace('{time}', esc(dur(S.secs)))}</button>`;
     note = p === 'done' ? t.s1.safe : '';
     if (p === 'done' && !glOK) say += (lang === 'zh' ? '' : ' ') + ['bowl', 'mug', 'plate'].map((k) => `${t.s1.tags[k]} {T:${S.heat[k].toFixed(1)}}`).join(lang === 'zh' ? '，' : ', ') + (lang === 'zh' ? '。' : '.');
-  } else if (st === 2) { const r = step2.words(t, { tu, deg, len }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
+  } else if (st === 2) { const r = step2.words(t, { tu, deg, len, countdown }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
   else if (st === 3) { const r = step3.words(t, { tu, deg, len, lang }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
   else if (st === 4) { const r = step4.words(t, { tu, deg, len, lang }); ask = r.ask; askAlt = r.askAlt; say = r.sayAlt ? stk(esc(r.say), esc(r.sayAlt)) : r.say; acts = r.acts; note = r.note; }
   else { ask = t.end.ask; say = '<ol class="keep">' + t.end.k.map((x) => `<li>${esc(x)}</li>`).join('') + '</ol>'; acts = `<a class="btn primary" href="/demo/microwave/${lang === 'zh' ? '?lang=zh' : ''}" data-a="link">${t.end.link}</a><button class="btn" data-a="restart">${t.end.again}</button><button class="btn" data-a="copy">${t.end.copy}</button>`; }
@@ -79,7 +81,9 @@ function words(keepActs) {
 function ovenBox() { const p = []; for (const x of [-26, 26]) for (const y of [0, 30.5]) for (const z of [-41, 0]) p.push(sc.pt([x, y, z])); return { x0: Math.min(...p.map((q) => q.x)), x1: Math.max(...p.map((q) => q.x)), y0: Math.min(...p.map((q) => q.y)), y1: Math.max(...p.map((q) => q.y)) }; }
 const K3 = ['bowl', 'mug', 'plate'], MOLK = { bowl: 'rice', mug: 'water', plate: 'plate' };
 // step 1: one callout per thing in a row above the oven: a magnifier (what its molecules do), its name and temperature, and one line down to it
+let C1 = null; /* while the turntable turns, the names keep the places they had at rest */
 function callouts() {
+  if (C1 && S.s1.phase === 'running') return C1;
   const lay = picArea(1), phone = lay.phone, W = innerWidth, R = phone ? 29 : 44, top = lay.picTop - lay.band;
   const pts = K3.map((k) => ({ k, p: sc.at(k, k === 'plate' ? .4 : k === 'mug' ? -1 : .2) })).filter((o) => o.p).sort((a, b) => a.p.x - b.p.x);
   const gap = phone ? (W - 32) / 3 : 2 * R + 92, x0 = phone ? 16 + gap / 2 : lay.picX + 20 + R, x1 = phone ? W - 16 - gap / 2 : lay.picX + lay.picW - 230 - R;
@@ -89,7 +93,7 @@ function callouts() {
   const mid = pts.findIndex((o) => o.k === 'plate'); if (mid === 1) { const ext = (k) => { const it = sc.items[k], r = it.userData.r, v = new (it.position.constructor)(); it.getWorldPosition(v); let lo = 1e9, hi = -1e9; for (const y of [5.4, 5.4 + it.userData.foodTop + 1.5]) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, q = sc.pt([v.x + r * Math.cos(a), y, v.z + r * Math.sin(a)]); lo = Math.min(lo, q.x); hi = Math.max(hi, q.x); } return [lo, hi]; };
     const gx = (ext(pts[0].k)[1] + ext(pts[2].k)[0]) / 2; pts[1].p = { x: gx, y: pts[1].p.y + (phone ? 10 : 18) }; if (!phone) xs[1] = gx; }
   const cy = top + (phone ? 38 : 14) + R * 1.25;
-  return { R, phone, top, list: pts.map((o, i) => ({ k: o.k, x: xs[i], cy, ly: cy + R + (phone ? 5 : 8), p: o.p })) };
+  return (C1 = { R, phone, top, list: pts.map((o, i) => ({ k: o.k, x: xs[i], cy, ly: cy + R + (phone ? 5 : 8), p: o.p })) });
 }
 function tags(now) {
   const box = $('tags');
@@ -106,10 +110,12 @@ function mols(now) {
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const C = callouts(), st = getComputedStyle(document.documentElement), ink = st.getPropertyValue('--ink').trim(), muted = st.getPropertyValue('--muted').trim(), bg = st.getPropertyValue('--bg').trim(), font = st.getPropertyValue('--b');
   const on = S.s1.phase === 'running', t = reduce ? 0 : (now - S.t0) / 1000, lab = L().s1, lh = C.phone ? 22 : 28;
+  const la = S.s1.phase === 'running' && !reduce ? 0 : S.s1.phase === 'done' && S.s1.t1 ? Math.min(1, (now - S.s1.t1) / 500) : 1; /* the lines wait until the turntable has stopped, then point at each thing again */
   for (const c of C.list) {
     const x0 = c.x, y0 = c.ly + lh, x1 = c.p.x, y1 = c.p.y; // one line, from under the name to the thing
-    g.strokeStyle = bg; g.lineWidth = 3; g.globalAlpha = .6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = ink; g.lineWidth = 1; g.globalAlpha = .85; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = 1;
-    g.fillStyle = ink; g.beginPath(); g.arc(x1, y1, 2.8, 0, 7); g.fill();
+    if (la > 0) { g.save(); g.globalAlpha = la; 
+    g.strokeStyle = bg; g.lineWidth = 3; g.globalAlpha = .6 * la; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = ink; g.lineWidth = 1; g.globalAlpha = .85 * la; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalAlpha = la;
+    g.fillStyle = ink; g.beginPath(); g.arc(x1, y1, 2.8, 0, 7); g.fill(); g.restore(); }
     drawMol(g, c.x, c.cy, C.R, MOLK[c.k], t, { dark: isDark(), ink, muted, on, heat: ((c.k === 'plate' ? S.heat.plate : S.heat.mug) - 20) / 40 });
   }
   g.fillStyle = ink; g.font = `${C.phone ? 11 : 13}px ${font}`; g.globalAlpha = .85;
@@ -148,7 +154,8 @@ function fitPts(c, dir, fov, lay, pts, fill = .94) {
 const boxPts = (x0, x1, y0, y1, z0, z1) => { const o = []; for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) o.push([x, y, z]); return o; };
 const ring = (cx, cz, R, ys) => { const o = []; for (const y of ys) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; o.push([cx + R * Math.cos(a), y, cz + R * Math.sin(a)]); } return o; };
 const OVEN = boxPts(-26, 26, 0, 30.5, -41, 0), TC = [-6, -19.5];
-const SPIN1 = .5; // step 1: the tray turned so the water (left), the plate (front) and the rice (back) are all seen past the door
+const SPIN1 = .5;
+const TURN = (() => { const n = 240, g = [0]; for (let i = 1; i <= n; i++) { const u = (i - .5) / n, a = Math.min(1, u / .06), b = Math.min(1, (1 - u) / .12); g.push(g[i - 1] + a * a * (3 - 2 * a) * b * b * (3 - 2 * b)); } return (f) => { const x = Math.max(0, Math.min(1, f)) * n, i = Math.min(n - 1, x | 0); return (g[i] + (g[i + 1] - g[i]) * (x - i)) / g[n]; }; })(); /* share of the turns made by f: soft start, slow stop */ // step 1: the tray turned so the water (left), the plate (front) and the rice (back) are all seen past the door
 export const VIEW = {
   1: { c: [-2, 11, -20], dir: [-1.1, 1.2, .65], pts: OVEN, ptsP: [...ring(...TC, 15, [5]), [-6, 16, -19.5], [20, 3, 0], [20, 22, 0], [-26, 0, -6], [-26, 20, -36]] }, // from the front left and above (side and top cut away): door, handle and keys in view; phone: the tray, the door and the keys
   2: { c: [-6, 6, -19.5], dir: [-.38, 1, .22], pts: ring(...TC, 14, [5.4, 7.4]), ptsP: ring(...TC, 13.4, [5.4, 7.4]) }, // from above (top and door cut away): the whole plate, with the oven walls around it
@@ -170,7 +177,7 @@ function maskGL(step) {
 // ---- actions ----
 function go(step, how = 'nav') {
   const prev = S.step; S.step = step; if (prev !== step || how === 'open') { track('open_step', { step: STEP_IDS[step], how }, [STEP_IDS[step], how]); }
-  if (sc) { step2.show(sc, step === 2); step3.show(sc, step === 3); step4.show(sc, step === 4); setItems(step === 1 || step === 4); sc.S.lampOn = step === 4; sc.S.fill = step === 4 ? .5 : .1; sc.cut(step === 2 || step === 3 ? 'top' : step === 1 ? 'lid' : 'side'); sc.rollers(step !== 3); if (step === 4) sc.oven.drawDisplay('0:45', true); else if (prev === 4) sc.oven.drawDisplay(clock(S.secs), false); if (S.s1.phase !== 'running') sc.S.spin = step === 4 ? -Math.PI / 2 : step === 1 ? SPIN1 : 0; /* step 4: the bowl and the glass side by side behind the door */ sc.view(camFor(step), reduce || prev === step ? 0 : 1100); maskGL(step); }
+  if (sc) { step2.show(sc, step === 2); step3.show(sc, step === 3); step4.show(sc, step === 4); setItems(step === 1 || step === 4); sc.S.lampOn = step === 4; sc.S.fill = step === 4 ? .5 : .1; sc.cut(step === 2 || step === 3 ? 'top' : step === 1 ? 'lid' : 'side'); sc.rollers(step !== 3); if (step === 4) sc.oven.drawDisplay('0:45', true); else if (prev === 4) sc.oven.drawDisplay(clock(S.secs), false); if (S.s1.phase !== 'running') sc.S.spin = step === 4 ? -Math.PI / 2 : step === 1 ? SPIN1 : 0; /* step 4: the bowl and the glass side by side behind the door */ if (S.s1.phase !== 'running') { sc.S.running = step === 4 && !reduce; sc.S.spinOn = true; } /* step 4: the oven is on (light, waves at the door), so the turntable turns at its real speed; elsewhere it turns only while heating */ sc.view(camFor(step), reduce || prev === step ? 0 : 1100); maskGL(step); }
   document.body.dataset.step = step;
   if (step === 5) reached('keep');
   hash(); render(true);
@@ -178,13 +185,16 @@ function go(step, how = 'nav') {
 function setItems(on) { if (!sc) return; for (const k in sc.items) sc.items[k].visible = on; if (!on) sc.S.heat = {}; }
 function run1() {
   if (S.s1.phase === 'running') return; first('heat'); track('start_heat', { step: 'heat' }, ['heat']);
-  S.s1 = { phase: 'running', t: 0, t0: performance.now(), secs: S.secs }; S.heat = temps1(0); snd.tick(1200); snd.humOn(); if (sc) { sc.S.running = true; sc.S.spinOn = false; sc.S.spin = SPIN1; sc.mark(); }
+  S.s1 = { phase: 'running', t: 0, t0: performance.now(), secs: S.secs }; S.heat = temps1(0); snd.tick(1200); snd.humOn(); if (sc) { sc.S.running = true; sc.S.spinOn = false; sc.S.spin = SPIN1; sc.mark(); } C1 = null;
   render(true);
 }
 function tick1(now) {
-  if (S.s1.phase !== 'running') return; const dur = reduce ? 600 : 6000, f = Math.min(1, (now - S.s1.t0) / dur), secs = f * S.secs; S.heat = temps1(secs);
-  if (sc) { /* the tray stays still in step 1, so the names stay over their dishes (turning is step 2) */ sc.mark(); sc.oven.drawDisplay(clock(Math.ceil(S.secs - secs)), true); sc.S.heat = { bowl: Math.max(0, (S.heat.bowl - 30) / 30), mug: Math.max(0, (S.heat.mug - 30) / 30), plate: 0 }; }
-  if (f >= 1) { S.s1.phase = 'done'; snd.humOff(); snd.bell(); if (sc) { sc.S.running = false; sc.S.spinOn = true; sc.S.spin = SPIN1; sc.oven.drawDisplay('0:00', true); } track('finish_step', { step: 'heat' }, ['heat']); render(true); }
+  if (S.s1.phase !== 'running') return; const dur = reduce ? 600 : S.secs * 100, f = Math.min(1, (now - S.s1.t0) / dur), secs = f * S.secs; S.heat = temps1(secs); /* played 10 times faster than real time */
+  /* the turntable turns at its real speed, one turn in 10 s of heating (the heating times are whole tens of seconds, so it ends where it began); it starts and stops softly; not with reduced motion */
+  if (sc && !reduce) sc.S.spin = SPIN1 + Math.PI * 2 * (S.secs / 10) * TURN(f);
+  const left = clock(Math.ceil(S.secs - secs - 1e-6)), cd = $('cdT'); if (cd && cd.textContent !== left) cd.textContent = left;
+  if (sc) { sc.mark(); sc.oven.drawDisplay(left, true); sc.S.heat = { bowl: Math.max(0, (S.heat.bowl - 30) / 30), mug: Math.max(0, (S.heat.mug - 30) / 30), plate: 0 }; }
+  if (f >= 1) { S.s1.phase = 'done'; S.s1.t1 = now; snd.humOff(); snd.bell(); if (sc) { sc.S.running = false; sc.S.spinOn = true; sc.S.spin = SPIN1; sc.oven.drawDisplay('0:00', true); } track('finish_step', { step: 'heat' }, ['heat']); render(true); }
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-a],[data-s]'); if (!b) return;
@@ -202,7 +212,7 @@ const api = { render: () => render(true), go, track, first, reached, snd, get sc
 $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); { const q = new URLSearchParams(location.search); if (q.has('lang')) { q.set('lang', lang); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } /* a lang= in the address follows the switch, so a reload keeps it */ if (!chosen) unit = lang === 'zh' ? 'C' : 'F'; track('switch_lang', { to: lang }, [lang]); if ($('about').open) about(); render(true); layout(); };
 $('theme').onclick = () => { const d = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = d; store.set('theme', d); { const q = new URLSearchParams(location.search); if (q.has('theme')) { q.set('theme', d); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } palette(); render(true); };
 $('mute').onclick = () => { snd.setMuted(!snd.isMuted()); track('switch_sound', { to: snd.isMuted() ? 'off' : 'on' }, [snd.isMuted() ? 'off' : 'on']); render(true); };
-function about() { import('./about.js?v=221db125').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
+function about() { import('./about.js?v=0990cc6c').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
 $('aboutB').onclick = () => { track('open_about', { step: STEP_IDS[S.step] }, [STEP_IDS[S.step]]); about(); $('about').showModal(); };
 $('aboutX').onclick = () => $('about').close(); $('about').addEventListener('click', (e) => { if (e.target === $('about')) $('about').close(); });
 function palette() { const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); $('tc').setAttribute('content', bg); if (sc) { sc.setDark(isDark()); sc.mark(); } }
@@ -227,7 +237,7 @@ async function boot() {
   const h = location.hash.slice(1), k = STEP_IDS.indexOf(h); if (k > 0) S.step = k;
   start('microwave-works', { lang }); /* before go() writes the #step into the address, so a plain visit counts as plain */
   words();
-  try { const M = await import('./scene.js?v=221db125'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
+  try { const M = await import('./scene.js?v=0990cc6c'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
   catch (e) { if (e.message !== 'no webgl') console.error(e); glOK = false; $('nogl').hidden = false; $('nogl').textContent = L().noGL; }
   if (sc) { let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (!sc) return; sc.view(camFor(S.step), reduce ? 0 : 450); maskGL(S.step); }, 60); }); ro.observe($('dock')); ro.observe($('words'));
     step2.init(sc, api); step3.init(sc, api); step4.init(sc, api); palette(); layout(); sc.oven.drawDisplay(clock(S.secs), false); }

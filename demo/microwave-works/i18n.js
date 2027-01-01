@@ -1,7 +1,7 @@
 // All words on the page. {t:..} = a temperature in degrees C (shown in the chosen unit, clickable); {l:..} = a length in mm.
 export const TXT = {
   en: {
-    title: 'How does a microwave oven work?',
+    title: 'How does a microwave oven work?', fast: '10× speed',
     desc: 'Heat rice, water and an empty plate; stop the turntable; cut the rice open; make the holes in the door bigger. Four small experiments, computed.',
     home: '← All demos', about: 'About', sound: ['Sound: on', 'Sound: off'], lang: '中文', theme: 'Light / dark',
     steps: ['Heat', 'Turn', 'Inside', 'Door', 'Recap'],
@@ -9,9 +9,9 @@ export const TXT = {
     s1: {
       ask: 'Have you wondered how a microwave works?',
       say: 'A bowl of rice (310 g), a glass of water (250 g) and an empty plate (260 g), all at {T:20}. {time} at 800 watts: which one gets hot?',
-      go: 'Start · {time}', again: 'Again', time: 'Time', secs: ['second', 'seconds'], mins: ['minute', 'minutes'],
+      go: 'Start · {time}', heated: 'Heated {time}.', again: 'Again', time: 'Time', secs: ['second', 'seconds'], mins: ['minute', 'minutes'],
       done: 'The rice and the water get hot. The plate hardly does.',
-      why: 'The waves twist water molecules back and forth 2.45 billion times a second; that jostling is heat. The dry plate warmed only {D:2.2}.',
+      why: 'The waves twist water molecules back and forth 2.45 billion times a second; that jostling is heat. The dry plate warmed only {D:2.2} in {time}.',
       safe: 'Never run a real oven empty: the waves bounce back in.',
       tags: { bowl: 'rice', mug: 'water', plate: 'plate' },
       molW: 'Water in the glass', molP: 'The plate', slow: 'shown 5 billion times slower', field: 'the waves flip back and forth', key: ['red-white: water', 'gray net: plate (dry)', 'beige: rice starch'],
@@ -20,7 +20,7 @@ export const TXT = {
     },
     s2: {
       ask: 'Why does the turntable turn?',
-      say: 'A plate of rice spread half an inch (1.2 cm) thick. First stop the turntable and heat it.',
+      say: 'A plate of rice spread half an inch (1.2 cm) thick. A normal microwave turns it; first stop the turntable and see what happens.',
       off: 'Start with the turntable stopped', on: 'Now heat it turning', again: 'Stopped again',
       spots: 'The waves bounce around the metal box and pile up in the same places every time: hot spots next to cold spots.',
       spotsT: 'Hot and cold spots.',
@@ -70,17 +70,17 @@ export const TXT = {
     noGL: 'This picture needs WebGL, which this browser has turned off. The words and numbers still work.',
   },
   zh: {
-    title: '微波炉是怎么工作的？',
-    desc: '一碗饭、一杯水、一个空盘子一起热；停下转盘；切开食物；把门上的孔变大。四个小实验，都是算出来的。',
+    title: '微波炉是怎么工作的？', fast: '快放 10 倍',
+    desc: '一碗饭、一杯水、一个空盘子一起热；停下转盘；切开饭；把门上的孔变大。四个小实验，都是算出来的。',
     home: '← 全部 demo', about: '说明', sound: ['声音：开', '声音：关'], lang: 'EN', theme: '浅色 / 深色',
     steps: ['加热', '转盘', '里面', '炉门', '记住'],
     cutaway: '侧面和顶部剖开，方便看清里面', cutTop: '顶部拿掉了，方便看清里面', cutSide: '侧壁画成透明，方便看清里面',
     s1: {
       ask: '你有没有想过，|微波炉是怎么|把饭热起来的？',
       say: '一碗饭（310 克）、一杯水（250 克）、一个空盘子（260 克），都是 {T:20}。800 瓦热 {time}，谁会变热？',
-      go: '开始 · {time}', again: '从头再热', time: '时间',
+      go: '开始 · {time}', heated: '热了 {time}。', again: '从头再热', time: '时间',
       done: '饭和水都热了，盘子几乎没热。',
-      why: '微波每秒把水分子来回拧 24.5 亿次，分子互相碰撞就是热。干盘子里没有水，只升了 {D:2.2}。',
+      why: '微波每秒把水分子来回拧 24.5 亿次，分子互相碰撞就是热。干盘子里没有水，{time}只升了 {D:2.2}。',
       safe: '真的微波炉不要空着开：微波会弹回机器里。',
       tags: { bowl: '饭', mug: '水', plate: '盘子' },
       molW: '杯里的水', molP: '盘子', slow: '放慢了 50 亿倍', field: '微波来回翻转', key: ['红白：水分子', '灰网：盘子（干的）', '米色链：饭里的淀粉'],
@@ -89,7 +89,7 @@ export const TXT = {
     },
     s2: {
       ask: '为什么要有转盘？',
-      say: '一盘饭，摊开约 1.2 厘米厚。先停下转盘，热一下。',
+      say: '一盘饭，摊开约 1.2 厘米厚。普通微波炉都会转，先让转盘停住，看会怎样。',
       off: '停下转盘，开始加热', on: '再让它转着热', again: '再看一次停着的',
       spots: '微波在金属箱里来回反射，每次都在同样的地方叠起来：热点旁边就是冷点。',
       spotsT: '有热点，也有冷点。',
