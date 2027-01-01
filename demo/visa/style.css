@@ -241,6 +241,21 @@ dl.need dt{color:var(--muted);white-space:nowrap}
 dl.need dd{margin:0}
 .fine{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 .fine.key{margin:10px 0 4px}
+/* the plain sentence for "visa on arrival", "eVisa", "e-authorisation" where the word first appears (app.js gloss) */
+.gloss{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.gloss p{margin:3px 0 0}
+.gloss b{font-weight:600;color:var(--ink)}
+#glossp .gloss{margin:2px 0 12px;font-size:12.5px;line-height:1.4}
+/* wide screens: the plain sentences head the bar under the map, in the room right of the key and left of the zoom buttons; the key and the zoom stay
+   anchored just above the notice line (--warnh, app.js), as before, and the map keeps clear of the whole bar */
+#warng{display:block;margin:0 52px 8px 348px}
+@media (min-width:1200px){#warng{margin-left:408px}}
+#warng .gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:3px 20px;margin:0;font-size:12px;line-height:1.4}
+#warng .gp{display:block}
+#warng:empty{display:none}
+#warnl{display:block}
+#stage>#legend,#stage>#zoom{z-index:1}
+.four .gloss{margin-top:10px}
 .conflict{font-size:13px;margin:10px 0 0;padding:8px 10px;border-left:2px solid var(--c-loss);background:var(--bg-2)}
 .conflict.soft{border-left-color:var(--line);background:transparent;color:var(--muted);padding:0 0 0 10px}
 .srcl{margin:8px 0 0;padding-left:18px;font-size:12.5px;word-break:break-word}
@@ -289,6 +304,8 @@ dialog .src{font-size:12.5px;color:var(--muted)}
   .lg.note{min-height:28px}
   .lg.note .lgt{max-width:calc(100% - 22px)}
   .lg.head{grid-column:1/-1;min-height:24px;padding-top:0}
+  #glossp .gloss{font-size:13px;line-height:1.45}
+  .lg[data-k=eta] .lgt{white-space:normal;line-height:1.15;word-break:keep-all} /* "eVisa / ETA", "电子签/电子许可": may take two lines */
   #legend.cmp .lg.note{grid-column:1/-1}
   #warn{font-size:12px;line-height:1.5;padding:6px 10px;margin:0 0 10px;background:var(--bg-2);border-radius:var(--r-s)}
   #warnmore{min-height:0;position:relative}
