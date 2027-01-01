@@ -1,5 +1,5 @@
 @font-face{font-family:Host;src:url(fonts/host.woff2) format("woff2");font-weight:300 800;font-display:swap}
-@font-face{font-family:NotoQR;src:url(fonts/zh.woff2?v=4667095c) format("woff2");font-weight:300 500;font-display:swap;unicode-range:U+2000-206F,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
+@font-face{font-family:NotoQR;src:url(fonts/zh.woff2?v=9242bb97) format("woff2");font-weight:300 500;font-display:swap;unicode-range:U+2000-206F,U+3000-303F,U+4E00-9FFF,U+FF00-FFEF}
 :root{--wall:#e9ebea;--ink:#141615;--soft:#59605c;--hair:rgba(20,22,21,.2);--green:#00714a;--fill:#00a56a;--paper:#f7f7f3;--S:500px;color-scheme:light}
 :root[data-lights=off]{--wall:#101211;--ink:#e8ebe8;--soft:#98a09b;--hair:rgba(232,235,232,.22);--green:#37d596;--fill:#12b87a;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
@@ -150,3 +150,21 @@ body[data-mode=end] .say{min-height:0;margin-top:10px}
 .duo{display:grid;gap:20px}
 @media (max-width:860px) and (max-aspect-ratio:1/1){.duo{grid-template-columns:1fr 1fr;gap:18px;align-items:start}.duo .row{margin-top:0}body[data-mode=own] .say{min-height:0}.duo .cap:empty{display:none}}
 .say small{display:block;margin-top:12px;font-size:13px;color:var(--soft)}
+/* Read 1–2: the four kinds of square, and the letters (the legend sits under the title, the sentence under the legend, so nothing moves under a finger) */
+body[data-step=parts] .ctl,body[data-step=where] .ctl{order:2;margin-top:18px}body[data-step=parts] .say,body[data-step=where] .say{order:3;margin-top:16px}body[data-step=parts] .go,body[data-step=where] .go{order:9}
+body[data-step=parts] .say{min-height:4.5em}
+.kinds{display:grid;gap:0;max-width:340px}
+.kind{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 0;text-align:left;font-size:16px;border-bottom:1px solid var(--hair);transition:opacity .2s}
+.kind i{width:18px;height:18px;flex:none;background:linear-gradient(135deg,var(--d) 50%,var(--l) 50%);outline:1px solid var(--hair);outline-offset:1px}
+.kind span{flex:1;min-width:0}.kind b{font-weight:400;font-variant-numeric:tabular-nums;color:var(--soft)}
+.kind[aria-pressed=true]{font-weight:500;border-bottom-color:var(--ink)}.kind[aria-pressed=true] b{color:var(--ink);font-weight:500}
+.kind.dim{opacity:.38}.kind:hover{opacity:1}
+.pickrow button{padding:0 .03em;min-height:44px;text-align:center;border-bottom:2px solid transparent;line-height:1.2;transition:color .2s}.pickrow button:hover{color:var(--green)}
+.pickrow button[aria-pressed=true]{color:var(--green);border-color:var(--fill)}
+@media (max-width:860px) and (max-aspect-ratio:1/1){
+  body[data-step] .say{order:3}body[data-step=parts] .say{min-height:5.8em}
+  .pickrow button{min-width:.6em}.kinds{grid-template-columns:1fr 1fr;column-gap:12px;max-width:none}.kind{font-size:13.5px;gap:7px;letter-spacing:-.01em}.kind i{width:15px;height:15px}
+}
+/* Phone fit (2027-01-01): what appears later keeps its room on a phone (hidden, not removed), so a tap moves nothing; elsewhere it is simply not there */
+@media not all and (max-width:860px) and (max-aspect-ratio:1/1){.later{display:none}}
+@media (max-width:860px) and (max-aspect-ratio:1/1){.later{visibility:hidden}body[data-mode=letter] .sheet,body[data-mode=path] .sheet{margin-bottom:calc(var(--S)*.045 + 6px)}body[data-mode=letter] .label,body[data-mode=path] .label{min-height:calc(100dvh - 44px - var(--S)*1.09 - 6px)}.kind{min-height:40px;font-size:13px;gap:6px;letter-spacing:-.015em}body[data-step=parts] .ctl>.kinds,body[data-step=where] .ctl>.pickrow{margin-top:12px}body[data-step=parts] .say,body[data-step=where] .say{margin-top:10px}body[data-mode=path] .ctl>.cap{min-height:2.9em}}

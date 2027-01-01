@@ -1,10 +1,10 @@
-import { Chapter } from "./chapter.js?v=1166d0f3";
-import { el, clamp, still } from "./util.js?v=1166d0f3";
-import { encode, mapOf, maskBit } from "./core.js?v=1166d0f3";
-import { squares, text, trail, GREEN, cellAt } from "./draw.js?v=1166d0f3";
-import { play } from "./sound.js?v=1166d0f3";
+import { Chapter } from "./chapter.js?v=d8164753";
+import { el, clamp, still } from "./util.js?v=d8164753";
+import { encode, mapOf, maskBit } from "./core.js?v=d8164753";
+import { squares, text, trail, GREEN, cellAt } from "./draw.js?v=d8164753";
+import { play } from "./sound.js?v=d8164753";
 export class Path extends Chapter {
-  constructor(S) { super(S, "path", ["drag"], 0); this.word = "HELLO"; }
+  constructor(S) { super(S, "path", ["drag"], 0); this.word = "HELLO"; this.fit = 190; } // fit: the smallest sheet on a short phone
   read(q) { const w = q?.get?.("w"); if (w) try { const d = decodeURIComponent(w); if (encode(d, "M", { byte: true, version: 1 })) this.word = d; } catch { } }
   extra() { return this.word !== "HELLO" ? "&w=" + encodeURIComponent(this.word) : ""; }
   begin() {
@@ -12,13 +12,14 @@ export class Path extends Chapter {
     this.bits = this.e.modules.map((b, i) => this.map.roles[i] ? b : b ^ (maskBit(this.e.mask, i % n, Math.floor(i / n)) ? 1 : 0)); this.h = 0; this.auto = false; this.S.over.style.cursor = "grab"; this.end = 12 + this.map.letters.reduce((s, l) => s + l.cells.length, 0); this.data = this.e.lay.dataBytes * 8; this.total = this.e.lay.total * 8;
   }
   ghost() { if (this.auto || this.ok.has(0)) return null; const P = this.path, h = Math.floor(this.h), n = this.n; return [0, 5, 10, 15, 20].map(d => P[Math.min(P.length - 1, h + d)]).map(k => [(k % n + 4.5) / (n + 8), (Math.floor(k / n) + 4.5) / (n + 8)]); }
+  worst() { const t = this.T; return [t.do.drag, t.done.drag]; }
   controls() {
-    const t = this.T; this.out = el("div", { class: "msg" }); this.note = el("p", { class: "cap" }); const r = [this.out, this.note, this.rowEl = el("div", { class: "row" }, el("button", { class: "link", type: "button", onclick: () => { this.begin(); this.ok.clear(); this.words(); this.S.paint(); this.S.mark(); } }, t.again))]; this.rowEl.hidden = !this.ok.has(0); setTimeout(() => this.read2()); return r;
+    const t = this.T; this.out = el("div", { class: "msg" }); this.note = el("p", { class: "cap" }); const r = [this.out, this.note, this.rowEl = el("div", { class: "row" }, el("button", { class: "link", type: "button", onclick: () => { this.begin(); this.ok.clear(); this.words(); this.S.paint(); this.S.mark(); } }, t.again))]; this.rowEl.classList.toggle("later", !this.ok.has(0)); setTimeout(() => this.read2()); return r;
   }
   read2() { if (!this.out) return; const t = this.T, h = Math.floor(this.h); let k = 0, b = 12; const got = this.map.letters.filter(l => { b += l.cells.length; return b <= h; }); this.out.replaceChildren(...this.map.letters.map((l, i) => el("span", { class: i < got.length ? "fix" : "gone" }, l.ch))); this.note.textContent = h < 1 ? "" : h < 12 ? t.note : h < this.end ? t.letters : h < this.data ? t.filler : h < this.total ? t.spare : t.allDone; }
-  advance(h) { const a = Math.floor(this.h); this.h = Math.max(this.h, Math.min(h, this.path.length)); const b = Math.floor(this.h); if (b > a) { if (b >> 3 !== a >> 3 && !this.auto) play.patch(1 - this.h / this.total); this.S.paint(); this.S.mark(); this.read2(); if (b >= this.end && !this.ok.has(0)) { play.alive(); this.auto = true; } if (b >= this.total) { this.auto = false; this.pass(); if (this.rowEl) this.rowEl.hidden = false; } } }
+  advance(h) { const a = Math.floor(this.h); this.h = Math.max(this.h, Math.min(h, this.path.length)); const b = Math.floor(this.h); if (b > a) { if (b >> 3 !== a >> 3 && !this.auto) play.patch(1 - this.h / this.total); this.S.paint(); this.S.mark(); this.read2(); if (b >= this.end && !this.ok.has(0)) { play.alive(); this.auto = true; } if (b >= this.total) { this.auto = false; this.pass(); if (this.rowEl) this.rowEl.classList.remove("later"); } } }
   tick(dt) { if (!this.auto) return false; this.advance(this.h + dt * (this.h < this.end ? .022 : .06)); return true; }
-  draw(c) { const h = this.h; squares(c, this.n, (i, j, k) => { if (!this.bits[k]) return null; const o = this.order[k]; if (o < 0) return { alpha: .16 }; return o < h ? { color: o >= this.data ? "#1c6b4e" : undefined } : { alpha: .45 }; }); }
+  draw(c) { const h = this.h; squares(c, this.n, (i, j, k) => { if (!this.bits[k]) return null; const o = this.order[k]; if (o < 0) return { alpha: .16 }; return o < h ? { color: o >= this.data ? "#009E73" : undefined } : { alpha: .45 }; }); }
   marks(c) {
     const n = this.n, u = 1 / (n + 8), w = 1 / this.S.size, P = i => [(this.path[i] % n + 4.5) * u, (Math.floor(this.path[i] / n) + 4.5) * u], h = Math.floor(this.h);
     if (h > 0) { c.globalAlpha = h >= this.total ? .5 : .85; trail(c, Array.from({ length: h }, (_, i) => P(i)), u, GREEN, u * .085); c.globalAlpha = 1; }

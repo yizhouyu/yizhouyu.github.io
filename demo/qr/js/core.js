@@ -146,3 +146,22 @@ export function mapOf(e) {
   const headCells = []; for (let i = 0; i < head; i++) headCells.push(cellOf(i));
   return { path, letters, pieces, pieceAt, headCells, roles: roles(e.version) };
 }
+
+// what every square is for, in four kinds a person can see (the category view and its tests):
+// 0 guide (corners + their white border, rulers, small squares, the format strip, the version blocks, the one dark square),
+// 1 message (the bits of the text itself), 2 spare (error correction), 3 filler (mode + count at the start, end mark, padding, leftover bits)
+export const KIND = { guide: 0, message: 1, spare: 2, filler: 3 };
+export function countBits(mode, v) { return mode === 1 ? (v < 10 ? 10 : v < 27 ? 12 : 14) : mode === 2 ? (v < 10 ? 9 : v < 27 ? 11 : 13) : v < 10 ? 8 : 16; }
+export function kindsOf(e) {
+  const n = e.n, r = roles(e.version), path = dataPath(e.version), lay = e.lay, k = new Uint8Array(n * n), start = [];
+  let o = 0; lay.blocks.forEach(b => { start.push(o); o += b.data; });
+  const head = 4 + countBits(e.mode, e.version), end = e.usedBits; // message bits are [head, end) of the data stream
+  for (let i = 0; i < n * n; i++) if (r[i]) k[i] = KIND.guide;
+  path.forEach((cell, i) => {
+    const j = i >> 3; if (j >= lay.order.length) { k[cell] = KIND.filler; return; } // remainder bits after the last piece
+    const [b, idx] = lay.order[j]; if (idx >= lay.blocks[b].data) { k[cell] = KIND.spare; return; }
+    const bit = (start[b] + idx) * 8 + (i & 7); k[cell] = bit >= head && bit < end ? KIND.message : KIND.filler;
+  });
+  return k;
+}
+export function kindCounts(k) { const c = [0, 0, 0, 0]; for (const x of k) c[x]++; return c; }

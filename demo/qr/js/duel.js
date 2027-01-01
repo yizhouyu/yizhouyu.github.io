@@ -1,11 +1,11 @@
-import { el, clamp, vib } from "./util.js?v=1166d0f3";
-import { encode, mapOf } from "./core.js?v=1166d0f3";
-import { Print, QUIET, quant } from "./damage.js?v=1166d0f3";
-import { decodeImage, sample, threshold } from "./decode.js?v=1166d0f3";
-import { GREEN, bracket, line } from "./draw.js?v=1166d0f3";
-import { Level } from "./level.js?v=1166d0f3";
-import { deadly } from "./scan.js?v=1166d0f3";
-import { play } from "./sound.js?v=1166d0f3";
+import { el, clamp, vib } from "./util.js?v=d8164753";
+import { encode, mapOf } from "./core.js?v=d8164753";
+import { Print, QUIET, quant } from "./damage.js?v=d8164753";
+import { decodeImage, sample, threshold } from "./decode.js?v=d8164753";
+import { GREEN, bracket, line } from "./draw.js?v=d8164753";
+import { Level } from "./level.js?v=d8164753";
+import { deadly } from "./scan.js?v=d8164753";
+import { play } from "./sound.js?v=d8164753";
 export const STROKES = 3, LONG = .42; // strokes per turn, longest stroke (share of the sheet)
 export class Duel extends Level {
   fine = true; kills = true;

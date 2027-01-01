@@ -1,12 +1,12 @@
-import { el, vib } from "./util.js?v=1166d0f3";
-import { encode } from "./core.js?v=1166d0f3";
-import { decodeImage, threshold } from "./decode.js?v=1166d0f3";
-import { Print, rng, coffeeShapes } from "./damage.js?v=1166d0f3";
-import { bracket, GREEN } from "./draw.js?v=1166d0f3";
-import { Level } from "./level.js?v=1166d0f3";
-import { play } from "./sound.js?v=1166d0f3";
-import { T as DICT } from "./i18n.js?v=1166d0f3";
-import { once } from "./track.js?v=1166d0f3";
+import { el, vib } from "./util.js?v=d8164753";
+import { encode } from "./core.js?v=d8164753";
+import { decodeImage, threshold } from "./decode.js?v=d8164753";
+import { Print, rng, coffeeShapes } from "./damage.js?v=d8164753";
+import { bracket, GREEN } from "./draw.js?v=d8164753";
+import { Level } from "./level.js?v=d8164753";
+import { play } from "./sound.js?v=d8164753";
+import { T as DICT } from "./i18n.js?v=d8164753";
+import { once } from "./track.js?v=d8164753";
 /* Six places you meet a code (the last one, a mail asking you to scan, after FTC 2023-12-06 and FBI IC3 2022-01-18). Every picture is drawn, then given to the page's own reader as it is. */
 const K = "#161817", TAU = Math.PI * 2;
 function code(c, e, s, { quiet = 4, paper = "#f7f7f3", ink = K, over = null, mod = null } = {}) { // a printed code centred at 0,0; s = width of the code without margin

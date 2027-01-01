@@ -1,9 +1,9 @@
-import { el } from "./util.js?v=1166d0f3";
-import { encode, mapOf } from "./core.js?v=1166d0f3";
-import { text, line, GREEN } from "./draw.js?v=1166d0f3";
-import { INK, PAPER } from "./damage.js?v=1166d0f3";
-import { R } from "./scan.js?v=1166d0f3";
-import { poster } from "./poster.js?v=1166d0f3";
+import { el } from "./util.js?v=d8164753";
+import { encode, mapOf } from "./core.js?v=d8164753";
+import { text, line, GREEN } from "./draw.js?v=d8164753";
+import { INK, PAPER } from "./damage.js?v=d8164753";
+import { R } from "./scan.js?v=d8164753";
+import { poster } from "./poster.js?v=d8164753";
 // What to take home: three pictures, three sentences, two dares, three deeper rooms.
 export class End {
   id = "end";
