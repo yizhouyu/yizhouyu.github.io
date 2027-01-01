@@ -1,10 +1,10 @@
-import { Chapter } from "./chapter.js?v=5132d33b";
-import { el, ease, clamp } from "./util.js?v=5132d33b";
-import { text, line, squares, GREEN } from "./draw.js?v=5132d33b";
-import { INK, PAPER, QUIET } from "./damage.js?v=5132d33b";
-import { play } from "./sound.js?v=5132d33b";
-import { encode, maskBit } from "./core.js?v=5132d33b";
-import { sheetOf, ADDRESS, INKS, FADE, ORDER as KORDER } from "./kinds.js?v=5132d33b";
+import { Chapter } from "./chapter.js?v=d8164753";
+import { el, ease, clamp } from "./util.js?v=d8164753";
+import { text, line, squares, GREEN } from "./draw.js?v=d8164753";
+import { INK, PAPER, QUIET } from "./damage.js?v=d8164753";
+import { play } from "./sound.js?v=d8164753";
+import { encode, maskBit } from "./core.js?v=d8164753";
+import { sheetOf, ADDRESS, INKS, FADE, ORDER as KORDER } from "./kinds.js?v=d8164753";
 const enc = new TextEncoder(), dec = new TextDecoder("utf-8", { fatal: true });
 // order inside a 2-wide column going up: right then left, biggest first
 const SPOT = [[1, 3], [0, 3], [1, 2], [0, 2], [1, 1], [0, 1], [1, 0], [0, 0]];
@@ -12,7 +12,7 @@ const SPOT = [[1, 3], [0, 3], [1, 2], [0, 2], [1, 1], [0, 1], [1, 0], [0, 0]];
 const B = .66, BX = .025, BY = .17, BQ = 1, ZX = .845;
 // "Read it yourself": 1 what every square is for (the four kinds) · 2 every 8 message squares are one letter, where they are · 3 change A into C · (then path.js)
 export class Letter extends Chapter {
-  constructor(S) { super(S, "letter", ["parts", "where", "c"], 0); this.noTicks = true; this.text = ADDRESS; this.lv = "H"; }
+  constructor(S) { super(S, "letter", ["parts", "where", "c"], 0); this.noTicks = true; this.fit = 180; this.text = ADDRESS; this.lv = "H"; } // fit: the smallest sheet on a short phone (29 squares of 6 px)
   begin() {
     this.missed = false; this.cur = null; this.S.over.style.cursor = "pointer";
     if (this.name === "parts" || this.name === "where") { if (!this.sh || this.sh.e.text !== this.text || this.sh.e.level !== this.lv) this.sh = sheetOf(this.text, this.lv); this.pick = -1; this.hov = -1; this.sel = 0; this.moved = false; return; }
@@ -49,7 +49,7 @@ export class Letter extends Chapter {
     if (this.name === "where") { const L = this.sh.letters, k = L[Math.min(L.length - 1, Math.floor(L.length / 2))].cells[3], p = this.cellPos(k); return [p, p]; }
     const { u, x0, y0 } = this.geo(), p = [x0 + 1.5 * u, y0 + .5 * u]; return [p, p];
   }
-  pass() { super.pass(); if (this.field) this.field.hidden = false; }
+  pass() { super.pass(); this.field?.classList.remove("later"); }
   words() { document.body.dataset.step = this.name; super.words(); }
   leave() { delete document.body.dataset.step; }
   controls() {
@@ -57,7 +57,7 @@ export class Letter extends Chapter {
     if (this.name === "parts") {
       const c = this.sh.counts, N = this.sh.n ** 2;
       this.keys = KORDER.map(k => el("button", { type: "button", class: "kind", "data-k": k, "aria-pressed": "false", style: `--d:${INKS[k][0]};--l:${INKS[k][1]}`, onclick: () => this.choose(k), onpointerenter: e => { if (e.pointerType === "mouse") { this.hov = k; this.show(); } }, onpointerleave: () => { if (this.hov >= 0) { this.hov = -1; this.show(); } } }, el("i", { "aria-hidden": "true" }), el("span", {}, t.kindName[k]), el("b", {}, String(c[k]))));
-      return [el("div", { class: "kinds", role: "group", "aria-label": t.kindsLabel }, ...this.keys), el("p", { class: "cap" }, t.total(N, this.sh.n))];
+      return [el("div", { class: "kinds", role: "group", "aria-label": t.kindsLabel }, ...this.keys)];
     }
     if (this.name === "where") {
       this.row = el("div", { class: "msg pickrow", role: "group", "aria-label": t.lettersLabel }, ...this.sh.letters.map((l, i) => el("button", { type: "button", "aria-pressed": String(i === this.sel), onclick: () => this.choose(i) }, l.ch)));
@@ -65,7 +65,7 @@ export class Letter extends Chapter {
       return [this.row];
     }
     const i = el("input", { id: "own", type: "text", maxlength: 4, autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": t.typeOne, placeholder: t.typeOne, oninput: e => { const ch = [...e.target.value].pop(); if (!ch) return; e.target.value = ch; this.own = ch; this.bytes = [...enc.encode(ch)].slice(0, 4); this.vis = this.bytes.map(() => Array(8).fill(0)); this.talk(); this.S.paint(); this.S.save(); play.dot(); } });
-    i.value = this.own || ""; this.field = el("div", { class: "field" }, el("label", { for: "own" }, t.tryOwn), i); this.field.hidden = !this.ok.has(this.step); return [this.field];
+    i.value = this.own || ""; this.field = el("div", { class: "field" }, el("label", { for: "own" }, t.tryOwn), i); this.field.classList.toggle("later", !this.ok.has(this.step)); return [this.field];
   }
   choose(k) { // parts: a kind; where: a letter
     if (this.name === "parts") { this.pick = this.pick === k && this.ok.has(this.step) ? -1 : k; this.hov = -1; play.dot(); if (!this.ok.has(this.step) && k === 1) this.pass(); else this.talk(); this.show(); return; } // the question is "which hold the message": the tick comes with the message squares
@@ -134,10 +134,18 @@ export class Letter extends Chapter {
   }
   sentence() {
     const t = this.T;
-    if (this.name === "parts") { const s = this.kind; if (s < 0) return null; const e = this.sh.e, c = this.sh.counts, L = this.sh.letters, ascii = L.every(l => l.cells.length === 8); return t.kindSay[s]({ n: c[s], N: e.n * e.n, text: e.text, letters: L.length, ascii, bytes: enc.encode(e.text).length, head: 4 + (e.version < 10 ? 8 : 16), small: e.version > 1, own: e.text !== ADDRESS, level: e.level, pct: Math.round(c[s] / (e.n * e.n) * 100) }); }
-    if (this.name === "where") { const L = this.sh.letters, l = L[this.sel]; return t.whereSay(l.ch, this.sel, L.length, l.cells.length, this.ok.has(this.step), this.zoom().groups.length, L.every(x => x.cells.length === 8)); }
+    if (this.name === "parts") return this.partSay(this.kind);
+    if (this.name === "where") return this.whereText(this.sel, this.ok.has(this.step));
     if (this.ok.has(this.step)) { if (!this.own && this.char === "C") return t.done.c; const ch = this.char; return ch ? (this.bytes.length > 1 ? t.many(ch, this.bytes.length) : t.one(ch, this.bytes[0])) : t.none; }
     if (!this.ok.has(this.step) && this.char !== (this.name === "c" ? "A" : "C")) return t.now(this.char || "–") + " " + t.do[this.name]; return null;
   }
+  // every sentence the step can show, for the room the phone keeps for the longest one
+  worst() {
+    const t = this.T; if (this.name === "parts") return [-1, 0, 1, 2, 3].map(s => this.partSay(s)); if (this.name === "where") return this.sh.letters.flatMap((_, i) => [this.whereText(i, false), this.whereText(i, true)]);
+    return [t.do.c, t.done.c, t.now("C") + " " + t.do.c, t.one("é", 233), t.many("中", 3), t.none];
+  }
+  partSay(s) { const t = this.T; if (s < 0) return t.do.parts + `<small>${t.total(this.sh.n ** 2, this.sh.n)}</small>`; { const e = this.sh.e, c = this.sh.counts, L = this.sh.letters, ascii = L.every(l => l.cells.length === 8); return t.kindSay[s]({ n: c[s], N: e.n * e.n, text: e.text, letters: L.length, ascii, bytes: enc.encode(e.text).length, head: 4 + (e.version < 10 ? 8 : 16), small: e.version > 1, own: e.text !== ADDRESS, level: e.level, pct: Math.round(c[s] / (e.n * e.n) * 100) }); }
+  }
+  whereText(i, done) { const t = this.T, L = this.sh.letters, l = L[i], keep = this.sel; this.sel = i; const g = this.zoom().groups.length; this.sel = keep; return t.whereSay(l.ch, i, L.length, l.cells.length, done, g, L.every(x => x.cells.length === 8)); }
 }
 const bitsOf = b => SPOT.map((_, q) => b & (128 >> q) ? 1 : 0);

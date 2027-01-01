@@ -1,23 +1,23 @@
-import { $, el, clamp, lerp, store, still } from "./util.js?v=5132d33b";
-import { T, pickLang, ABOUT } from "./i18n.js?v=5132d33b";
-import { Paper } from "./paper.js?v=5132d33b";
-import { PAPER, INK } from "./damage.js?v=5132d33b";
-import { encode, mapOf } from "./core.js?v=5132d33b";
-import { play } from "./sound.js?v=5132d33b";
-import * as sound from "./sound.js?v=5132d33b";
-import { Ruin } from "./ruin.js?v=5132d33b";
-import { Find } from "./find.js?v=5132d33b";
-import { Duel } from "./duel.js?v=5132d33b";
-import { Quiz } from "./quiz.js?v=5132d33b";
-import { Mend } from "./mend.js?v=5132d33b";
-import { Own } from "./own.js?v=5132d33b";
-import { End } from "./end.js?v=5132d33b";
-import { Letter } from "./letter.js?v=5132d33b";
-import { Flip } from "./flip.js?v=5132d33b";
-import { Path } from "./path.js?v=5132d33b";
-import { Spare } from "./spare.js?v=5132d33b";
-import { Make } from "./make.js?v=5132d33b";
-import { start, track, once, first, reached as reachedEnd } from "./track.js?v=5132d33b";
+import { $, el, clamp, lerp, store, still } from "./util.js?v=d8164753";
+import { T, pickLang, ABOUT } from "./i18n.js?v=d8164753";
+import { Paper } from "./paper.js?v=d8164753";
+import { PAPER, INK } from "./damage.js?v=d8164753";
+import { encode, mapOf } from "./core.js?v=d8164753";
+import { play } from "./sound.js?v=d8164753";
+import * as sound from "./sound.js?v=d8164753";
+import { Ruin } from "./ruin.js?v=d8164753";
+import { Find } from "./find.js?v=d8164753";
+import { Duel } from "./duel.js?v=d8164753";
+import { Quiz } from "./quiz.js?v=d8164753";
+import { Mend } from "./mend.js?v=d8164753";
+import { Own } from "./own.js?v=d8164753";
+import { End } from "./end.js?v=d8164753";
+import { Letter } from "./letter.js?v=d8164753";
+import { Flip } from "./flip.js?v=d8164753";
+import { Path } from "./path.js?v=d8164753";
+import { Spare } from "./spare.js?v=d8164753";
+import { Make } from "./make.js?v=d8164753";
+import { start, track, once, first, reached as reachedEnd } from "./track.js?v=d8164753";
 
 const glc = $("#gl"), over = $("#over"), sheet = $("#sheet"), plane = $("#plane");
 export const S = {
@@ -57,15 +57,23 @@ function seal(c, now) {
   const p = [[-.03, .002], [-.008, .024], [.033, -.024]], q = clamp((t - .12) / .25), L1 = .45; c.strokeStyle = "#fff"; c.lineWidth = .009; c.lineCap = "square"; c.beginPath(); c.moveTo(.9 + p[0][0], .1 + p[0][1]); const s1 = clamp(q / L1), s2 = clamp((q - L1) / (1 - L1)); c.lineTo(.9 + lerp(p[0][0], p[1][0], s1), .1 + lerp(p[0][1], p[1][1], s1)); if (s2 > 0) c.lineTo(.9 + lerp(p[1][0], p[2][0], s2), .1 + lerp(p[1][1], p[2][1], s2)); if (q > 0) c.stroke(); c.globalAlpha = 1; c.lineCap = "butt";
 }
 S.setLook = side => { if (S.look.width !== side) { S.look.width = S.look.height = side; } S.paint(); };
-function layout() {
-  const W = innerWidth, H = innerHeight, phone = matchMedia("(max-width:860px) and (max-aspect-ratio:1/1)").matches, low = !phone && H <= 560; let s;
+// On a phone, a chapter with a "fit" (its smallest sheet, px) gets a sheet small enough that its words, the button and the rail fit under it
+// without scrolling, in the tallest state of the step (the label reserves that room: S.reserve, .later), so nothing moves after a tap.
+function sizeFor() {
+  const W = innerWidth, H = innerHeight, phone = matchMedia("(max-width:860px) and (max-aspect-ratio:1/1)").matches, low = !phone && H <= 560, fit = phone && S.mode?.fit; let s;
   if (phone) s = Math.min(W - 64, Math.max(240, H * .43)); else if (low) s = Math.min((H - 84) * .88, W * .5 - 60); else s = Math.min((H - 52 - 64) * .86, (W - 372 - 112) * .86);
-  s = Math.max(220, Math.floor(s)); S.size = s; S.dpr = Math.min(devicePixelRatio || 1, phone ? 2 : 2.5);
+  if (fit) { const lab = $("#label"), nx = $("#next"), off = nx.hidden; nx.hidden = false; lab.style.minHeight = "0px"; const need = lab.offsetHeight + 4; lab.style.minHeight = ""; nx.hidden = off; /* the button counts even before it shows */ s = Math.min(s, Math.max(fit, (H - 44 - 6 - need) / 1.09)); } // these chapters have no hint line under the sheet: 6 px instead of 28
+  return { s: Math.max(fit || 220, Math.floor(s)), phone };
+}
+S.fit = () => { if (sizeFor().s !== S.size) layout(); };
+S.reserve = list => { const say = label.say; say.style.minHeight = ""; if (!list?.length || !S.phone) return; const keep = say.innerHTML; let m = 0; for (const h of list) { say.innerHTML = h; m = Math.max(m, say.offsetHeight); } say.innerHTML = keep; say.style.minHeight = m + "px"; };
+function layout() {
+  const { s, phone } = sizeFor(); S.size = s; S.dpr = Math.min(devicePixelRatio || 1, phone ? 2 : 2.5);
   document.documentElement.style.setProperty("--S", s + "px");
   const px = Math.min(1500, Math.round(s * S.dpr)); over.width = over.height = px; S.px = px; S.paper.resize(px);
   S.phone = phone; S.setLook(px); S.mode?.resize?.(); S.mark();
 }
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 60); });
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.mode?.fit) S.reserve(S.mode.worst?.()); layout(); }, 60); });
 
 /* ---- words ---- */
 const label = { kick: $("#kick"), title: $("#title"), say: $("#say"), ctl: $("#ctl"), next: $("#next") };
