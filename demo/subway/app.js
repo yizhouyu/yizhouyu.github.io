@@ -1,12 +1,13 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=fcba3645";
-import { makeGL } from "./gl.js?v=fcba3645";
-import { makeFlat } from "./flat.js?v=fcba3645";
-import { T } from "./i18n.js?v=fcba3645";
-import * as sky from "./sky.js?v=fcba3645";
-import { initUI } from "./ui.js?v=fcba3645";
-import { makeLabels } from "./labels.js?v=fcba3645";
-import { start, first } from "./track.js?v=fcba3645";
+import * as E from "./engine.js?v=77abcffe";
+import { makeGL } from "./gl.js?v=77abcffe";
+import { makeFlat } from "./flat.js?v=77abcffe";
+import { T } from "./i18n.js?v=77abcffe";
+import * as sky from "./sky.js?v=77abcffe";
+import { initUI } from "./ui.js?v=77abcffe";
+import { makeLabels } from "./labels.js?v=77abcffe";
+import { start, first } from "./track.js?v=77abcffe";
+import { stations, makeMap, YAW } from "./map.js?v=77abcffe";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -34,25 +35,9 @@ try {
 } catch (e) { load.textContent = A.t().failed; throw e; }
 A.Q = E.newRounds(net, 5);
 
-// ---------- stations
-const XY = D.stopXY, nC = net.nC;
-const cxXY = A.cxXY = new Float32Array(nC * 2); A.cxRoutes = []; A.cxName = D.complexes.map(c => c[0]);
-{
-  const rs = Array.from({ length: nC }, () => new Map());
-  for (let i = 0; i < net.nT; i++) { const p = D.tripPat[i], r = D.patRoute[p]; for (let k = D.patOff[p]; k < D.patOff[p + 1]; k++) { const c = net.cof[D.patStops[k]]; rs[c].set(r, (rs[c].get(r) || 0) + 1); } }
-  for (let k = 0; k < nC; k++) {
-    let x = 0, y = 0; const m = D.complexes[k][1]; for (const s of m) { x += XY[2 * s]; y += XY[2 * s + 1]; } cxXY[2 * k] = x / m.length; cxXY[2 * k + 1] = y / m.length;
-    A.cxRoutes.push([...rs[k]].filter(([, n]) => n >= 4).map(([r]) => r).sort((a, b) => a - b));
-  }
-  A.weight = rs.map(m => { let n = 0; for (const v of m.values()) n += v; return n; });
-}
-A.routeName = r => D.routes[r][1].replace("SIR", "SIR").replace(/^6X$/, "6").replace(/^7X$/, "7").replace(/^FX$/, "F");
-A.letters = list => { const seen = new Set(); const up = c => A.isDark && c.toUpperCase() === "08179C" ? "5B74FF" : c; return list.map(r => [A.routeName(r), D.routes[r][2]]).filter(([n, c]) => !seen.has(n + c) && seen.add(n + c)).map(([n, c]) => `<i class="ln" style="--c:#${up(c)}">${n}</i>`).join(""); };
-{ const n = {}; for (const c of A.cxName) n[c] = (n[c] || 0) + 1; A.twin = k => n[A.cxName[k]] > 1; }   // 125 St is four stations: then the lines say which
-A.tag = (k, big) => A.cxName[k].replace(/&/g, "&amp;") + (A.twin(k) ? ` <small class="tw">${[...new Set(A.cxRoutes[k].map(A.routeName))].join(" ")}</small>` : "");
-A.byId = id => { const s = D.stops.findIndex(x => x[0] === id); return s < 0 ? -1 : net.cof[s]; };
-A.idOf = cx => D.stops[D.complexes[cx][1][0]][0];
-A.dist = (a, b) => Math.hypot(cxXY[2 * a] - cxXY[2 * b], cxXY[2 * a + 1] - cxXY[2 * b + 1]);
+// ---------- stations (map.js: shared with the other subway demos)
+const XY = D.stopXY, nC = net.nC, ST = stations(net, () => A.isDark), cxXY = ST.cxXY, { hopEnds, stopOff, cxOff } = ST;
+for (const k of ["cxXY", "cxRoutes", "cxName", "weight", "routeName", "letters", "twin", "tag", "byId", "idOf", "dist", "big"]) A[k] = ST[k];
 S.cx = A.byId("631");                                             // Grand Central-42 St
 
 // ---------- URL
@@ -103,8 +88,18 @@ function dayWork(ms) {
 A.dayAll = () => { while (day.i < 1440 || day.key !== [S.cx, S.lim, S.ch].join()) dayWork(50); return day.v; };
 
 // ---------- camera
-const YAW = -0.506;                                               // Manhattan’s avenues run up the page (north is 29 degrees to the right)
-const cam = A.cam = { x: 0, y: 2500, mpp: 46, yaw: YAW, pitch: 0, ox: 0, oy: 0 }, goal = { ...cam };
+const M = A.map = makeMap({
+  el: $("#map"), net, G: () => G, cxPos: k => cxPos(k), poke: () => { dirty = true; }, pt: (hop, u, out) => pt(hop, u, out),
+  fewPts: () => A.warp > .01, segLen: h => A.warp > .3 ? Math.min(.5, 6 * cam.mpp / Math.max(1, Math.hypot(wp[2 * hopEnds[2 * h]] - wp[2 * hopEnds[2 * h + 1]], wp[2 * hopEnds[2 * h] + 1] - wp[2 * hopEnds[2 * h + 1] + 1])) / 2) : 0,
+  canPan: () => !S.follow, canZoom: () => !(S.follow && !S.follow.race), zoomFixed: () => S.view === "min",
+  onDown: () => first("s" + (S.step || 0)), onTap: (x, y, type) => A.tap(x, y, type), onMoved: () => A.ui?.tools(),
+  pin: { test: (x, y, type) => { const p = G.project(...cxPos(S.cx)), pb = A.plateBox; return !S.follow && !S.hide && !S.pick && (Math.hypot(p[0] - x, p[1] - y) < (type === "touch" ? 26 : 18) || !!pb && x > pb[0] && x < pb[2] && y > pb[1] && y < pb[3]); },
+         move: (x, y) => { const k = M.near(x, y, 60, true); if (k >= 0 && k !== S.cx) A.setStart(k, true); }, end: () => A.setStart(S.cx, false, true) },
+  onKey: e => { if (e.key === "Enter") A.ui.find("s"); }, onLeave: () => { hoverMap = false; dirty = true; }, onEnter: e => { if (e.pointerType === "mouse") { hoverMap = true; dirty = true; } },
+  noTip: () => !!S.follow, dotsOn: () => !S.follow, dotsKey: () => [S.follow ? 1 : 0, A.warp.toFixed(3), G?.cam.slot, S.cx, A.lang, S.step, $("#layers")?.hidden, $("#recentre")?.hidden, A.boxGen].join(), extra: k => k === S.cx || A.named?.has(k) || k === S.dest || k === S.alt || !!A.ui?.showPlaces?.() && A.ui.PLACES.some(p => p[0] === k),
+  tip: k => tipHTML(k), pts: k => dotPts(k), gap: () => A.phone() ? 16 : 9, blocked: () => uiBoxes(true), avoid: () => tipAvoid(), bigAt: () => S.pick || S.hide ? 1e9 : 50, onHover: () => { dirty = true; },
+}, ST);
+const cam = A.cam = M.cam, goal = M.goal, drag = M.drag; drag.strip = false;
 let W = innerWidth, H = innerHeight, dpr = 1; A.warp = 0; let warpGoal = 0, F = 1, dirty = true, stripDirty = true, warpDirty = true;
 A.poke = () => { dirty = true; }; A.pokeStrip = () => { stripDirty = dirty = true; };
 export const free = A.free = () => {                              // the part of the window the map may use
@@ -128,7 +123,6 @@ function frameFor() {                                             // where the c
 A.recentre = (instant) => { Object.assign(goal, frameFor()); A.moved = false; if (instant) Object.assign(cam, goal); dirty = true; A.ui?.tools(); };
 A.refit = () => { if (A.moved || S.follow || S.game || S.view === 'min' || drag.strip || S.playing) return; solve(); const f = frameFor(); Object.assign(goal, f); dirty = true; };
 A.look = o => { Object.assign(goal, o); dirty = true; };
-const clampCam = () => { goal.mpp = Math.max(2.5, Math.min(120, goal.mpp)); goal.x = Math.max(-26000, Math.min(24000, goal.x)); goal.y = Math.max(-30000, Math.min(26000, goal.y)); };
 function resize() {
   W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, A.lowRes ? 1.25 : 2); if (G) G.resize(W, H, dpr);
   const o = $("#over"); o.width = W * dpr; o.height = H * dpr; stripDirty = true; A.fitLeft?.(); if (!S.follow) A.recentre(true); dirty = true;
@@ -138,7 +132,6 @@ A.resize = resize;
 // ---------- distance as minutes
 const MIN = 300;                                                  // metres of paper per minute in the "minutes" drawing
 const wp = new Float32Array(net.nS * 2).fill(1e7), wg = new Float32Array(net.nS * 2).fill(1e7), wtex = new Float32Array(64 * Math.ceil(net.nH / 64) * 4);
-const hopEnds = new Uint16Array(net.nH * 2); { const C = net.C; for (let k = 0; k < C.n; k++) { const h = C.hop[k] >> 1; if (C.hop[k] & 1) { hopEnds[2 * h] = C.to[k]; hopEnds[2 * h + 1] = C.from[k]; } else { hopEnds[2 * h] = C.from[k]; hopEnds[2 * h + 1] = C.to[k]; } } }
 function warpGoals() {
   const ox = cxXY[2 * S.cx], oy = cxXY[2 * S.cx + 1];
   for (let k = 0; k < nC; k++) {                                  // a whole complex sits at its earliest arrival
@@ -152,20 +145,12 @@ function warpStep(dt) {
   for (let h = 0; h < net.nH; h++) { const a = hopEnds[2 * h], b = hopEnds[2 * h + 1]; wtex[4 * h] = wp[2 * a]; wtex[4 * h + 1] = wp[2 * a + 1]; wtex[4 * h + 2] = wp[2 * b]; wtex[4 * h + 3] = wp[2 * b + 1]; }
   if (G) G.uploadWarp(wtex); return mv;
 }
-const stopOff = new Float32Array(net.nS * 2), cxOff = new Float32Array(nC * 2);
-{ const n = new Float32Array(net.nS); for (let h = 0; h < net.nH; h++) for (const [i, s] of [[D.hopOff[h], hopEnds[2 * h]], [D.hopOff[h + 1] - 1, hopEnds[2 * h + 1]]]) { stopOff[2 * s] += D.hopOx[2 * i] / 40; stopOff[2 * s + 1] += D.hopOx[2 * i + 1] / 40; n[s]++; } for (let s = 0; s < net.nS; s++) if (n[s]) { stopOff[2 * s] /= n[s]; stopOff[2 * s + 1] /= n[s]; } for (let k = 0; k < nC; k++) { const m = D.complexes[k][1]; for (const s of m) { cxOff[2 * k] += stopOff[2 * s] / m.length; cxOff[2 * k + 1] += stopOff[2 * s + 1] / m.length; } } }
 export const stopPos = A.stopPos = (s, out = []) => { const w = A.warp; if (w <= 0 || wp[2 * s] > 9e6) { const q = (G?.cam.slot || 0) * (1 - w); out[0] = XY[2 * s] + stopOff[2 * s] * q; out[1] = XY[2 * s + 1] + stopOff[2 * s + 1] * q; out[2] = w > .5 && wp[2 * s] > 9e6; return out; } out[0] = XY[2 * s] + (wp[2 * s] - XY[2 * s]) * w; out[1] = XY[2 * s + 1] + (wp[2 * s + 1] - XY[2 * s + 1]) * w; out[2] = false; return out; };
-export const cxPos = A.cxPos = k => { const w = A.warp, s = D.complexes[k][1][0]; if (w <= 0) { const q = G?.cam.slot || 0; return [cxXY[2 * k] + cxOff[2 * k] * q, cxXY[2 * k + 1] + cxOff[2 * k + 1] * q, false]; } if (k === S.cx) return [cxXY[2 * k], cxXY[2 * k + 1], false]; if (wp[2 * s] > 9e6) return [cxXY[2 * k], cxXY[2 * k + 1], w > .5]; return [cxXY[2 * k] + (wp[2 * s] - cxXY[2 * k]) * w, cxXY[2 * k + 1] + (wp[2 * s + 1] - cxXY[2 * k + 1]) * w, false]; };
-// where a train is drawn
-const _p = [0, 0, 0, 0], _q = [0, 0, 0, 0], _o = {};
-function trainSeg(i, x, push, len, alpha, width, side = 0, colour = null) {
-  const s = E.tripState(net, i, x, _o); if (!s) return null; const h = s.hop >> 1, L = net.hopLen[D.hopOff[h + 1] - 1] || 1, u = s.at ? s.u : .45 * s.u + .55 * s.u * s.u * (3 - 2 * s.u); let d = Math.min(.5, len / L / 2);
-  if (A.warp > .3) { const p = hopEnds[2 * h], q = hopEnds[2 * h + 1], l = Math.hypot(wp[2 * p] - wp[2 * q], wp[2 * p + 1] - wp[2 * q + 1]); d = Math.min(.5, 6 * cam.mpp / Math.max(1, l) / 2); }
-  const a = Math.max(0, Math.min(1 - 2 * d, u - d)), b = a + 2 * d; pt(s.hop, a, _p); pt(s.hop, b, _q);
-  const ddx = _q[0] - _p[0], ddy = _q[1] - _p[1], dl = Math.hypot(ddx, ddy) || 1, sd = [ddy / dl * side, -ddx / dl * side];
-  if (push && _p[0] < 9e6) { const c = colour || G.rgb[D.hopCol[h]]; push.push(_p[0], _p[1], _q[0], _q[1], (_p[2] + sd[0]) * 40, (_p[3] + sd[1]) * 40, (_q[2] + sd[0]) * 40, (_q[3] + sd[1]) * 40, c[0], c[1], c[2], 255, width, alpha, 0); }
-  return [(_p[0] + _q[0]) / 2, (_p[1] + _q[1]) / 2, (_p[2] + _q[2]) / 2 + sd[0], (_p[3] + _q[3]) / 2 + sd[1], s];
-}
+const onLine = k => { const c = G?.cam; ST.layout(c?.slot || 0, c?.mpp || 1); return [ST.main[2 * k], ST.main[2 * k + 1]]; };   // a station sits on its own lines (map.js)
+export const cxPos = A.cxPos = k => { const w = A.warp, s = D.complexes[k][1][0]; if (w <= 0) { const q = onLine(k); return [q[0], q[1], false]; } const f = Math.min(1, w * 3), o = onLine(k), bx = o[0] + (cxXY[2 * k] - o[0]) * f, by = o[1] + (cxXY[2 * k + 1] - o[1]) * f; if (k === S.cx) return [bx, by, false]; if (wp[2 * s] > 9e6) return [bx, by, w > .5]; return [bx + (wp[2 * s] - bx) * w, by + (wp[2 * s + 1] - by) * w, false]; };
+const dotPts = k => { if (A.warp > 0) return [cxPos(k)]; const m = G?.cam.mpp || 1; cxPos(k); return ST.cl[k].map(c => [c.x, c.y, false, c.r / m]); };
+// where a train is drawn (map.js); on the minutes drawing a point of a hop sits between its warped ends
+const trainSeg = M.trainSeg;
 function pt(hop, u, out) {
   E.hopPoint(net, hop, u, out); if (A.warp > 0) { const h = hop >> 1, f = hop & 1 ? 1 - u : u, a = hopEnds[2 * h], b = hopEnds[2 * h + 1]; if (wp[2 * a] > 9e6 || wp[2 * b] > 9e6) { out[0] = 1e7; return out; } const x = wp[2 * a] + (wp[2 * b] - wp[2 * a]) * f, y = wp[2 * a + 1] + (wp[2 * b + 1] - wp[2 * a + 1]) * f; out[0] += (x - out[0]) * A.warp; out[1] += (y - out[1]) * A.warp; } return out;
 }
@@ -179,15 +164,22 @@ A.palette = () => { const m = S.theme === "light" ? 720 : S.theme === "dark" ? 1
 let lastCss = "";
 function paint(pal) { const [bg, ink, shore] = [sky.css(pal.bg), sky.css(pal.ink), sky.css(sky.mixPal({ a: pal.ink }, { a: pal.bg }, .34).a)]; const k = bg + ink; if (k === lastCss) return; lastCss = k; const st = document.documentElement.style; st.setProperty("--bg", bg); st.setProperty("--ink", ink); st.setProperty("--soft", shore); st.setProperty("--rule", bg.replace("rgb", "rgba").replace(")", ",0)")); document.querySelector("meta[name=theme-color]").content = bg; st.colorScheme = A.isDark ? "dark" : "light"; stripDirty = true; }
 let pickA = S.step === 1 ? 1 : 0, notch = 0, layA = 0, homesA = 0, trainA = 0, moveA = 0, hoverMap = false; const EMPTY = new Set();
-const _s = [], INKC = [25, 27, 38];
+const _s = [], INKC = [25, 27, 38], rep = new Array(net.nS).fill(null), cover = new Map();
 function drawGL() {
   const lim = S.lim * 60; GS.lim = lim; GS.litTop = HM.top; GS.reveal = reveal; GS.night = F; GS.warp = A.warp; GS.reachA = reachA; GS.ride = !!S.follow && !S.follow.race; GS.reachA = reachA * (1 - .72 * trainA);
   // dots: the named ones; every reached one as a small notch in its line when you look closer, choose a start, or ask for them
   const dz = Math.max(.8, Math.min(1.35, 30 / cam.mpp)), shown = Math.min(lim, reveal), named = A.named || EMPTY, nt = notch * (S.hide ? 0 : 1);
+  // and every station a quiet ring on its own lines (map.js chooses which when they would crowd: the ends of lines, then the big ones); the one pointed at grows
+  const sh = M.dots(), hv = M.hover, sz = Math.max(.9, Math.min(1.3, 22 / cam.mpp)), ride = S.follow && !S.follow.race, flatW = A.warp <= 0, lwp = G.cam.lw || 2.3;
+  rep.fill(null); if (flatW) for (let k = 0; k < nC; k++) for (const c of ST.cl[k]) rep[c.s] = c;
+  cover.clear(); if (flatW) { const legs = S.follow?.race ? S.follow.race.legs : S.route ? [...(A.legs || []), ...(A.legs2 || [])] : null, rw = Math.max(3.6, lwp * 1.25), sl = G.cam.slot;   // a dot on a drawn way covers it, both sides
+    if (legs) { for (const l of legs) for (const q of A.legStops(l)) { const k = net.cof[q[4]], x = q[0] + q[2] * sl, y = q[1] + q[3] * sl; let bc = null, bd = 1e18; for (const c of ST.cl[k]) { const d = Math.hypot(x - c.x, y - c.y); if (d < bd) { bd = d; bc = c; } } if (bc) { if (!cover.has(bc)) cover.set(bc, []); cover.get(bc).push(x, y); } }
+      for (const [c, q] of cover) { let x = 0, y = 0; const n = q.length / 2; for (let i = 0; i < q.length; i += 2) { x += q[i]; y += q[i + 1]; } x /= n; y /= n; let r = 0; for (let i = 0; i < q.length; i += 2) r = Math.max(r, Math.hypot(q[i] - x, q[i + 1] - y)); cover.set(c, { x, y, r: r / cam.mpp + rw / 2 + .6 }); } } }
   for (let s = 0; s < net.nS; s++) {
-    const p = stopPos(s, _s), j = 4 * s, a = A.arr[s], k = net.cof[s], on = a <= shown && reachA > .4; G.dotA[j] = p[0]; G.dotA[j + 1] = p[1];
-    if ((named.has(k) || S.route && (k === S.dest || k === S.alt)) && D.complexes[k][1][0] === s) { const q = cxPos(k); G.dotA[j] = q[0]; G.dotA[j + 1] = q[1]; }
-    let r = 0, kind = 1; if (p[2]) r = 0; else if (S.route && (k === S.dest || k === S.alt)) r = D.complexes[k][1][0] === s ? 6 : 0; else if (k === S.cx) r = 0; else if (named.has(k)) r = D.complexes[k][1][0] === s ? 3.6 : 0; else if (on && nt > .02) r = 1.5 * dz * nt; else if (layA > .02 || S.hide) { r = (S.pick ? 2 : 1.4) * dz * (S.hide ? 1 : layA); kind = 0; } else if (S.follow && !S.follow.race) { r = 1.6; kind = on ? 1 : 0; }
+    const p = stopPos(s, _s), j = 4 * s, a = A.arr[s], k = net.cof[s], on = a <= shown && reachA > .4, c = flatW ? rep[s] : null, one = flatW ? !!c : D.complexes[k][1][0] === s, st = sh[k] === 1, cq = c && cover.get(c); G.dotA[j] = p[0]; G.dotA[j + 1] = p[1];
+    if (one && (named.has(k) || st || k === hv || S.route && (k === S.dest || k === S.alt))) { const q = cq ? [cq.x, cq.y] : c ? [c.x, c.y] : cxPos(k); G.dotA[j] = q[0]; G.dotA[j + 1] = q[1]; }
+    const fit = c ? c.r / cam.mpp + (reachA > .5 && on ? lwp / 2 : .6) + .8 : 0, cv = cq?.r || 0;
+    let r = 0, kind = 1; if (p[2]) r = 0; else if (S.route && (k === S.dest || k === S.alt)) r = one ? Math.max(6, cv) : 0; else if (k === S.cx) r = 0; else if (one && k === hv) { r = Math.max(5.6, fit + 1.5, cv + 1); kind = 3; } else if (cq) r = 0; else if (named.has(k)) r = one ? Math.max(3.6, fit) : 0; else if (ride) { r = 1.6; kind = on ? 1 : 0; } else if (on && nt > .02 && st && !one) r = 1.5 * dz * nt; else if (st && one) { r = Math.max((A.big[k] ? 2.9 : 2.1) * sz * (S.pick ? 1.15 : 1), fit); kind = 2; }
     G.dotA[j + 2] = r; G.dotA[j + 3] = kind;
   }
   let n = 0; if (A.warp > .5) { G.discA[0] = cxXY[2 * S.cx]; G.discA[1] = cxXY[2 * S.cx + 1]; G.discA[2] = S.lim * MIN; n = 1; } else if (reachA > .02) if (!S.pick) for (let s = 0; s < net.nS; s++) { const a = A.arr[s]; if (a <= shown) { const j = 3 * n++; G.discA[j] = XY[2 * s]; G.discA[j + 1] = XY[2 * s + 1]; G.discA[j + 2] = Math.max(300, Math.min(E.WALK_R, (lim - a) * E.WALK)); } } GS.discN = n;
@@ -203,14 +195,9 @@ function drawGL() {
   if (legs) for (const pass of [0, 1]) for (const l of legs) A.legPts(l, (a, b, c) => { const x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, k = l.side || 0, u = y / L * k, v = -x / L * k, w = l.w || 1; if (!pass) c = INKP; G.rtP.push(a[0], a[1], b[0], b[1], (a[2] + u) * 40, (a[3] + v) * 40, (b[2] + u) * 40, (b[3] + v) * 40, c[0], c[1], c[2], 255, pass ? w : w * 1.45, 1, 0); }); GS.routeN = G.rtP.n;
   G.setCam(cam); const [pal] = A.palette(); GS.pal = pal; G.frame(GS);
 }
-A.legPts = (l, f) => {                                            // every little piece of track a leg runs over
-  const p = D.tripPat[l.trip], s0 = D.patOff[p], s1 = D.patOff[p + 1]; let i = -1, j = -1; for (let k = s0; k < s1; k++) { if (i < 0 && D.patStops[k] === l.from) i = k; else if (i >= 0 && D.patStops[k] === l.to) { j = k; break; } }
-  if (i < 0 || j < 0) return; for (let k = i; k < j; k++) { const hop = D.patHops[k], h = hop >> 1, c = G.rgb[D.hopCol[h]], n = A.warp > .01 ? 4 : D.hopOff[h + 1] - D.hopOff[h]; let a = pt(hop, 0, [0, 0, 0, 0]); for (let q = 1; q <= n; q++) { const b = pt(hop, q / n, [0, 0, 0, 0]); if (a[0] < 9e6 && b[0] < 9e6) f(a, b, c); a = b; } }
-};
+A.legPts = M.legPts;
 A.raceX = (r, sec) => Math.min(r.x1, r.x0 + (sec - r.clock0));
-A.legStops = l => {                                               // where a leg's stops are drawn when it runs on one side of its track
-  const p = D.tripPat[l.trip], s0 = D.patOff[p], s1 = D.patOff[p + 1], o = []; let i = -1; for (let k = s0; k < s1; k++) { const st = D.patStops[k]; if (i < 0 && st === l.from) i = k; if (i < 0) continue; const end = st === l.to, hop = end ? D.patHops[k - 1] : D.patHops[k], a = pt(hop, end ? .97 : 0, [0, 0, 0, 0]), b = pt(hop, end ? 1 : .03, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, q = end ? b : a; o.push([q[0], q[1], q[2] + y / L * l.side, q[3] - x / L * l.side]); if (end) break; } return o;
-};
+A.legStops = M.legStops;
 // labels
 const oc = $("#over").getContext("2d");
 const GEO = [["man", -1500, 5900, 11, 1], ["bk", 1500, -9200, 15, 0], ["qn", 12500, 1500, 15, 0], ["bx", 8200, 13200, 14, 0], ["si", -16500, -15500, 14, 0], ["nj", -13500, 2500, 14, 0], ["hud", -5900, 5200, 14, 2], ["bay", -7300, -8300, 14, 2], ["jam", 9500, -13300, 13, 2], ["sea", 4500, -20500, 15, 2], ["lb", -5500, -19000, 14, 2], ["snd", 15500, 11000, 13, 2]];
@@ -230,6 +217,8 @@ function drawOver() {
     g.restore();
   }
   for (const id of ["#layers", "#recentre"]) { const e = document.querySelector(id); if (e && !e.hidden) { const r = e.getBoundingClientRect(); if (r.width) rings.push([r.left - 2, r.top + 6, r.right + 2, r.bottom - 6]); } }
+  // the stops of a drawn way: a dot on each way (two ways side by side: one on each), under the names
+  if (S.route && !S.follow && A.warp < .5) { const sl = G.cam.slot, ls = [...(A.legs || []), ...(A.legs2 || [])]; g.save(); g.lineWidth = 1.3; g.strokeStyle = ink; g.fillStyle = sky.css(pal.dotFill); for (const l of ls) for (const q of A.legStops(l)) { const k = net.cof[q[4]]; if (k === S.cx || k === S.dest || k === S.alt || k === M.hover) continue; const c = G.project(q[0] + q[2] * sl, q[1] + q[3] * sl); g.beginPath(); g.arc(c[0], c[1], 2.6, 0, 7); g.fill(); g.stroke(); } g.restore(); }
   // the start plate and the names
   const y = $("#you"), you = G.project(...cxPos(S.cx)), still = !S.follow; if (y.dataset.k !== S.cx + "" || y.dataset.l !== A.lang) { y.dataset.k = S.cx; y.dataset.l = A.lang; y.dataset.s = "0"; pKey = ""; y.innerHTML = A.tag(S.cx); }
   const inWin = you[0] > x0 - 30 && you[0] < W + 30 && you[1] > y0 - 60 && you[1] < y1 + 60; y.hidden = !(still && inWin && reveal > 0) || S.pick;
@@ -237,7 +226,7 @@ function drawOver() {
   const halo = (tx, x, yy, col, lw = 4) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeText(tx, x, yy); g.fillStyle = ink; g.fillText(tx, x, yy); };
   if (still) {
     const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? pl.all.map(x => x.k) : S.focus || []; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
-    placed = LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8 });
+    placed = LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
     A.placed = placed; A.named = pl ? EMPTY : new Set(placed.filter(p => !p.plate).map(p => p.k)); if (pl) for (const x of pl.all) { if (x.k === S.cx) continue; const q = G.project(...cxPos(x.k)); if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) continue; const ok = x.a <= lim; g.globalAlpha = 1; g.beginPath(); g.arc(q[0], q[1], ok ? 5.2 : 4.6, 0, 7); g.fillStyle = ok ? ink : sky.css(pal.land); g.fill(); g.lineWidth = 1.5; g.strokeStyle = ok ? sky.css(pal.bg) : ink; g.stroke(); } const bgc = sky.css(w > .5 ? pal.bg : pal.land);
     g.font = `${fs}px ${FONT()}`; g.textAlign = "left";
     for (const p of placed) { if (p.lead) { g.globalAlpha = p.plate ? 1 : .6; g.strokeStyle = ink; g.lineWidth = p.plate ? 1.3 : .9; g.beginPath(); g.moveTo(p.lead[0], p.lead[1]); g.lineTo(p.lead[2], p.lead[3]); g.stroke(); g.globalAlpha = 1; } if (p.plate) { if (y.dataset.s !== (p.short ? shortTag() : "0")) { y.dataset.s = p.short ? shortTag() : "0"; y.innerHTML = p.short ? shortTag() : A.tag(S.cx); } y.style.transform = `translate(${p.box[0].toFixed(1)}px,${p.box[1].toFixed(1)}px)`; A.plateBox = p.box; } else { g.font = `${p.k === S.dest ? "bold " : ""}${fs}px ${FONT()}`; if (pl) g.globalAlpha = A.arrCx(p.k) <= lim ? 1 : .68; halo(p.text, p.box[0], p.box[1] + fs - 1, bgc, 3); } }
@@ -308,42 +297,35 @@ A.renderTo = (w, h, over, fn) => {                                // one still a
   const keep = [W, H, dpr, { ...cam }, F, A.warp, S.m, reveal, reachA]; const lay = [homesA, trainA, notch, layA]; homesA = trainA = layA = 0; notch = 1; A.named = EMPTY; W = w / 1.6; H = h / 1.6; dpr = 1.6; reveal = 1e9; reachA = 1; Object.assign(S, over); F = sky.isDark(over.m) ? 1 : 0; G.resize(W, H, dpr); cache.key = ""; solve(); A.warp = over.view === "min" ? 1 : 0; if (A.warp) { warpGoals(); wp.set(wg); warpStep(1e9); } Object.assign(cam, over.cam); drawGL(); G.gl.finish(); const out = fn(G.gl.canvas, G.project); [W, H, dpr] = keep; Object.assign(cam, keep[3]); F = keep[4]; A.warp = keep[5]; S.m = keep[6]; reveal = keep[7]; reachA = keep[8]; [homesA, trainA, notch, layA] = lay; G.resize(W, H, dpr); cache.key = ""; dirty = true; return out;
 };
 
-// ---------- input: the map
-var drag = { on: false, strip: false, pts: new Map(), moved: 0, pin: false };
-const near = (x, y, r) => { let best = r, bk = -1; for (let k = 0; k < nC; k++) { const p0 = cxPos(k); if (p0[2]) continue; const p = G.project(p0[0], p0[1]), d = Math.hypot(p[0] - x, p[1] - y); if (d < best) { best = d; bk = k; } } return bk; };
-A.near = near;
-const map = $("#map"); let last = null, pinch = 0, tapT = 0, tapXY = [0, 0];
-map.addEventListener("pointerdown", e => { first("s" + (S.step || 0));
-  if (!G) return; map.setPointerCapture(e.pointerId); drag.pts.set(e.pointerId, [e.clientX, e.clientY]); if (drag.pts.size === 1) { drag.moved = 0; last = [e.clientX, e.clientY]; const y = G.project(...cxPos(S.cx)), pb = A.plateBox; drag.pin = !S.follow && !S.hide && !S.pick && (Math.hypot(y[0] - e.clientX, y[1] - e.clientY) < (e.pointerType === "touch" ? 26 : 18) || !!pb && e.clientX > pb[0] && e.clientX < pb[2] && e.clientY > pb[1] && e.clientY < pb[3]); } else { drag.pin = false; const [a, b] = [...drag.pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); last = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; drag.moved = 99; } hideTip();
-});
-const zoomAt = (x, y, f) => { const p = G.unproject(x, y); const old = goal.mpp; goal.mpp *= f; clampCam(); if (!p) return; const q = goal.mpp / old; if (S.view === "min") return; goal.x = p[0] + (goal.x - p[0]) * q; goal.y = p[1] + (goal.y - p[1]) * q; clampCam(); A.setMoved(); dirty = true; };
-A.setMoved = () => { if (!A.moved) { A.moved = true; A.ui?.tools(); } };
-map.addEventListener("pointermove", e => {
-  if (!G) return; if (!drag.pts.has(e.pointerId)) { hover(e); return; } drag.pts.set(e.pointerId, [e.clientX, e.clientY]);
-  let x = e.clientX, y = e.clientY; if (drag.pts.size >= 2) { const [a, b] = [...drag.pts.values()]; x = (a[0] + b[0]) / 2; y = (a[1] + b[1]) / 2; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 10 && d > 10) { zoomAt(x, y, pinch / d); Object.assign(cam, { mpp: goal.mpp, x: goal.x, y: goal.y }); } pinch = d; }
-  drag.moved += Math.abs(x - last[0]) + Math.abs(y - last[1]);
-  if (drag.pin && drag.moved > 5) { map.classList.add("drag"); const k = near(x, y, 60); if (k >= 0 && k !== S.cx) A.setStart(k, true); last = [x, y]; return; }
-  if (drag.moved > 7 && !S.follow) { const a = G.unproject(last[0], last[1]), b = G.unproject(x, y); if (a && b) { goal.x += a[0] - b[0]; goal.y += a[1] - b[1]; clampCam(); cam.x = goal.x; cam.y = goal.y; G.setCam(cam); A.setMoved(); dirty = true; } map.classList.add("drag"); }
-  last = [x, y];
-});
-const up = e => {
-  if (!drag.pts.has(e.pointerId)) return; drag.pts.delete(e.pointerId); map.classList.remove("drag"); if (drag.pts.size) { last = [...drag.pts.values()][0]; return; }
-  if (drag.pin && drag.moved > 5) { drag.pin = false; A.setStart(S.cx, false, true); return; } drag.pin = false;
-  if (e.type === "pointerup" && drag.moved <= 7) A.tap(e.clientX, e.clientY, e.pointerType);
-};
-map.addEventListener("pointerup", up); map.addEventListener("pointercancel", up);
-map.addEventListener("wheel", e => { if (!G) return; e.preventDefault(); if (S.follow && !S.follow.race) return; zoomAt(e.clientX, e.clientY, Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .0032)); }, { passive: false });
-map.addEventListener("pointerleave", () => { hideTip(); hoverMap = false; dirty = true; });
-map.addEventListener("pointerenter", e => { if (e.pointerType === 'mouse') { hoverMap = true; dirty = true; } });
-map.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // no second, ghost click on whatever appears under the finger
-const tip = $("#tip"); const hideTip = () => { tip.hidden = true; A.hover = -1; };
-function hover(e) { if (e.pointerType === "touch" || S.follow) return; const k = near(e.clientX, e.clientY, 16); map.classList.toggle("hit", k >= 0); if (k < 0) return hideTip(); const z = A.t(), a = A.arrCx(k); tip.hidden = false; tip.innerHTML = `<b>${A.cxName[k]}</b><span>${A.letters(A.cxRoutes[k])}</span>${S.hide ? "" : `<em>${k === S.cx ? z.tipStart : a <= Math.max(3600, S.lim * 60) ? z.tipMin(Math.ceil(a / 60)) : z.tipNo(Math.max(60, S.lim))}</em>`}`; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${Math.min(W - w - 8, e.clientX + 16)}px,${Math.max(8, e.clientY - h - 12)}px)`; A.hover = k; }
-A.tap = (x, y, type) => { const hitN = (A.placed || []).find(r => !r.plate && x > r.box[0] - 5 && x < r.box[2] + 5 && y > r.box[1] - 5 && y < r.box[3] + 5), k = hitN ? hitN.k : near(x, y, type === "touch" ? 34 : 24); if (k < 0) return; if (A.ui.tapStation(k)) return; A.setStart(k, false, true); };
+// ---------- input: the map (map.js); what a station's tip says
+const near = (x, y, r) => M.near(x, y, r);
+A.near = near; A.setMoved = () => M.setMoved(); Object.defineProperty(A, "moved", { get: () => M.moved, set: v => { M.moved = v; } }); Object.defineProperty(A, "hover", { get: () => M.hover });
+const map = $("#map");
+// the page's own words and buttons over the map: no station dot there; and what a tip must not cover
+function uiBoxes(dots) {
+  const o = [], add = e => { if (!e || e.hidden || e.closest("[hidden]")) return; const r = e.getBoundingClientRect(); if (r.width && r.height) o.push([r.left, r.top, r.right, r.bottom]); };
+  for (const e of document.querySelectorAll("nav > *, #layers, #recentre, #ans, h1, #side > *")) add(e);
+  if (dots) { const [, , x1, y1] = A.mapRect(), ph = A.phone(), nx = x1 - (ph ? 14 : 12), ny = y1 - (ph ? 14 : 2); o.push([nx - 24, ny - 30, nx + 24, ny + 12]); }   // the N
+  return o;
+}
+function dotBoxes() {                                              // every station dot drawn now, in pixels [x, y, r] (names keep off them)
+  const o = []; if (!G || A.warp > 0) return o; const sh = M.dots(), m = cam.mpp; for (let k = 0; k < nC; k++) if (sh[k] || A.named?.has(k)) for (const c of ST.cl[k]) { const p = G.project(c.x, c.y); o.push([p[0], p[1], Math.max(A.big[k] ? 3.2 : 2.4, c.r / m + 2)]); } return o;
+}
+function tipAvoid() {
+  const boxes = uiBoxes(false); for (const p of A.placed || []) boxes.push(p.box); if (A.plateBox) boxes.push(A.plateBox); { const y = $("#you"); if (!y.hidden) { const r = y.getBoundingClientRect(); boxes.push([r.left, r.top, r.right, r.bottom]); } }
+  const pts = [], legs = S.follow?.race ? S.follow.race.legs : S.route ? [...(A.legs || []), ...(A.legs2 || [])] : null, sl = G.cam.slot;
+  if (legs) for (const l of legs) A.legPts(l, (a, b) => { for (const q of [a, b]) pts.push(G.project(q[0] + q[2] * sl, q[1] + q[3] * sl)); });
+  return { boxes, pts };
+}
+function tipHTML(k) {
+  const z = A.t(), a = A.arrCx(k), quiet = S.hide || S.pick || S.step === 5 && !A.ui?.L?.g5, from = A.tag(S.cx);
+  return `<b>${A.cxName[k].replace(/&/g, "&amp;")}</b><span>${A.letters(A.cxRoutes[k])}</span>${quiet ? "" : `<em>${k === S.cx ? z.tipStart : a <= Math.max(3600, S.lim * 60) ? z.tipMin(Math.ceil(a / 60)) : z.tipNo(Math.max(60, S.lim))}</em>${k === S.cx ? "" : `<small class="fr">${z.tipFrom(from, z.time(Math.floor(S.m) % 1440))}</small>`}`}`;
+}
+A.tap = (x, y, type) => { const hitN = (A.placed || []).find(r => !r.plate && x > r.box[0] - 5 && x < r.box[2] + 5 && y > r.box[1] - 5 && y < r.box[3] + 5), k = hitN ? hitN.k : near(x, y, type === "touch" ? 30 : 20); if (k < 0) return M.hideTip(); if (type === "touch" && !S.follow) M.showTip(k, 2800); if (A.ui.tapStation(k)) return; A.setStart(k, false, true); };
 A.setStart = (k, live, done) => {
   const was = S.cx; S.cx = k; if (S.dest === k) S.dest = -1; if (!live && was !== k) A.startReveal(); dirty = true; stripDirty = true; A.saveURL();  if (S.view === "min") { Object.assign(goal, frameFor()); wp.set(wg); } A.ui.ask(); if (!live) { const p = G ? G.project(...cxPos(k)) : null, [x0, y0, x1, y1] = free(); if (p && S.view === "map" && (p[0] < x0 + 30 || p[0] > x1 - 30 || p[1] < y0 + 40 || p[1] > y1 - 30 || !A.moved)) { solve(); const f = frameFor(); if (A.moved) f.mpp = goal.mpp; Object.assign(goal, f); } } if (done || !live) A.ui.startChanged();
 };
 A.setTime = (m, end) => { if (A.ui.L) A.ui.L.anim = null; S.m = ((m % 1440) + 1440) % 1440; dirty = stripDirty = true; A.saveURL(); A.ui.scene?.(); A.ui.timeChanged(end); clearTimeout(A.rf); A.rf = setTimeout(A.refit, end ? 60 : 320); };
-map.addEventListener("keydown", e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (d) { const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), u = goal.mpp * 70; goal.x += (c * d[0] - s * d[1]) * u; goal.y += (s * d[0] + c * d[1]) * u; clampCam(); A.setMoved(); dirty = true; e.preventDefault(); } else if (e.key === "+" || e.key === "=") { goal.mpp /= 1.25; clampCam(); A.setMoved(); dirty = true; } else if (e.key === "-") { goal.mpp *= 1.25; clampCam(); A.setMoved(); dirty = true; } else if (e.key === "Enter") A.ui.find("s"); });
 // ---------- input: the strip
 const strip = $("#strip"); const sx = e => { const r = strip.getBoundingClientRect(); return Math.max(0, Math.min(1439, (e.clientX - r.left) / r.width * 1440)); };
 let fine = null;
@@ -368,3 +350,4 @@ A.startReveal(); A.ui.start(restored); requestAnimationFrame(frame); A.ready = t
 { let n0 = 0, t0 = 0; setTimeout(() => { n0 = A.frames; t0 = performance.now(); dirty = true; setTimeout(() => { const f = (A.frames - n0) / (performance.now() - t0) * 1000; if (f < 24 && !document.hidden) { A.lowRes = true; resize(); } }, 2500); }, 1500); }
 addEventListener("hashchange", () => { A.fromURL(); solve(); dirty = stripDirty = true; A.ui.start(true); });
 { const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--dock", $("#dock").getBoundingClientRect().height + "px")); ro.observe($("#dock")); }
+{ A.boxGen = 0; const ro = new ResizeObserver(() => { A.boxGen++; dirty = true; }); for (const q of ["header", "#side", "nav"]) ro.observe($(q)); }   // the words over the map moved: dots chosen again

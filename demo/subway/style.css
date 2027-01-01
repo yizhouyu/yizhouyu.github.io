@@ -94,7 +94,7 @@ h3{font-weight:400;font-style:italic;font-size:17px;margin:10px 0 2px}:lang(zh) 
 .pts{display:flex;gap:18px;align-items:baseline}.pts b{font-weight:400;font-size:30px}.pts span{color:var(--soft)}
 #you{position:absolute;left:0;top:0;pointer-events:none;font-size:16px;font-weight:700;white-space:nowrap;padding:2px 9px 3px;background:var(--ink);color:var(--bg);line-height:1.25;z-index:2;will-change:transform}
 #tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--bg);border:1px solid var(--ink);padding:6px 11px 8px;font-size:15px;z-index:5;max-width:280px}
-#tip b{display:block;font-weight:400;font-size:18px}#tip em{margin-left:6px}
+#tip b{display:block;font-weight:400;font-size:18px}#tip em{margin-left:6px}#tip .fr{display:block;font-size:13px;opacity:.75;margin-top:2px}
 #layers{position:absolute;right:calc(var(--pad) - 8px);bottom:calc(var(--dock,180px) + 2px);z-index:3;display:flex;gap:4px;font-size:15px;align-items:center;margin-right:34px}
 #layers button{padding:10px 8px;min-height:44px;-webkit-text-stroke:5px var(--bg);paint-order:stroke fill}#layers .on:after{content:"";display:block;height:2px;background:var(--ink);margin-top:2px}#layers #cap{color:var(--soft);padding:0 10px 0 0;pointer-events:none;-webkit-text-stroke:5px var(--bg);paint-order:stroke fill}#layers button:hover{text-decoration:underline;text-underline-offset:5px}
 #recentre{position:absolute;right:calc(var(--pad) - 8px);bottom:calc(var(--dock,180px) + 44px);z-index:3;padding:10px;min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:5px;background:var(--bg)}
