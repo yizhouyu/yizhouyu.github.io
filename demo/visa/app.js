@@ -1,8 +1,8 @@
-import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=fa1842ca';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=fa1842ca';
-import { CONFIG } from './passports.js?v=fa1842ca';
-import { createMap, project, W as MW, H as MH } from './map.js?v=fa1842ca';
-import { track, visit } from './track.js?v=fa1842ca';
+import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=fefd9895';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=fefd9895';
+import { CONFIG } from './passports.js?v=fefd9895';
+import { createMap, project, W as MW, H as MH } from './map.js?v=fefd9895';
+import { track, visit } from './track.js?v=fefd9895';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -231,21 +231,21 @@ function docDiff() {
   box.textContent = t.docDiff(t.idShort[gc], big(up), big(down)); box.hidden = false;
 }
 function renderLegend() {
-  $('#docdiff').hidden = true;
+  $('#docdiff').hidden = true; $('#qwho').textContent = '';
   const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = ''; $('#glossp').textContent = ''; $('#warng').textContent = '';
-  // the plain sentences: on a wide screen in the bar under the map, three side by side (in the key they made it taller and it hid South America; in the side
-  // panel they pushed the list off the first screen); the map leaves room for that bar. Phones and short screens: under the count sentence.
-  const putGloss = gl => { if (gl) (glossInBar() ? $('#warng') : $('#glossp')).append(gl); };
+  // what each colour means is a line in the key itself (t.catDo), not sentences far below it; #warng and #glossp stay empty (kept for pages cached before)
   const toggle = key => () => { clearSearch(); S.cat = S.cat === key ? null : key; if (S.cat) track('use_filter', { filter: S.cat, compare: S.cmp ? 'yes' : 'no' }, [S.cat]); update(); };
   const row = (key, color, label, count, hatch) => {
     const b = el('button', 'lg' + (S.cat === key ? ' on' : ''));
     const sw = el('i', 'sw' + (hatch ? ' hatch' + (S.cmp ? ' cmp' : '') : '')); sw.style.setProperty('--c', color);
     b.append(sw, el('span', 'lgt', key === 'eta' ? label.replace('/', '/\u200b') : label), el('b', '', String(count))); // "电子签/电子许可" breaks after the slash only
+    const todo = (narrow ? t.catDoS : t.catDo)?.[key]; // what you do for it, always shown (no hover): the words alone did not explain themselves
+    if (todo && CATS.includes(key) && (!S.cmp || key !== 'visa')) { b.append(el('span', 'lgd', todo)); b.classList.add('cat4'); }
     b.dataset.k = key; b.setAttribute('aria-pressed', S.cat === key);
     b.onclick = toggle(key);
     lg.append(b);
   };
-  const info = (color, label) => { const r = el('div', 'lg note'); const sw = el('i', 'sw'); sw.style.setProperty('--c', color); r.append(sw, el('span', 'lgt', label)); lg.append(r); };
+  const info = (color, label, cls = '') => { const r = el('div', 'lg note' + cls); const sw = el('i', 'sw'); sw.style.setProperty('--c', color); r.append(sw, el('span', 'lgt', label)); lg.append(r); };
   const quick = (key, label, count, sub) => {
     const b = el('button', 'chip qk' + (S.cat === key ? ' on' : ''), label + ' ' + count);
     b.append(el('small', '', sub)); b.title = sub;
@@ -253,17 +253,18 @@ function renderLegend() {
   };
   const head = label => lg.append(el('div', 'lg head', label));
   const narrow = narrow820(); lg.classList.toggle('cmp', !!S.cmp);
-  const dotRow = () => { const r = el('div', 'lg note'); r.append(el('i', 'dotico'), el('span', 'lgt', narrow ? t.legendDotS : t.legendDot)); lg.append(r); };
+  const dotRow = () => { const r = el('div', 'lg note pair'); r.append(el('i', 'dotico'), el('span', 'lgt', narrow ? t.legendDotS : t.legendDot)); lg.append(r); };
   if (!S.cmp) {
-    sum.innerHTML = t.sumOne(n);
+    const I = ID[S.id]; // who: the passport and the US document are named here, since on a phone the pickers are below the first screen
+    sum.innerHTML = t.sumOne(n, t.P[I.pass], I.doc ? t.docName[I.doc] : '', years(S.id) ? t.heldY(S.y) : '');
     docDiff();
+    $('#qwho').textContent = t.ids[S.id] + (yearsFor(S.id) ? t.paren(t.heldY(S.y)) : '') + (S.lang === 'zh' ? '：' : ':'); // phones: the count sentence is below the steps, so the buttons say whose numbers they are
     quick('easy', t.qEasy, n.easy, t.qEasySub); quick('walk', t.qWalk, n.walk, t.qWalkSub);
     for (const c of CATS) row(c, `var(--${c})`, narrow ? t.catShort[c] : t.cat[c], n[c]);
     if (n.maybe) row('maybe', 'var(--visa)', narrow ? t.legendUnsureS : t.legendHatch, n.maybe, true);
-    info('var(--home)', narrow ? t.catShort.home : t.legendHome);
+    info('var(--home)', t.legendHome, ' pair'); // home and the dot share one line on a wide screen: the key stays low on the map
     dotRow();
     if (S.cat) { const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', narrow ? t.legendOutS : t.legendOut)); lg.append(r); }
-    putGloss(gloss(['voa', 'ev', 'ea'], null, glossInBar()));
     const hit = c => !S.cat || S.cat === c || (S.cat === 'easy' && ['free', 'voa', 'eta'].includes(c)) || (S.cat === 'walk' && ['free', 'voa'].includes(c));
     for (const b of lg.querySelectorAll('.lg[data-k]')) b.classList.toggle('dim', !hit(b.dataset.k));
   } else {
@@ -277,7 +278,6 @@ function renderLegend() {
     head(t.better(A) + (n.loss ? '' : t.zero));
     if (n.loss) row('loss', 'var(--loss)', t.lossAll, n.loss);
     const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', t.same)); lg.append(r);
-    putGloss(gloss([...(n.g.voa ? ['voa'] : []), ...(n.g.eta ? ['ev', 'ea'] : [])], null, glossInBar()));
   }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -290,8 +290,11 @@ function renderRegions() {
 function setRegion(k) { clearSearch(); if (S.reg !== k) track('pick_region', { region: k }, [k]); S.reg = k; update(); flyRegion(); }
 function place() {
   const lg = $('#legend'), w = $('#warn'), phone = narrow820();
-  if (phone && lg.parentNode.id !== 'browse') { $('#h').after(lg); lg.after(w); }
-  if (!phone && lg.parentNode.id !== 'stage') { $('#zoom').before(lg); $('#stage').append(w); }
+  // phones: the two buttons and the key (each colour with what you do) come first, then the notice and the two steps, all on the first screen;
+  // the count sentence and the comparison line follow the steps
+  const qk = $('#quick'), qw = $('#qwho');
+  if (phone && lg.parentNode.id !== 'browse') { $('#h').after(qw, qk, lg, w); }
+  if (!phone && lg.parentNode.id !== 'stage') { $('#zoom').before(lg); $('#stage').append(w); $('#glossp').after(qw, qk); }
 }
 let searching = false, missed = false, missTimer = 0; // one search = from the first letter until a result is opened or the box is emptied
 function clearSearch(goHome) { // a leftover search term makes the next click look broken
@@ -731,13 +734,14 @@ async function boot() {
   // a browser may still hold an older index.html (cached a few minutes) with this script: add what it lacks
   if (!$('#warng')) { const w = $('#warn'), l = el('span'), g = el('span'); l.id = 'warnl'; g.id = 'warng'; l.append(...w.childNodes); w.append(g, l); oldCss = getComputedStyle(l).display !== 'block'; }
   if (!$('#glossp')) { const g = el('div'); g.id = 'glossp'; $('#sumrow').after(g); }
+  if (!$('#qwho')) { const g = el('p'); g.id = 'qwho'; $('#quick').before(g); }
   if (!$('#docdiff')) { const g = el('p'); g.id = 'docdiff'; g.hidden = true; $('#sumrow').after(g); }
   if (SHARE_X) { const a = el('a', 'actx'); a.id = 'sharex'; a.target = '_blank'; a.rel = 'noopener noreferrer'; $('#acts').append(a); }
   setText();
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=fa1842ca').then(r => r.json()), fetch('data/world.json?v=fa1842ca').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=fefd9895').then(r => r.json()), fetch('data/world.json?v=fefd9895').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
