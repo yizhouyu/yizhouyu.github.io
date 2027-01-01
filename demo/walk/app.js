@@ -1,6 +1,6 @@
-import * as E from "./engine.js?v=e556c585"; import "./lpi.js?v=e556c585";
-import { loadCity } from "./city.js?v=e556c585"; import { Stage, PAINT, AVN } from "./stage.js?v=e556c585"; import { Sim } from "./sim.js?v=e556c585"; import { T as DICT } from "./i18n.js?v=e556c585"; import { piles } from "./chart.js?v=e556c585"; import { about } from "./about.js?v=e556c585"; import { poster } from "./poster.js?v=e556c585";
-import { start, track, once, first, reached } from "./track.js?v=e556c585";
+import * as E from "./engine.js?v=db234601"; import "./lpi.js?v=db234601";
+import { loadCity } from "./city.js?v=db234601"; import { Stage, PAINT, AVN } from "./stage.js?v=db234601"; import { Sim } from "./sim.js?v=db234601"; import { T as DICT } from "./i18n.js?v=db234601"; import { piles } from "./chart.js?v=db234601"; import { about } from "./about.js?v=db234601"; import { poster } from "./poster.js?v=db234601";
+import { start, track, once, first, reached } from "./track.js?v=db234601";
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const store = { get(k) { try { return localStorage.getItem("walk-" + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("walk-" + k, v); } catch { } } };
 let lang = Q.get("lang") || store.get("lang") || (/^zh/i.test(navigator.language) ? "zh" : "en"); if (lang !== "en") lang = "zh"; let t = DICT[lang];
@@ -28,13 +28,21 @@ function lettering(aves, streets, trip) {
 }
 function fitTrip(trip, snap) {
   const p = E.pos(trip.from), q = E.pos(trip.to), b = { x0: Math.min(p.x, q.x) - 22, x1: Math.max(p.x, q.x) + 22, y0: Math.min(p.y, q.y) - 20, y1: Math.max(p.y, q.y) + 22 };
-  const pad = phone() ? { l: trip.padL || 34, r: 26, t: st.H < 380 ? 40 : 60, b: st.H < 380 ? 26 : trip.padB || 84 } : { l: 110, r: 80, t: 84, b: 110 }; pad.max = trip.max || 4.4; st.look(st.fit(b, pad), snap);
+  const pad = phone() ? { l: trip.padL || 34, r: trip.padR || 26, t: st.H < 380 ? 40 : 60, b: st.H < 380 ? 26 : trip.padB || 84 } : { l: 110, r: 80, t: 84, b: 110 }; pad.max = trip.max || 4.4; st.look(st.fit(b, pad), snap);
 }
 function focusOn(trip, m = 56) { const p = E.pos(trip.from), q = E.pos(trip.to); st.focus = { x0: Math.min(p.x, q.x) - m, x1: Math.max(p.x, q.x) + m, y0: Math.min(p.y, q.y) - m, y1: Math.max(p.y, q.y) + m }; }
 function show(trip, snap) { focusOn(trip, trip.m); st.sim = sim; st.ask = null; st.goal = { ...E.pos(trip.to), ...(trip.goal || {}) }; st.names = trip.names; fitTrip(trip, snap); st.dirty = true; }
-function stopAll() { token++; playing = false; fast = 1; hideAsk(); $("#skip").hidden = true; $("#toks").hidden = true; st.extra = null; st.onpick = null; $("#cv").style.cursor = ""; }
+function stopAll() { st.showCars = false; token++; playing = false; fast = 1; hideAsk(); $("#skip").hidden = true; $("#toks").hidden = true; st.extra = null; st.onpick = null; $("#cv").style.cursor = ""; }
 function play(done) { playing = true; st.rate = 0; const my = token; $("#skip").hidden = false; play.done = () => { if (my !== token) return; playing = false; st.rate = 0; $("#skip").hidden = true; tick(); st.dirty = true; done && done(); }; }
 const hideAsk = () => { $("#ask").hidden = true; $("#ask").replaceChildren(); st.ask = null; st.hot = null; };
+
+// ---------- the key to the map (2026-12-31): the crosswalk stripes and the orange circles; cars only where they are drawn
+const keyIc = {
+  walk: `<svg viewBox="0 0 36 14" aria-hidden="true"><rect width="36" height="14" rx="2" fill="#24282b"/>${[3, 7, 11].map(x => `<rect x="${x}" y="3" width="2.4" height="8" fill="#fff"/>`).join("")}${[3, 6.2, 9.4].map(y => `<rect x="21" y="${y}" width="11" height="1.7" fill="#fff"/>`).join("")}</svg>`,   // both ways a crossing is drawn: across an avenue and across a street
+  dot: `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#ff6a1a" stroke="#17191b" stroke-width="1"/><text x="8" y="11" text-anchor="middle" font-size="8" font-weight="700" fill="#1a0d05" font-family="Sofia,sans-serif">12</text></svg>`,
+  car: `<svg viewBox="0 0 26 14" aria-hidden="true"><rect width="26" height="14" rx="2" fill="#24282b"/><rect x="10" y="1.5" width="6" height="11" rx="1.8" fill="#d0625a"/><rect x="11" y="3" width="4" height="2.6" fill="#15191c"/></svg>`
+};
+function key() { const k = $("#key"), cars = !!st.showCars, live = !!(st.sim && !st.sim.over), id = lang + cars + live; k.hidden = false; if (k.dataset.id === id) return; k.dataset.id = id; k.setAttribute("aria-label", t.key.aria); k.innerHTML = [...(live ? ["walk"] : []), "dot", ...(cars ? ["car"] : [])].map(n => `<span class="k-${n}">${keyIc[n]}${t.key[n]}</span>`).join(""); }
 
 // ---------- the clock
 function loop(now) {
@@ -45,7 +53,7 @@ function loop(now) {
     $("#skip").hidden = !!sim.asking; if (sim.asking) { st.rate = 0; cur.onAsk && cur.onAsk(sim.asking); } else if (sim.over) play.done && play.done();
   }
   if (st.ask || (st.goal && st.goal.friend) || (sim && st.goal)) st.dirty = st.dirty || !st.calm;
-  st.frame(dt); requestAnimationFrame(loop);
+  key(); st.frame(dt); requestAnimationFrame(loop);   // key(): the stripes entry only while a walk is on, as the stripes themselves
 }
 
 // ---------- the question at a red light
@@ -67,13 +75,13 @@ const ic = { man: `<svg viewBox="0 0 24 30" width="15" height="19" style="vertic
 const L1 = {
   n: 1, rate: 40, lead: true,
   enter(snap) {
-    const tr = this.trip = { ...TRIPS[1], goal: { friend: true, label: lang === "zh" ? "朋友" : "friend", al: "right" }, max: 3.6, padL: 62 }; tr.names = lettering(["6", "5"], [53, 54, 55, 56], { ...tr, ly: E.pos(tr.from).y - 40, lx: E.pos(tr.from).x + 96 });
-    sim = new Sim(E.world(tr.seed)); this.me = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.you, name: t.you, badge: t.you, z: 2, thick: 5, spotX: 0, lane: 2, doneAt: 24 }); this.nb = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.nb, name: t.nb, badge: t.nb, policy: () => "N", z: 1, lane: -4, stand: -34, doneAt: -26, hide: false, spotX: -1 });
+    const tr = this.trip = { ...TRIPS[1], goal: { friend: true, label: lang === "zh" ? "朋友" : "friend", al: "right" }, max: 3.6, padL: 62, padR: 64 /* room on the right for the two who step aside at the friend */ }; tr.names = lettering(["6", "5"], [53, 54, 55, 56], { ...tr, ly: E.pos(tr.from).y - 40, lx: E.pos(tr.from).x + 96 });
+    sim = new Sim(E.world(tr.seed)); this.me = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.you, name: t.you, badge: t.you, z: 2, thick: 5, spotX: 0, lane: 1, aside: 22 }); this.nb = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.nb, name: t.nb, badge: t.nb, badgeAt: "up", policy: () => "N", z: 1, lane: -1.8, spotX: 1, aside: 48 });
     st.spot = phone() ? 2.4 : 3.2; show(tr, snap); this.panel(0); sim.node(this.me); question(sim.asking, { wait: t.l1.wait, go: `${ic.man}${t.l1.go}` });
   },
   refit() { fitTrip(this.trip, true); this.place && this.place(); },
   panel(s) {
-    if (s === 0) { setBody(prog(1), h("h1", {}, t.l1.h), h("p", {}, t.l1.p), h("p", { class: "dim" }, t.l1.legend)); setAct(); }
+    if (s === 0) { setBody(prog(1), h("h1", {}, t.l1.h), h("p", {}, t.l1.p)); setAct(); }
     if (s === 1) { setBody(prog(1), h("h1", {}, t.l1.h), h("p", { class: "dim" }, t.l1.run), h("div", { class: "rows" }, row(this.me), row(this.nb))); setAct(); }
   },
   onAnswer(turn) { this.turn = turn; this.me.policy = turn ? read : () => "N"; this.nb.policy = turn ? () => "N" : read; sim.t = 0; sim.asking = null; this.me.mode = this.nb.mode = "node"; sim.node(this.nb); sim.node(this.me); this.panel(1); play(() => this.end()); },
@@ -102,7 +110,7 @@ const L2 = {
     this.build(); show(tr, snap); this.pickd = null;
     setBody(prog(2), h("h1", {}, t.l2.h), h("p", {}, t.l2.p), ["a", "b", "c"].map(k => { const b = h("button", { class: "pick", on: () => this.pick(k), id: "p" + k }); b.innerHTML = `<b>${k.toUpperCase()}</b>${shape(k)}<span>${t.l2[k]}</span>`; return b; })); setAct();
   },
-  build() { sim = new Sim(E.world(this.trip.seed)); const P = { a: E.straightN, b: read, c: E.straightE }; this.A = ["a", "b", "c"].map((k, i) => sim.add({ from: this.trip.from, to: this.trip.to, main: "N", policy: P[k], color: PAINT[k], name: k.toUpperCase(), badge: k.toUpperCase(), lane: (i - 1) * 5, spotX: i - 1, stand: (i - 1) * 18, doneAt: (i - 1) * 22, k })); st.spot = phone() ? 1.3 : 1.7; st.sim = sim; },
+  build() { sim = new Sim(E.world(this.trip.seed)); const P = { a: E.straightN, b: read, c: E.straightE }; this.A = ["a", "b", "c"].map((k, i) => sim.add({ from: this.trip.from, to: this.trip.to, main: "N", policy: P[k], color: PAINT[k], name: k.toUpperCase(), badge: k.toUpperCase(), badgeAt: k === "a" ? "up" : "", lane: (i - 1) * 1.8, spotX: [1, 0, 1][i], aside: [28, 0, 56][i], k })); st.spot = phone() ? 1.3 : 1.7; st.sim = sim; },
   refit() { fitTrip(this.trip, true); },
   pick(k) { if (this.pickd) return; first("2"); track("guess_route", { pick: k, right: k === "b" ? "yes" : "no" }, [k === "b" ? "right" : "wrong"]); this.pickd = k; setBody(prog(2), h("h1", {}, t.l2.h), h("p", { class: "dim" }, t.l2.run), h("div", { class: "rows" }, this.A.map(a => row(a, t.l2[a.k])))); this.A.forEach(a => { a.row.classList.add("narrow"); if (a.k === k) a.row.classList.add("mine"); }); sim.start(); play(() => this.end()); },
   end() {
@@ -120,14 +128,14 @@ const L3 = {
     this.ch = o.choices || []; this.replay = !!(o.choices && o.choices.length); this.build(); show(tr, snap); this.follow(true); this.toks();
     setBody(prog(3), h("h1", {}, t.l3.h), h("p", {}, t.l3.p)); setAct(btn(t.l3.start, () => this.begin(), "btn", "start")); if (o.auto) this.begin();
   },
-  build() { sim = new Sim(E.world(this.seed)); const tr = this.trip; this.me = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.you, name: t.you, z: 2, thick: 5, lane: 2 }); this.nb = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.nb, name: t.nb, policy: E.straightN, z: 1, lane: -3, spotX: -1, stand: -14 }); st.spot = phone() ? 1.5 : 1.8; st.sim = sim; this.hist = []; },
+  build() { sim = new Sim(E.world(this.seed)); const tr = this.trip; this.me = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.you, name: t.you, z: 2, thick: 5, lane: 1 }); this.nb = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.nb, name: t.nb, policy: E.straightN, z: 1, lane: -1.8, spotX: 1, aside: 30 }); st.spot = phone() ? 1.5 : 1.8; st.sim = sim; this.hist = []; },
   refit() { this.trip && fitTrip(this.trip, true); this.follow(true); this.place && this.place(); },
-  follow(snap) { if (!sim || sim.over) return; const a = sim.at(this.me), g = E.pos(this.trip.to); if (!phone()) { const b = { x0: a.x - 30, x1: Math.max(a.x + 210, Math.min(g.x + 24, a.x + 400)), y0: a.y - 30, y1: Math.max(a.y + 170, Math.min(g.y + 24, a.y + 290)) }; return st.look(st.fit(b, { l: 130, r: 70, t: 80, b: 130, max: 2.4 }), snap); } const b = { x0: a.x - 40, x1: Math.max(a.x + 170, Math.min(g.x + 20, a.x + 330)), y0: a.y - 45, y1: Math.max(a.y + 120, Math.min(g.y + 20, a.y + 260)) }; st.look(st.fit(b, { l: 14, r: 14, t: 56, b: 92, max: 2.2 }), snap); },
+  follow(snap) { if (!sim || sim.over) return; const a = sim.at(this.me), g = E.pos(this.trip.to); if (!phone()) { const b = { x0: a.x - 30, x1: Math.max(a.x + 210, Math.min(g.x + 24, a.x + 400)), y0: a.y - 30, y1: Math.max(a.y + 170, Math.min(g.y + 24, a.y + 290)) }; return st.look(st.fit(b, { l: 130, r: 70, t: 96, b: 130, max: 2.4 }), snap); } const b = { x0: a.x - 40, x1: Math.max(a.x + 170, Math.min(g.x + 20, a.x + 330)), y0: a.y - 45, y1: Math.max(a.y + 120, Math.min(g.y + 20, a.y + 260)) }; st.look(st.fit(b, { l: 14, r: 14, t: 92, b: 92, max: 2.2 }), snap); },
   toks() { const n = E.crossings(this.me.p, this.trip.to).E, tot = E.crossings(this.trip.from, this.trip.to).E, box = $("#toks"); box.hidden = false; if (box.dataset.n === n + lang) return; box.dataset.n = n + lang; box.innerHTML = `<span>${t.l3.tok(n)}</span>` + Array.from({ length: tot }, (_, i) => `<svg viewBox="0 0 22 18" class="${i < n ? "" : "off"}"><path d="M2 9h15M11 3l7 6-7 6" stroke="#ffcf1f" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`).join(""); },
   begin() { setBody(prog(3), h("h1", {}, t.l3.h), h("div", { class: "rows" }, row(this.me), row(this.nb)), h("p", { class: "dim" }, t.l3.tip)); setAct(); sim.start(); play(() => this.end()); if (sim.asking) { st.rate = 0; this.onAsk(sim.asking); } },
   onFrame() { this.toks(); this.follow(); },
   onAsk(k) {
-    const i = this.hist.length; k.st = FREE.name(k.a.p); if (i < this.ch.length) return this.onAnswer(this.ch[i], k, true);
+    const i = this.hist.length; k.st = FREE.name(k.a.p) + FREE.side(k.a.p); if (i < this.ch.length) return this.onAnswer(this.ch[i], k, true);
     this.follow(); const L = E.light(sim.w, k.a.p.a, k.a.p.s, k.other, sim.t), q = E.windows(sim.w, k.a.p.a, k.a.p.s), clr = q[k.other][2] - q[k.other][1] + 5, n = E.crossings(k.a.p, this.trip.to).E - (k.cross ? 0 : 0);
     // what a person can tell from the light at the right: figure on = at least the whole countdown and 5 s; counting = the number and 5 s
     const sec = L.st === "walk" ? t.l3.atleast(Math.ceil(clr)) : L.st === "flash" ? t.l3.about_(Math.ceil(L.left) + 5) : k.wait < 8 ? t.l3.soon : t.l3.long, side = L.st === "walk" ? t.l3.s_walk : L.st === "flash" ? t.l3.s_flash(Math.max(1, Math.ceil(L.left))) : t.l3.s_stop;
@@ -144,8 +152,8 @@ const L3 = {
     this.tries = (this.tries || 0) + 1; if (!this.replay && !this.shared) track("end_game", { step: "3", result: ok ? "saved" : "short", tries: this.tries }, [ok ? "saved" : "short", "try" + Math.min(this.tries, 5)]); this.replay = false; /* not when a language switch or a shared link replays a run */ setAct(ok ? btn(t.next, () => go("end"), "btn", "next") : btn(t.again, () => go("3", { seed: this.seed, auto: 1, keep: 1 }), "btn", "again")); if (!ok && this.tries >= 3) $("#act").append(btn(t.next, () => go("end"), "btn2", "next")); this.result = { a, b }; fitTrip(this.trip); history.replaceState(null, "", this.link()); if (this.shared) $("#body").append(btn(t.end.restart, () => go("1"), "link"));
   },
   link() { return "#3&seed=" + this.seed + "&c=" + this.ch.map(x => x ? "r" : "w").join(""); },
-  rewind(i) { const ch = this.ch.slice(0, i); stopAll(); this.ch = ch; this.build(); st.goal = { ...E.pos(this.trip.to), ...this.trip.goal }; $("#toks").hidden = false; sim.start(); this.hist = []; let g = 0; while (!sim.over && g++ < 999) { if (sim.asking) { const k = sim.asking; k.st = FREE.name(k.a.p); if (this.hist.length < ch.length) { this.hist.push({ turn: ch[this.hist.length], st: k.st, wait: k.wait, cross: k.cross }); sim.choose(this.hist[this.hist.length - 1].turn); continue; } break; } sim.advance(5); } this.ch = ch; setBody(prog(3), h("h1", {}, t.l3.h), h("div", { class: "rows" }, row(this.me), row(this.nb)), h("p", { class: "dim" }, t.l3.tip)); setAct(); tick(); this.toks(); this.follow(true); play(() => this.end()); if (sim.asking) this.onAsk(sim.asking); },
-  god() { stopAll(); const tr = this.trip, w = E.world(this.seed), B = E.best(w, tr.from, tr.to), seq = B.log.map(l => l.d); sim = new Sim(w); let i = 0; const G = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.c, name: t.gods, z: 2, thick: 5, lane: 2, policy: () => null }); G.policy = (w2, p) => B.log.find(l => E.same(l.p, p)).d; this.nb = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.nb, name: t.nb, policy: E.straightN, z: 1, lane: -3, spotX: -1, stand: -14 }); st.sim = sim; const body = [...$("#body").children]; const act = [...$("#act").children]; setBody(prog(3), h("h1", {}, t.gods), h("p", {}, t.l3.godP), h("div", { class: "rows" }, row(G), row(this.nb))); setAct(); sim.start(); cur = { ...L3G, back: () => { go("3r", { body, act }); } }; play(() => setAct(...act.filter(b => b.id === "next" || b.id === "again"))); fitTrip(tr); }
+  rewind(i, to) { const ch = this.ch.slice(0, i); stopAll(); this.ch = ch; this.build(); st.goal = { ...E.pos(this.trip.to), ...this.trip.goal }; $("#toks").hidden = false; sim.start(); this.hist = []; let g = 0; while (!sim.over && g++ < 999) { if (sim.asking) { const k = sim.asking; k.st = FREE.name(k.a.p) + FREE.side(k.a.p); if (this.hist.length < ch.length) { this.hist.push({ turn: ch[this.hist.length], st: k.st, wait: k.wait, cross: k.cross }); sim.choose(this.hist[this.hist.length - 1].turn); continue; } break; } if (to != null && sim.t >= to - 1e-6) break; sim.advance(to != null ? Math.min(5, to - sim.t) : 5); } this.ch = ch; setBody(prog(3), h("h1", {}, t.l3.h), h("div", { class: "rows" }, row(this.me), row(this.nb)), h("p", { class: "dim" }, t.l3.tip)); setAct(); tick(); this.toks(); this.follow(true); play(() => this.end()); if (sim.asking) this.onAsk(sim.asking); },
+  god() { stopAll(); const tr = this.trip, w = E.world(this.seed), B = E.best(w, tr.from, tr.to), seq = B.log.map(l => l.d); sim = new Sim(w); let i = 0; const G = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.c, name: t.gods, z: 2, thick: 5, lane: 1, policy: () => null }); G.policy = (w2, p) => B.log.find(l => E.same(l.p, p)).d; this.nb = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.nb, name: t.nb, policy: E.straightN, z: 1, lane: -1.8, spotX: 1, aside: 30 }); st.sim = sim; const body = [...$("#body").children]; const act = [...$("#act").children]; setBody(prog(3), h("h1", {}, t.gods), h("p", {}, t.l3.godP), h("div", { class: "rows" }, row(G), row(this.nb))); setAct(); sim.start(); cur = { ...L3G, back: () => { go("3r", { body, act }); } }; play(() => setAct(...act.filter(b => b.id === "next" || b.id === "again"))); fitTrip(tr); }
 };
 const L3G = { n: 3, rate: 70, lead: false, refit() { fitTrip(TRIPS[3], true); } };
 
@@ -172,6 +180,7 @@ const FREE = {
   tap(q) { if (playing || (sim && sim.asking)) return; let b = null, bd = 1e9; for (let a = 0; a < E.AVE.length; a++) for (let s = 0; s < E.ST.length; s++) for (const e of [0, 1]) for (const n of [0, 1]) { const p = { a, s, e, n }, c = E.pos(p), d = (c.x - q.x) ** 2 + (c.y - q.y) ** 2; if (d < bd) { bd = d; b = p; } } if (!this.from || this.to) { this.from = b; this.to = null; } else if (!E.same(b, this.from)) this.to = b; this.clamp(); st.sim = sim = null; st.goal = null; this.mark(); this.panel(); this.url(); },
   clamp() { const f = this.from, g = this.to; for (const p of [f, g]) if (p && p.s === 14 && (p.a === 0 || f && g && (f.a === 0 || g.a === 0))) { p.s = 13; p.n = 1; } if (f && g && E.same(f, g)) this.to = null; },   // no 60th Street through Central Park
   url() { history.replaceState(null, "", "#free" + (this.from ? "&from=" + S(this.from) : "") + (this.to ? "&to=" + S(this.to) : "")); },
+  side(p) { return lang === "zh" ? ` ${p.e ? "东" : "西"}${p.n ? "北" : "南"}角` : `, ${p.n ? "N" : "S"}${p.e ? "E" : "W"} corner`; },   // the corner: two questions at one crossing (cross the avenue, then turn) read as the same place without it
   name(p) { return lang === "zh" ? `${{ 6: "第六大道", 5: "第五大道", Mad: "麦迪逊大道", Park: "公园大道", Lex: "列克星敦大道", 3: "第三大道", 2: "第二大道" }[E.AVE[p.a].id]} ${E.ST[p.s].n} 街` : `${{ 6: "6 Av", 5: "5 Av", Mad: "Madison", Park: "Park", Lex: "Lexington", 3: "3 Av", 2: "2 Av" }[E.AVE[p.a].id]} & ${E.ST[p.s].n} St`; },
   mark() { st.extra = (c, s) => { if (s.sim) return; const pin = (p, col, txt) => { const q = E.pos(p), x = s.X(q.x), y = s.Y(q.y); c.beginPath(); c.arc(x, y, 9, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = "#101214"; c.stroke(); c.font = `700 14px Sofia, "PingFang SC", sans-serif`; const w = c.measureText(txt).width + 14; c.fillStyle = "rgba(12,14,16,.92)"; c.beginPath(); c.roundRect(x - w / 2, y - 40, w, 24, 3); c.fill(); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, x, y - 27); }; if (this.from) pin(this.from, PAINT.you, t.free.from); if (this.to) pin(this.to, "#fff", t.free.to); }; st.dirty = true; },
   panel(extra) {
@@ -183,7 +192,7 @@ const FREE = {
     } else { kids.push(h("p", {}, t.free.p), h("p", { class: "big" }, this.from ? t.free.tapTo : t.free.tapFrom), h("p", { class: "dim" }, t.free.presets)); kids.push(h("div", { class: "chips" }, PLACES.map(([a, b, n]) => h("button", { class: "chip", on: () => { this.from = P(a); this.to = P(b); st.sim = sim = null; this.mark(); this.panel(); this.url(); } }, n[lang]))), h("p", { class: "dim" }, t.free.only)); setAct(); }
     kids.push(this.from ? btn(t.free.reset, () => go("free"), "link") : null, btn(t.free.back, () => go("end"), "link", "back")); setBody(...kids);
   },
-  run(mine) { track("run_free", { who: mine ? "me" : "watch" }, [mine ? "me" : "watch"]); /* never the corners */ hideAsk(); sim = new Sim(E.world(this.seed = 1 + Math.floor(Math.random() * 9999))); const o = { from: this.from, to: this.to, main: this.main }; this.me = sim.add({ ...o, color: PAINT.you, name: mine ? t.you : t.l1.tenB, z: 2, thick: 5, lane: 2, policy: mine ? null : E.saver(0, this.main) }); this.nb = sim.add({ ...o, color: PAINT.nb, name: t.nb, policy: this.main === "N" ? E.straightN : E.straightE, z: 1, lane: -3, spotX: -1, stand: -14 }); st.sim = sim; st.spot = 1.8; st.goal = { ...E.pos(this.to), label: t.free.to }; this.trip = { from: this.from, to: this.to, max: 2 }; fitTrip(this.trip); focusOn(this.trip); const rows = h("div", { class: "rows" }, row(this.me), row(this.nb)); rows.style.order = 9; $("#body").append(rows); rows.scrollIntoView({ block: "nearest" }); setAct(); sim.start(); play(() => { this.panel(h("div", { class: "rows" }, this.me.row, this.nb.row)); }); this.lead = mine; if (sim.asking) this.onAsk(sim.asking); },
+  run(mine) { track("run_free", { who: mine ? "me" : "watch" }, [mine ? "me" : "watch"]); /* never the corners */ hideAsk(); sim = new Sim(E.world(this.seed = 1 + Math.floor(Math.random() * 9999))); const o = { from: this.from, to: this.to, main: this.main }; this.me = sim.add({ ...o, color: PAINT.you, name: mine ? t.you : t.l1.tenB, z: 2, thick: 5, lane: 1, policy: mine ? null : E.saver(0, this.main) }); this.nb = sim.add({ ...o, color: PAINT.nb, name: t.nb, policy: this.main === "N" ? E.straightN : E.straightE, z: 1, lane: -1.8, spotX: 1, aside: 30 }); st.sim = sim; st.spot = 1.8; st.goal = { ...E.pos(this.to), label: t.free.to }; this.trip = { from: this.from, to: this.to, max: 2 }; fitTrip(this.trip); focusOn(this.trip); const rows = h("div", { class: "rows" }, row(this.me), row(this.nb)); rows.style.order = 9; $("#body").append(rows); rows.scrollIntoView({ block: "nearest" }); setAct(); sim.start(); play(() => { this.panel(h("div", { class: "rows" }, this.me.row, this.nb.row)); }); this.lead = mine; if (sim.asking) this.onAsk(sim.asking); },
   watch() { this.panel(); this.run(false); }, mine() { this.panel(); this.run(true); },
   onAsk(k) { const L = E.light(sim.w, k.a.p.a, k.a.p.s, k.other, sim.t), s = L.st === "walk" ? t.l3.s_walk : L.st === "flash" ? t.l3.s_flash(Math.max(1, Math.ceil(L.left))) : t.l3.s_stop, zh = lang === "zh", av = k.other === "E"; question(k, { wait: t.l3.wait, go: (zh ? (k.cross ? "拐弯，先过这条" : "拐弯，不用过灯") : (k.cross ? "Turn: cross here" : "Turn: no light")) + `<small>${zh ? (av ? "过大道的灯：" : "过街的灯：") : (av ? "Avenue light: " : "Street light: ")}${s}</small>` }); },
   onAnswer(turn) { sim.choose(turn); if (sim.asking) this.onAsk(sim.asking); }
@@ -192,7 +201,7 @@ const FREE = {
 // ---------- which avenue, and does hurrying help
 const AV = {
   n: 6, rate: 80, v: 1,
-  enter(snap) { this.trip = { from: node("5", 48), to: node("Mad", 56, 1), max: 2 }; this.trip.names = lettering(["5", "Mad"], [48, 50, 52, 54, 56], { ...this.trip, lx: 256 }); this.seed = 11; this.build(); show(this.trip, snap); st.goal = null; this.wins = [0, 0]; this.panel(); },
+  enter(snap) { st.showCars = true; this.trip = { from: node("5", 48), to: node("Mad", 56, 1), max: 2 }; this.trip.names = lettering(["5", "Mad"], [48, 50, 52, 54, 56], { ...this.trip, lx: 256 }); this.seed = 11; this.build(); show(this.trip, snap); st.goal = null; this.wins = [0, 0]; this.panel(); },
   refit() { fitTrip(this.trip, true); },
   build() { const w = E.world(this.seed, { v: this.v }); sim = new Sim(w); const mk = (id, e, c, name) => sim.add({ from: node(id, 48, e), to: node(id, 56, e), main: "N", policy: () => "N", color: c, name, thick: 5 }); this.a = mk("5", 1, PAINT.you, t.ave.a); this.b = mk("Mad", 0, PAINT.c, t.ave.b); st.sim = sim; st.spot = 1.9; },
   panel(res) {
@@ -204,12 +213,12 @@ const AV = {
 
 // ---------- routing
 const PAGES = { 1: L1, 2: L2, 3: L3, end: END, free: FREE, ave: AV };
-function go(id, o = {}, snap) { once("open_step", { step: id }, [id], id); if (id === "end") reached("end"); stopAll(); cur = PAGES[id]; st.idle = null; cur.enter(snap, o); if (id === "free") FREE.url(); else history.replaceState(null, "", "#" + id); $("#body").scrollTop = 0; st.dirty = true; }
+function go(id, o = {}, snap) { once("open_step", { step: id }, [id], id); if (id === "end") reached("end"); stopAll(); cur = PAGES[id]; st.idle = null; cur.enter(snap, o); key(); if (id === "free") FREE.url(); else history.replaceState(null, "", "#" + id); $("#body").scrollTop = 0; st.dirty = true; }
 function openAbout() { track("open_about", { step: pageId() }, [pageId()]); const d = $("#about"); d.innerHTML = about(lang, t); d.querySelector(".x").onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; d.showModal(); }
 function setLang() { t = DICT[lang]; document.documentElement.lang = lang; document.title = t.title; $("#home").textContent = t.home; $("#lang").textContent = t.lang; { const th = lang === "zh" ? "浅色 / 深色" : "Light / dark"; $("#theme").setAttribute("aria-label", th); $("#theme").title = th; } $("#cv").setAttribute("aria-label", t.aria); $("#skip").textContent = t.skip; }
 function setTheme() { document.documentElement.dataset.theme = theme; st.theme = theme; st.detail = null; st.dirty = true; document.querySelector("meta[name=theme-color]").content = theme === "dark" ? "#0e1011" : "#e3e6e4"; { const th = lang === "zh" ? "浅色 / 深色" : "Light / dark"; $("#theme").setAttribute("aria-label", th); $("#theme").title = th; } }
-$("#lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; track("switch_lang", { to: lang }, [lang]); store.set("lang", lang); setLang(); const id = Object.keys(PAGES).find(k => PAGES[k] === cur) || "3"; const keep = id === "3" ? { seed: L3.seed, choices: L3.hist ? L3.hist.map(x => x.turn) : [] } : id === "free" ? { from: FREE.from && S(FREE.from), to: FREE.to && S(FREE.to) } : {}; if (id === "3") keep.auto = !!(L3.hist && L3.hist.length); go(id, keep); if (id === "3" && keep.auto) { L3.rewind2(keep.choices); } };
-L3.rewind2 = function (ch) { this.ch = ch; this.rewind(ch.length); };
+$("#lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; track("switch_lang", { to: lang }, [lang]); store.set("lang", lang); setLang(); const id = Object.keys(PAGES).find(k => PAGES[k] === cur) || "3"; const keep = id === "3" ? { seed: L3.seed, choices: L3.hist ? L3.hist.map(x => x.turn) : [] } : id === "free" ? { from: FREE.from && S(FREE.from), to: FREE.to && S(FREE.to) } : {}; if (id === "3") keep.auto = !!(L3.hist && L3.hist.length); const at = id === "3" && sim && !sim.over ? sim.t : null; go(id, keep); if (id === "3" && keep.auto) { L3.rewind2(keep.choices, at); } };   // the walker stays where it was (2026-12-31: it used to jump ahead to the next red)
+L3.rewind2 = function (ch, to) { this.ch = ch; this.rewind(ch.length, to); };
 $("#theme").onclick = () => { theme = theme === "dark" ? "light" : "dark"; store.set("theme", theme); setTheme(); };
 $("#skip").onclick = () => { fast = fast > 1 ? 40 : 8; };
 $("#cv").addEventListener("pointerup", e => { first(pageId()); const r = $("#cv").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = st.hot; if (st.ask && b) { if (Math.abs(x - b.x) < b.rx && Math.abs(y - b.y) < b.ry) cur.answer && cur.answer(true); return; } if (st.onpick) st.onpick(st.inv(x, y)); });
@@ -221,6 +230,6 @@ setLang(); setTheme(); st.size(); start("walk", { lang });
 const H = decodeURIComponent(location.hash.slice(1)), [pid, ...rest] = H.split("&"), po = Object.fromEntries(rest.map(x => x.split("=")));
 if (pid === "3" && /^[rw]*$/.test(po.c || "x") && +po.seed > 0) { go("3", { seed: Math.floor(+po.seed), auto: 1 }, true); L3.shared = true; L3.rewind2([...po.c].map(x => x === "r")); } else go(PAGES[pid] ? pid : "1", pid === "3" ? {} : po, true); requestAnimationFrame(loop);
 window.__walk = { E, get sim() { return sim; }, get cur() { return cur; }, st, go, L3, TRIPS, get playing() { return playing; }, t: () => t };
-loadCity("city.bin?v=e556c585").then(() => { st.detail = null; st.dirty = true; window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
+loadCity("city.bin?v=db234601").then(() => { st.detail = null; st.dirty = true; window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
 st.loadMap("map.webp").then(() => { window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
 document.fonts && document.fonts.ready.then(() => { st.dirty = true; cur && cur.place && cur.place(); });

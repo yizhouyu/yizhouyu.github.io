@@ -1,9 +1,25 @@
-// Everything that is drawn on the street: lights, road paint, walkers, the time they stood.
-import * as E from "./engine.js?v=e556c585";
-import { drawCity, THEMES, tint, hasCity, PARK } from "./city.js?v=e556c585";
+// Everything that is drawn on the street: lights, road paint, walkers, the time they waited.
+// One rule for the crosswalks (2026-12-31, the owner could not tell what the blinking and the solid or broken bars meant):
+//   white stripes  = the walking figure is on: you may start crossing now
+//   no stripes     = hand or countdown: do not start (the walker of this model never starts on either)
+// (A first try drew red crossings as two thin lines; a reader who had never seen the page could not tell them from
+// three stripes on a phone, and four of them made an unexplained box. So a red crossing is simply not painted.)
+// Nothing blinks. Cars are drawn only on the "which avenue" page, where the text talks about them (st.showCars).
+// Walkers are drawn where they are: a walker's small side offset (lane, metres, at most 1.8 m) is fixed for the whole walk,
+// so a figure never jumps and never stands in the road (every corner is 2.2 m back from the curb, engine.js CURB).
+import * as E from "./engine.js?v=db234601";
+import { drawCity, THEMES, tint, hasCity, PARK } from "./city.js?v=db234601";
+const CARS = ["#d0625a", "#5f8fd0", "#cf7fb0", "#8a7fc4"];   // car bodies: red, blue, pink, violet (no white, grey, yellow-you, green, orange)
 const PAINT = { you: "#ffcf1f", nb: "#c9ced1", a: "#ffffff", b: "#8fd0f0", c: "#b9e08a", wait: "#ff6a1a" };
 export { PAINT };
 const FT = E.FT, MAP = { x0: -420, x1: 1330, y0: 230, y1: 1880 };
+const lane = a => Math.max(-1.8, Math.min(1.8, a.lane || 0));   // metres, the same all walk (see the top)
+// where a walker is drawn, in metres: the only place that decides it (tests/continuity.mjs checks it frame by frame)
+// After arriving, a walker with `aside` (px on screen) walks that far along the sidewalk into the block, at walking pace, so two
+// walkers who arrive together are both seen (it used to be a jump of 26 px at the moment of arrival). k = the camera's zoom when
+// it arrives; the distance is then kept in metres, so a zoom afterwards moves the camera, not the walker.
+export const ASIDE = 60;   // metres at most (sim.js waits that long before the walk is over)
+export const where = (sim, a, k = 2) => { const p = sim.at(a), o = lane(a); let x = p.x + o; if (a.mode === "done" && a.aside) { a.asideM ??= Math.min(a.aside / k, ASIDE); x += (a.p.e ? 1 : -1) * Math.min(a.asideM, Math.max(0, sim.t - a.done) * sim.w.v); } return { x, y: p.y - o }; };
 export const AVN = { 6: "6 AVE", 5: "5 AVE", Mad: "MADISON AVE", Park: "PARK AVE", Lex: "LEXINGTON AVE", 3: "3 AVE", 2: "2 AVE" };
 export class Stage {
   constructor(cv) { this.cv = cv; this.ctx = cv.getContext("2d"); this.cam = { x: 600, y: 1000, k: 1 }; this.tgt = null; this.sim = null; this.theme = "light"; this.map = {}; this.goal = null; this.dirty = true; this.img = null; this.detail = null; this.tags = []; this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches; }
@@ -40,7 +56,7 @@ export class Stage {
     if (m) { ctx.drawImage(m, this.X(MAP.x0), this.Y(MAP.y1), (MAP.x1 - MAP.x0) * k, (MAP.y1 - MAP.y0) * k); }
     const D = this.detail; if (D && D.theme === this.theme) { const z = k / D.k, w = W * z, h = H * z; ctx.drawImage(D.c, this.X(D.x) - w / 2, this.Y(D.y) - h / 2, w, h); }
     else if (!m) { ctx.fillStyle = T.asphalt; ctx.fillRect(0, 0, W, H); }
-    this.mall(ctx); this.cars(ctx); this.veil(ctx); this.zebra(ctx); this.letters(ctx);
+    this.mall(ctx); if (this.showCars) this.cars(ctx); this.veil(ctx); if (!this.noZebra) this.zebra(ctx); this.letters(ctx);
     if (this.sim) { for (const a of this.sim.actors) this.trail(ctx, a); if (this.goal) this.flag(ctx); for (const a of this.sim.actors) this.spots(ctx, a); if (this.ask) this.hand(ctx); const L = [...this.sim.actors].sort((a, b) => (a.z || 0) - (b.z || 0)); for (const a of L) this.person(ctx, a); }
     if (this.extra) this.extra(ctx, this);
   }
@@ -50,36 +66,42 @@ export class Stage {
   }
   mall(ctx) { ctx.fillStyle = this.theme === "dark" ? "rgba(40,58,42,.55)" : "rgba(120,148,98,.36)"; ctx.fillRect(this.X(PARK.x0), this.Y(PARK.y1), (PARK.x1 - PARK.x0) * this.cam.k, (PARK.y1 - PARK.y0) * this.cam.k); const a = E.AVE[3], k = this.cam.k, w = 6.4; ctx.fillStyle = this.theme === "dark" ? "#26302a" : "#8f9d88"; for (let s = 0; s + 1 < E.ST.length; s++) { const y0 = E.ST[s].y + E.ST[s].w * FT / 2 + 4, y1 = E.ST[s + 1].y - E.ST[s + 1].w * FT / 2 - 4; ctx.fillRect(this.X(a.x - w / 2), this.Y(y1), w * k, (y1 - y0) * k); } }
   zebra(ctx) {
-    const w = this.sim ? this.sim.w : this.idle; if (!w) return; const t = this.sim ? this.sim.t : 0, k = this.cam.k, blink = Math.floor(performance.now() / 400) % 2;
-    const off = this.theme === "dark" ? "rgba(255,255,255,.17)" : "rgba(255,255,255,.22)";
+    if (!this.sim || this.sim.over) return;   // stripes tell what you may do now: only while a walk is on (not on a finished walk or an empty map)
+    const w = this.sim.w, t = this.sim.t, k = this.cam.k, dark = this.theme === "dark";
+    const on = dark ? "rgba(255,255,255,.92)" : "#fff";
     this.each((a, s) => {
       if (a === 0 && s === 14) return; const F = this.focus; if (F && (E.AVE[a].x < F.x0 || E.AVE[a].x > F.x1 || E.ST[s].y < F.y0 || E.ST[s].y > F.y1)) return;
       const A = E.AVE[a], S = E.ST[s], hx = A.w * FT / 2, hy = S.w * FT / 2, cw = 4.2, gap = 1.1;
       for (const d of ["N", "E"]) {
-        const L = E.light(w, a, s, d, t); ctx.fillStyle = L.st === "walk" ? "#fff" : L.st === "flash" ? (blink || this.calm ? "rgba(255,255,255,.55)" : off) : off;
-        const len = d === "N" ? 2 * hy : 2 * hx, n = Math.max(3, Math.round(len / (k > 2 ? 1.25 : k > .9 ? 2.1 : 3.2))), st = len / n;
-        for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
-          const u = -len / 2 + (i + .22) * st, th = st * .56;
-          if (d === "N") { if (A.id === "Park" && 0) continue; ctx.fillRect(this.X(A.x + side * (hx + gap + cw / 2) - cw / 2 - (side > 0 ? 0 : 0)), this.Y(S.y + u + th), cw * k, th * k); }
-          else ctx.fillRect(this.X(A.x + u), this.Y(S.y + side * (hy + gap + cw / 2) + cw / 2), th * k, cw * k);
+        const walk = E.light(w, a, s, d, t).st === "walk", len = d === "N" ? 2 * hy : 2 * hx;
+        for (const side of [-1, 1]) {
+          // the crosswalk's box on screen (at least 5 px wide, so it is seen when zoomed out)
+          const cx = d === "N" ? A.x + side * (hx + gap + cw / 2) : A.x, cy = d === "N" ? S.y : S.y + side * (hy + gap + cw / 2);
+          const X0 = this.X(cx), Y0 = this.Y(cy), L = len * k, Wd = Math.max(5, cw * k), vert = d === "N";   // N: the bars run up the screen
+          const bx = vert ? X0 - Wd / 2 : X0 - L / 2, by = vert ? Y0 - L / 2 : Y0 - Wd / 2, bw = vert ? Wd : L, bh = vert ? L : Wd;
+          if (!walk) continue;
+          ctx.fillStyle = on; const n = Math.max(3, Math.round(L / Math.max(3, 1.25 * k))), st = L / n, th = st * .56;
+          for (let i = 0; i < n; i++) { const u = (i + .22) * st; if (vert) ctx.fillRect(bx, by + u, bw, th); else ctx.fillRect(bx + u, by, th, bh); }
         }
       }
     });
   }
   cars(ctx) {
-    const w = this.sim ? this.sim.w : this.idle; if (!w || this.cam.k < .5) return; const t = this.sim ? this.sim.t : 0, k = this.cam.k, V = E.SIG.waveMph * 5280 / 3600 * FT, y0 = Math.max(MAP.y0, this.inv(0, this.H).y - 20), y1 = Math.min(MAP.y1, this.inv(0, 0).y + 20), C = w.C;
-    const blur = Math.min(26, Math.abs(this.rate || 0) * V / 60 * .7);
+    const w = this.sim ? this.sim.w : this.idle; if (!w || this.cam.k < .3) return; const t = this.sim ? this.sim.t : 0, k = this.cam.k, V = E.SIG.waveMph * 5280 / 3600 * FT, y0 = Math.max(MAP.y0, this.inv(0, this.H).y - 20), y1 = Math.min(MAP.y1, this.inv(0, 0).y + 20), C = w.C;
+    const blur = Math.min(2.5, Math.abs(this.rate || 0) * V / 60 * .7);   // a little stretch at speed, never a long dash (long ones read as lane paint)
     for (let a = 0; a < E.AVE.length; a++) {
       const A = E.AVE[a]; if (!A.d) continue; if (this.X(A.x) < -60 || this.X(A.x) > this.W + 60) continue;
       const base = w.base[a], yr = E.ST[0].y;
-      for (let j = 0; j < 15; j++) {
+      for (let j = 0; j < 20; j++) {   // one platoon per round (about 40 s of cars), as the green wave
         const ph = 1.5 + j * 2.05 + ((j * 37) % 10) / 14; const lane = ((j * 7 + a * 3) % 4) - 1.5; // phase of this car, constant
         // y with (t - base - d*(y-yr)/V) = ph + n*C
         const n0 = Math.floor((t - base - ph - A.d * (y0 - yr) / V) / C), n1 = Math.floor((t - base - ph - A.d * (y1 - yr) / V) / C);
         for (let n = Math.min(n0, n1) - 1; n <= Math.max(n0, n1) + 1; n++) {
           const y = yr + A.d * V * (t - base - ph - n * C); if (y < y0 || y > y1 || this.focus && (y < this.focus.y0 || y > this.focus.y1 || A.x < this.focus.x0 || A.x > this.focus.x1)) continue;
-          const x = A.x + lane * A.w * FT / 4.6, l = 4.6 + blur; ctx.fillStyle = ["#8d9498", "#6f777c", "#a9afb2", "#5d656a"][(j * 5 + n) & 3]; ctx.globalAlpha = blur > 2 ? .5 : .9;
-          ctx.beginPath(); ctx.roundRect(this.X(x - 1), this.Y(y + l / 2), Math.max(1.6, 2 * k), Math.max(3, l * k), Math.min(3, .6 * k)); ctx.fill();
+          // a car, not a lane mark: coloured body (never white, the colour of the stripes), dark windscreen at its front
+          const x = A.x + lane * A.w * FT / 4.6, l = 4.6 + blur, cw = Math.max(4.5, 2 * k), cl = Math.max(9, l * k), X0 = this.X(x) - cw / 2, Y0 = this.Y(y + l / 2);
+          ctx.globalAlpha = 1; ctx.fillStyle = CARS[(j * 5 + n) & 3]; ctx.beginPath(); ctx.roundRect(X0, Y0, cw, cl, Math.min(2.2, cw / 2)); ctx.fill();
+          ctx.fillStyle = "#15191c"; ctx.fillRect(X0 + cw * .18, A.d > 0 ? Y0 + cl * .14 : Y0 + cl * .62, cw * .64, cl * .24);
         }
       }
       ctx.globalAlpha = 1;
@@ -95,15 +117,18 @@ export class Stage {
     ctx.restore();
   }
   trail(ctx, a) {
-    if (a.hide) return; const P = [...a.path]; if (a.mode === "move") P.push(this.sim.at(a)); if (P.length < 2) return; const o = (a.lane || 0);
-    ctx.lineJoin = ctx.lineCap = "round"; const line = () => { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(this.X(p.x) + o, this.Y(p.y) + o) : ctx.moveTo(this.X(p.x) + o, this.Y(p.y) + o)); };
+    if (a.hide) return; const P = [...a.path]; if (a.mode === "move") P.push(this.sim.at(a)); if (P.length < 2) return; const o = lane(a);
+    ctx.lineJoin = ctx.lineCap = "round"; const line = () => { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(this.X(p.x + o), this.Y(p.y - o)) : ctx.moveTo(this.X(p.x + o), this.Y(p.y - o))); };
     const lw = a.thick || 4; line(); ctx.strokeStyle = "rgba(10,12,14,.55)"; ctx.lineWidth = lw + 3; ctx.stroke(); line(); ctx.strokeStyle = a.color; ctx.lineWidth = lw; if (a.dash) ctx.setLineDash(a.dash); ctx.stroke(); ctx.setLineDash([]);
   }
   spots(ctx, a) {
-    if (a.hide) return; const c = this.spot || 2.1, o = a.lane || 0;
-    for (const q of a.stops) {
-      const s = Math.max(0, Math.min(this.sim.t, q.t1) - q.t0); if (s < .4) continue; const r = Math.max(2.5, c * Math.sqrt(s)), x = this.X(q.x) + o + (a.spotX || 0) * (r + 7), y = this.Y(q.y) + o;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = PAINT.wait; ctx.globalAlpha = .93; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = 1.5; ctx.strokeStyle = a.color; ctx.stroke();
+    if (a.hide) return; const c = this.spot || 2.1, o = lane(a);
+    const R = q => Math.max(0, Math.min(this.sim.t, q.t1) - q.t0), rad = s => Math.max(2.5, c * Math.sqrt(s));
+    for (const q of a.stops) {   // on the walker's own corner; a second walker's circle moves aside (into the block, or along the avenue when that side is off the screen) only where it would cover another walker's circle
+      const s = R(q); if (s < .4) continue; const r = rad(s); let x = this.X(q.x + o), y = this.Y(q.y - o), r2 = 0;
+      if (a.spotX) for (const b of this.sim.actors) if (b !== a && !b.hide && !b.spotX) for (const p of b.stops) { const sp = R(p); if (sp < .4) continue; const rp = rad(sp), ob = lane(b); if (Math.hypot(this.X(p.x + ob) - x, this.Y(p.y - ob) - y) < r + rp + 1) r2 = Math.max(r2, rp); }
+      if (r2) { const m = r + r2 + 3, xx = x + (q.e ? 1 : -1) * m; if (xx - r > 2 && xx + r < this.W - 2) x = xx; else y -= (q.n ? 1 : -1) * m; }
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = PAINT.wait; ctx.globalAlpha = .93; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = r > 5 ? 3 : 2; ctx.strokeStyle = a.color; ctx.stroke();
       if (!this.plain && r > 8.5 && s >= 1) { ctx.fillStyle = "#1a0d05"; ctx.font = `700 ${Math.min(17, Math.max(11, r * .95))}px Sofia, "Arial Narrow", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(Math.round(s), x, y + .5); }
     }
   }
@@ -118,13 +143,13 @@ export class Stage {
     go(v => v * s + 4.5, "rgba(12,14,16,.9)"); go(v => v * s, color);
   }
   person(ctx, a) {
-    if (a.hide) return; const p = this.sim.at(a), s = Math.max(this.W > 600 ? 38 : 32, Math.min(46, 9 * this.cam.k)), x = this.X(p.x) + (a.lane || 0) + (a.mode === "move" ? 0 : a.mode === "done" ? (a.doneAt ?? a.stand ?? 0) : (a.stand || 0)), y = this.Y(p.y) + (a.lane || 0) + 4;
+    if (a.hide) return; const p = where(this.sim, a, this.cam.k), s = Math.max(this.W > 600 ? 38 : 32, Math.min(46, 9 * this.cam.k)), x = this.X(p.x), y = this.Y(p.y) + 4;
     const mv = a.mode === "move"; a.face = mv && Math.abs(a.B.x - a.A.x) > .5 ? Math.sign(a.B.x - a.A.x) : a.face || 1; const ph = mv ? performance.now() / 1000 * 11 : 0;
     this.man(ctx, x, y + s * .02, s, a.color, mv ? ph : .5, a.face, a.mode === "done" && a.cheer ? performance.now() / 1000 : 0);
-    if (a.badge && a.mode !== "done") { ctx.font = `700 13px Sofia, "PingFang SC", "Noto Sans SC", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const w = Math.max(18, ctx.measureText(a.badge).width + 10), by = y + 15; ctx.fillStyle = "rgba(12,14,16,.92)"; ctx.beginPath(); ctx.roundRect(x - w / 2, by - 10, w, 20, 3); ctx.fill(); ctx.fillStyle = a.color; ctx.fillText(a.badge, x, by + 1); }
+    if (a.badge && a.mode !== "done") { ctx.font = `700 13px Sofia, "PingFang SC", "Noto Sans SC", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const w = Math.max(18, ctx.measureText(a.badge).width + 10), by = a.badgeAt === "up" ? y - s - 14 : y + 15; ctx.fillStyle = "rgba(12,14,16,.92)"; ctx.beginPath(); ctx.roundRect(x - w / 2, by - 10, w, 20, 3); ctx.fill(); ctx.fillStyle = a.color; ctx.fillText(a.badge, x, by + 1); }
   }
   flag(ctx) {
-    const g = this.goal, x = this.X(g.x), y = this.Y(g.y), T = performance.now() / 1000, r = 13 + (this.calm ? 0 : 3 * Math.sin(T * 3)); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(12,14,16,.8)"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
+    const g = this.goal, x = this.X(g.x), y = this.Y(g.y), T = performance.now() / 1000, r = 14; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(12,14,16,.8)"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
     if (g.friend) this.man(ctx, x + 2, y + 6, Math.max(this.W > 600 ? 38 : 32, Math.min(46, 9 * this.cam.k)), "#fff", 0, -1, this.calm ? .2 : T);
     if (g.label) { ctx.font = `600 14px Sofia, "PingFang SC", "Noto Sans SC", sans-serif`; ctx.textAlign = g.al || "center"; ctx.textBaseline = "middle"; const w = ctx.measureText(g.label).width + 14, bx = g.al === "right" ? x - 22 - w : g.al === "left" ? x + 22 : x - w / 2, by = g.al === "center" || !g.al ? y - (g.friend ? 64 : 34) : y; ctx.fillStyle = "rgba(12,14,16,.92)"; ctx.beginPath(); ctx.roundRect(bx, by - 12, w, 24, 3); ctx.fill(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(g.label, bx + 7, by + 1); }
   }

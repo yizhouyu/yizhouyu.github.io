@@ -1,5 +1,5 @@
 // A walk in simulated time. Actors follow a habit, or ask the visitor what to do when the light ahead is red and the other way is open.
-import * as E from "./engine.js?v=e556c585";
+import * as E from "./engine.js?v=db234601";
 export class Sim {
   constructor(w) { this.w = w; this.t = 0; this.actors = []; this.asking = null; this.onAsk = this.onDone = null; }
   add(o) { const a = { ...o, p: o.from, mode: "node", since: 0, wait: 0, stops: [], path: [E.pos(o.from)], done: 0, log: [], asks: [] }; E.aim(this.w, o.from, o.to); this.actors.push(a); return a; }
@@ -10,7 +10,7 @@ export class Sim {
     a.next = { d, m, go: this.t + q, end: this.t + q + m.len / this.w.v };
     if (q > 0) { this.stand(a, a.next.go); a.after = null; } else this.walk(a);
   }
-  stand(a, until) { a.mode = "wait"; a.since = this.t; a.until = until; const P = E.pos(a.p), L = a.stops[a.stops.length - 1]; if (L && Math.abs(L.t1 - this.t) < .01 && L.x === P.x && L.y === P.y) L.t1 = until, a.cur = L; else { a.cur = { x: P.x, y: P.y, t0: this.t, t1: until }; a.stops.push(a.cur); } }
+  stand(a, until) { a.mode = "wait"; a.since = this.t; a.until = until; const P = E.pos(a.p), L = a.stops[a.stops.length - 1]; if (L && Math.abs(L.t1 - this.t) < .01 && L.x === P.x && L.y === P.y) L.t1 = until, a.cur = L; else { a.cur = { x: P.x, y: P.y, e: a.p.e, n: a.p.n, t0: this.t, t1: until }; a.stops.push(a.cur); } }
   walk(a) { a.mode = "move"; a.since = this.t; a.until = a.next.end; a.A = E.pos(a.p); a.B = E.pos(a.next.m.to); }
   node(a) {
     if (E.same(a.p, a.to)) { a.mode = "done"; a.done = this.t; this.onDone && this.onDone(a); return; }
@@ -37,5 +37,6 @@ export class Sim {
   }
   waited(a) { let s = 0; for (const q of a.stops) s += Math.max(0, Math.min(this.t, q.t1) - q.t0); return s; }
   at(a) { if (a.mode !== "move") return E.pos(a.p); const f = Math.max(0, Math.min(1, (this.t - a.since) / (a.until - a.since))); return { x: a.A.x + (a.B.x - a.A.x) * f, y: a.A.y + (a.B.y - a.A.y) * f }; }
-  get over() { return this.actors.every(a => a.mode === "done"); }
+  // over = everybody is there, and whoever steps aside after arriving (stage.js where) has had the time to do it
+  get over() { if (!this.actors.every(a => a.mode === "done")) return false; const s = this.actors.some(a => a.aside) ? 60 / this.w.v : 0; return this.t >= Math.max(...this.actors.map(a => a.done)) + s - 1e-9; }
 }
