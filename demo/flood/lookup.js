@@ -1,7 +1,7 @@
 // The map of all five boroughs (a flat plaster relief drawn from the city's own layers) and the search box above it.
-import { loadPlaces, X0, Y0, S, C, N, N2, BORO, norm, sx } from './places.js?v=2bc277ff';
-import { gz } from './data.js?v=2bc277ff';
-const $ = s => document.querySelector(s);
+import { loadPlaces, X0, Y0, S, C, N, N2, BORO, norm, sx, nstreet } from './places.js?v=996a0e07';
+import { gz } from './data.js?v=996a0e07';
+const $ = s => document.querySelector(s), GB = { manhattan: 1, bronx: 2, brooklyn: 3, queens: 4, 'staten island': 5 };
 export class Lookup {
   constructor(cv) { this.cv = cv; this.on = false; this.v = { x: X0 + S / 2, y: Y0 + S / 2, w: S }; this.pick = null; }
   load() { return this.ready ||= loadPlaces('data/nyc/', f => gz(f)).then(P => { this.P = P; this.extra(); return this; }); }
@@ -32,8 +32,8 @@ export class Lookup {
   // what is at a tapped spot: the nearest street (and the corner nearest along it), the neighbourhood. All from files already here; nothing is sent.
   where(x, y) {
     const P = this.P, S = this.names, X = x - X0, Y = y - Y0, ns = P.s.length, best = [1e9, -1], hw = [1e9, -1];
-    const scan = (q, nm) => { for (let i = 0; i < q.n; i++) { const v = nm[i]; if ((v & 0x7fff) === 0x7fff) continue; const ax = q.x[i], ay = q.y[i], dx = q.dx[i], dy = q.dy[i]; if (Math.abs(ax - X) > 3200 || Math.abs(ay - Y) > 3200) continue; const L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((X - ax) * dx + (Y - ay) * dy) / L)) : 0, d = Math.hypot(ax + t * dx - X, ay + t * dy - Y), B = v & 0x8000 ? hw : best; if (d < B[0]) { B[0] = d; B[1] = v & 0x7fff; } } };
-    if (S) { if (S.net) scan(this.net, S.net); scan(S.X, S.X.nm); }
+    const scan = (q, nm, sk) => { for (let i = 0; i < q.n; i++) { const v = nm[i]; if ((v & 0x7fff) === 0x7fff || (sk && sk[i >> 3] >> (i & 7) & 1)) continue; const ax = q.x[i], ay = q.y[i], dx = q.dx[i], dy = q.dy[i]; if (Math.abs(ax - X) > 3200 || Math.abs(ay - Y) > 3200) continue; const L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((X - ax) * dx + (Y - ay) * dy) / L)) : 0, d = Math.hypot(ax + t * dx - X, ay + t * dy - Y), B = v & 0x8000 ? hw : best; if (d < B[0]) { B[0] = d; B[1] = v & 0x7fff; } } };
+    if (S) { if (S.net) scan(this.net, S.net, S.skip); scan(S.X, S.X.nm); }   // a chord that strays is skipped: its street is found by its real shape in X
     const pick = hw[0] + 25 < best[0] ? hw : best, id = pick[1]; let st = '', cross = '';
     if (id >= 0) { st = id < ns ? P.s[id].n : (S.extra[id - ns] || [0, ''])[1]; if (id < ns) { let cd = 400; for (const k of P.of.get(id) || []) { const d = Math.hypot(P.c.x[k] - X, P.c.y[k] - Y); if (d < cd) { cd = d; const o = P.c.a[k] === id ? P.c.b[k] : P.c.a[k]; cross = P.s[o].n; } } } }
     const d = id >= 0 ? pick[0] : 1e9;
@@ -66,7 +66,9 @@ export class Lookup {
     c.addEventListener('wheel', e => { e.preventDefault(); const a = this.un(e.clientX, e.clientY); this.v.w = Math.max(600, Math.min(S * 1.2, this.v.w * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003))); const b = this.un(e.clientX, e.clientY); this.v.x += a[0] - b[0]; this.v.y += a[1] - b[1]; this.draw(); }, { passive: false }); }
   two(P) { const [a, b] = [...P.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; return { x, y, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: this.un(x, y) }; }
   // full addresses: the city's own address search (only when asked; nothing is sent while typing)
-  async address(q) { const c = new AbortController(), t = setTimeout(() => c.abort(), 6000); try { const r = await fetch('https://geosearch.planninglabs.nyc/v2/search?size=5&text=' + encodeURIComponent(q), { signal: c.signal }); const j = await r.json(); return (j.features || []).map(f => { const [lo, la] = f.geometry.coordinates, [x, y] = utm(lo, la); return { id: 'g' + f.properties.id, type: 'g', label: f.properties.label, x, y, b: this.P.boro(x, y), score: 0 }; }).filter(p => p.b); } finally { clearTimeout(t); } }
+  // the borough at a spot, or of the nearest land within 60 m (addresses on a shore can sit just off the 20 m land grid, as on City Island)
+  onLand(x, y) { const b = this.P.boro(x, y); if (b) return b; for (const r of [20, 40, 60]) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, c = this.P.boro(x + r * Math.cos(a), y + r * Math.sin(a)); if (c) return c; } return 0; }
+  async address(q, { size = 5, rect } = {}) { const c = new AbortController(), t = setTimeout(() => c.abort(), 6000); try { const box = rect ? `&boundary.rect.min_lon=${rect[0]}&boundary.rect.min_lat=${rect[1]}&boundary.rect.max_lon=${rect[2]}&boundary.rect.max_lat=${rect[3]}` : ''; const r = await fetch('https://geosearch.planninglabs.nyc/v2/search?size=' + size + box + '&text=' + encodeURIComponent(q), { signal: c.signal }); const j = await r.json(); return (j.features || []).map(f => { const [lo, la] = f.geometry.coordinates, [x, y] = utm(lo, la), pr = f.properties, gb = GB[String(pr.borough || '').toLowerCase()]; return { id: 'g' + pr.id, type: 'g', label: pr.label, num: String(pr.housenumber || '').toUpperCase(), st: nstreet(pr.street || ''), x, y, b: this.onLand(x, y) && (gb || this.onLand(x, y)), score: 0 }; }).filter(p => p.b); } finally { clearTimeout(t); } }
 }
 // street names of the net.bin segments + extra pieces where a chord strays from the road (format: build/streetnames.py)
 export function stnames(buf, net, nstreets) {
@@ -76,7 +78,9 @@ export function stnames(buf, net, nstreets) {
   const mtf = (c, lit) => { const r = new Uint16Array(c.length), rec = []; let q = 0; for (let i = 0; i < c.length; i++) { let v; if (c[i] === 255) { v = lit[q++]; if (rec.length > 254) rec.length = 254; } else { v = rec[c[i]]; rec.splice(c[i], 1); } rec.unshift(v); r[i] = v; } return r; };
   if (!net || net.n !== n || nstreets !== ns) return null;   // a cached older net.bin or streets.json would not line up: then no street names (the tap still answers)
   const la = pl(a), lb = pl(b), X = { n: m, x: pl(m), y: pl(m), dx: pl(m, 1), dy: pl(m, 1), nm: mtf(cb, lb) };
-  return { net: mtf(ca, la), X, extra };
+  // since 2027-01-01: a bit per net.bin segment whose straight chord strays from its street (its real shape is in X); none in an older file
+  const sk = u.length >= o + Math.ceil(n / 8) ? u.subarray(o, o + Math.ceil(n / 8)) : null;
+  return { net: mtf(ca, la), X, extra, skip: sk };
 }
 // longitude/latitude -> UTM 18N (GRS80), metres; checked against pyproj in tests/places_truth.py
 export function utm(lon, lat) { const a = 6378137, f = 1 / 298.257222101, k0 = .9996, e2 = f * (2 - f), ep = e2 / (1 - e2), ph = lat * Math.PI / 180, lm = (lon + 75) * Math.PI / 180, s = Math.sin(ph), c = Math.cos(ph), t = Math.tan(ph), Nn = a / Math.sqrt(1 - e2 * s * s), T = t * t, Cc = ep * c * c, A = lm * c, M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * ph - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * ph) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * ph) - 35 * e2 ** 3 / 3072 * Math.sin(6 * ph)); return [k0 * Nn * (A + (1 - T + Cc) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * Cc - 58 * ep) * A ** 5 / 120) + 500000, k0 * (M + Nn * t * (A * A / 2 + (5 - T + 9 * Cc + 4 * Cc * Cc) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * Cc - 330 * ep) * A ** 6 / 720))]; }
