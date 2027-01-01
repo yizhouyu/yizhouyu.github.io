@@ -14,17 +14,19 @@ export default {
   ek: { ev: 'eVisa', ea: 'e-authorisation (ETA)' }, ekS: { ev: 'eVisa', ea: 'ETA' }, maybe: 'Possibly, unverified', later: 'Only after 3 years with the card',
   // one plain sentence for the words of the categories that are not everyday words; shown where they first appear (legend, place card, search pages). v: the word for visa (Spanish only)
   gloss: () => ({ voa: ['Visa on arrival:', 'the visa is issued at the airport or border when you arrive, often for a fee.'], ev: ['eVisa:', 'a visa you apply for and receive online, with no consulate visit; the border still checks it when you arrive.'], ea: ['e-authorisation (ETA, eTA, ESTA…):', 'an online permission, not a visa, to be got before the trip; mostly for travellers who need no visa.'] }),
-  better: x => `Easier with: ${x}`, qEasy: 'No consulate visit', qWalk: 'Just turn up', tagUnsure: 'unverified', tagSecondary: d => `${d}: secondary source`, tagCond: 'conditions',
+  better: x => `Easier with: ${x}`, qEasy: 'No consulate visit', qWalk: 'Just turn up', tagUnsure: 'unverified', tagSecondary: d => `${d}: secondhand source`, tagCond: 'conditions',
   tagLater: 'free after 3 years',
   concl: (c, stay, o) => o.uvBase ? `Two sources differ; counted the stricter way: ${lc(c)}. (Wikipedia says ${lc(o.maybe)}, ${o.x ? 'the older dataset says a visa is required' : 'the reason for the doubt is below'}.)`
       : o.maybe ? `By the ${o.P.a}-passport rule: ${lc(c)}. A waiver with ${o.dn || 'a green card'} (${lc(o.maybe)}) is claimed but unverified, so it is not counted here.`
-      : o.later ? `For now: ${lc(c)}. Visa-free only once the green card is 3 years old.`
-      : o.gc && o.doc === 'vs' ? `With the US visa: ${lc(c)}${stay ? ', stay ' + stay : ''}. What the visa must satisfy is listed below.${o.secondary ? ' Secondary sources only.' : ''}`
-      : o.gc ? `With the green card: ${lc(c)}${stay ? ', stay ' + stay : ''}. Carry the physical card.${o.secondary ? ' Secondary sources only.' : ''}`
-      : `${c}${stay ? ', stay ' + stay : ''}${o.lim ? ' (' + o.lim + ')' : ''}.`,
+      : o.later ? `Visa-free only once the green card is 3 years old.`
+      : o.gc && o.doc === 'vs' ? `This is thanks to the US visa. What the visa must satisfy is listed below.${o.secondary ? ' Secondary sources only.' : ''}`
+      : o.gc ? `This is thanks to the green card. Carry the physical card.${o.secondary ? ' Secondary sources only.' : ''}`
+      : o.lim ? o.lim[0].toUpperCase() + o.lim.slice(1) + '.' : '', // the line above already gives the answer and the stay
   found: 'Search results (ignoring region and filters)', same: 'No difference', partOf: (a, n) => `${a} is part of ${n}`, outside: r => `in ${r}`,
   noneQ: q => `Nothing found for "${q}". Try the name of a country or region, or tap the map.`,
   cov: { region: 'Region', n: 'Places', official: 'Helps: official or consulate reply', secondary: 'Helps: secondary only', unsure: 'Sources disagree', none: 'Checked: no concession', free: 'Already visa-free', unchecked: 'Not checked separately', diff: 'Passport row differs from 2025 dataset', total: 'Total' },
+  docDiff: (gc, up, down) => { const l = a => a.length > 4 ? a.slice(0, 3).join(', ') + ` and ${a.length - 3} more` : a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    return `Compared with "${gc}": ` + [up.length ? `easier in ${up.length} ${up.length > 1 ? 'places' : 'place'} (${l(up)})` : '', down.length ? `harder in ${down.length}${up.length ? '' : down.length > 1 ? ' places' : ' place'} (${l(down)})` : ''].filter(Boolean).join('; ') + '.'; },
   sumOne: (n) => `<b>${n.easy}</b> places need no consulate visit first: ${n.free} visa-free, ${n.voa} on arrival, ${n.eta} eVisa or ETA.`,
   sumCmp: (a, b, g, l, m, lt) => `Easier with "${b}": <b>${g.total}</b> places (${g.free === g.total ? 'all visa-free' : g.free + ' of them visa-free'}). Easier with "${a}": <b>${l}</b>${lt ? `. ${lt} more only after 3 years with the card` : ''}${m ? `. ${m} unverified, not counted` : ''}.`,
   regions: { all: 'All', na: 'North & Central America', carib: 'Caribbean', sa: 'South America', eu: 'Europe', as: 'Asia', me: 'West Asia', af: 'Africa', oc: 'Oceania' },
@@ -41,7 +43,7 @@ export default {
       firsthand: 'Based on a consulate\'s written reply to the site owner; the official web page says otherwise.',
       secondary: 'No official text could be read, only secondary sources. Confirm with the consulate before you go.',
       unsure: 'Sources disagree or do not mention green cards. The map counts it as no concession and marks it with stripes.',
-      wiki: 'This row comes from Wikipedia\'s visa-requirements table (mostly citing IATA Timatic, the airlines\' database). Not an official source.'
+      wiki: 'This row comes from Wikipedia\'s visa-requirements table (mostly citing Timatic, the rule database airlines check at check-in). Not an official source.'
     },
   xNote: (a, b) => `Two sources disagree: Wikipedia says "${a}"; the Passport Index dataset (frozen January 2025) says "${b}". The page colours by the newer Wikipedia entry; the rule may simply have changed.`,
   inh: p => `The source table has no separate row for this territory, so it is shown as its parent state (${p}). This may be wrong.`,
@@ -70,7 +72,7 @@ export default {
   keyOld: 'What the Wikipedia row says (may be the older wording; the official source above prevails)', yrsS: 'Held for', y0S: '< 3 yrs', y3S: '3+ yrs', sharing: 'Share sheet open', shared: 'Shared',
   pageTitle: 'Where can this passport go?',
   pageDesc: Ps => `${Ps.map(P => P.a).join(', ')} passports, with or without a US visa or a US green card: where you can go without arranging a visa first, and what changes, with sources.`,
-  qEasySub: 'eVisa and ETA included', qWalkSub: 'visa-free and on arrival only', gainVisa: 'no entry → visa possible', gainVisaS: 'Visa possible', laterS: 'After 3 yrs', lossAll: 'all classes', zero: ': none',
+  qEasySub: 'eVisa and ETA included', qWalkSub: 'visa-free and on arrival only', gainVisa: 'no entry → visa possible', gainVisaS: 'Visa possible', laterS: 'After 3 yrs', lossAll: 'any kind, one colour', zero: ': none',
   cmpHead: (a, b) => `Each row: ${a} → ${b}`, capital: (kind, n) => kind === 'seat' ? 'Seat of government' : n > 1 ? 'Capitals' : 'Capital', cityState: 'city-state', cmpL: 'Compare with',
   regL: 'Region', yInfo: 'Which places depend on the years', mapsLead: 'More maps: ', mapTrip: 'Where we\'ve been', mapVlogs: 'Vlog map', byPlace: 'Rules by destination', inEnglish: '',
   autoLang: 'The language follows the passport you picked.',
@@ -88,7 +90,7 @@ export default {
 <p>It was built for a concrete case: a Chinese passport plus a newly issued US green card. Many countries give green-card holders a concession, often with conditions, and the lists online contradict each other.</p>
 <h2>Where the data comes from</h2>
 <ul>
-<li><b>The passports themselves</b>: Wikipedia's visa-requirements tables, one per passport, with the check date on every entry. They are secondary sources, mostly citing IATA Timatic. Each entry was compared with the Passport Index dataset (frozen January 2025); where the two differ, the detail panel says so. Where Wikipedia says eVisa and the older dataset says visa required, the page counts the stricter one until verified, and stripes it.</li>
+<li><b>The passports themselves</b>: Wikipedia's visa-requirements tables, one per passport, with the check date on every entry. They are secondary sources, mostly citing Timatic, the rule database airlines check at check-in. Each entry was compared with the Passport Index dataset (frozen January 2025); where the two differ, the detail panel says so. Where Wikipedia says eVisa and the older dataset says visa required, the page counts the stricter one until verified, and stripes it.</li>
 <li><b>What a US green card adds</b>: not every country was checked. I took the list in Wikipedia's green-card article plus every note in the passport tables that mentions a US visa or residence permit, and looked each of those up on the immigration, foreign-ministry or embassy site. These rules often name nationalities, so ${A.docPasses.join(', ')} passports were checked separately, and a rule counts only where its text covers that nationality. "Official source" means I read the page; "secondary only" means I could not; "unverified" means sources disagree, and the map counts it as no concession. Everywhere else was not checked separately: the passport rule is shown and the panel says so. The Schengen area is handled as one, from the EU regulation.</li>
 <li><b>What a US visa adds</b>: done the same way as the green-card column, assuming a valid US visa in the passport. Countries ask for different things (tourist visas only or any class, multiple entry, prior use, validity left), so every rule spells out those four, and says "not stated" where the source is silent. The Americas, the Caribbean and East Asia were checked most closely; elsewhere most places read "not checked separately".</li>
 <li><b>Guatemala</b> is a first-hand case: the embassy's page says a green card is enough; the Consulate General in New York corrected that in writing on 2026-10-05: a Chinese passport needs 3 continuous years of legal US residence. Hence the "under / over 3 years" switch.</li>

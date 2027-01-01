@@ -1,8 +1,8 @@
-import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=6179778f';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=6179778f';
-import { CONFIG } from './passports.js?v=6179778f';
-import { createMap, project, W as MW, H as MH } from './map.js?v=6179778f';
-import { track, visit } from './track.js?v=6179778f';
+import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=fa1842ca';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=fa1842ca';
+import { CONFIG } from './passports.js?v=fa1842ca';
+import { createMap, project, W as MW, H as MH } from './map.js?v=fa1842ca';
+import { track, visit } from './track.js?v=fa1842ca';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -218,7 +218,20 @@ function gloss(keys, shown, inline) { // inline: spans, for the bar under the ma
   }
   return box.children.length ? box : null;
 }
+// with a US visa: where the green card would do better or worse than the visa (the map turns some places beige and gives no reason otherwise)
+function docDiff() {
+  const I = ID[S.id], gc = I.doc === 'vs' && PASS[I.pass].docs.gc, box = $('#docdiff'); if (!gc) return;
+  const up = [], down = [];
+  for (const p of DATA.places) {
+    const a = st(p, gc), b = st(p, S.id); if (a.s === 'home' || b.s === 'home') continue;
+    if (RANK[b.s] < RANK[a.s]) up.push(p); else if (RANK[b.s] > RANK[a.s]) down.push(p);
+  }
+  if (!up.length && !down.length) return;
+  const big = ps => ps.sort((x, y) => ((y._f && y._f.area) || 0) - ((x._f && x._f.area) || 0) || name(x).localeCompare(name(y), LANGS[S.lang].collate)).map(name); // the big ones first: those are what the map shows
+  box.textContent = t.docDiff(t.idShort[gc], big(up), big(down)); box.hidden = false;
+}
 function renderLegend() {
+  $('#docdiff').hidden = true;
   const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = ''; $('#glossp').textContent = ''; $('#warng').textContent = '';
   // the plain sentences: on a wide screen in the bar under the map, three side by side (in the key they made it taller and it hid South America; in the side
   // panel they pushed the list off the first screen); the map leaves room for that bar. Phones and short screens: under the count sentence.
@@ -243,6 +256,7 @@ function renderLegend() {
   const dotRow = () => { const r = el('div', 'lg note'); r.append(el('i', 'dotico'), el('span', 'lgt', narrow ? t.legendDotS : t.legendDot)); lg.append(r); };
   if (!S.cmp) {
     sum.innerHTML = t.sumOne(n);
+    docDiff();
     quick('easy', t.qEasy, n.easy, t.qEasySub); quick('walk', t.qWalk, n.walk, t.qWalkSub);
     for (const c of CATS) row(c, `var(--${c})`, narrow ? t.catShort[c] : t.cat[c], n[c]);
     if (n.maybe) row('maybe', 'var(--visa)', narrow ? t.legendUnsureS : t.legendHatch, n.maybe, true);
@@ -504,9 +518,15 @@ function renderDetail() {
   d.append(el('p', 'idline', t.ids[S.id] + (years(S.id) ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : '')));
   const L = S.lang, D = ID[S.id].doc ? ID[S.id] : null, P = t.P[ID[S.id].pass], dn = D ? t.docName[D.doc] : '', dnote = D ? p[D.note] : null, dkind = D ? p[D.kind] : '';
   const later = byYears(p, S.id) && S.y < p[S.id].minYears;
-  if (s.s !== 'home' || s.chip) d.append(el('p', 'concl', s.chip && s.g ? tr(s.g, L)[0] : !s.viaGc && s.cc && !s.maybe ? tr(s.cc, L)
-    : t.concl(kindOf(s) ? t.ek[kindOf(s)] : t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: D ? D.doc : '', dn, P, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? (maybeKind(s) ? t.ekS[maybeKind(s)] : t.catShort[s.maybe]) : '', uvBase: !!s.uvBase, x: !!s.x, lim: !s.viaGc && s.lim ? tr(s.lim, L) : '', later })
-      + (D && !s.g && dnote && dnote.k === 'info' ? t.seeBelow : '')));
+  let lastChk = '', lastConf = ''; const chkOnce = c => c === lastChk ? [] : (lastChk = c, [el('p', 'fine', t.chk(c))]); // two sections read on the same day: the date once
+  const confOnce = c => c === lastConf ? [] : (lastConf = c, [el('p', 'fine', c)]); // and "I read the official page below" once
+  const chipFirst = !!(s.chip && s.g); // the doc section below then leaves out its first line, which is this sentence
+  if (s.s !== 'home' || s.chip) { // the first sentence adds to the line above (why, what to carry, until when), never repeats it
+    const c1 = (chipFirst ? tr(s.g, L)[0] : !s.viaGc && s.cc && !s.maybe ? tr(s.cc, L)
+      : t.concl(kindOf(s) ? t.ek[kindOf(s)] : t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: D ? D.doc : '', dn, P, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? (maybeKind(s) ? t.ekS[maybeKind(s)] : t.catShort[s.maybe]) : '', uvBase: !!s.uvBase, x: !!s.x, lim: !s.viaGc && s.lim ? tr(s.lim, L) : '', later }))
+      + (D && !s.g && dnote && dnote.k === 'info' ? t.seeBelow : '');
+    if (c1.trim()) d.append(el('p', 'concl', c1.trim()));
+  }
   const say = txt => d.append(el('p', 'say', txt));
   if (s.s === 'home' && !s.chip) say(s.gcHome ? t.homeGc : DOCS(ID[S.id].pass).length ? t.homeOn(P) : t.homeHere);
   if (s.via === 'schengen') say(t.viaSchengen);
@@ -519,19 +539,19 @@ function renderDetail() {
     const lines = (arr) => { const ul = el('ul', 'cond'); for (const l of arr) ul.append(el('li', '', l)); return ul; };
     if (g) {
       h.append(badge(g.conf));
-      sec.append(lines(tr(g, L).concat(g.under ? tr(g.under, L) : [])));
+      sec.append(lines(tr(g, L).slice(chipFirst && s.g === g ? 1 : 0).concat(g.under ? tr(g.under, L) : [])));
       if (g.need) {
         const dl = el('dl', 'need');
         for (const k of ['cls', 'multi', 'used', 'valid']) dl.append(el('dt', '', t.need[k]), el('dd', '', tr(g.need[k], L)));
         sec.append(el('p', 'fine key', t.needH), dl);
       }
-      sec.append(el('p', 'fine', t.confLong[g.conf]), linkList(g.src), el('p', 'fine', t.chk(g.chk)));
+      sec.append(...confOnce(t.confLong[g.conf]), linkList(g.src), ...chkOnce(g.chk));
     } else {
       if (dkind === 'free') sec.append(el('p', 'fine', t.dkFreeLong(dn, P)));
       if (dkind === 'unchecked') sec.append(el('p', 'fine', t.dkUncheckedLong(D.doc, P)));
       if (n) {
         if (n.conf) h.append(badge(n.conf));
-        sec.append(lines(tr(n, L)), linkList(n.src), el('p', 'fine', t.chk(n.chk || DATA.meta.checked)));
+        sec.append(lines(tr(n, L)), linkList(n.src), ...chkOnce(n.chk || DATA.meta.checked));
       }
     }
     d.append(sec);
@@ -554,11 +574,13 @@ function renderDetail() {
       const quiet = LANGS[L].quiet, bt = quiet ? (!b.uv && kindOf(b) ? t.ek[kindOf(b)] : t.cat[b.uv || b.s]) : b.t || t.cat[b.s], bx = b.x && (quiet ? t.cat[catOf(b.x)] : b.x); // a language that leaves out the tables' English wording says what it means
       if (b.t && !quiet) det.append(el('p', 'fine', t.wikiRow + ': ' + b.t));
       if (b.x) det.append(el('p', 'conflict soft', b.uv ? t.uvNote(bt, bx) : t.xNote(bt, bx)));
-      if (b.note && b.note.length && !quiet) { const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(el('p', 'fine key', t.notes), ul); }
-      if (!nz && !above && b.note && b.note.length && LANGS[L].own) { const ul = el('ul', 'cond'); for (const n of b.note.slice(0, 3)) ul.append(el('li', '', n)); sec.append(ul); }
+      const bnote = b.note ? [...new Set(b.note)] : []; // the source table repeats a note now and then
+      const shownNotes = !nz && !above && bnote.length && LANGS[L].own ? 3 : 0; // the first three notes are in the section itself: the details list only the rest
+      if (bnote.length > shownNotes && !quiet) { const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of bnote.slice(shownNotes)) ul.append(el('li', '', n)); det.append(el('p', 'fine key', t.notes), ul); }
+      if (shownNotes) { const ul = el('ul', 'cond'); for (const n of bnote.slice(0, 3)) ul.append(el('li', '', n)); sec.append(ul); }
       const srcs = (b.cc && b.cc.src ? b.cc.src : []).concat([{ t: 'Wikipedia: ' + w.title, u: w.url }], (b.src || []).map(u => ({ t: host(u), u })));
       if (b.x) srcs.push({ t: DATA.meta.pi.title, u: DATA.meta.pi.url });
-      sec.append(el('p', 'fine', b.cc && b.cc.conf === 'official' ? t.confLong.official : t.confLong.wiki), linkList(srcs), el('p', 'fine', t.chk(bchk)));
+      sec.append(...confOnce(b.cc && b.cc.conf === 'official' ? t.confLong.official : t.confLong.wiki), linkList(srcs), ...chkOnce(bchk));
       if (det.children.length > 1) sec.append(det);
       d.append(sec);
     }
@@ -709,12 +731,13 @@ async function boot() {
   // a browser may still hold an older index.html (cached a few minutes) with this script: add what it lacks
   if (!$('#warng')) { const w = $('#warn'), l = el('span'), g = el('span'); l.id = 'warnl'; g.id = 'warng'; l.append(...w.childNodes); w.append(g, l); oldCss = getComputedStyle(l).display !== 'block'; }
   if (!$('#glossp')) { const g = el('div'); g.id = 'glossp'; $('#sumrow').after(g); }
+  if (!$('#docdiff')) { const g = el('p'); g.id = 'docdiff'; g.hidden = true; $('#sumrow').after(g); }
   if (SHARE_X) { const a = el('a', 'actx'); a.id = 'sharex'; a.target = '_blank'; a.rel = 'noopener noreferrer'; $('#acts').append(a); }
   setText();
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=6179778f').then(r => r.json()), fetch('data/world.json?v=6179778f').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=fa1842ca').then(r => r.json()), fetch('data/world.json?v=fa1842ca').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
@@ -763,7 +786,7 @@ async function boot() {
   $('#zi').onclick = () => map.zoom(1.6); $('#zo').onclick = () => map.zoom(1 / 1.6);
   $('#zh').onclick = () => { clearSearch(); S.reg = 'all'; S.sel = null; S.fromSearch = false; update(); map.home(); };
   $('#lang').onclick = () => setLang(nextLang());
-  $('#passsel').onchange = e => { clearSearch(true); choosePass(e.target.value); update(); };
+  $('#passsel').onchange = e => { clearSearch(); choosePass(e.target.value); update(); if (!S.sel) flyRegion(); }; // a new passport: the whole map (or the chosen region), so the change shows
   $('#theme').onclick = () => {
     const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const nx = cur === 'dark' ? 'light' : 'dark';
