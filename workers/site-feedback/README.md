@@ -1,8 +1,8 @@
 # site-feedback: the "Feedback / 反馈" form of yizhouyu.dev
 
 The Worker behind the feedback dialog on the home page, `/trip/`, `/vlogs/` and `/demo/visa/` (`/assets/feedback.js`).
-Design and decisions: `/Users/yzy/Desktop/main/feedback/design-2026-12-05.md`. Attacks, limits, billing, kill switches:
-`../RUNBOOK.md` (shared with trip-links).
+Design and decisions: `~/Desktop/main/feedback/design-2026-12-05.md`. Kill switches and clean-up: `../RUNBOOK.md`
+(shared with trip-links); limits, billing and the Cloudflare rules are in the owner's private notes.
 
 ```
 page (dialog, /assets/feedback.js) ─POST /api/feedback (JSON)─▶ Worker site-feedback ─▶ D1 site-feedback
@@ -29,7 +29,7 @@ is closed, and in any case 180 days after it was sent; spam and held rows go aft
 | --- | --- |
 | `src/index.js` | Routing and the order of checks: KILL, origin, size, fields, honeypot and time, Turnstile, rate limit, daily cap |
 | `src/validate.js` | Every field: allowed values, lengths, the view's short codes, https-only source, no links in a thanks name |
-| `src/limits.js` | 5 per visitor per hour, 20 per day; 200 a day for everyone (then `held`); hard cap 500 rows a day (then 503) |
+| `src/limits.js` | Per visitor per hour and per day; a daily number for everyone (then `held`); a hard daily cap (then 503) |
 | `src/turnstile.js` | Turnstile check (`TURNSTILE_SECRET`); the token must come from a page on `ALLOWED_ORIGINS` |
 | `src/store.js`, `src/retention.js` | Writes; the daily clean-up (cron 03:23 UTC) |
 | `tools/fb.mjs` | Reading and handling feedback from this Mac (below) |
@@ -57,8 +57,8 @@ The pages' side is tested in the repo root: `node --test tests/feedback.test.mjs
 
 Status (checked 2026-12-29): the live route and the Turnstile widget are in place. Steps 2, 3 and 4 were done on
 2026-12-05 (database id `3011410b-7bf9-4476-ac74-ee86ca87490a`, region ENAM). The Turnstile widget exists and
-`TURNSTILE_SECRET` is set in the Worker (`workers/RUNBOOK.md` records the widget, rule C2 and the route's Fail open
-setting, and a test message with a real token that got 201); its site key is in `assets/feedback.js`, live since
+`TURNSTILE_SECRET` is set in the Worker (the owner's private notes record the widget, the Cloudflare rules and the
+route's settings, and a test message with a real token that got 201); its site key is in `assets/feedback.js`, live since
 #25. The steps below stay as the record of how it was set up and for rebuilding it.
 
 1. **Turnstile widget** (owner, dashboard): Cloudflare dashboard → Turnstile → Add widget → name `site-feedback`,
@@ -83,7 +83,7 @@ setting, and a test message with a real token that got 201); its site key is in 
 ## Reading feedback (the daily Orca automation)
 
 The Orca automation 「反馈每日摘要」 (id `82f8526d-b5e8-41e3-b620-7459b5381809`, daily 9:15 AM) runs in its own worktree
-`/Users/yzy/orca/workspaces/yizhouyu.github.io/feedback-digest` (detached at origin/master, refreshed each run). Its precheck
+`~/orca/workspaces/yizhouyu.github.io/feedback-digest` (detached at origin/master, refreshed each run). Its precheck
 `node tools/fb.mjs new | grep -q '"id"'` skips the day when nothing is new or held. Change it with `orca automations edit`.
 
 ```bash
@@ -91,7 +91,7 @@ node tools/fb.mjs new --mark-read     # JSON of everything new or held; emails a
 node tools/fb.mjs show <id>           # one message with its email, to draft a reply
 node tools/fb.mjs set <id> fixed "visa: MEX gc rule, commit abc1234"
 node tools/fb.mjs credit <id> on      # the owner approved the reporter's name
-node tools/fb.mjs thanks > /Users/yzy/Desktop/main/demos/visa/build/thanks.json   # then build_data.py + deploy
+node tools/fb.mjs thanks > ~/Desktop/main/demos/visa/build/thanks.json   # then build_data.py + deploy
 node tools/fb.mjs stats 7
 ```
 
