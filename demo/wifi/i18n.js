@@ -54,7 +54,7 @@ export const T = {
       places: [
         { n: "TV", q: "A film on the living-room TV", why: "No wall in between. Both would do, but Home_5G has much more to spare." },
         { n: "Laptop", q: "A video call in the far bedroom", why: "Two concrete walls stand in between. A video call needs about 4 Mbps; only Home still brings that." },
-        { n: "Doorbell", q: "A doorbell camera at the front door", why: "Most doorbells, bulbs and plugs have no 5 GHz radio at all: 2.4 is cheaper and reaches farther. They can only join Home." },
+        { n: "Doorbell", q: "A doorbell camera at the front door", why: "Many doorbells, bulbs and plugs have no 5 GHz radio at all: 2.4 is cheaper and reaches farther. They can only join Home." },
         { n: "Console", q: "A game console by the sofa, same room", why: "Both are fast enough. On 5 GHz there are fewer neighbors and no microwave oven to wait for. A cable is better still." },
         { n: "Speaker", q: "Music on the balcony behind the bedroom", why: "Far away and behind concrete: 5 GHz is gone, 2.4 GHz is slow but there." },
       ], yes: "Yes. ", no: (b) => `Better: ${b}. `, endAsk: (n, m) => `${n} of ${m} right.`, endSay: "Now you can explain it to a friend:",
@@ -109,7 +109,7 @@ export const T = {
       (v) => `混凝土墙每 1000 份只放过大约 3 份，相当于站到 ${v.x} 倍远的地方。石膏板放过 ${v.d} 份。所以先数隔了几道混凝土墙。`,
       (v) => `从 ${v.a}变成 ${v.b}。拐角后面的房间靠反弹来的波。所以门开着，路由器放在能看见门口的地方。`,
       (v) => `没有墙，距离也没变，${v.a}变成了 ${v.b}。无线电波穿不过金属。所以别放在冰箱、电视后面，也别放进金属箱。`,
-      (v) => `只挪了 ${v.cm} 厘米，${v.hi}就变成 ${v.lo}。进来的波和弹回的波碰在一起，有的地方叠加，有的地方抵消。通话卡了？挪一掌宽试试。`,
+      (v) => `只挪了 ${v.cm} 厘米，${v.hi}就变成${/^\d/.test(v.lo) ? " " : ""}${v.lo}。进来的波和弹回的波碰在一起，有的地方叠加，有的地方抵消。通话卡了？挪一掌宽试试。`,
       null,
       null,
     ],

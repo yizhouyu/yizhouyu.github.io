@@ -1,6 +1,6 @@
 // Five small experiments. Each one is a little scene, one thing to do, and a sentence afterwards.
-import { clone, PLANS } from "./plans.js?v=563b8442";
-import * as P from "./physics.js?v=563b8442";
+import { clone, PLANS } from "./plans.js?v=652087fd";
+import * as P from "./physics.js?v=652087fd";
 
 const empty = () => clone({ walls: [], feats: [], boxes: [], labels: [] });
 export const MATS = ["drywall", "brick", "concrete"];
@@ -13,7 +13,7 @@ export const SCENES = {
   },
   2: { // an L-shaped corridor in solid concrete
     make() { const plan = empty(); plan.blocks = [{ m: "concrete", r: [2.1, 1.4, 5.9, 4.35] }, { m: "concrete", r: [2.1, 5.75, 9.1, 6.2] }, { m: "concrete", r: [7.3, 1.4, 9.1, 5.75] }]; plan.solid = [[0, 0, 5.9, 4.35], [0, 5.75, 11.2, 7.68], [7.3, 0, 11.2, 5.75]];
-      plan.outline = [[[2.1, 4.35], [5.9, 4.35], [5.9, 1.4]], [[7.3, 1.4], [7.3, 5.75], [2.1, 5.75]]]; plan.mirrors = [[4.1, 4.72, 1.0, 135]]; return { plan, view: [2.24, 1.536, 6.72, 4.608], router: [2.9, 5.1], phone: [6.6, 2.3], band: "5" }; },
+      plan.outline = [[[2.1, 4.35], [5.9, 4.35], [5.9, 1.4]], [[7.3, 1.4], [7.3, 5.75], [2.1, 5.75]]]; plan.mirrors = [[4.1, 4.72, 1.0, 135]]; return { plan, view: [2.24, 1.536, 6.72, 4.608], router: [2.9, 5.1], phone: [6.6, 2.3], band: "5", inside: [[2.46, 4.71, 6.94, 5.39], [6.26, 1.76, 6.94, 5.39]] /* where the mirror can stand: in the corridor, clear of its walls */ }; },
     main: "mirror",
   },
   3: { // open floor, one fridge
