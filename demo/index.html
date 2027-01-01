@@ -106,7 +106,7 @@ html:not([lang|="zh"]) body [lang|="zh"]:not(.lg *), html[lang|="zh"] body [lang
 .works-pg:lang(zh) .bh h1 { font-family: var(--font); font-weight: 900; font-size: clamp(44px, 5.4vw, 72px); letter-spacing: .02em; }
 .works-pg .lede { margin-top: 16px; font: 450 19px/1.45 var(--font); color: var(--ink-2); max-width: 34em; text-wrap: pretty; }
 .works-pg:lang(zh) .lede { font: 500 18px/1.7 var(--font); }
-.works-pg .count { padding: 0; }
+.works-pg .count { justify-self: end; width: max-content; min-width: 200px; padding: 0; }   /* the dashed lines as long as the two rows, not the whole column */
 .works-pg .count > div { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: flex-end; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
 .works-pg .count > div:first-child { border-top: 1px dashed var(--line); }
 .works-pg .count > div:last-child { border-bottom: 0; }
@@ -368,7 +368,7 @@ html:not([lang|="zh"]) body [lang|="zh"]:not(.lg *), html[lang|="zh"] body [lang
         </a></li>
       </ol>
       <header class="sec">
-        <h2><span lang="en">Manuals, rebuilt</span><span lang="zh-Hans">重做的说明书</span></h2>
+        <h2><span lang="en">IKEA manuals, rebuilt</span><span lang="zh-Hans">重做的宜家说明书</span></h2>
         <p><span lang="en">Picture-only assembly manuals turned into guides you can follow step by step. Each comes in two versions: <b>step by step</b> plays a short film of every step and runs on any phone; <b>in 3D</b> draws the same steps live, so you can turn the model and zoom in, on a faster device. Unofficial; not affiliated with IKEA.</span><span lang="zh-Hans">只有图的组装说明书，改成一步一步跟着做的教程。每本有两种：<b>一步一步</b>每步放一段短片，什么手机都能看；<b>3D</b> 在网页里现画同样的步骤，能转着看、放大看，要快一点的设备。非官方，和宜家无关。</span></p>
       </header>
       <ol class="list guides" reversed>
