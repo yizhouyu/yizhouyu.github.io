@@ -1,9 +1,9 @@
-import { Street, ROOMS, Q, CAP, LOW, g, DRAINS, setBoard, COURT } from './street.js?v=bd8e74a1';
-import { T, pickLang } from './words.js?v=bd8e74a1';
-import { City } from './city.js?v=bd8e74a1';
-import { Lookup } from './lookup.js?v=bd8e74a1';
-import { sx } from './places.js?v=bd8e74a1';
-import { start, track, once, first, reached } from './track.js?v=bd8e74a1';
+import { Street, ROOMS, Q, CAP, LOW, g, DRAINS, setBoard, COURT } from './street.js?v=2bc277ff';
+import { T, pickLang } from './words.js?v=2bc277ff';
+import { City } from './city.js?v=2bc277ff';
+import { Lookup } from './lookup.js?v=2bc277ff';
+import { sx } from './places.js?v=2bc277ff';
+import { start, track, once, first, reached } from './track.js?v=2bc277ff';
 const $ = s => document.querySelector(s), ls = { get(k) { try { return localStorage.getItem('flood.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('flood.' + k, v); } catch { } } };
 let lang = pickLang(), t = T[lang], S, st, f, last = 0, need = true, speed = 0, onTick = null, fly = null, tags = [], rule = null, level = 0, gen = 0;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = () => innerWidth <= 760, small = Math.min(screen.width, screen.height) < 600;
@@ -31,15 +31,22 @@ let shot = 'all'; function rect() { const tb = $('#top').getBoundingClientRect()
 function cam(name, ms = 1400) { shot = name; const s = SHOTS[name + (phone() ? 'P' : '')] || SHOTS[name], o = S.fit(s[0], rect(), s[1], s[2]); if (!ms || calm) { Object.assign(S.view, { x: o.x, y: o.y, z: o.z, d: o.d, az: o.az, el: o.el }); S.shift = [o.sx, o.sy]; fly = null; } else fly = { a: { ...S.view, sx: S.shift?.[0] || 0, sy: S.shift?.[1] || 0 }, b: o, t: 0, ms }; need = true; }
 let fitT; const fitSoon = () => { clearTimeout(fitT); fitT = setTimeout(() => S && cam(shot, fly ? 700 : 450), 30); };
 // ---------- loop
+// the text floats on the picture: the fade at the top of the page takes the colour of what is behind it (the street's sky, the city's table, the sea of the map)
+let skyHex = ''; const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+const lum = h => { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, n = parseInt(h.slice(1), 16); return .2126 * f(n >> 16) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); }, cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+// the words on it take the first colour that reads at 4.8:1 or better on that sky (in light rain the sky is mid grey, and the usual grey words would not)
+function sky() { { const z = !!(lk && lk.on && lk.v.w < .6 * (lk._w0 || (lk._w0 = lk.v.w))); if (z !== sky.z) { sky.z = z; document.documentElement.classList.toggle('lkz', z); } } /* the map zoomed in on a place: land runs under the words, so the map fades out behind them (style.css) */ const h = city && city.on ? hex(city.view.col.bg) : lk && lk.on ? (S.dark ? '#161e23' : '#c4cdd0') : S.bg ? '#' + S.bg.getHexString() : ''; if (!h || h === skyHex) return; skyHex = h; const light = cr(h, '#191c1e') >= cr(h, '#f0f0ec'), pick = L => L.find(c => cr(h, c) >= 4.8) || L[L.length - 1], R = document.documentElement.style;
+  R.setProperty('--sky', h); R.setProperty('--skyink', light ? pick(['#191c1e', '#000000']) : pick(['#f0f0ec', '#ffffff'])); R.setProperty('--skydim', light ? pick(['#4f5457', '#3f4447', '#2f3336', '#191c1e']) : pick(['#adb1b3', '#c4c8ca', '#dde0e2', '#ffffff'])); }
 function loop(now) {
   requestAnimationFrame(loop); if (document.hidden) { last = 0; return; } const busy = speed > 0 || fly || onTick || S.rainAmt > .03 || Math.abs(S.stormTo - S.storm) > .01 || S.leaves.some(L => L.userData.t >= 0 && L.userData.t < 1.3) || (city && city.on && city.run > 0); if (!busy && last && now - last < 80) return; const dt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now;
   if (fly) { fly.t = Math.min(1, fly.t + dt * 1000 / fly.ms); const e = fly.t < .5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2; for (const k of ['x', 'y', 'z', 'd', 'az', 'el']) S.view[k] = fly.a[k] + (fly.b[k] - fly.a[k]) * e; S.shift = [fly.a.sx + (fly.b.sx - fly.a.sx) * e, fly.a.sy + (fly.b.sy - fly.a.sy) * e]; if (fly.t >= 1) fly = null; }
   onTick && onTick(dt); pump(dt);
   if (city && city.on) city.tick(dt); else S.draw(dt); placeTags(); G.frames = (G.frames || 0) + 1;
+  sky();
 }
 // the solver lives in a worker; f is its mirror. without workers it runs here
 let W = null, wgen = 0, sent = '';
-function startWorker() { try { W = new Worker(new URL('./flow-worker.js?v=bd8e74a1', import.meta.url), { type: 'module' }); W.onmessage = e => { const m = e.data; if (m.gen !== wgen) return; f.h.set(m.h); f.qx.set(m.x); f.qy.set(m.y); f.t = m.t; S.fresh = true; G.worker = true; }; W.onerror = e => { console.warn('worker', e.message); W = null; sent = ''; }; } catch { W = null; } }
+function startWorker() { try { W = new Worker(new URL('./flow-worker.js?v=2bc277ff', import.meta.url), { type: 'module' }); W.onmessage = e => { const m = e.data; if (m.gen !== wgen) return; f.h.set(m.h); f.qx.set(m.x); f.qy.set(m.y); f.t = m.t; S.fresh = true; G.worker = true; }; W.onerror = e => { console.warn('worker', e.message); W = null; sent = ''; }; } catch { W = null; } }
 function pump(dt) { S.speed = speed * .12; if (!W) { if (speed > 0) { const t0 = performance.now(), T1 = f.t + speed * dt; while (f.t < T1 - 1e-4 && performance.now() - t0 < 12) f.step(Math.min(f.dt(), T1 - f.t)); S.fresh = true; } return; } const c = S.courtSink && f.sinks.includes(S.courtSink) ? S.courtSink.cap : 0, m = { q: f.hill.q, sea: f.seaLevel, caps: f.drain.map(d => d.cap), court: c, speed }, k = JSON.stringify(m); if (k !== sent) { sent = k; W.postMessage(m); } }
 const board = w => { setBoard(f, w); if (W) W.postMessage({ board: w }); };
 function resize() { const w = innerWidth, h = innerHeight; let d = Math.min(devicePixelRatio || 1, 2); if (w * h * d * d > 5.5e6) d = Math.sqrt(5.5e6 / w / h); S.size(w, h, d); cam(shot, 0); if (lk && lk.on) lk.size(); if (city && city.view) { city.size(); if (level === 5 && city.on) setTimeout(() => placeCity(cityCam, SPOTS), 60); } }
@@ -117,7 +124,7 @@ let tapN = 0;
 async function tapMap(x, y) { if (G.phase !== 'check') return; track('look_up_place', { how: 'tap' }, ['tap']); /* never where */ if (!lk.P.boro(x, y)) { miss8(t.ckwater, lk.P.nearest(x, y, 'n').slice(0, 4).map(p => lk.P.wrap(p))); return; } const my = ++tapN; await lk.more; if (my !== tapN || G.phase !== 'check') return; const at = lk.names ? lk.where(x, y) : null, h = at && at.hood && at.hood.kind ? at.hood : lk.P.nearest(x, y, 'n')[0], pl = { id: 'm' + Math.round(x) + '.' + Math.round(y), type: 'm', x, y, b: lk.P.boro(x, y), at }; tell8(pl, h ? [{ ...lk.P.wrap(h), score: 1 }] : []); }
 // ---------- start
 async function boot() {
-  words(); start('flood', { lang }); addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#street,#city,#bot,#map,#look,#panel')) first('l' + level); }, true); $('#loadt').textContent = t.loading; await new Promise(r => setTimeout(r, 30));
+  words(); start('flood', { lang }); { const top = () => document.documentElement.style.setProperty('--topb', Math.round($('#top').getBoundingClientRect().bottom) + 'px'); new ResizeObserver(top).observe($('#top')); addEventListener('resize', top); top(); } addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#street,#city,#bot,#map,#look,#panel')) first('l' + level); }, true); $('#loadt').textContent = t.loading; await new Promise(r => setTimeout(r, 30));
   try { S = new Street($('#street'), { small }); } catch (e) { console.error(e); $('#load i').remove(); $('#loadt').innerHTML = (lang === 'zh' ? '这个浏览器打不开 3D 画面（需要 WebGL）。可以先查官方：' : 'This browser cannot draw the 3D street (it needs WebGL). The official look-ups:') + '<br><a href="https://finder.nyc.gov/hurricane">' + t.act[0] + '</a><br><a href="https://www.nyc.gov/stormwater-map">' + t.links[1] + '</a>'; return; } f = S.f; G.S = S; G.f = f; startWorker(); S.onReset = () => { wgen++; sent = ''; if (W) W.postMessage({ reset: wgen, sea: LOW }); };
   const dk = () => { setTimeout(() => { if (city) city.setDark(S.dark); if (lk && lk.P) { lk.paint(S.dark); lk.draw(); } }, 0); const m = document.documentElement.dataset.theme; S.setDark(m ? m === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches); }; dk(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', dk); $('#theme').onclick = () => { const d = !S.dark; document.documentElement.dataset.theme = d ? 'dark' : 'light'; ls.set('theme', d ? 'dark' : 'light'); dk(); };
   $('#lang').onclick = () => { lang = lang === 'en' ? 'zh' : 'en'; track('switch_lang', { to: lang }, [lang]); ls.set('lang', lang); words(); relang(); };

@@ -1,9 +1,9 @@
 // /demo/flood-map/: "Would your New York apartment flood?" The address box first, then Manhattan south of 26th Street on the 1865 map
 // against Sandy's measured flood. The search and the sentences are the full demo's own (lookup.js, places.js: the city's layers on a 20 m grid).
 // What is typed never goes into the address bar, the counts or a log; a full address goes only to the city's GeoSearch, once, on submit.
-import { Lookup, utm } from '/demo/flood/lookup.js?v=bd8e74a1';
-import { X0, Y0, S as SPAN, BORO, sx } from '/demo/flood/places.js?v=bd8e74a1';
-import { start, track, first } from '/demo/flood/track.js?v=bd8e74a1';
+import { Lookup, utm } from '/demo/flood/lookup.js?v=2bc277ff';
+import { X0, Y0, S as SPAN, BORO, sx } from '/demo/flood/places.js?v=2bc277ff';
+import { start, track, first } from '/demo/flood/track.js?v=2bc277ff';
 const $ = s => document.querySelector(s), root = document.documentElement;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ls = { get: k => { try { return localStorage.getItem('flood.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('flood.' + k, v); } catch { } } };
