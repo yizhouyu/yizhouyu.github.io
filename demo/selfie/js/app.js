@@ -1,11 +1,11 @@
-import * as O from './optics.js?v=67e628af';
-import { GL, STONE } from './gl.js?v=67e628af';
-import { S } from './i18n.js?v=67e628af';
-import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=67e628af';
-import { Rail } from './rail.js?v=67e628af';
-import { about } from './about.js?v=67e628af';
-import { poster } from './poster.js?v=67e628af';
-import { start, track, once, first, reached } from './track.js?v=67e628af';
+import * as O from './optics.js?v=dfb1d107';
+import { GL, STONE } from './gl.js?v=dfb1d107';
+import { S } from './i18n.js?v=dfb1d107';
+import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=dfb1d107';
+import { Rail } from './rail.js?v=dfb1d107';
+import { about } from './about.js?v=dfb1d107';
+import { poster } from './poster.js?v=dfb1d107';
+import { start, track, once, first, reached } from './track.js?v=dfb1d107';
 
 const $ = id => document.getElementById(id), doc = document.documentElement, store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -312,7 +312,7 @@ async function main() {
   if (st.step === 'near' && st.head === 'w1' && st.d === 200) { const b = photoBox(stage.clientWidth, stage.clientHeight, true), ph = div('photo still', stage, `<div class="mast" style="font-size:${Math.min(b.w * .25, b.h * .20)}px">20<i>${T.unit[0]}</i></div>`); put(ph, b.x, 0, b.w, b.h); }
   else l = div('load', stage, T.loading);
   try { gl = new GL($('gl')); } catch (e) { console.info(e.message); return fail(T.nogl); } gl.onrestore = kick;
-  try { meta = await (await fetch('assets/meta.json?v=67e628af')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=67e628af')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
+  try { meta = await (await fetch('assets/meta.json?v=dfb1d107')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=dfb1d107')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
   const still = stage.querySelector('.still'); still?.remove();
   ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1;
   // the still stays under the canvas until the 3D has drawn over it: no empty frame
