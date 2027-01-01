@@ -29,7 +29,7 @@ yizhouyu.dev 其他所有地址  ──────────▶  GitHub Pages
 | `src/index.js` | 入口和「路由」：看请求的方法和地址，交给下面哪个函数。每个接口在文件开头列着。 |
 | `src/validate.js` | 收到的东西先检查再存：地图必须是长链接那种格式，名字不能有控制字符、不能像网址；图片必须是完整的 1200×630 PNG、不超过 450 KB。存的是我们自己重新编码的干净版本。 |
 | `src/store.js` | 所有 SQL 都在这里。用 `?1 ?2` 占位符，值从来不拼进 SQL（防 SQL 注入）。 |
-| `src/limits.js` | 限流：每个访客每小时最多 10 个新链接、120 次修改；所有人加起来每天最多 100 个新链接、3000 次修改；数据库快满（400 MB）就不再新建。访客用「每天换一次的密钥 + 日期 + IP」的哈希来认，IP 本身不存。 |
+| `src/limits.js` | 限流：每个访客每小时、所有人每天都有新建和修改的上限，数据库快满就不再新建（数值在文件里）。访客用「每天换一次的密钥 + 日期 + IP」的哈希来认，IP 本身不存。 |
 | `src/page.js` | `/m/<id>` 的页面：从 GitHub Pages 取 `/trip/` 页面，边传边改 `<head>`（标题、预览、`noindex`、地图本身放进 `<meta name="trip-map">`）。 |
 | `src/text.js` | 预览的文字（中英文、一个人/两个人、有没有名字）。 |
 | `src/ids.js` | 随机 id（8 位 base62）、token（32 字节）、SHA-256。数据库里只存 token 的哈希。 |
@@ -101,18 +101,9 @@ npx wrangler d1 execute trip-links --remote --command "SELECT COUNT(*) FROM maps
 
 ### 费用
 
-全部在 Cloudflare 免费额度里，不需要 Workers Paid：
+每个请求的用量很小：打开一次短链接是 1 次 Worker 请求（聊天软件抓预览再 1 次）、读 2 行左右；新建或修改写 4~5 行；每张预览图约 250~300 KB。
 
-| 用到的 | 免费额度（整个账号，每天 UTC 0 点重置） | 这里大约用多少 |
-| --- | --- | --- |
-| Workers 请求 | 每天 10 万（和 private-pages、weeks-proxy 共用） | 每打开一次短链接 1 次，聊天软件抓预览再 1 次 |
-| Worker CPU | 每次 10 ms | 不画图，只查库、改几行 HTML，远低于 10 ms |
-| D1 读 | 每天 500 万行 | 每次打开 2 行左右 |
-| D1 写 | 每天 10 万行（和 music-review 共用） | 每次新建/修改 4~5 行；有每天上限，最多约 1.5 万行 |
-| D1 存储 | 每个库 500 MB，账号共 5 GB | 每张图约 250~300 KB（实测一张标了 4 个地方的图 259 KB），400 MB 时停止新建：约 1400 张 |
-| Cache API | 免费 | 预览图缓存 |
-
-超了免费额度不会扣钱：Workers 返回错误（1027），D1 返回错误，直到第二天 UTC 0 点。免费账号要扣钱，必须有人主动绑卡并升级到 Workers Paid。被攻击时怎么办：见 [`../RUNBOOK.md`](../RUNBOOK.md)。
+套餐、额度和上限的细节在私有笔记里。被攻击时怎么办：见 [`../RUNBOOK.md`](../RUNBOOK.md)。
 
 ---
 
@@ -141,7 +132,7 @@ everything else on yizhouyu.dev  ───────────▶  GitHub Pa
 | `src/index.js` | The entry point and the router: method + address → which function answers. Every endpoint is listed at the top. |
 | `src/validate.js` | Checks before storing. The map must be in the long link's format; names must not contain control characters or look like a web address. The picture must be a complete 1200×630 PNG of at most 450 KB. What is stored is our own clean re-encoding. |
 | `src/store.js` | Every SQL query. Values go in through `?1 ?2` placeholders, never pasted into the SQL text (no SQL injection). |
-| `src/limits.js` | Limits. Each visitor gets 10 new links and 120 changes an hour. Everybody together gets 100 new links and 3,000 changes a day, and no new links once the database reaches 400 MB. A visitor is known only by a hash of (daily-changing secret + date + IP); the IP itself is never stored. |
+| `src/limits.js` | Limits: new links and changes per visitor per hour and for everybody per day, and no new links once the database is nearly full (the values are in the file). A visitor is known only by a hash of (daily-changing secret + date + IP); the IP itself is never stored. |
 | `src/page.js` | The `/m/<id>` page. It fetches `/trip/` from GitHub Pages and rewrites its `<head>` on the way through: title, preview tags, `noindex`, and the map itself in `<meta name="trip-map">`. |
 | `src/text.js` | The preview words: English or Chinese, one person or two, with or without names. |
 | `src/ids.js` | Random ids (8 base62 characters), tokens (32 bytes) and SHA-256. Only the token's hash is stored. |
@@ -223,15 +214,6 @@ npx wrangler d1 execute trip-links --remote --command "SELECT COUNT(*) FROM maps
 
 ### Cost
 
-Everything fits Cloudflare's free plan; Workers Paid is not needed:
+Each request uses little: opening a short link is 1 Worker request (+1 when a chat app fetches the preview) and about 2 rows read; a create or change writes 4–5 rows; a preview picture is 250–300 KB.
 
-| Used | Free allowance (whole account, resets 00:00 UTC) | Used here |
-| --- | --- | --- |
-| Workers requests | 100,000/day (shared with private-pages and weeks-proxy) | 1 per short-link open, +1 when a chat app fetches the preview |
-| Worker CPU | 10 ms per request | No drawing, only queries and a few rewritten tags: far below 10 ms |
-| D1 rows read | 5 million/day | About 2 per open |
-| D1 rows written | 100,000/day (shared with music-review) | 4–5 per create or change; daily caps keep it under ~15,000 |
-| D1 storage | 500 MB per database, 5 GB per account | 250–300 KB per picture (a real one with four places marked: 259 KB). New links stop at 400 MB: about 1,400 maps |
-| Cache API | free | preview pictures |
-
-Going over a free allowance never costs money. Workers answers with an error (1027) and D1 with errors until 00:00 UTC. A free account can only be charged after someone adds a payment method and upgrades to Workers Paid. Under attack: see [`../RUNBOOK.md`](../RUNBOOK.md).
+The plan, the allowances and the limits in detail are in the owner's private notes. Under attack: see [`../RUNBOOK.md`](../RUNBOOK.md).

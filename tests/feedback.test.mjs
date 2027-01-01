@@ -10,9 +10,10 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const VISA_SRC = process.env.VISA_SRC || '/Users/yzy/Desktop/main/demos/visa/site';
+const VISA_SRC = process.env.VISA_SRC || join(homedir(), 'Desktop/main/demos/visa/site');
 const visaRoot = await stat(join(VISA_SRC, 'index.html')).then(() => VISA_SRC, () => join(ROOT, 'demo/visa'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 

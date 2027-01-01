@@ -1,9 +1,9 @@
 // Limits: how much one visitor, and everybody together, may write. Kept in D1. (Cloudflare's Rate Limiting binding was not
 // used: its documentation does not say it is part of the Workers Free plan, and a counter in D1 is free, exact, and easy to
-// read in the tests.) What runs BEFORE the Worker (Cloudflare's WAF rule on /m/*) is in ../RUNBOOK.md.
+// read in the tests.) What runs BEFORE the Worker (Cloudflare's rules on /m/*) is in the owner's private notes.
 //
 // The rule that keeps a flood cheap: every check READS first, and only a request that passes it WRITES. A refused request
-// costs one or two rows read (5 million a day are free) and no row written (100,000 a day, shared by the whole account).
+// costs one or two rows read and no row written.
 //
 // Who is counted: never the address itself, only SHA-256(secret + day + address). The secret (IP_SALT) is set with
 // `npx wrangler secret put IP_SALT` and lives only in Cloudflare; the day in it means that tomorrow the same visitor

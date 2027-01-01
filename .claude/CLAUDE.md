@@ -125,7 +125,7 @@ Every public travel vlog of the channel (Yizhou的一周), pinned where it was f
 
 ## Short links (`/m/*`, Worker `workers/trip-links`)
 
-"Get your link" (the maker's only link button; it falls back to copying the long link) in the maker of /trip/ stores one map on a Cloudflare Worker + D1 and gives `https://yizhouyu.dev/m/<id>`; only `yizhouyu.dev/m/*` is routed to it, the rest of the site stays on GitHub Pages. Design, deploy, reading the data, cost: `workers/trip-links/README.md` (中文 + English). Attacks, limits, billing, kill switches: `workers/RUNBOOK.md`.
+"Get your link" (the maker's only link button; it falls back to copying the long link) in the maker of /trip/ stores one map on a Cloudflare Worker + D1 and gives `https://yizhouyu.dev/m/<id>`; only `yizhouyu.dev/m/*` is routed to it, the rest of the site stays on GitHub Pages. Design, deploy, reading the data, cost: `workers/trip-links/README.md` (中文 + English). Kill switches and clean-up: `workers/RUNBOOK.md`; limits, billing and the Cloudflare rules: `docs/cloudflare-runbook.md` in private-pages.
 
 - The client is scratch-map's `shortLinks` setting (off in the template); `tools/trip_site.js` turns it on at the next `tools/sync_trip.py`. Sync only once the route is live.
 - Tests: `cd workers/trip-links && npm ci && npm test` (GitHub Actions `trip-links.yml` runs them when the Worker, `trip/mine.js` or `trip/index.html` change: the Worker decodes maps with `trip/mine.js` and serves `trip/index.html`).
@@ -133,7 +133,7 @@ Every public travel vlog of the channel (Yizhou的一周), pinned where it was f
 
 ## Feedback (`/api/feedback`, Worker `workers/site-feedback`)
 
-"Feedback / 反馈" on the home page (footer), /trip/, /vlogs/ and /demo/visa/ (About's last line on every width, plus a top-bar text button from 900 px, sized like About); on the visa map each place card's "This rule changed? / 这条规则变了？" opens the rule report for that passport × place. One dialog for all: `assets/feedback.js` (both languages, overlay, nothing moves; Turnstile loaded only when it opens). Messages go to the Worker + D1 `site-feedback`, routed at `yizhouyu.dev/api/feedback*` only. Design: `/Users/yzy/Desktop/main/feedback/design-2026-12-05.md`; deploy, reading (`node tools/fb.mjs`), phase 2: `workers/site-feedback/README.md`; attacks and kill switches: `workers/RUNBOOK.md`.
+"Feedback / 反馈" on the home page (footer), /trip/, /vlogs/ and /demo/visa/ (About's last line on every width, plus a top-bar text button from 900 px, sized like About); on the visa map each place card's "This rule changed? / 这条规则变了？" opens the rule report for that passport × place. One dialog for all: `assets/feedback.js` (both languages, overlay, nothing moves; Turnstile loaded only when it opens). Messages go to the Worker + D1 `site-feedback`, routed at `yizhouyu.dev/api/feedback*` only. Design: `~/Desktop/main/feedback/design-2026-12-05.md`; deploy, reading (`node tools/fb.mjs`), phase 2: `workers/site-feedback/README.md`; kill switches: `workers/RUNBOOK.md` (limits and rules: private-pages `docs/cloudflare-runbook.md`).
 
 - Sent: the page, short view codes (map, place, identity), language, asset version, device class, the typed text and the optional email. Never the address or its `#` part, names from make mode, the user-agent or the IP. Analytics count only `feedback_open` / `feedback_sent` by kind, never the text.
 - /trip/ gets it from scratch-map's `feedback` setting (off in the template; `tools/trip_site.js` sets `{ module: '/assets/feedback.js' }`).
