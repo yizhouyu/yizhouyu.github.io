@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-step="guess">
+<head>
+<meta charset="utf-8">
+<script>/* ?notrack=1 (kept in this browser, ?notrack=0 undoes it): Cloudflare adds its own visitor beacon to every page on the way; tell it it already ran, and drop anything it would send */(function(){try{var m=location.search.match(/[?&]notrack=([01])/);if(m)localStorage.setItem('visa.notrack',m[1]);if(localStorage.getItem('visa.notrack')!=='1')return;window.__cfBeacon={load:'single'};var r=/\/cdn-cgi\/rum/,n=navigator,b=n.sendBeacon,f=window.fetch,x=XMLHttpRequest.prototype,o=x.open,s=x.send;if(b)n.sendBeacon=function(u,d){return r.test(String(u))||b.call(n,u,d)};if(f)window.fetch=function(u){return r.test(String(u&&u.url||u))?Promise.resolve(new Response(null,{status:204})):f.apply(this,arguments)};x.open=function(a,u){this._nt=r.test(String(u));return o.apply(this,arguments)};x.send=function(){if(!this._nt)return s.apply(this,arguments)}}catch(e){}})();</script>
+<script>(function(){try{var m=location.search.match(/[?&]theme=(dark|light)/),s=m?m[1]:localStorage.getItem('theme');document.documentElement.dataset.theme=s==='dark'||s==='light'?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How big is an acre, or a square kilometer? See both on a map</title>
+<meta name="description" content="An acre is about 63.6 by 63.6 meters; a square kilometer is 247 acres. Guess how big the other side’s unit is, then see it on a real map, next to your own.">
+<link rel="canonical" href="https://yizhouyu.dev/demo/units/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Yizhou Yu"><meta property="og:title" content="How big is an acre, or a square kilometer? See both on a map"><meta property="og:description" content="An acre is about 63.6 by 63.6 meters; a square kilometer is 247 acres. Guess how big the other side’s unit is, then see it on a real map, next to your own."><meta property="og:url" content="https://yizhouyu.dev/demo/units/">
+<meta property="og:image" content="https://yizhouyu.dev/demo/units/cover.jpg?v=4f806a5a"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@yizhou_yu"><meta name="twitter:title" content="How big is an acre, or a square kilometer? See both on a map"><meta name="twitter:description" content="An acre is about 63.6 by 63.6 meters; a square kilometer is 247 acres. Guess how big the other side’s unit is, then see it on a real map, next to your own."><meta name="twitter:image" content="https://yizhouyu.dev/demo/units/cover.jpg?v=4f806a5a">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/demo/units/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/demo/acre/font/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/demo/units/style.css?v=30d7276e">
+<script type="module" src="/demo/units/app.js?v=30d7276e"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","@id":"https://yizhouyu.dev/demo/units/","url":"https://yizhouyu.dev/demo/units/","name":"How big is an acre, or a square kilometer? See both on a map","description":"An acre is about 63.6 by 63.6 meters; a square kilometer is 247 acres. Guess how big the other side’s unit is, then see it on a real map, next to your own.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL for the map","inLanguage":["en","zh-Hans"],"author":{"@type":"Person","name":"Yizhou Yu","url":"https://yizhouyu.dev/"},"image":"https://yizhouyu.dev/demo/units/cover.jpg"}</script>
+</head>
+<body>
+<header id="bar"><a id="home" href="/demo/" data-t="home">← All demos</a><span class="sp"></span><button id="aboutb" type="button" data-t="about">About</button><button id="theme" type="button" aria-label="Light / dark" title="Light / dark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button" data-t="other">中文</button></header>
+<main class="app">
+<div class="head">
+<p class="sidesw"><span data-t="know">You think in</span><button type="button" data-side="metric" aria-pressed="true">meters</button><button type="button" data-side="us" aria-pressed="false">feet and acres</button></p>
+<h1 id="h1">How big is an acre?</h1>
+</div>
+<div class="stage" id="stage"><div id="map" role="img" aria-label="Map with the two units drawn to scale"></div><div class="sq" id="sq" tabindex="0" role="slider" aria-label="A square to guess with. Drag its corner, or use the arrow keys."><span class="h" id="sqh"></span></div><p id="nomap" hidden></p></div>
+<div class="panel">
+<section id="play" aria-live="polite">
+<p class="cap" id="gstep"></p>
+<p class="ask" id="gask"></p>
+<p class="read" id="gread"></p>
+<div class="row"><button class="btn" id="gdone" type="button" data-t="done">That’s my guess</button><button class="lk" id="gskip" type="button" data-t="skip">Skip</button></div>
+</section>
+<section id="res" hidden aria-live="polite">
+<p class="big" id="rbig"></p>
+<p class="v" id="rv"></p>
+<p class="feel" id="rfeel"></p>
+<div class="row"><button class="btn" id="rnext" type="button"></button></div>
+</section>
+<section id="cmp" hidden>
+<p class="line" aria-live="polite"><span class="a" id="c1"></span><span><span class="eqs">= </span><span class="b" id="c2"></span></span></p>
+<div class="pk"><i>1</i><div class="chips" id="ca" role="group"></div></div>
+<div class="swaprow"><button id="swap" type="button"><span aria-hidden="true">⇅</span> <span data-t="swap">Swap</span></button></div>
+<div class="pk"><i>=</i><div class="chips" id="cb" role="group"></div></div>
+<p class="feel" id="cfeel" style="margin-top:14px"></p>
+<p><button class="lk" id="ctour" type="button" hidden></button></p>
+<div class="near"><h2 data-t="near">See it where you live</h2>
+<form id="find" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="A town, street or ZIP code" placeholder="A town, street or ZIP code"><button type="submit" data-t="go">Show</button></form>
+<button class="lk" id="mine" type="button" data-t="mine">Use my location</button>
+<p class="msg" id="msg" hidden aria-live="polite"></p><p class="where" id="where"></p></div>
+<div class="foot2"><button class="lk" id="copy" type="button" data-t="copy">Copy link</button><button class="lk" id="again" type="button" data-t="again">Guess again</button></div>
+</section>
+</div>
+</main>
+<footer><p data-t="foot">Numbers worked out from the definitions: 1 foot = 0.3048 meters exactly, 1 acre = 43,560 square feet.</p></footer>
+<dialog id="about"><button class="x" type="button" data-close aria-label="Close">×</button><h2>About this page</h2><div id="aboutb-body"><p>Half the world measures land in square meters and square kilometers, the other half in square feet, acres and square miles. This page puts one of each on a real map, at true size, so the other side’s unit stops being a number.</p>
+<p>First guess how big an unfamiliar unit is, then see the real one. After that, pick any two of the six units: the smaller one is laid over the bigger one as many times as it fits. When the two are too far apart to see at once, the map zooms from one to the other through things you know.</p>
+<h3>How the numbers are worked out</h3><p>Every number comes from two exact definitions: a foot is 0.3048 meters, and an acre is 43,560 square feet. A hectare is 10,000 square meters, a square mile 640 acres. The squares are drawn with an equal-area projection centered on the place shown, so they keep their true size anywhere on Earth. Fields and courts use their official sizes; a soccer field varies, and this page uses the common 105 × 68 meters.</p>
+<h3>Your place</h3><p>A place you type is sent to Photon (komoot) to find it; ZIP codes are looked up on this site. Your location and your searches never go into the address bar or the counts.</p>
+<h3>What is counted</h3><p>This page counts visits and which buttons are used, anonymously (GoatCounter, Google Analytics, Cloudflare): never what you type or where you are.</p>
+<h3>Sources</h3><ul class="src"><li><a href="https://www.nist.gov/pml/us-surveyfoot" target="_blank" rel="noopener">NIST: the international foot (0.3048 meters) and the acre since 2023</a></li><li><a href="https://www.theifab.com/laws/latest/the-field-of-play/" target="_blank" rel="noopener">IFAB Laws of the Game: the field of play (105 × 68 meters is the common size)</a></li><li><a href="https://operations.nfl.com/the-rules/nfl-rulebook/" target="_blank" rel="noopener">NFL rulebook: the field is 360 × 160 feet with both end zones</a></li><li><a href="https://www.itftennis.com/en/about-us/governance/rules-and-regulations/" target="_blank" rel="noopener">ITF Rules of Tennis: the doubles court is 78 × 36 feet</a></li><li><a href="https://www.webpages.uidaho.edu/niatt_labmanual/chapters/parkinglotdesign/theoryandconcepts/ParkingStallLayoutConsiderations.htm" target="_blank" rel="noopener">University of Idaho: a parking space of 9 × 18 feet</a></li><li><a href="https://www.iso.org/standard/36631.html" target="_blank" rel="noopener">ISO 216: A4 paper is 210 × 297 millimeters</a></li><li><a href="https://www.centralparknyc.org/about" target="_blank" rel="noopener">Central Park Conservancy: the park is 843 acres</a></li><li><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (the map)</li></ul><p>Also: <a href="/demo/acre/">type any area and see it on your street</a>.</p></div></dialog>
+</body>
+</html>
