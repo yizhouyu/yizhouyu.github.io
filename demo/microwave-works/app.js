@@ -1,13 +1,13 @@
 // How does a microwave oven work? Four small experiments in one oven. Steps: 1 heat, 2 turn, 3 inside, 4 door, 5 keep.
-import { TXT } from './i18n.js?v=ffcbc0a4';
-import * as P from './phys.js?v=ffcbc0a4';
-import * as snd from './sound.js?v=ffcbc0a4';
-import { drawMol } from './mol.js?v=ffcbc0a4';
-import { start, track, once, first, reached } from './track.js?v=ffcbc0a4';
-import { DATA } from './data.js?v=ffcbc0a4';
-import * as step2 from './step2.js?v=ffcbc0a4';
-import * as step3 from './step3.js?v=ffcbc0a4';
-import * as step4 from './step4.js?v=ffcbc0a4';
+import { TXT } from './i18n.js?v=2050941a';
+import * as P from './phys.js?v=2050941a';
+import * as snd from './sound.js?v=2050941a';
+import { drawMol } from './mol.js?v=2050941a';
+import { start, track, once, first, reached } from './track.js?v=2050941a';
+import { DATA } from './data.js?v=2050941a';
+import * as step2 from './step2.js?v=2050941a';
+import * as step3 from './step3.js?v=2050941a';
+import * as step4 from './step4.js?v=2050941a';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -62,7 +62,7 @@ function words(keepActs) {
     say = p === 'done' ? t.s1.why.replace('{D:2.2}', `{D:${(temps1(S.s1.secs || S.secs).plate - P.STEP1.t0).toFixed(1)}}`) : t.s1.say.replace('{time}', cap1(dur(S.secs)));
     acts = p === 'running' ? '' : p === 'done' ? timeCtl() + `<button class="btn primary" data-a="next">${t.s1.next}</button><button class="btn" data-a="s1go">${t.s1.again}</button>` : timeCtl() + `<button class="btn primary" data-a="s1go">${t.s1.go.replace('{time}', esc(dur(S.secs)))}</button>`;
     note = p === 'done' ? t.s1.safe : '';
-    if (p === 'done' && !glOK) say += ' ' + ['bowl', 'mug', 'plate'].map((k) => `${t.s1.tags[k]} {T:${S.heat[k].toFixed(1)}}`).join(lang === 'zh' ? '，' : ', ') + (lang === 'zh' ? '。' : '.');
+    if (p === 'done' && !glOK) say += (lang === 'zh' ? '' : ' ') + ['bowl', 'mug', 'plate'].map((k) => `${t.s1.tags[k]} {T:${S.heat[k].toFixed(1)}}`).join(lang === 'zh' ? '，' : ', ') + (lang === 'zh' ? '。' : '.');
   } else if (st === 2) { const r = step2.words(t, { tu, deg, len }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
   else if (st === 3) { const r = step3.words(t, { tu, deg, len, lang }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
   else if (st === 4) { const r = step4.words(t, { tu, deg, len, lang }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
@@ -147,9 +147,9 @@ function fitPts(c, dir, fov, lay, pts, fill = .94) {
 const boxPts = (x0, x1, y0, y1, z0, z1) => { const o = []; for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) o.push([x, y, z]); return o; };
 const ring = (cx, cz, R, ys) => { const o = []; for (const y of ys) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; o.push([cx + R * Math.cos(a), y, cz + R * Math.sin(a)]); } return o; };
 const OVEN = boxPts(-26, 26, 0, 30.5, -41, 0), TC = [-6, -19.5];
-const SPIN1 = .75; // step 1: the tray turned so the water (left), the plate (front) and the rice (back) are all seen past the door
+const SPIN1 = .5; // step 1: the tray turned so the water (left), the plate (front) and the rice (back) are all seen past the door
 export const VIEW = {
-  1: { c: [-2, 11, -20], dir: [-1, 1.1, .7], pts: OVEN, ptsP: [...ring(...TC, 15, [5]), [-6, 16, -19.5], [20, 3, 0], [20, 22, 0], [-26, 0, -6], [-26, 20, -36]] }, // from the front left and above (side and top cut away): door, handle and keys in view; phone: the tray, the door and the keys
+  1: { c: [-2, 11, -20], dir: [-1.1, 1.2, .65], pts: OVEN, ptsP: [...ring(...TC, 15, [5]), [-6, 16, -19.5], [20, 3, 0], [20, 22, 0], [-26, 0, -6], [-26, 20, -36]] }, // from the front left and above (side and top cut away): door, handle and keys in view; phone: the tray, the door and the keys
   2: { c: [-6, 6, -19.5], dir: [-.38, 1, .22], pts: ring(...TC, 14, [5.4, 7.4]), ptsP: ring(...TC, 13.4, [5.4, 7.4]) }, // from above (top and door cut away): the whole plate, with the oven walls around it
   3: { c: [-6, 9, -19.5], dir: [-.75, .42, .55], pts: boxPts(-12, 0, 5.4, 12.4, -25.5, -13.5) },                      // close on the cut food (top, door and frame cut away)
   4: { c: [-6, 15, -1], dir: [-.1, .05, 1], pts: boxPts(-26, 26, 0, 34.5, -3, 3) },                                   // the door from the front
@@ -201,7 +201,7 @@ const api = { render: () => render(true), go, track, first, reached, snd, get sc
 $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); { const q = new URLSearchParams(location.search); if (q.has('lang')) { q.set('lang', lang); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } /* a lang= in the address follows the switch, so a reload keeps it */ if (!chosen) unit = lang === 'zh' ? 'C' : 'F'; track('switch_lang', { to: lang }, [lang]); if ($('about').open) about(); render(true); layout(); };
 $('theme').onclick = () => { const d = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = d; store.set('theme', d); { const q = new URLSearchParams(location.search); if (q.has('theme')) { q.set('theme', d); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } palette(); render(true); };
 $('mute').onclick = () => { snd.setMuted(!snd.isMuted()); track('switch_sound', { to: snd.isMuted() ? 'off' : 'on' }, [snd.isMuted() ? 'off' : 'on']); render(true); };
-function about() { import('./about.js?v=ffcbc0a4').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
+function about() { import('./about.js?v=2050941a').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
 $('aboutB').onclick = () => { track('open_about', { step: STEP_IDS[S.step] }, [STEP_IDS[S.step]]); about(); $('about').showModal(); };
 $('aboutX').onclick = () => $('about').close(); $('about').addEventListener('click', (e) => { if (e.target === $('about')) $('about').close(); });
 function palette() { const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); $('tc').setAttribute('content', bg); if (sc) { sc.setDark(isDark()); sc.mark(); } }
@@ -226,7 +226,7 @@ async function boot() {
   const h = location.hash.slice(1), k = STEP_IDS.indexOf(h); if (k > 0) S.step = k;
   start('microwave-works', { lang }); /* before go() writes the #step into the address, so a plain visit counts as plain */
   words();
-  try { const M = await import('./scene.js?v=ffcbc0a4'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
+  try { const M = await import('./scene.js?v=2050941a'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
   catch (e) { if (e.message !== 'no webgl') console.error(e); glOK = false; $('nogl').hidden = false; $('nogl').textContent = L().noGL; }
   if (sc) { let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (!sc) return; sc.view(camFor(S.step), reduce ? 0 : 450); maskGL(S.step); }, 60); }); ro.observe($('dock')); ro.observe($('words'));
     step2.init(sc, api); step3.init(sc, api); step4.init(sc, api); palette(); layout(); sc.oven.drawDisplay(clock(S.secs), false); }

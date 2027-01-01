@@ -2,10 +2,10 @@
 // Waves come in through every surface (the bowl lets them through) and fade as they would into a deep
 // flat layer: power ~ exp(-depth / Dp), Dp from the food's dielectric data (phys.js). Then heat spreads by conduction
 // (2-D on the cut, 1 mm grid). Simplified on purpose and said in About: near edges and corners real fields add up unevenly.
-import * as T from './three.module.min.js?v=ffcbc0a4';
-import { makeBowl } from './props.js?v=ffcbc0a4';
-import { FOODS, dp, depthFor, THERM } from './phys.js?v=ffcbc0a4';
-import { color as tcol, STOPS, barCSS } from './step2.js?v=ffcbc0a4';
+import * as T from './three.module.min.js?v=2050941a';
+import { makeBowl } from './props.js?v=2050941a';
+import { FOODS, dp, depthFor, THERM } from './phys.js?v=2050941a';
+import { color as tcol, STOPS, barCSS } from './step2.js?v=2050941a';
 
 const X0 = -60, NX = 120, NZ = 100; // section grid: x -60..60 mm, z 0..100 mm, 1 mm cells
 const HEAT_S = 120, STAND_S = 180, WATTS = 720; // 2 minutes at 720 W in the food (90 % of 800 W), then 3 minutes standing

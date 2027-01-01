@@ -1,7 +1,7 @@
 // Step 4: the door. Its metal screen has holes about 1 mm across; the visitor makes them bigger and sees when waves start to leak.
 // How much gets through comes from lab/mesh.c (3-D field through one cell of the hole pattern, in data.js); light always passes.
-import { DATA } from './data.js?v=ffcbc0a4';
-import { LAMBDA, LIGHT } from './phys.js?v=ffcbc0a4';
+import { DATA } from './data.js?v=2050941a';
+import { LAMBDA, LIGHT } from './phys.js?v=2050941a';
 // what would come out at the door, in mW/cm²: the share that gets through × the waves hitting the inside of the door (step 1's field)
 export const leakMW = (T) => T * (DATA.door && DATA.door.S_mean ? DATA.door.S_mean : 7000) / 10;
 
@@ -20,12 +20,12 @@ export function show(sc, on) { const el = document.getElementById('door'); if (e
 function setHoles(sc, d) { if (!sc) return; const m = sc.oven.screen.material.alphaMap, w = sc.oven.win; m.repeat.set((w.x1 - w.x0) / (1.5 * d / 10), (w.y1 - w.y0) / (1.5 * d / 10)); sc.mark(); }
 export function act(a, api) { }
 export function tick() { }
-export function words(t, { len }) {
+export function words(t, { len, lang }) {
   const w = t.s4, T_ = trans(S.d);
   const sig2 = (x) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1)); return Math.round(x / p) * p; }, n = LAMBDA / S.d < 10 ? Math.round(LAMBDA / S.d * 10) / 10 : sig2(LAMBDA / S.d), m = sig2(S.d / .0005), lk = leakMW(T_), big = lk >= 1;
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (q, k) => o[k] ?? q);
   const o = { n: n.toLocaleString(), m: m.toLocaleString(), x: (lk < 10 ? Math.round(lk * 10) / 10 : Math.round(lk)).toLocaleString() };
-  let say = S.moved ? fill(big ? w.ratioBig : w.ratio, o) : w.say + ' ' + fill(w.ratio, o) + ' ' + w.try; /* the question is answered at once; the slider is the experiment */ let note = '';
+  let say = S.moved ? fill(big ? w.ratioBig : w.ratio, o) : [w.say, fill(w.ratio, o), w.try].join(lang === 'zh' ? '' : ' '); /* Chinese sentences join without spaces */ /* the question is answered at once; the slider is the experiment */ let note = '';
   if (big) note = fill(w.leak, o) + (w.big.charCodeAt(0) > 255 ? '' : ' ') + w.big; /* no space between Chinese sentences */ /* over the FDA limit for a new oven (1 mW/cm²): the warning, the words and the rings all start here */
   return { ask: w.ask, say, acts: S.moved ? `<button class="btn primary" data-a="next">${w.next}</button>` : `<span class="btn primary" style="visibility:hidden" aria-hidden="true">${w.next}</span>`, note }; /* its room is kept from the start, so the slider does not move when it appears */ /* the next step appears once the holes were tried */
 }

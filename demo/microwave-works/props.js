@@ -1,7 +1,7 @@
 // The things in the picture, in centimeters: a countertop microwave oven (left side cut away so we can see in), its glass tray,
 // a bowl of rice, a mug of water, an empty plate. Procedural textures only (no downloads).
-import * as T from './three.module.min.js?v=ffcbc0a4';
-import { RoundedBoxGeometry } from './rbox.js?v=ffcbc0a4';
+import * as T from './three.module.min.js?v=2050941a';
+import { RoundedBoxGeometry } from './rbox.js?v=2050941a';
 
 const TAU = Math.PI * 2;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -60,6 +60,7 @@ export function makeMaterials(env) {
     ceramic: new T.MeshPhysicalMaterial({ color: 0xf3f0e9, roughness: .22, clearcoat: .9, clearcoatRoughness: .12, metalness: 0, side: T.DoubleSide }),
     ceramicIn: new T.MeshPhysicalMaterial({ color: 0xf6f3ed, roughness: .2, clearcoat: .9, clearcoatRoughness: .1, metalness: 0, side: T.DoubleSide }),
     rubber: new T.MeshStandardMaterial({ color: 0x222325, roughness: .8 }),
+    roller: new T.MeshStandardMaterial({ color: 0xc3c8c5, roughness: .6 }), // the light plastic roller ring under the glass tray (as most are): it does not draw the eye
     water: new T.MeshPhysicalMaterial({ color: 0xbfd6dc, metalness: 0, roughness: .02, transparent: true, opacity: .62, envMapIntensity: 1.5, ior: 1.33 }),
     display: new T.MeshBasicMaterial({ color: 0x0d0f0e }),
     plate: new T.MeshPhysicalMaterial({ color: 0xfdfcf9, roughness: .16, clearcoat: 1, clearcoatRoughness: .08, metalness: 0, side: T.DoubleSide }),
@@ -150,14 +151,14 @@ export function makeOven(M) {
 // glass tray on a roller ring; returns { group, tray (rotates) }
 export function makeTray(M) {
   const g = new T.Group(); const R = 15, y = OV.trayY;
-  const ring = new T.Mesh(new T.TorusGeometry(9, .35, 12, 64), M.rubber); ring.name = 'roller'; ring.rotation.x = Math.PI / 2; ring.position.y = OV.cy0 + .7; ring.receiveShadow = true; g.add(ring);
-  for (let i = 0; i < 3; i++) { const a = i * TAU / 3, w = new T.Mesh(new T.CylinderGeometry(.75, .75, .6, 20), M.rubber); w.rotation.z = Math.PI / 2; w.rotation.y = -a; w.position.set(9 * Math.cos(a), OV.cy0 + .75, 9 * Math.sin(a)); w.name = 'roller'; g.add(w); }
+  const ring = new T.Mesh(new T.TorusGeometry(9, .35, 12, 64), M.roller); ring.name = 'roller'; ring.rotation.x = Math.PI / 2; ring.position.y = OV.cy0 + .7; ring.receiveShadow = true; g.add(ring);
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3, w = new T.Mesh(new T.CylinderGeometry(.75, .75, .6, 20), M.roller); w.rotation.z = Math.PI / 2; w.rotation.y = -a; w.position.set(9 * Math.cos(a), OV.cy0 + .75, 9 * Math.sin(a)); w.name = 'roller'; g.add(w); }
   const tray = new T.Group(); tray.position.y = y; g.add(tray);
   const prof = [[0, -.3], [R - .8, -.3], [R - .2, -.1], [R, .4], [R - .1, .7], [R - .5, .5], [R - 1.2, .2], [0, .2]];
   const disk = new T.Mesh(lathe(prof, 128), M.glass); disk.renderOrder = 5; disk.receiveShadow = true; tray.add(disk);
   const edge = new T.Mesh(new T.TorusGeometry(R - .15, .28, 10, 128), M.glassEdge); edge.rotation.x = Math.PI / 2; edge.position.y = .3; edge.renderOrder = 4; tray.add(edge);
   // center coupler under the glass
-  const cp = new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 1.2, 6), M.rubber); cp.name = 'roller'; cp.position.y = OV.cy0 + .6; g.add(cp);
+  const cp = new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 1.2, 6), M.roller); cp.name = 'roller'; cp.position.y = OV.cy0 + .6; g.add(cp);
   g.position.set((OV.cx0 + OV.cx1) / 2, 0, (OV.cz0 + OV.cz1) / 2);
   return { group: g, tray };
 }
