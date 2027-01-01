@@ -1,8 +1,8 @@
-import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=cd0394ff';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=cd0394ff';
-import { CONFIG } from './passports.js?v=cd0394ff';
-import { createMap, project, W as MW, H as MH } from './map.js?v=cd0394ff';
-import { track, visit } from './track.js?v=cd0394ff';
+import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=a2e65673';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=a2e65673';
+import { CONFIG } from './passports.js?v=a2e65673';
+import { createMap, project, W as MW, H as MH } from './map.js?v=a2e65673';
+import { track, visit } from './track.js?v=a2e65673';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -208,18 +208,20 @@ function setCompare(id) { // from the 'compare with' list
 // one plain sentence for "visa on arrival", "eVisa" and "e-authorisation" (t.gloss) where the word first appears; shown = the ones this panel already explained.
 // terms(s) = the words one result uses: an 'eta' result of known kind needs only its own (ev or ea), the category needs both
 const terms = s => s.chip ? [] : s.s === 'voa' ? ['voa'] : s.s === 'eta' ? (kindOf(s) ? [kindOf(s)] : ['ev', 'ea']) : [];
-function gloss(keys, shown) {
-  const G = t.gloss(), box = el('div', 'gloss');
+const glossInBar = () => !narrow820() && !matchMedia('(max-height: 520px)').matches;
+function gloss(keys, shown, inline) { // inline: spans, for the bar under the map (a <p>)
+  const G = t.gloss(), box = el(inline ? 'span' : 'div', 'gloss');
   for (const c of ['voa', 'ev', 'ea']) if (keys.includes(c) && !(shown && shown.has(c))) {
     if (shown) shown.add(c);
-    const p = el('p'); p.dataset.k = c; p.append(el('b', '', G[c][0]), t.sp + G[c][1]); box.append(p);
+    const p = el(inline ? 'span' : 'p', inline ? 'gp' : ''); p.dataset.k = c; p.append(el('b', '', G[c][0]), t.sp + G[c][1]); box.append(p);
   }
   return box.children.length ? box : null;
 }
 function renderLegend() {
-  const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = ''; $('#glossp').textContent = '';
-  // the plain sentences go under the key on wide screens; on phones under the count sentence, so the two steps of the identity stay on the first screen
-  const putGloss = gl => { if (gl) (narrow820() ? $('#glossp') : lg).append(gl); };
+  const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = ''; $('#glossp').textContent = ''; $('#warng').textContent = '';
+  // the plain sentences: on a wide screen in the bar under the map, three side by side (in the key they made it taller and it hid South America; in the side
+  // panel they pushed the list off the first screen); the map leaves room for that bar. Phones and short screens: under the count sentence.
+  const putGloss = gl => { if (gl) (glossInBar() ? $('#warng') : $('#glossp')).append(gl); };
   const toggle = key => () => { clearSearch(); S.cat = S.cat === key ? null : key; if (S.cat) track('use_filter', { filter: S.cat, compare: S.cmp ? 'yes' : 'no' }, [S.cat]); update(); };
   const row = (key, color, label, count, hatch) => {
     const b = el('button', 'lg' + (S.cat === key ? ' on' : ''));
@@ -246,7 +248,7 @@ function renderLegend() {
     info('var(--home)', narrow ? t.catShort.home : t.legendHome);
     dotRow();
     if (S.cat) { const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', narrow ? t.legendOutS : t.legendOut)); lg.append(r); }
-    putGloss(gloss(['voa', 'ev', 'ea']));
+    putGloss(gloss(['voa', 'ev', 'ea'], null, glossInBar()));
     const hit = c => !S.cat || S.cat === c || (S.cat === 'easy' && ['free', 'voa', 'eta'].includes(c)) || (S.cat === 'walk' && ['free', 'voa'].includes(c));
     for (const b of lg.querySelectorAll('.lg[data-k]')) b.classList.toggle('dim', !hit(b.dataset.k));
   } else {
@@ -260,7 +262,7 @@ function renderLegend() {
     head(t.better(A) + (n.loss ? '' : t.zero));
     if (n.loss) row('loss', 'var(--loss)', t.lossAll, n.loss);
     const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', t.same)); lg.append(r);
-    putGloss(gloss([...(n.g.voa ? ['voa'] : []), ...(n.g.eta ? ['ev', 'ea'] : [])]));
+    putGloss(gloss([...(n.g.voa ? ['voa'] : []), ...(n.g.eta ? ['ev', 'ea'] : [])], null, glossInBar()));
   }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -496,9 +498,8 @@ function renderDetail() {
   line.append(chip);
   if (s.d) line.append(el('span', 'stay', t.stay + ' ' + dur(s.d)));
   d.append(line);
-  // a word the key beside the card already explains on this screen is not explained again in the card (one sentence once per screen)
-  const lgk = $('#legend'), inKey = !narrow820() && getComputedStyle(lgk).display !== 'none' ? [...lgk.querySelectorAll('.gloss p[data-k]')].map(p => p.dataset.k) : [];
-  const glossed = new Set(inKey), g1 = gloss(terms(s), glossed); if (g1) d.append(g1);
+  // the card takes the place of the list and its count sentence, so it explains its own words (each once), except those the bar under the map shows beside it
+  const glossed = new Set([...$('#warng').querySelectorAll('[data-k]')].map(e => e.dataset.k)), g1 = gloss(terms(s), glossed); if (g1) d.append(g1);
   d.append(el('p', 'idline', t.ids[S.id] + (years(S.id) ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : '')));
   const L = S.lang, D = ID[S.id].doc ? ID[S.id] : null, P = t.P[ID[S.id].pass], dn = D ? t.docName[D.doc] : '', dnote = D ? p[D.note] : null, dkind = D ? p[D.kind] : '';
   const later = byYears(p, S.id) && S.y < p[S.id].minYears;
@@ -709,7 +710,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=cd0394ff').then(r => r.json()), fetch('data/world.json?v=cd0394ff').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=a2e65673').then(r => r.json()), fetch('data/world.json?v=a2e65673').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
@@ -739,7 +740,9 @@ async function boot() {
   if (S.sel && !byId.has(S.sel)) S.sel = null;
   update();
   if (S.reg !== 'all') setTimeout(flyRegion, 60);
-  new ResizeObserver(() => { $('#stage').style.setProperty('--warnh', $('#warn').offsetHeight + 'px'); map.refit(); }).observe($('#warn'));
+  new ResizeObserver(() => { // --warnh: the notice line only (the key and the zoom sit above it); the map keeps clear of the whole bar (inset)
+    const w = $('#warn'), wl = $('#warnl'), inBar = w.parentNode.id === 'stage' && $('#warng').childElementCount;
+    $('#stage').style.setProperty('--warnh', (inBar ? w.offsetHeight - wl.offsetTop + 9 : w.offsetHeight) + 'px'); map.refit(); }).observe($('#warn'));
   document.documentElement.classList.add('ready');
 
   const setYears = y => { if (S.y !== y) track('pick_gc_years', { gc_years: y >= 3 ? '3plus' : 'under3', compare: S.cmp ? 'yes' : 'no' }, [y >= 3 ? '3plus' : 'under3']); S.y = y; if (!S.preset) remember(); update(); };
