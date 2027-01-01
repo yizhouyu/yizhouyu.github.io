@@ -1,9 +1,9 @@
-import { Chapter } from "./chapter.js?v=4d0ffa68";
-import { el, ease, clamp, still } from "./util.js?v=4d0ffa68";
-import { encode, mapOf, maskBit, penalty, formatCells } from "./core.js?v=4d0ffa68";
-import { squares, text, GREEN } from "./draw.js?v=4d0ffa68";
-import { INK } from "./damage.js?v=4d0ffa68";
-import { play } from "./sound.js?v=4d0ffa68";
+import { Chapter } from "./chapter.js?v=9489eb6c";
+import { el, ease, clamp, still } from "./util.js?v=9489eb6c";
+import { encode, mapOf, maskBit, penalty, formatCells } from "./core.js?v=9489eb6c";
+import { squares, text, GREEN } from "./draw.js?v=9489eb6c";
+import { INK } from "./damage.js?v=9489eb6c";
+import { play } from "./sound.js?v=9489eb6c";
 export class Flip extends Chapter {
   constructor(S, id = "flip", steps = ["try"]) { super(S, id, steps, 0); this.fit = 200; } // fit: on a short phone the sheet shrinks so the 8 patterns stay on screen
   get T() { return this.S.T.flip; }

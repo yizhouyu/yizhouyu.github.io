@@ -1,10 +1,10 @@
-import { Chapter } from "./chapter.js?v=4d0ffa68";
-import { el, clamp, vib } from "./util.js?v=4d0ffa68";
-import { encode, mapOf } from "./core.js?v=4d0ffa68";
-import { decodeImage, threshold, gridFrom, gridFrom4, findAlign, findFinders, pickThree, sample, homography, project } from "./decode.js?v=4d0ffa68";
-import { squares, text, line, bracket, GREEN } from "./draw.js?v=4d0ffa68";
-import { INK } from "./damage.js?v=4d0ffa68";
-import { play } from "./sound.js?v=4d0ffa68";
+import { Chapter } from "./chapter.js?v=9489eb6c";
+import { el, clamp, vib } from "./util.js?v=9489eb6c";
+import { encode, mapOf } from "./core.js?v=9489eb6c";
+import { decodeImage, threshold, gridFrom, gridFrom4, findAlign, findFinders, pickThree, sample, homography, project } from "./decode.js?v=9489eb6c";
+import { squares, text, line, bracket, GREEN } from "./draw.js?v=9489eb6c";
+import { INK } from "./damage.js?v=9489eb6c";
+import { play } from "./sound.js?v=9489eb6c";
 const W = 300, K = .58; // camera picture size; the code takes this much of the sheet while it turns
 export class Find extends Chapter {
   constructor(S) { super(S, "find", ["turn", "cover", "count", "tilt"], 1); }

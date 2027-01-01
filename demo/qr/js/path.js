@@ -1,8 +1,8 @@
-import { Chapter } from "./chapter.js?v=4d0ffa68";
-import { el, clamp, still } from "./util.js?v=4d0ffa68";
-import { encode, mapOf, maskBit } from "./core.js?v=4d0ffa68";
-import { squares, text, trail, GREEN, cellAt } from "./draw.js?v=4d0ffa68";
-import { play } from "./sound.js?v=4d0ffa68";
+import { Chapter } from "./chapter.js?v=9489eb6c";
+import { el, clamp, still } from "./util.js?v=9489eb6c";
+import { encode, mapOf, maskBit } from "./core.js?v=9489eb6c";
+import { squares, text, trail, GREEN, cellAt } from "./draw.js?v=9489eb6c";
+import { play } from "./sound.js?v=9489eb6c";
 export class Path extends Chapter {
   constructor(S) { super(S, "path", ["drag"], 0); this.word = "HELLO"; this.fit = 190; } // fit: the smallest sheet on a short phone
   read(q) { const w = q?.get?.("w"); if (w) try { const d = decodeURIComponent(w); if (encode(d, "M", { byte: true, version: 1 })) this.word = d; } catch { } }

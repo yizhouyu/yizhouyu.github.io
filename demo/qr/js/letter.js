@@ -1,10 +1,10 @@
-import { Chapter } from "./chapter.js?v=4d0ffa68";
-import { el, ease, clamp } from "./util.js?v=4d0ffa68";
-import { text, line, squares, GREEN } from "./draw.js?v=4d0ffa68";
-import { INK, PAPER, QUIET } from "./damage.js?v=4d0ffa68";
-import { play } from "./sound.js?v=4d0ffa68";
-import { encode, maskBit } from "./core.js?v=4d0ffa68";
-import { sheetOf, ADDRESS, INKS, FADE, ORDER as KORDER } from "./kinds.js?v=4d0ffa68";
+import { Chapter } from "./chapter.js?v=9489eb6c";
+import { el, ease, clamp } from "./util.js?v=9489eb6c";
+import { text, line, squares, GREEN } from "./draw.js?v=9489eb6c";
+import { INK, PAPER, QUIET } from "./damage.js?v=9489eb6c";
+import { play } from "./sound.js?v=9489eb6c";
+import { encode, maskBit } from "./core.js?v=9489eb6c";
+import { sheetOf, ADDRESS, INKS, FADE, ORDER as KORDER } from "./kinds.js?v=9489eb6c";
 const enc = new TextEncoder(), dec = new TextDecoder("utf-8", { fatal: true });
 // order inside a 2-wide column going up: right then left, biggest first
 const SPOT = [[1, 3], [0, 3], [1, 2], [0, 2], [1, 1], [0, 1], [1, 0], [0, 0]];
