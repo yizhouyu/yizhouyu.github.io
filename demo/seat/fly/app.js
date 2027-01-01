@@ -1,13 +1,13 @@
 // The interactive version of one airport (/demo/seat/<slug>/fly/): three chapters and a card. The airport is a parameter
 // (<body data-ap="sfo">); its world, real tracks and numbers come from fly/<ap>/ (built by airports/fly_ground.py and fly_scene.py).
 // New York keeps its own five-step page at /demo/seat/ (app.js); both share gl.js and cabin.js.
-import { World, seatCamera, project, light, V } from '../gl.js?v=13d5991b';
-import { Cabin } from '../cabin.js?v=13d5991b';
-import * as E from './eng.js?v=13d5991b';
-import { landmarkMesh } from './lm.js?v=13d5991b';
-import { Wall } from './wall.js?v=13d5991b';
-import { T, fmt } from './i18n.js?v=13d5991b';
-import { PORTS } from './ports.js?v=13d5991b';
+import { World, seatCamera, project, light, V } from '../gl.js?v=0d49cb41';
+import { Cabin } from '../cabin.js?v=0d49cb41';
+import * as E from './eng.js?v=0d49cb41';
+import { landmarkMesh } from './lm.js?v=0d49cb41';
+import { Wall } from './wall.js?v=0d49cb41';
+import { T, fmt } from './i18n.js?v=0d49cb41';
+import { PORTS } from './ports.js?v=0d49cb41';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
