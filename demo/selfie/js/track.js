@@ -19,7 +19,7 @@
 //   reach_end/<what>                 reached a result / an ending (once per visit; later endings use the page's own event)
 //   open_page/<path>, open_source/<host>   a link to another page of this site / to an outside source (filled in automatically)
 //   copy_link, save_image, share_native, switch_lang/<to>, open_about
-import { SITE, count, load, prepare, refHost } from './send.js?v=93a5c805'; // the sending part, shared with the older counters (send.js)
+import { SITE, count, load, prepare, refHost } from './send.js?v=dfb1d107'; // the sending part, shared with the older counters (send.js)
 prepare(); // Cloudflare's beacons: one report per visit, the referrer's origin only (send.js); on every visit, it sends nothing
 
 // one short code: letters, digits, _ . - ; anything else is dropped
