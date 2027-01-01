@@ -1,7 +1,7 @@
 // The 3-D picture: renderer, light, camera moves, the oven and what is inside it for each step.
-import * as T from './three.module.min.js?v=2050941a';
-import { RoomEnvironment } from './room.js?v=2050941a';
-import { makeMaterials, makeOven, makeTray, makeBowl, makeMug, makePlate, OV } from './props.js?v=2050941a';
+import * as T from './three.module.min.js?v=221db125';
+import { RoomEnvironment } from './room.js?v=221db125';
+import { makeMaterials, makeOven, makeTray, makeBowl, makeMug, makePlate, OV } from './props.js?v=221db125';
 
 const TAU = Math.PI * 2;
 export const ITEMS = { bowl: { a: 300 }, mug: { a: 60 }, plate: { a: 180 } }; // angle on the tray (deg), radius 7.8 cm: lab/cavity.c's layout (90/210/330) turned by 210 degrees, so the flat plate is nearest the cut side and hides nothing
