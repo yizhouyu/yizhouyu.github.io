@@ -1,11 +1,11 @@
-import * as O from './optics.js?v=e723c55c';
-import { GL, STONE } from './gl.js?v=e723c55c';
-import { S } from './i18n.js?v=e723c55c';
-import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=e723c55c';
-import { Rail } from './rail.js?v=e723c55c';
-import { about } from './about.js?v=e723c55c';
-import { poster } from './poster.js?v=e723c55c';
-import { start, track, once, first, reached } from './track.js?v=e723c55c';
+import * as O from './optics.js?v=f2971493';
+import { GL, STONE } from './gl.js?v=f2971493';
+import { S } from './i18n.js?v=f2971493';
+import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=f2971493';
+import { Rail } from './rail.js?v=f2971493';
+import { about } from './about.js?v=f2971493';
+import { poster } from './poster.js?v=f2971493';
+import { start, track, once, first, reached } from './track.js?v=f2971493';
 
 const $ = id => document.getElementById(id), doc = document.documentElement, store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -238,7 +238,9 @@ STEP.group = stage => {
 // ending ------------------------------------------------------------
 STEP.end = stage => {
   const A = div('photo', stage), B = div('photo', stage), ca = div('cap', stage), cb = div('cap', stage), h = head;
-  views.push(portraitView(A, h, () => 300), portraitView(B, h, () => 1500)); const hh = human();
+  views.push(portraitView(A, h, () => 300), portraitView(B, h, () => 1500));
+  // the arm's-length rule in numbers of the one in the pictures: a person, or the picked cat or dog (the same 30 and 60 cm)
+  const hh = isCat(st.head) && gl.heads[st.head] ? gl.heads[st.head] : human();
   const rules = `<ul class="rules">${T.end.rules(T.p0(O.noseGrowth(hh, 600)), T.p0(O.noseGrowth(hh, 300))).map(x => `<li>${x}</li>`).join('')}</ul>`, P = phone();
   // (a phone: the buttons right under the heading, the three rules after them, so "Save this picture" is on screen without scrolling, 360x640)
   say({ kick: '', h: T.end.h }); after(P ? '' : rules, [btn('next', T.end.save, save, 'save'), btn('lnk', T.end.link, () => copy(url('near'))), btn('lnk', T.end.again, restart)]);
@@ -281,7 +283,7 @@ STEP.guess = stage => {
     else after(g.i === 0 ? `<p class="kick" style="display:block">${T.guess.today}</p>` : '', [btn('next', T.guess.btn, () => { g.ans.push(g.d); g.shown = true; g.moved = false; flash(); ui(); refresh(); hash(); }, 'next')]);
   };
   if (!ok) need(...new Set(g.list.map(x => GH(x.h)))).then(() => { ok = true; load.remove(); refresh(); }, () => { });
-  setTimeout(() => { if (g.i >= 5) ui(); }); if (g.i < 5) ui(); return { layout(W, H) { if (!thumbs.length) return p.layout(W, H); const ph = phone(), n = ph ? 3 : 5, gp = ph ? 10 : 18, w = Math.min((W - gp * (n - 1) - (ph ? 36 : 0)) / n, ph ? 999 : (H - 120) * .8), h = w * 1.25, y = ph ? 0 : (H - h) / 2 - 20, x0 = (W - n * w - (n - 1) * gp) / 2; thumbs.forEach(([t, c], i) => { const X = x0 + (i % n) * (w + gp), Y = y + Math.floor(i / n) * (h + 62); put(t, X, Y, w, h); put(c, X, Y + h + 8, w); }); }, refresh() { if (!rail) return; rail.o.goal = g.shown && g.i < 5 ? { d: q().d, text: T.cm(q().d) } : null; } };
+  setTimeout(() => { if (g.i >= 5) ui(); }); if (g.i < 5) ui(); return { layout(W, H) { if (!thumbs.length) return p.layout(W, H); const ph = phone(), n = ph ? 3 : 5, gp = ph ? 10 : 18, w = Math.min((W - gp * (n - 1) - (ph ? 36 : 0)) / n, ph ? 999 : (H - 120) * .8), h = w * 1.25, y = ph ? 0 : (H - h) / 2 - 20, x0 = (W - n * w - (n - 1) * gp) / 2; thumbs.forEach(([t, c], i) => { const X = x0 + (i % n) * (w + gp), Y = y + Math.floor(i / n) * (h + 62); put(t, X, Y, w, h); put(c, X, Y + h + 8, w); }); }, refresh() { if (!rail) return; rail.o.goal = g.shown && g.i < 5 ? { d: q().d, text: T.guess.mark } : null; } };
 };
 
 // extra: studio --------------------------------------------------------
@@ -321,7 +323,7 @@ async function main() {
   if (st.step === 'near' && st.head === 'w1' && st.d === 200) { const b = photoBox(stage.clientWidth, stage.clientHeight, true), ph = div('photo still', stage, `<div class="mast" style="font-size:${Math.min(b.w * .25, b.h * .20)}px">20<i>${T.unit[0]}</i></div>`); put(ph, b.x, 0, b.w, b.h); }
   else l = div('load', stage, T.loading);
   try { gl = new GL($('gl')); } catch (e) { console.info(e.message); return fail(T.nogl); } gl.onrestore = kick;
-  try { meta = await (await fetch('assets/meta.json?v=e723c55c')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=e723c55c')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
+  try { meta = await (await fetch('assets/meta.json?v=f2971493')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=f2971493')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
   const still = stage.querySelector('.still'); still?.remove();
   ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1;
   // the still stays under the canvas until the 3D has drawn over it: no empty frame

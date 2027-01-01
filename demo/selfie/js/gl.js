@@ -1,5 +1,5 @@
 // A small WebGL2 renderer: stone sitters lit by three baked lights (window, sky, rim), any number of views on one canvas, plus a light cast from the lens.
-import { mul, frustum, translate, ident, rotY, portrait, project } from './optics.js?v=e723c55c';
+import { mul, frustum, translate, ident, rotY, portrait, project } from './optics.js?v=f2971493';
 const VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec2 uv;layout(location=2)in vec4 n;
 uniform mat4 vp,model,lvp;uniform vec3 lo,hi;out vec2 vuv;out vec3 wp;out vec4 lp;out float part;out vec3 vn;
@@ -98,6 +98,6 @@ export class GL {
   }
 }
 // the lifelike heads' code comes only when one is loaded: the page's first words do not wait for it
-let realP = null; export const realCode = () => realP ??= import('./real.js?v=e723c55c').then(m => m.installReal(GL));
+let realP = null; export const realCode = () => realP ??= import('./real.js?v=f2971493').then(m => m.installReal(GL));
 // the photo pets' code likewise, only when the dog or the cat is loaded
-let photoP = null; export const photoCode = () => photoP ??= import('./photo.js?v=e723c55c').then(m => m.installPhoto(GL));
+let photoP = null; export const photoCode = () => photoP ??= import('./photo.js?v=f2971493').then(m => m.installPhoto(GL));
