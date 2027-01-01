@@ -1,4 +1,4 @@
-import { Stage } from "./stage.js?v=28793e4b"; import * as E from "./engine.js?v=28793e4b";
+import { Stage } from "./stage.js?v=f2c000bd"; import * as E from "./engine.js?v=f2c000bd";
 // a 1600 x 2080 print: your walk on the map, and the one sentence
 export async function poster(st, sim, t, lang) {
   const W = 800, H = 1040, d = 2, c = document.createElement("canvas"); c.width = W * d; c.height = H * d; const x = c.getContext("2d");

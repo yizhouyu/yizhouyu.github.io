@@ -7,8 +7,8 @@
 // Nothing blinks. Cars are drawn only on the "which avenue" page, where the text talks about them (st.showCars).
 // Walkers are drawn where they are: a walker's small side offset (lane, metres, at most 1.8 m) is fixed for the whole walk,
 // so a figure never jumps and never stands in the road (every corner is 2.2 m back from the curb, engine.js CURB).
-import * as E from "./engine.js?v=28793e4b";
-import { drawCity, THEMES, tint, hasCity, PARK } from "./city.js?v=28793e4b";
+import * as E from "./engine.js?v=f2c000bd";
+import { drawCity, THEMES, tint, hasCity, PARK } from "./city.js?v=f2c000bd";
 const CARS = ["#d0625a", "#5f8fd0", "#cf7fb0", "#8a7fc4"];   // car bodies: red, blue, pink, violet (no white, grey, yellow-you, green, orange)
 const PAINT = { you: "#ffcf1f", nb: "#c9ced1", a: "#ffffff", b: "#8fd0f0", c: "#b9e08a", wait: "#ff6a1a" };
 export { PAINT };
