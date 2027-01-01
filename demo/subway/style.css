@@ -187,3 +187,12 @@ h1 .limnote{font-size:15px;line-height:1.2;color:var(--soft);margin-left:10px;wh
 body.busy #days{visibility:hidden}
 @media (min-width:1000px) and (min-height:520px){#days{order:0;margin:0 auto 0 40px}#days button{flex:none;min-height:36px;padding:4px 16px}}
 @media (max-height:519px){nav #days{position:absolute;left:50%;top:6px;transform:translateX(-50%);margin:0}#days button{min-height:36px;padding:4px 10px;font-size:14px}}
+/* the short address (/demo/subway-weekend/): "typical, 1 to 2 p.m." under the number, each day's number in the day switch */
+#ans .ty{grid-column:1/3;display:block;margin-top:4px;color:var(--soft)}#ans .ty[hidden]{display:none}
+#ans .ty button{pointer-events:auto;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:4px;padding:6px 2px;margin:-6px 0;background:none;border:0;cursor:pointer}
+#days.nums button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;padding:4px 4px}
+#days.nums b{font-weight:400;font-size:20px;font-variant-numeric:lining-nums tabular-nums;min-height:22px}
+@media (min-width:1000px) and (min-height:520px){#ans .ty{margin-top:8px;font-size:17px}#days.nums button{flex-direction:row;align-items:baseline;gap:8px;padding:4px 14px}#days.nums b{font-size:19px;min-height:0}}
+@media (max-height:519px){#days.nums button{flex-direction:row;align-items:baseline;gap:6px;padding:4px 8px}#days.nums b{font-size:15px;min-height:0}}
+/* 1000-1339 wide: the clock, the day switch and the tools do not fit one row (the play button was cut off): the tools get their own */
+@media (min-width:1000px) and (max-width:1339px) and (min-height:520px){#row1{flex-wrap:wrap}#tools{flex-basis:100%;justify-content:flex-end;margin-top:-4px}}

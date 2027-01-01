@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=72df488a";
-import { makeGL } from "./gl.js?v=72df488a";
-import { makeFlat } from "./flat.js?v=72df488a";
-import { T } from "./i18n.js?v=72df488a";
-import * as sky from "./sky.js?v=72df488a";
-import { initUI } from "./ui.js?v=72df488a";
-import { makeLabels } from "./labels.js?v=72df488a";
-import { start, first } from "./track.js?v=72df488a";
-import { stations, makeMap, YAW } from "./map.js?v=72df488a";
-import { buildRace, drawRace } from "./race.js?v=72df488a";
+import * as E from "./engine.js?v=28fa792c";
+import { makeGL } from "./gl.js?v=28fa792c";
+import { makeFlat } from "./flat.js?v=28fa792c";
+import { T } from "./i18n.js?v=28fa792c";
+import * as sky from "./sky.js?v=28fa792c";
+import { initUI } from "./ui.js?v=28fa792c";
+import { makeLabels } from "./labels.js?v=28fa792c";
+import { start, first } from "./track.js?v=28fa792c";
+import { stations, makeMap, YAW } from "./map.js?v=28fa792c";
+import { buildRace, drawRace } from "./race.js?v=28fa792c";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -50,6 +50,29 @@ A.setWeek = async w => {
 A.weekLoaded = w => w === "wk" || !!weekFiles[w];
 // the same question on a weekday (for "204 on a weekday" beside a weekend number)
 A.countWk = (cx, m, lim = S.lim) => { wkNet ??= E.buildNet(wkD); wkR ??= E.newReach(wkNet); E.reach(wkNet, wkR, cx, m * 60, lim * 60, { countOnly: true }); return wkR.count; };
+// ---------- typical (the short address only): one hour's 60 departure minutes, the median of their station counts (rounded, halves
+// up); the map shows the minute whose count is that number, the one nearest half past on a tie (the earlier of two equally near).
+// When no minute has it (the two middle counts two or more apart) the minute with the nearest count, same tie rule: the big number
+// is always what the map lights. Computed here (60 searches a day, ~0.2 ms each), kept per day, station, minutes, changes and hour.
+const dayNets = {}, rOf = new Map(), typC = new Map();
+const netOf = w => w === A.week ? net : w === "wk" ? (wkNet ??= E.buildNet(wkD)) : weekFiles[w] ? (dayNets[w] ??= E.buildNet(E.withDay(wkD, weekFiles[w]))) : null;
+const countOn = (nt, cx, m, lim, ch) => { let c = rOf.get(nt); if (!c) rOf.set(nt, c = { R: E.newReach(nt), Q: null });
+  if (ch > 4) { E.reach(nt, c.R, cx, m * 60, lim * 60, { countOnly: true }); return c.R.count; }
+  c.Q ??= E.newRounds(nt, 3); const q = { ...c.Q, K: ch + 1 }; E.reachRounds(nt, q, cx, m * 60, lim * 60); c.Q.gen = q.gen; return E.roundsCount(nt, q, ch, lim * 60); };
+export const pickTypical = (c, h) => { const s = [...c].sort((a, b) => a - b), med = (s[29] + s[30]) / 2, want = Math.floor(med + .5); let k = -1;
+  for (let i = 0; i < 60; i++) { const d = Math.abs(c[i] - want); if (k < 0 || d < Math.abs(c[k] - want) || d === Math.abs(c[k] - want) && Math.abs(i - 30) < Math.abs(k - 30)) k = i; }
+  return { n: c[k], m: h * 60 + k, med }; };
+A.typical = (w = A.week, cx = S.cx, lim = S.lim, ch = S.ch, h = S.typ ?? 13) => {
+  const key = [w, cx, lim, ch, h].join(); let r = typC.get(key); if (r) return r; const nt = netOf(w); if (!nt) return null;
+  const c = []; for (let i = 0; i < 60; i++) c.push(countOn(nt, cx, (h * 60 + i) % 1440, lim, ch));
+  if (typC.size > 3000) typC.clear(); typC.set(key, r = pickTypical(c, h)); return r; };
+// a day's number for the day switch: the typical one, or at the minute shown; null while that day's file is not here
+// (the shown day at once; the other two typical numbers just after, so a new station's big number is not kept waiting)
+let dayT = 0;
+A.dayCount = w => { if (S.typ != null) { if (w === A.week) return A.typical(w)?.n ?? null; const r = typC.get([w, S.cx, S.lim, S.ch, S.typ].join());
+    if (r || !(w === "wk" || weekFiles[w])) return r?.n ?? null; clearTimeout(dayT); dayT = setTimeout(() => { for (const d of ["wk", "sat", "sun"]) A.typical(d); A.numbers(); }, 0); return null; } const nt = netOf(w); return nt ? countOn(nt, S.cx, Math.floor(S.m) % 1440, S.lim, S.ch) : null; };
+A.toTypical = (h = 13) => { S.typ = h; typKey = ""; dirty = stripDirty = true; solve(); A.saveURL(); A.numbers(); A.ui?.tools?.(); };
+let typKey = "";
 
 // ---------- stations (map.js: shared with the other subway demos)
 const XY = D.stopXY, nC = net.nC, ST = stations(net, () => A.isDark), cxXY = ST.cxXY, { hopEnds, stopOff, cxOff } = ST;
@@ -57,8 +80,11 @@ for (const k of ["cxXY", "cxRoutes", "cxName", "weight", "routeName", "letters",
 S.cx = A.byId("631");                                             // Grand Central-42 St
 
 // ---------- URL
+// a short address (/demo/subway-weekend/: the same files, <base href="/demo/subway/">) opens on a view of its own, data-start on
+// <html>, when it has no # (a # in the link wins); it is left bare in the bar until the reader changes what is shown
+const START = document.documentElement.dataset.start || ""; A.short = /(^|&)typ=/.test(START);
 A.fromURL = () => {
-  const h = new URLSearchParams(location.hash.slice(1)), n = (k, d, lo, hi) => { const v = parseInt(h.get(k), 10); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+  const h = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : START), n = (k, d, lo, hi) => { const v = parseInt(h.get(k), 10); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
   if (h.has("s")) { const c = A.byId(h.get("s")); if (c >= 0) S.cx = c; }
   if (h.has("t")) { const x = /^(\d{1,2})(\d{2})$/.exec(h.get("t")); if (x) S.m = Math.min(1439, +x[1] * 60 + +x[2]); }
   S.lim = n("n", 30, A.LO, A.HI); S.ch = n("c", 9, 0, 9); if (S.ch > 2) S.ch = 9; S.view = h.get("v") === "min" ? "min" : "map";
@@ -66,15 +92,19 @@ A.fromURL = () => {
   if (["auto", "light", "dark"].includes(h.get("l"))) S.theme = h.get("l");
   { const y = h.get("y") || ""; S.homes = y.includes("h"); S.trains = y.includes("t"); S.all = y.includes("s"); }
   S.week = ["sat", "sun"].includes(h.get("w")) ? h.get("w") : "wk";
+  S.typ = A.short && h.has("typ") ? n("typ", 13, 0, 23) : null; if (S.typ != null) { S.m = S.typ * 60 + 30; typKey = ""; }
   S.step = n("p", [...h.keys()].length ? 0 : 1, 0, 6); S.seed = h.get("g") || null; return [...h.keys()].length > 0;
 };
 let urlT = 0;
-A.hash = () => { const m = Math.floor(S.m), h = [["s", A.idOf(S.cx)], ["t", String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0")]]; if (A.week !== "wk") h.push(["w", A.week]); if (S.lim !== 30) h.push(["n", S.lim]); if (S.ch !== 9) h.push(["c", S.ch]); if (S.view === "min") h.push(["v", "min"]); if (S.dest >= 0) h.push(["d", A.idOf(S.dest)]); if (S.alt >= 0) h.push(["e", A.idOf(S.alt)]); if (S.theme !== "auto") h.push(["l", S.theme]); { const y = (S.homes ? "h" : "") + (S.trains ? "t" : "") + (S.all ? "s" : ""); if (y) h.push(["y", y]); } if (S.step) h.push(["p", S.step]); if (S.game) h.push(["g", S.game.seed]); return "#" + h.map(x => x.join("=")).join("&"); };
-A.saveURL = () => { clearTimeout(urlT); urlT = setTimeout(() => { try { history.replaceState(null, "", location.pathname + location.search + A.hash()); } catch { } }, 250); };
+A.hash = () => { const m = Math.floor(S.m), h = [["s", A.idOf(S.cx)], S.typ != null ? ["typ", S.typ] : ["t", String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0")]]; if (A.week !== "wk") h.push(["w", A.week]); if (S.lim !== 30) h.push(["n", S.lim]); if (S.ch !== 9) h.push(["c", S.ch]); if (S.view === "min") h.push(["v", "min"]); if (S.dest >= 0) h.push(["d", A.idOf(S.dest)]); if (S.alt >= 0) h.push(["e", A.idOf(S.alt)]); if (S.theme !== "auto") h.push(["l", S.theme]); { const y = (S.homes ? "h" : "") + (S.trains ? "t" : "") + (S.all ? "s" : ""); if (y) h.push(["y", y]); } if (S.step) h.push(["p", S.step]); if (S.game) h.push(["g", S.game.seed]); return "#" + h.map(x => x.join("=")).join("&"); };
+A.saveURL = () => { clearTimeout(urlT); urlT = setTimeout(() => { try { const hs = A.hash(); if (START && location.hash.length <= 1 && hs === "#" + START) return; history.replaceState(null, "", location.pathname + location.search + hs); } catch { } }, 250); };
 
 // ---------- answer
 const cache = { key: "" };
 export function solve() {
+  if (S.typ != null) { const tk = [A.week, S.cx, S.lim, S.ch, S.typ].join();
+    if (tk !== typKey) { const r = A.typical(); if (r) { typKey = tk; A.typM = r.m; if (Math.floor(S.m) !== r.m) { S.m = r.m; stripDirty = true; } } }
+    else if (Math.floor(S.m) % 1440 !== A.typM) { S.typ = null; typKey = ""; A.saveURL(); A.ui?.tools?.(); } }           // the clock was moved: one minute
   const m = Math.floor(S.m) % 1440, far = S.view === "min" || A.warp > 0, lim = Math.max(far ? 7200 : 3600, S.lim * 60), key = [S.cx, m, S.ch, lim].join();
   if (key !== cache.key) {
     cache.key = key;
@@ -291,12 +321,20 @@ A.redrawStrip = drawStrip;
 let shownN = -1, lastMin = -1;
 // on a weekend the unit says the weekday number for the same station and minute ("204 on a weekday")
 export function numbers() {
-  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy, A.week].join(); if (key === shownN) return; shownN = key;
+  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy, A.week, S.typ, Object.keys(weekFiles).length].join(); if (key === shownN) return; shownN = key;
   $("#clock").innerHTML = z.clock(m); const st = $("#strip"); st.setAttribute("aria-valuenow", m); st.setAttribute("aria-valuetext", z.slider(z.time(m), A.count, A.cxName[S.cx]));
-  const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : A.week !== "wk" && S.ch === 9 && !S.hide ? z.ansWk(A.countWk(S.cx, m)) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
-  let bm = -1; if (S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip && !A.ui?.lim?.busy) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
+  const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : !A.short && A.week !== "wk" && S.ch === 9 && !S.hide ? z.ansWk(A.countWk(S.cx, m)) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
+  if (A.short) typLine(z, m, pl);
+  let bm = -1; if (!A.short && S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip && !A.ui?.lim?.busy) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
 }
 A.numbers = () => { shownN = -1; numbers(); };
+// the short address: under the number, "typical, 1 to 2 p.m." or the one minute with a way back; each day's number in the day switch
+function typLine(z, m, pl) {
+  let ty = $("#ans .ty"); if (!ty) { ty = document.createElement("span"); ty.className = "ty"; $("#ans .w").before(ty); }
+  ty.hidden = !!pl || S.hide || S.pick || S.step !== 0 || !!S.game || !!S.follow;
+  ty.innerHTML = S.typ != null ? z.typ(S.typ, z.time(m), z.week?.of?.[A.week]) : `${z.one(z.time(m))} <button type="button" data-a="typ">${z.typBack(13)}</button>`;
+  for (const b of document.querySelectorAll("#days [data-v]")) { let i = b.querySelector("b"); if (!i) { i = document.createElement("b"); b.append(i); } const v = A.dayCount(b.dataset.v); i.textContent = v ?? ""; }
+}
 // ---------- loop
 let lastT = performance.now(); A.fps = [];
 function frame(now) {
@@ -386,11 +424,12 @@ addEventListener("resize", () => { clearTimeout(A.rz); A.rz = setTimeout(resize,
 document.addEventListener("visibilitychange", () => { lastT = performance.now(); });
 map.addEventListener("webglcontextlost", e => { e.preventDefault(); A.lost = true; G = A.G = null; document.body.classList.add("nogl"); }); map.addEventListener("webglcontextrestored", () => location.reload());
 const restored = A.fromURL(); F = A.palette()[2] ? 1 : 0; A.isDark = !!F;
-start("subway", { lang: A.lang }); initUI(A, { solve, numbers, frameFor });
+start(document.documentElement.dataset.page || "subway", { lang: A.lang }); initUI(A, { solve, numbers, frameFor });
 try { await document.fonts.load("16px OST"); } catch { }
 if (S.week !== "wk" && (S.step || !(await A.setWeek(S.week)))) S.week = "wk";   // only an address with w=sat / w=sun fetches a weekend file (not in the lesson)
 solve(); resize(); load.remove(); document.body.classList.add("ready"); if (S.view === "min") { A.warpT = 1; A.warp = 1; warpGoals(); wp.set(wg); A.recentre(true); }
 A.startReveal(); A.ui.start(restored); requestAnimationFrame(frame); A.ready = true;
+if (A.short) (async () => { for (const w of ["sat", "sun"]) { try { weekFiles[w] ??= E.unpack(await bin(WEEK[w])); } catch (e) { console.warn(e); } } A.ui?.tools?.(); A.numbers(); })();   // every day's number in the switch
 // a slow device gets fewer pixels
 { let n0 = 0, t0 = 0; setTimeout(() => { n0 = A.frames; t0 = performance.now(); dirty = true; setTimeout(() => { const f = (A.frames - n0) / (performance.now() - t0) * 1000; if (f < 24 && !document.hidden) { A.lowRes = true; resize(); } }, 2500); }, 1500); }
 addEventListener("hashchange", async () => { A.fromURL(); if (S.step) S.week = "wk"; if (S.week !== A.week && !(await A.setWeek(S.week))) S.week = A.week; solve(); dirty = stripDirty = true; A.ui.start(true); });
