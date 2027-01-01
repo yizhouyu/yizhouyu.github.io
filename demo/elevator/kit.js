@@ -1,5 +1,5 @@
 // Small geometry kit on top of three: one merged mesh per material, live ropes, painted textures.
-import * as T from "./vendor/three.module.min.js?v=08254dd1";
+import * as T from "./vendor/three.module.min.js?v=b8c8d268";
 export { T };
 const tmp = new T.Matrix4();
 export const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));

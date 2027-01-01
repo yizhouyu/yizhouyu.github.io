@@ -1,6 +1,6 @@
 // The cutaway model. Display metres; the shaft is shortened by two breaks (see map()). Knows nothing of the rules.
-import { T, Build, Rope, M4, bevel, ring, web, helix, brick, lay, wood, words, checker, blob } from "./kit.js?v=08254dd1";
-import { P, floorY } from "./sim.js?v=08254dd1";
+import { T, Build, Rope, M4, bevel, ring, web, helix, brick, lay, wood, words, checker, blob } from "./kit.js?v=b8c8d268";
+import { P, floorY } from "./sim.js?v=b8c8d268";
 
 // carved people instead of the turned figures: on unless ?people=0, or the machine is small (2 cores or less, 2 GB or less)
 const PEOPLE = (() => { try { const q = new URLSearchParams(location.search).get("people"); if (q === "0") return false; if (q === "1") return true; return !((navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2); } catch (e) { return false; } })();
@@ -83,7 +83,7 @@ export class View {
     this.modules(); this.machineRoom(); this.governor(); this.buffers(); this.makeCar(); this.makeCw(); this.makeRopes(); this.riders = []; this.makeSparks();
     // carved people (people/riders.js) once they have arrived; until then, or with ?people=0, the turned figures stand in
     // carved people (people/riders.js), fetched after the first picture; until they are in, or with ?people=0, the turned figures stand in
-    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js?v=08254dd1").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json?v=08254dd1", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => { this.folkErr = 1; console.info("people off:", e.message); }), 600);
+    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js?v=b8c8d268").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json?v=b8c8d268", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => { this.folkErr = 1; console.info("people off:", e.message); }), 600);
     // red ends
     const tip = new T.InstancedMesh(new T.SphereGeometry(.036, 12, 8), m.red, 28); tip.frustumCulled = false; root.add(tip); this.tips = tip; this.tipN = 0;
     const hb = this.halo = []; const ht = blob(); for (let i = 0; i < 3; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: ht, color: "#ffd58a", transparent: true, depthWrite: false, depthTest: false, opacity: 0, toneMapped: false })); sp.renderOrder = -1; root.add(sp); hb.push(sp); }
@@ -280,10 +280,11 @@ export class View {
   setTall(on, big = on) { this.tall = on; const H = big || on ? 9.1 : G.Hm; if (H !== this.Hm) this.cReady = false; this.Hm = H; this.midA.visible = H !== 9.1; this.midB.visible = H === 9.1; if (on) this.cReady = false; }
   // ---- mapping sim y -> display y
   map(c, dt, jump, lag) {
+    const fv = dt > 0 && this.pc != null && !lag ? Math.max(0, (this.pc - c) / dt) : 0; this.pc = c;   // how fast the car goes down (m/s), from the last frame; a ride goes at most 2.5 (P.vRated): only a fall is followed tighter, never a car the hand pulls (step 2: the drag stays as it was)
     const lo = G.Pb + this.Hm / 2, hi = G.Ta - this.Hm / 2; const h2 = this.Hm / 2; let want = c + (this.co ?? 1.36); if (this.tall) { want = !this.cReady || jump ? c - .62 + h2 : this.c; if (c - .5 < want - h2) want = c - .5 + h2; if (c + 3.25 > want + h2) want = c + 3.25 - h2; } want = Math.max(lo, Math.min(hi, want));
     if (!this.cReady || jump || Math.abs(want - this.c) > 12) { this.c = want; this.cReady = true; } else if (this.tall) this.c = want;
     else { // the window lags behind the car like a camera: the car is seen to move in it, and the floors pass at the true speed (display y = sim y + one offset)
-      const L = Math.max(0, h2 - 1.95), raw = c + (this.co ?? 1.36); this.c += (want - this.c) * (1 - Math.exp(-dt * (this.follow ?? 1.3))); this.c = Math.max(Math.max(want, raw) - L, Math.min(Math.min(want, raw) + L, this.c)); }   // the bounds follow the car itself, not the clamped aim: a car falling into the pit or flying up into the roof never leaves the window behind (before 2026-12-31 the window lagged up to 2.6 m above it, the car was drawn in the wrong part, a metre off its cushion and its ropes)
+      const L = Math.max(0, h2 - 1.95), raw = c + (this.co ?? 1.36); this.c += (want - this.c) * (1 - Math.exp(-dt * ((this.follow ?? 1.3) + fv * 3 * sm(2.55, 3.5, fv)))); this.c = Math.max(Math.max(want, raw) - L, Math.min(Math.min(want, raw) + L, this.c)); }   // the bounds follow the car itself, not the clamped aim: a car falling into the pit or flying up into the roof never leaves the window behind (before 2026-12-31 the window lagged up to 2.6 m above it, the car was drawn in the wrong part, a metre off its cushion and its ropes). Falling (faster than a ride), the window keeps up with the car (the faster, the tighter: at most 0.4 m behind), so the pit is seen only in the last metres, where the window stops at the bottom (2026-12-31; it used to lag 2.6 m, the car sat just above the pit all the way down)
     this.c = Math.max(lo, Math.min(hi, this.c)); this.gp = G.gap * sm(0, 1.2, this.c - lo); this.gt = G.gap * sm(0, 1.2, hi - this.c);
     this.m0 = G.Pb + this.gp; this.off = this.m0 + this.Hm / 2 - this.c; this.t0 = this.m0 + this.Hm + this.gt; this.offT = this.t0 - G.Ta; this.lo = this.c - this.Hm / 2; this.hi = this.c + this.Hm / 2;
     this.H = this.t0 + (G.roof - G.Ta);
