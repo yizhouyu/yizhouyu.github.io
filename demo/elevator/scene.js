@@ -1,6 +1,6 @@
 // The cutaway model. Display metres; the shaft is shortened by two breaks (see map()). Knows nothing of the rules.
-import { T, Build, Rope, M4, bevel, ring, web, helix, brick, lay, wood, words, checker, blob } from "./kit.js?v=f2c67257";
-import { P, floorY } from "./sim.js?v=f2c67257";
+import { T, Build, Rope, M4, bevel, ring, web, helix, brick, lay, wood, words, checker, blob } from "./kit.js?v=08254dd1";
+import { P, floorY } from "./sim.js?v=08254dd1";
 
 // carved people instead of the turned figures: on unless ?people=0, or the machine is small (2 cores or less, 2 GB or less)
 const PEOPLE = (() => { try { const q = new URLSearchParams(location.search).get("people"); if (q === "0") return false; if (q === "1") return true; return !((navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2); } catch (e) { return false; } })();
@@ -83,7 +83,7 @@ export class View {
     this.modules(); this.machineRoom(); this.governor(); this.buffers(); this.makeCar(); this.makeCw(); this.makeRopes(); this.riders = []; this.makeSparks();
     // carved people (people/riders.js) once they have arrived; until then, or with ?people=0, the turned figures stand in
     // carved people (people/riders.js), fetched after the first picture; until they are in, or with ?people=0, the turned figures stand in
-    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js?v=f2c67257").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json?v=f2c67257", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => { this.folkErr = 1; console.info("people off:", e.message); }), 600);
+    this.nR = 0; if (PEOPLE) setTimeout(() => import("./people/riders.js?v=08254dd1").then(M => Promise.all([Promise.all(M.HAIRS.map(M.load)), fetch(new URL("./people/crowd.json?v=08254dd1", import.meta.url)).then(r => r.json())]).then(([b, c]) => { this.folk = { M, b, crowds: c.crowds, pool: [] }; if (!this.noFolk) this.swap = 1; })).catch(e => { this.folkErr = 1; console.info("people off:", e.message); }), 600);
     // red ends
     const tip = new T.InstancedMesh(new T.SphereGeometry(.036, 12, 8), m.red, 28); tip.frustumCulled = false; root.add(tip); this.tips = tip; this.tipN = 0;
     const hb = this.halo = []; const ht = blob(); for (let i = 0; i < 3; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: ht, color: "#ffd58a", transparent: true, depthWrite: false, depthTest: false, opacity: 0, toneMapped: false })); sp.renderOrder = -1; root.add(sp); hb.push(sp); }
@@ -273,7 +273,7 @@ export class View {
     const hard = scare && now - this.fallT0 >= r.c.delay ? 1 : 0, mild = !hard && (Math.abs(st.jolt || 0) > .02 || (st.acc || 0) > 3) ? 1 : 0;
     r.fear += (hard - r.fear) * Math.min(1, dt * (hard ? 7 : 1.1)); r.mild = (r.mild || 0) + (mild - (r.mild || 0)) * Math.min(1, dt * (mild ? 6 : 1.4)); r.down += ((st.wreck ? 1 : 0) - r.down) * Math.min(1, dt * 2.6);
     const C = this.folk.crowds[this.riders.length - 1];
-    let j = r.base; if (r.mild > .01) j = M.mix(j, M.poseOf(C, r.i, "mild", RAIL, r.off), Math.min(1, r.mild)); if (r.fear > .01) j = M.mix(j, M.poseOf(C, r.i, "fall", RAIL, r.off), Math.min(1, r.fear)); if (r.down > .01) j = M.mix(j, M.poseOf(C, r.i, "after", RAIL, 0), Math.min(1, r.down));
+    let j = r.base; if (r.mild > .01) j = M.mix(j, M.poseOf(C, r.i, "mild", RAIL, r.off), Math.min(1, r.mild)); if (r.fear > .01) j = M.mix(j, M.poseOf(C, r.i, "fall", RAIL, r.off), Math.min(1, r.fear), r.c.rise); if (r.down > .01) j = M.mix(j, M.poseOf(C, r.i, "after", RAIL, 0), Math.min(1, r.down), r.c.drop);   /* rise, drop: the way the arms go (riders.js PATHS) */
     r.P.set(j, r.fear);
   }
   // big = the 9.1 m window (2.6 floors); frozen = it stays put until the car reaches its edge (chapters 3 and 4)

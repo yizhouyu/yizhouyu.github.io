@@ -1,5 +1,5 @@
 // Rules shared by the page and the tests: the action log, the links, the three ways and their fewest numbers.
-import { Sim, P } from "./sim.js?v=f2c67257";
+import { Sim, P } from "./sim.js?v=08254dd1";
 export const MIN = { cables: 7, nocable: 3, up: 2 };            // proved by tests/truth.mjs (every combination, every floor, every load)
 export const PART = { b: "brake", m: "motor", g: "gov", w: "govRope", l: "jawL", k: "jawR", c: "buf", v: "cwBuf" };
 export const CODE = Object.fromEntries(Object.entries(PART).map(([a, b]) => [b, a]));

@@ -1,10 +1,10 @@
 // The riders as carved people: the bed demo's bodies (Blender Studio Human Base Meshes heads, CC0; see ../../build/people),
 // standing, eyes open, in day clothes and shoes. A rider can hold the car's handrail, and has a calm and a scared face
 // (brows up, eyes wide, mouth open) that a fall swaps in. Units: inches inside a rider, the group is scaled to metres.
-import * as T from '../vendor/three.module.min.js?v=f2c67257';
-import { humanBones } from './bones.js?v=f2c67257';
-import { fetchBody, pose } from './skin.js?v=f2c67257';
-import { surface, packInk } from './coat.js?v=f2c67257';
+import * as T from '../vendor/three.module.min.js?v=08254dd1';
+import { humanBones } from './bones.js?v=08254dd1';
+import { fetchBody, pose } from './skin.js?v=08254dd1';
+import { surface, packInk } from './coat.js?v=08254dd1';
 
 const BASE = new URL('./', import.meta.url);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -41,7 +41,9 @@ export function stance(d, o = {}) {
   const hs = o.hands || [], chest = add(neck, up, -d.spine * 0.3), want = (sg, t, sh, legs) => {
     if (t === 'up') return { p: add(sh, nrm([sg * 0.75, 0.5, 0.3]), (d.ua + d.fa) * 0.97), back: [0, 0, 1], pole: [sg * 0.3, -0.6, 0.5] };
     if (t === 'knee') return { p: add(add(legs[1], [sg * 0.5, 2.5, 2.5]), F, 0), back: [0, 1, 0.4] };
-    if (t === 'chest') return { p: add(add(chest, F, d.rT * 1.15), S, -sg * d.sh * 0.3), back: [sg * 0.2, 0, 1], pole: [sg, -1, -0.2] };
+    // (2026-12-31) the elbow out and forward (forearm 0.23 in clear of the trunk; more forward, a full car's front row cannot crouch). Held out at the side it left a small dark triangle of the wall between the
+    // upper arm, the forearm and the body, which read as a hole in the elbow (and pulled back, the forearm went through the ribs)
+    if (t === 'chest') return { p: add(add(add(chest, up, -d.spine * 0.07), F, d.rT * 1.2), S, -sg * d.sh * 0.3), back: [sg * 0.2, 0, 1], pole: [sg * 0.5, -1, 0.3] };
     if (t === 'head') return { p: add(add(head, up, d.head * 1.25), F, d.head * 0.9).map((v, i) => i ? v : v - sg * d.head * 0.15), back: [0, 0.3, 1], pole: [sg, 0.2, 0.6] };
     return t && t.p ? t : null; };
   const legL = leg(-1), legR = leg(1), hx = [], arm = sg => { const sh = add(shl, S, sg * d.sh), w = want(sg, hs[sg < 0 ? 0 : 1], sh, sg < 0 ? legL : legR);
@@ -53,10 +55,41 @@ export function stance(d, o = {}) {
   return J;
 }
 // the same joints mixed: one pose fading into another (bone lengths are close enough between two poses of one body)
-export function mix(a, b, f) {
+// path (2026-12-31): how a hand that goes up past the shoulder, or comes down past it, travels: PATHS[path] (crowd.json gives each
+// rider one for the fall, `rise`, and one for going down after a crash, `drop`); none = the joints in straight lines, as before
+export function mix(a, b, f, path) {
   const L = (p, q) => p.map((v, i) => v + (q[i] - v) * f), o = {};
   for (const k in a) o[k] = Array.isArray(a[k][0]) ? a[k].map((p, i) => L(p, b[k][i])) : L(a[k], b[k]);
-  o.u = nrm(o.u); o.face = nrm(o.face); o.hx = o.hx.map(nrm); return o;
+  o.u = nrm(o.u); o.face = nrm(o.face); o.hx = o.hx.map(nrm);
+  if (PATHS[path] && f > 0 && f < 1) for (const k of ['armL', 'armR']) o[k] = swing(a[k], b[k], f, o, PATHS[path]) || o[k];
+  return o;
+}
+// an arm on its way from one pose to the next (2026-12-31). Mixing the joints in straight lines took the hand on the chord between
+// the two places: from the hip to over the head that chord runs through the chin and the face (seen for about 0.1 s in every fall),
+// and the bones stretched and shrank on the way. On a path the hand turns round the shoulder, at a length between the two, by way of
+// a point out to the side ('side', as a raised arm goes), up beside the head with the elbow bent ('close', 'tight') or high in front,
+// well clear of the face ('front'), whichever has room; the elbow is solved again for bones of the right length, bent the way the two poses bend it. plan() picks the first path
+// on which the arm hits nobody and no wall; an arm that stays below the shoulder keeps the straight line.
+// [out to the side, up, forward] of the point on the way, and how much the elbow bends there (the hand that much nearer the shoulder)
+// 'clear' (no room for any of them, in a full car): the straight line, the hand pushed out of the way of the head only as far as it must
+export const PATHS = { side: [0.62, 0.42, 0.42, 0], close: [0.3, 0.85, 0.3, 0.3], front: [0.12, 0.55, 0.82, 0.15], tight: [0.22, 0.9, 0.2, 0.45], clear: 'clear' };
+const slerp = (p, q, t) => { const c = Math.max(-1, Math.min(1, dot(p, q))), w = Math.acos(c); if (w < 1e-4) return nrm(add(p, sub(q, p), t)); const s = Math.sin(w); return nrm(add(p.map(v => v * Math.sin((1 - t) * w) / s), q, Math.sin(t * w) / s)); };
+const across = (v, ax) => nrm(sub(v, ax.map(x => x * dot(v, ax))));
+function swing(A, B, f, o, M) {
+  const sh = add(A[0], sub(B[0], A[0]), f), va = sub(A[2], A[0]), vb = sub(B[2], B[0]), la = Math.hypot(...va), lb = Math.hypot(...vb);
+  const dA = nrm(va), dB = nrm(vb);
+  if (M !== 'clear' && (dot(dA, o.u) < 0.15) === (dot(dB, o.u) < 0.15)) return null;   // not past the shoulder: the straight line
+  if (M === 'clear') {   // (any arm: in a crouch the head comes down to the hands)   // the hand (a little past the wrist) kept out of a ball round the head, the push fading out as it arrives
+    const W = add(A[2], sub(B[2], A[2]), f), E = add(A[1], sub(B[1], A[1]), f), hd = Math.hypot(...sub(o.head, o.neck)) * 0.93, hc = add(add(o.head, o.u, hd * 0.45), o.face, hd * 0.1);
+    const hp = add(W, nrm(sub(W, E)), hd * 0.7), v = sub(hp, hc), dd = Math.hypot(...v), R = hd * 1.55, k = Math.min(1, (1 - f) * 10);
+    if (dd >= R) return null; const to = add(W, nrm(v), (R - dd) * k);
+    const L1 = Math.hypot(...sub(A[1], A[0])) * (1 - f) + Math.hypot(...sub(B[1], B[0])) * f, L2 = Math.hypot(...sub(A[2], A[1])) * (1 - f) + Math.hypot(...sub(B[2], B[1])) * f;
+    return reach(sh, to, L1, L2, across(sub(E, sh), nrm(sub(to, sh)))); }
+  const sg = Math.sign(dot(sub(A[0], o.neck), o.side)) || 1, mid = nrm(add(add(o.side.map(v => v * sg * M[0]), o.u, M[1]), o.front, M[2]));
+  const dir = slerp(slerp(dA, mid, f), slerp(mid, dB, f), f);
+  const L1 = Math.hypot(...sub(A[1], A[0])) * (1 - f) + Math.hypot(...sub(B[1], B[0])) * f, L2 = Math.hypot(...sub(A[2], A[1])) * (1 - f) + Math.hypot(...sub(B[2], B[1])) * f;
+  const to = add(sh, dir, (la + (lb - la) * f) * (1 - M[3] * Math.sin(Math.PI * f))), pa = across(sub(A[1], A[0]), dA), pb = across(sub(B[1], B[0]), dB);
+  return reach(sh, to, L1, L2, nrm(add(pa.map(v => v * (1 - f)), pb, f)));
 }
 // rough capsules of the drawn body [a, b, r] (inches, the rider's own space): for the test that nobody goes through a wall or another rider
 export function caps(j, d) {
@@ -111,7 +144,7 @@ export class Rider {
     const hairC = new T.Color(o.hair), lash = new T.Color(o.hair).lerp(new T.Color('#120d0b'), 0.6);
     this.calm = packInk(body.head.ink || []); this.fear = packInk(body.head.inkFear || body.head.ink || []);
     const m = this.m = surface({ ink: this.calm, inkColors: [lash, new T.Color(o.iris || '#5b3d27'), new T.Color(hairC).lerp(new T.Color(o.skin), 0.15), new T.Color(o.skin).lerp(new T.Color('#2e1010'), 0.8)],
-      inkCenter: body.head.inkC, inkAxes: body.head.inkAxes, roughness: 0.72, sheen: 0.2, sheenColor: new T.Color('#FFFFFF'), sheenRoughness: 0.75, env: 0.5 });
+      inkCenter: body.head.inkC, inkAxes: body.head.inkAxes, roughness: 0.72, sheen: 0.2, sheenColor: new T.Color('#FFFFFF'), sheenRoughness: 0.75, sheenTint: 1, env: 0.5 });
     const mesh = this.mesh = new T.SkinnedMesh(b.geo, m), bones = [], inv = [], M = new T.Matrix4();
     for (const r of body.head.bones) { const nb = new T.Bone(); nb.name = r.name; nb.matrixAutoUpdate = false; frame(r, nb.matrix); bones.push(nb); inv.push(nb.matrix.clone().invert()); }
     mesh.add(...bones); mesh.bind(new T.Skeleton(bones, inv), M); mesh.frustumCulled = false; mesh.castShadow = true;
@@ -194,7 +227,7 @@ export function clash(crowd, i, kind, rail, upto = crowd.length) {   // upto: ho
   const others = Array.isArray(upto) ? upto : [...Array(upto).keys()];
   const C = carCaps(crowd, i, kind, rail); let worst = 0;
   for (const c of C) for (const p of [c.a, c.b]) worst = Math.max(worst, Math.abs(p[0]) + c.r - CAR.x - (c.part === 'hand' ? 0.03 : 0), CAR.zb - (p[2] - c.r), p[2] + c.r - CAR.zf, p[1] + c.r - CAR.top + 0.02);
-  for (const j of others) if (j !== i) { const held = h => Array.isArray(h) && h[0] === 'n' && h[1] === j, hold = kind === 'fall' || kind.startsWith('down'), mine = hold && crowd[i].fall.hands.some(held), theirs = hold && crowd[j].fall.hands.some(h => Array.isArray(h) && h[0] === 'n' && h[1] === i);
+  for (const j of others) if (j !== i) { const held = h => Array.isArray(h) && h[0] === 'n' && h[1] === j, hold = kind === 'fall' || kind.startsWith('down') || kind.startsWith('rise'), mine = hold && crowd[i].fall.hands.some(held), theirs = hold && crowd[j].fall.hands.some(h => Array.isArray(h) && h[0] === 'n' && h[1] === i);
     for (const b of carCaps(crowd, j, kind, rail)) for (const a of C) { if ((mine && a.part === 'hand') || (theirs && b.part === 'hand')) continue; worst = Math.max(worst, a.r + b.r - segd(a.a, a.b, b.a, b.b)); } }
   return worst;
 }
@@ -227,6 +260,23 @@ function fit(crowd, rail) {
     if (!got) Object.assign(A, wa); }
   // and once more round everyone, until nobody reaches into anybody on the way down
   for (let k = 0; k < 4; k++) { let bad = 0; for (const i of order) if (!ok(i, 'after')) { bad++; after(i); } if (!bad) break; }
+  // the poses are set: now each rider's way there (2026-12-31), the first path on which the arms hit nobody and no wall, else the straight line
+  // A path must keep the hand off the rider's own face too (a crouch brings the head down toward the hands). Where no path is free of
+  // everyone, 'clear' is taken if it touches others no more than the straight line did (on the way down: no more than the tests allow)
+  const worst = (i, kinds) => Math.max(...kinds.map(k => clash(crowd, i, k, rail, n)));
+  const pick = (i, key, kinds, wantK, cap) => { const r = crowd[i]; delete r[key]; const w0 = worst(i, kinds);
+    for (const p of Object.keys(PATHS)) { r[key] = p; if (faceFree(crowd, i, wantK, rail) && worst(i, kinds) < 0.008) return; }
+    r[key] = 'clear'; if (faceFree(crowd, i, wantK, rail) && worst(i, kinds) <= Math.max(w0 + 0.005, 0.008) && worst(i, kinds) < cap) return; delete r[key]; };
+  for (let pass = 0; pass < 2; pass++) for (const i of order) { pick(i, 'rise', RISE, 'rise', 1); pick(i, 'drop', DOWN.slice(0, 3), 'down', 0.011); }
+}
+export const RISE = ['rise25', 'rise50', 'rise75'];
+// the hand (a little past the wrist) never touches its own head or face on the way (from 10 % to 95 % of it: 1.05 head sizes from its
+// middle; where it ends, on top of the head, it is 1.2)
+export const FACE = [10, 20, 30, 40, 50, 60, 70, 75, 80, 85, 90, 95];
+export function faceFree(crowd, i, kind, rail) {
+  for (const pc of FACE) { const j = poseOf(crowd, i, kind + pc, rail), hd = Math.hypot(...sub(j.head, j.neck)) * 0.93, hc = add(add(j.head, j.u, hd * 0.45), j.face, hd * 0.1);
+    for (const a of [j.armL, j.armR]) if (Math.hypot(...sub(add(a[2], nrm(sub(a[2], a[1])), hd * 0.7), hc)) < hd * 1.05) return false; }
+  return true;
 }
 // car metres <-> a rider's inches (the rider stands at x, off, z, turned by `turn` about the vertical)
 export const toLocal = (p, r, off = 0) => { const dx = p[0] - r.x, dy = p[1] - off, dz = p[2] - r.z, c = Math.cos(r.turn), s = Math.sin(r.turn); return [(dx * c - dz * s) / 0.0254, dy / 0.0254, (dx * s + dz * c) / 0.0254]; };
@@ -236,7 +286,8 @@ export const toCar = (q, r, off = 0) => { const c = Math.cos(r.turn), s = Math.s
 export function poseOf(crowd, i, kind, rail, off = 0, k = 1) {
   const r = crowd[i], d = r.d || (r.d = dims(r.h / 0.0254));
   if (kind === 'stand') return stance(d);
-  if (kind.startsWith('down')) return mix(poseOf(crowd, i, 'fall', rail), poseOf(crowd, i, 'after', rail), +kind.slice(4) / 100);   // on the way down after a crash: 'down25' = a quarter of the way (the page blends the joints the same way)
+  if (kind.startsWith('rise')) return mix(poseOf(crowd, i, 'stand', rail), poseOf(crowd, i, 'fall', rail), +kind.slice(4) / 100, r.rise);   // on the way into the fall pose: 'rise25' = a quarter of the way
+  if (kind.startsWith('down')) return mix(poseOf(crowd, i, 'fall', rail), poseOf(crowd, i, 'after', rail), +kind.slice(4) / 100, r.drop);   // on the way down after a crash: 'down25' = a quarter of the way (the page blends the joints the same way)
   if (kind === 'after') return stance(d, { crouch: r.after.crouch * k, sink: r.after.sink, hands: r.after.hands, shift: r.after.shift && dirLocal(r.after.shift, r).map(v => v * k / 0.0254) });
   const P = kind === 'fall' ? r.fall : r.mild, side = r.x < 0 ? -1 : 1;
   const hands = P.hands.map((h, hi) => {

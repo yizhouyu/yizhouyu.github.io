@@ -1,7 +1,7 @@
 // The picture you keep: the model as you left it, what you broke, the curve of the fall.
-import { MIN } from "./core.js?v=f2c67257";
-import { P } from "./sim.js?v=f2c67257";
-import { Game } from "./core.js?v=f2c67257";
+import { MIN } from "./core.js?v=08254dd1";
+import { P } from "./sim.js?v=08254dd1";
+import { Game } from "./core.js?v=08254dd1";
 export async function poster({ view, S, t, lang, dist, spd }) {
   const W = 1800, H = 2250, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim(), zh = lang === "zh";
   const head = zh ? "SongHead,'Songti SC','Noto Serif SC',serif" : "Goudy,serif", body = zh ? "'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif" : "Goudy,serif";

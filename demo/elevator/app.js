@@ -1,10 +1,10 @@
 const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg>';
-import { P, floorY } from "./sim.js?v=f2c67257";
-import { Game, verdict, MIN, PART, CODE, isBreak } from "./core.js?v=f2c67257";
-import { T, pickLang } from "./i18n.js?v=f2c67257";
-import { Sound } from "./sound.js?v=f2c67257";
-import { aboutHTML } from "./about.js?v=f2c67257";
-import { start, track, once, first, reached } from "./track.js?v=f2c67257";
+import { P, floorY } from "./sim.js?v=08254dd1";
+import { Game, verdict, MIN, PART, CODE, isBreak } from "./core.js?v=08254dd1";
+import { T, pickLang } from "./i18n.js?v=08254dd1";
+import { Sound } from "./sound.js?v=08254dd1";
+import { aboutHTML } from "./about.js?v=08254dd1";
+import { start, track, once, first, reached } from "./track.js?v=08254dd1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const ls = { get(k) { try { return localStorage.getItem("elevator." + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("elevator." + k, v); } catch { } } };
@@ -101,7 +101,7 @@ function reset() { S.auto = null; if (S.ch !== GAME) return go(S.ch); if (S.ende
 function floorStep(d) { const s = S.g.sim, cur = S.target ?? Math.round((s.y - P.y1) / P.floorH) + 1, f = cur + d; if (f > 12) return act("U") && (S.target = 13, tools()); if (f < 1) return act("D") && (S.target = 0, tools()); if (act("f" + f)) { S.target = f; tools(); } }
 function sendTo(f) { if (S.ch === GAME && act("f" + f)) { S.target = f; tools(); } }
 async function share() { const u = shareURL(); track(navigator.share && touchy ? "share_native" : "copy_link", { step: "ch" + S.ch }, ["ch" + S.ch]); try { if (navigator.share && touchy) { await navigator.share({ title: t.title, url: u }); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(u); toast(t.copied); } catch { prompt(t.copyFail, u); } }
-async function save() { track("save_image", { step: "ch" + S.ch }, ["ch" + S.ch]); const { poster } = await import("./poster.js?v=f2c67257"); const c = await poster({ view, S, t, lang, dist, spd, frame: draw1 }); c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "elevator.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); S.savedBytes = b.size; toast(t.saved); }, "image/png"); }
+async function save() { track("save_image", { step: "ch" + S.ch }, ["ch" + S.ch]); const { poster } = await import("./poster.js?v=08254dd1"); const c = await poster({ view, S, t, lang, dist, spd, frame: draw1 }); c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "elevator.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); S.savedBytes = b.size; toast(t.saved); }, "image/png"); }
 let toastT; function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 2400); }
 
 // ---------- words on the page
@@ -405,8 +405,8 @@ async function boot() {
   makeDial(); const force = new URLSearchParams(location.search).has("flat"); let gl = false; if (!force) try { const c = document.createElement("canvas"); gl = !!c.getContext("webgl2"); } catch { }
   try { await Promise.race([document.fonts.load("40px Goudy"), new Promise(r => setTimeout(r, 1200))]); } catch { }
   const small = Math.min(screen.width, screen.height) < 600; dpr = Math.min(devicePixelRatio || 1, small ? 2 : 2);
-  if (gl) try { const { View } = await import("./scene.js?v=f2c67257"); view = new View(cv, { small, calm }); } catch (e) { console.info("3D off:", e.message); view = null; }
-  if (!view) { const { Flat } = await import("./flat.js?v=f2c67257"); view = new Flat(cv, { calm }); flat = true; S.flat = true; }
+  if (gl) try { const { View } = await import("./scene.js?v=08254dd1"); view = new View(cv, { small, calm }); } catch (e) { console.info("3D off:", e.message); view = null; }
+  if (!view) { const { Flat } = await import("./flat.js?v=08254dd1"); view = new Flat(cv, { calm }); flat = true; S.flat = true; }
   start("elevator", { lang }); theme(); readHash(); bind(); layout(); draw1(0); frame(); draw1(0); frame(); view.look(0, true); view.render(); document.body.classList.remove("boot"); if (flat) toast(t.noGL); requestAnimationFrame(ts => { last = ts; loop(ts); });
   window.__el = { S, snd, view, act, go, rec, step, ready, fall, undo, reset, hitKey, guess, run, save, share, shareURL, pullForMe, Game, near, allow, flat, stats: () => ({ ema, dpr, calls: view.r?.info.render.calls, tri: view.r?.info.render.triangles }) };
 }

@@ -1,8 +1,8 @@
-// Copied from the bed demo (demos/bed/site), unchanged but for the import path.
+// Copied from the bed demo (demos/bed/site); changed here: the import path, and sheenTint (2026-12-31).
 // Surfaces of the carved bodies (skin.js): fur, skin and cloth. Everything is computed from the rest-pose position of each point
 // (the mesh's own position attribute, before skinning), so patterns and painted lines stay put on the body however it bends.
 // Needs only three.js 0.170.
-import * as THREE from '../vendor/three.module.min.js?v=f2c67257';
+import * as THREE from '../vendor/three.module.min.js?v=08254dd1';
 
 // value noise in 3D, smooth; and the bump of a normal from a height via screen derivatives (as three's bump map does)
 const NOISE = /* glsl */`
@@ -39,7 +39,7 @@ export function surface(o = {}) {
     uStripe: { value: new THREE.Vector4(st ? st.freq : 0, st ? st.warp : 0, st ? st.amount ?? 1 : 0, st ? st.width ?? 0.5 : 0) }, uStripeC: { value: new THREE.Color(st ? st.color : '#000') },
     uInkA: { value: ink.a }, uInkB: { value: ink.b }, uInkN: { value: ink.n }, uInkC: { value: (o.inkColors || []).concat([0, 0, 0, 0].map(() => new THREE.Color('#000'))).slice(0, 4) },
     uInkS: { value: new THREE.Vector4(...(o.inkCenter || [0, 0, 0, -1])) }, uInkP: { value: [0, 1, 2, 3].map(i => new THREE.Vector4(...((o.inkAxes || [])[i] || [0, 0, 1, -1]))) },
-    uPrint: { value: pr ? pr.tex : null }, uPrintS: { value: pr ? pr.scale : 0 },
+    uPrint: { value: pr ? pr.tex : null }, uPrintS: { value: pr ? pr.scale : 0 }, uSheenT: { value: o.sheenTint ?? 0 },
   };
   m.userData.u = U;
   m.customProgramCacheKey = () => 'coat' + (fur ? 1 : 0) + (st ? 1 : 0) + (ink.n ? 1 : 0) + (pr ? 1 : 0);
@@ -50,7 +50,7 @@ export function surface(o = {}) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvB = position; vFl = flow; vBN = normal; vC2 = color2; vMx = rmix; vMk = mark; vMk2 = mark2;`);
     let f = sh.fragmentShader.replace('#include <common>', `#include <common>\n${NOISE}
 varying vec3 vB; varying vec3 vFl; varying float vMk; varying float vMk2; varying vec3 vBN; varying vec3 vC2; varying float vMx;
-uniform vec4 uFur, uStripe, uInkS; uniform vec4 uInkP[4]; uniform vec3 uStripeC; uniform vec4 uInkA[${MAXINK}], uInkB[${MAXINK}]; uniform int uInkN; uniform vec3 uInkC[4];
+uniform float uSheenT; uniform vec4 uFur, uStripe, uInkS; uniform vec4 uInkP[4]; uniform vec3 uStripeC; uniform vec4 uInkA[${MAXINK}], uInkB[${MAXINK}]; uniform int uInkN; uniform vec3 uInkC[4];
 ${pr ? 'uniform sampler2D uPrint; uniform float uPrintS;' : ''}
 float gFur;`);
     // colour: streaks of fur along the flow, stripes, painted lines; fades the fine detail out where it would be smaller than a pixel
@@ -88,6 +88,12 @@ float bw = fwidth(vMx) * 0.75 + 0.01, rmS = smoothstep(0.5 - bw, 0.5 + bw, vMx),
       diffuseColor.rgb = mix(diffuseColor.rgb, ic, k * al * (c == 1 ? 0.85 : 1.0)); }
   }
 }`);
+    // sheenTint: the cloth's sheen takes the cloth's own colour (0 = white). A white sheen turned dark trousers grey wherever they face
+    // the light at a slant: the bent thighs of a braced rider went grey over a navy seat, like shorts over trousers
+    f = f.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+#ifdef USE_SHEEN
+  material.sheenColor *= mix(vec3(1.0), clamp(diffuseColor.rgb * 1.6, 0.0, 1.0), uSheenT);
+#endif`);
     if (fur) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal = bumpN(-vViewPosition, normal, gFur * uFur.z, faceDirection);`);
     sh.fragmentShader = f;
   };
