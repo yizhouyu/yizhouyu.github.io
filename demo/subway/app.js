@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=873f0713";
-import { makeGL } from "./gl.js?v=873f0713";
-import { makeFlat } from "./flat.js?v=873f0713";
-import { T } from "./i18n.js?v=873f0713";
-import * as sky from "./sky.js?v=873f0713";
-import { initUI } from "./ui.js?v=873f0713";
-import { makeLabels } from "./labels.js?v=873f0713";
-import { start, first } from "./track.js?v=873f0713";
-import { stations, makeMap, YAW } from "./map.js?v=873f0713";
-import { buildRace, drawRace } from "./race.js?v=873f0713";
+import * as E from "./engine.js?v=559ef5a6";
+import { makeGL } from "./gl.js?v=559ef5a6";
+import { makeFlat } from "./flat.js?v=559ef5a6";
+import { T } from "./i18n.js?v=559ef5a6";
+import * as sky from "./sky.js?v=559ef5a6";
+import { initUI } from "./ui.js?v=559ef5a6";
+import { makeLabels } from "./labels.js?v=559ef5a6";
+import { start, first } from "./track.js?v=559ef5a6";
+import { stations, makeMap, YAW } from "./map.js?v=559ef5a6";
+import { buildRace, drawRace } from "./race.js?v=559ef5a6";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -165,7 +165,8 @@ function frameFor() {                                             // where the c
   const [x0, y0, x1, y1] = free(), w = Math.max(120, x1 - x0), h = Math.max(120, y1 - y0), o = { ox: (x0 + x1) / 2 - W / 2, oy: (y0 + y1) / 2 - H / 2 };
   if (S.view === "min") { const r = Math.max(60, S.lim) * MIN; return { ...o, x: cxXY[2 * S.cx], y: cxXY[2 * S.cx + 1], mpp: r / (Math.min(w, h) * .5 * (A.phone() ? 1.6 : 1.12)), yaw: 0, pitch: 0 }; }
   if (A.phone() && A.ui?.showPlaces?.()) return placesFrame(o);
-  const b = S.route && S.focus?.length ? routeBox(YAW) : S.hide || S.pick ? [cxXY[2 * S.cx] * .75, cxXY[2 * S.cx + 1] * .75, 10500, 10500] : reachBox(YAW), pitch = S.homes ? .62 : 0, ph = A.phone(), mx = ph ? 26 : 64, my = ph ? 30 : 46, need = Math.max((b[2] * 2) / Math.max(80, w - 2 * mx), (b[3] * 2) * Math.cos(pitch * .9) / Math.max(80, h - 2 * my));
+  const b = S.route && S.focus?.length ? routeBox(YAW) : S.hide || S.pick ? [cxXY[2 * S.cx] * .75, cxXY[2 * S.cx + 1] * .75, 10500, 10500] : reachBox(YAW), pitch = S.homes ? .62 : 0, ph = A.phone(), tp = ph && S.step === 0 && S.typ != null, mx = tp ? 18 : ph ? 26 : 64, my = tp ? 8 : ph ? 30 : 46, need = Math.max((b[2] * 2) / Math.max(80, w - 2 * mx), (b[3] * 2) * Math.cos(pitch * .9) / Math.max(80, h - 2 * my));
+  if (tp) o.ox += Math.min(40, w * .08);   // the weekend address on a phone: the reach leans on the Hudson, so a little more water on the left for its labels
   return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(ph && (S.step === 6 || (S.step === 0 && S.typ != null)) ? 400 : S.lim > 60 ? 120 : 85, need)), yaw: YAW, pitch };   // the phone's ending, and the typical view (the weekend address: from Times Sq the reach runs from the Bronx to Brooklyn): the start and all its reach in a small map
 }
 // step 1 on a phone: the twelve places and the start in the map, the Manhattan names' column on the river to their left (labels.js placesPhone)
@@ -331,18 +332,30 @@ A.redrawStrip = drawStrip;
 let shownN = -1, lastMin = -1;
 // on a weekend the unit says the weekday number for the same station and minute ("204 on a weekday")
 export function numbers() {
-  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy, A.week, S.typ, Object.keys(weekFiles).length].join(); if (key === shownN) return; shownN = key;
+  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy, A.week, S.typ, Object.keys(weekFiles).length, A.phone()].join(); if (key === shownN) return; shownN = key;
   $("#clock").innerHTML = z.clock(m); const st = $("#strip"); st.setAttribute("aria-valuenow", m); st.setAttribute("aria-valuetext", z.slider(z.time(m), A.count, A.cxName[S.cx]));
   const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : !A.short && A.week !== "wk" && S.ch === 9 && !S.hide ? z.ansWk(A.countWk(S.cx, m)) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
   if (A.short) typLine(z, m, pl);
   let bm = -1; if (!A.short && S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip && !A.ui?.lim?.busy) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
 }
 A.numbers = () => { shownN = -1; numbers(); };
+// the short address opened bare (Times Sq, 30 minutes, no # in the link): one line under the number naming a station the weekend does change
+// (Astoria-Ditmars Blvd, a tap moves the start there); gone for good once the station, the minutes or the changes are not the default any more
+const cmp = { a: A.short && location.hash.length <= 1 ? A.byId(new URLSearchParams(START).get("s")) : -1, b: A.byId("R01"), t: 0 }; cmp.on = cmp.a >= 0 && cmp.b >= 0 && cmp.a !== cmp.b;
+A.cmpB = cmp.b;
 // the short address: under the number, "typical, 1 to 2 p.m." or the one minute with a way back; each day's number in the day switch
 function typLine(z, m, pl) {
   let ty = $("#ans .ty"); if (!ty) { ty = document.createElement("span"); ty.className = "ty"; $("#ans .w").before(ty); }
+  let cm = $("#ans .cmp"); if (!cm) { cm = document.createElement("span"); cm.className = "cmp"; $("#ans .w").before(cm); }
   ty.hidden = !!pl || S.hide || S.pick || S.step !== 0 || !!S.game || !!S.follow;
-  ty.innerHTML = S.typ != null ? z.typ(S.typ, z.time(m), z.week?.of?.[A.week]) : `${z.one(z.time(m))} <button type="button" data-a="typ">${z.typBack(13)}</button>`;
+  if (cmp.on && (S.cx !== cmp.a || S.lim !== 30 || S.ch !== 9)) cmp.on = false;
+  let txt = ""; if (cmp.on) { const n = (w, k) => typC.get([w, k, 30, 9, 13].join())?.n, v = [n("wk", cmp.b), n("sat", cmp.b), n("wk", cmp.a), n("sat", cmp.a)];
+    if (v.some(x => x == null)) { if (weekFiles.sat && !cmp.t) cmp.t = setTimeout(() => { for (const w of ["wk", "sat"]) for (const k of [cmp.a, cmp.b]) A.typical(w, k, 30, 9, 13); A.numbers(); }, 0); }
+    else if (v[0] - v[1] >= 10 && Math.abs(v[2] - v[3]) <= v[2] * .05) txt = (A.phone() ? z.cmpS : z.cmp)(`<button type="button" class="nw" data-a="cmp">${A.cxName[cmp.b]}</button>`, v[0], v[1]); }   // only while Times Sq really barely changes and Astoria really does
+  if (cm.innerHTML !== txt) cm.innerHTML = txt; cm.hidden = !txt || ty.hidden; const on = !cm.hidden; document.body.classList.toggle("cmpon", on);
+  // with that line on a phone, "typical ..." takes the place of the homes line beside the number and leaves the minute to the clock below, so the map keeps its room
+  const tt = S.typ != null ? z.typ(S.typ, z.time(m), z.week?.of?.[A.week]) : "";
+  ty.innerHTML = S.typ != null ? (on && A.phone() ? tt.split(" · ")[0] : tt) : `${z.one(z.time(m))} <button type="button" data-a="typ">${z.typBack(13)}</button>`;
   for (const b of document.querySelectorAll("#days [data-v]")) { let i = b.querySelector("b"); if (!i) { i = document.createElement("b"); b.append(i); } const v = A.dayCount(b.dataset.v); i.textContent = v ?? ""; }
 }
 // ---------- loop

@@ -1,6 +1,6 @@
-import { track, once, first, reached } from "./track.js?v=873f0713";
+import { track, once, first, reached } from "./track.js?v=559ef5a6";
 // Words and controls: the question, the five chapters, the panels.
-import { initMore } from "./more.js?v=873f0713";
+import { initMore } from "./more.js?v=559ef5a6";
 export function initUI(A, core) {
   const { $, S, E, D, net } = A, side = $("#side"), z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ui = A.ui = {}; const L = {}; ui.L = L; const SHORT = matchMedia("(max-height:519px)");                   // L = what has been done in the lesson
@@ -251,7 +251,7 @@ export function initUI(A, core) {
     min: () => { S.view = S.view === "min" ? "map" : "min"; A.moved = false; A.recentre(); ui.render(); A.recentre(); A.saveURL(); },
     chg: () => { S.tool = S.tool === "chg" ? "" : "chg"; if (!S.tool && S.ch < 9) { S.ch = 9; A.pokeStrip(); } S.dest = -1; A.legs = null; ui.render(); A.saveURL(); }, sta: () => { S.tool = S.tool === "sta" ? "" : "sta"; S.dest = -1; A.legs = null; ui.render(); },
     to: () => { S.tool = S.tool === "to" ? "" : "to"; if (!S.tool) { S.dest = -1; A.legs = null; } ui.render(); A.saveURL(); }, play: () => { S.playing = !S.playing; ui.tools(); A.poke(); }, game: () => ui.gameOpen(), keep: () => ui.keep(),
-    race: v => raceGo(+v), raceSkip: () => ui.raceSkip(), typ: () => A.toTypical(),
+    cmp: () => { A.moved = false; A.setStart(A.cmpB, false, true); }, race: v => raceGo(+v), raceSkip: () => ui.raceSkip(), typ: () => A.toTypical(),
     week: async v => { if ((L.weekWant || A.week) === v) return; L.weekWant = v; ui.tools(); const ok = await A.setWeek(v); if (L.weekWant !== v) return; L.weekWant = null; if (!ok) ui.toast(z().week.failed(z().week[v])); ui.tools(); }, raceAgain: () => { L.night = false; ui.raceSetup(511); ui.render(); raceCam(); }, raceNight: () => { const { four, six } = ui.raceNightData(); L.night = true; const trips = [four, six].filter(Boolean).sort((a, b) => a.dep - b.dep); const f = S.follow; const sd = t => t === four ? -1.15 : 1.15; f.race.trips = trips.map(t => ({ trip: t.trip, x0: t.x, clock0: t.dep, x1: t.x + t.ride, side: sd(t) })); f.race.legs = trips.map(t => ({ ...t, w: .8, side: sd(t), bare: true })); f.race.cars = A.raceLanes?.([four, six].filter(Boolean)); viaLocal(f.race); S.m = trips[0].dep / 60; L.skip = false; const end = trips[0].dep / 60 + trips[0].ride / 60 + .5; f.tick = dt => { S.m += dt / 1000 * raceRate(dt); if (S.m >= end || A.calm || L.skip) { S.m = end; f.tick = null; } A.pokeStrip(); return true; }; ui.render(); },
     ridealong: () => { ui.ride(A.legs.map(l => ({ ...l })), Math.floor(S.m)); }, swap: () => { const a = S.cx; const d = S.dest; S.cx = d; S.dest = a; core.solve(); ui.route(); ui.ask(); A.moved = false; A.recentre(); ui.render(); A.saveURL(); A.pokeStrip(); },
     dep: v => { const d = E.nextDepartures(net, S.cx, Math.floor(S.m) * 60, 6)[+v]; const p = D.tripPat[d.trip], last = D.patStops[D.patOff[p + 1] - 1]; const st = E.tripStops(net, d.trip), i = d.pos; ui.ride([{ trip: d.trip, from: d.stop, to: last, dep: d.in, arr: d.in + st[st.length - 1].arr - st[i].dep, route: d.route }], Math.floor(S.m)); },
