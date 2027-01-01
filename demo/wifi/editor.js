@@ -1,8 +1,8 @@
 // Draw your own home: boxes become rooms, lines become walls, taps add doors and windows; a photo can lie underneath.
-import * as P from "./physics.js?v=81892231";
-import { track, once } from "./track.js?v=81892231";
-import { clone, wallRect, gapRect, mirrorEnds, addRoom, NAMES, RNX, rg } from "./plans.js?v=81892231";
-import { toView, toPlan } from "./ink.js?v=81892231";
+import * as P from "./physics.js?v=4880184a";
+import { track, once } from "./track.js?v=4880184a";
+import { clone, wallRect, gapRect, mirrorEnds, addRoom, NAMES, RNX, rg } from "./plans.js?v=4880184a";
+import { toView, toPlan } from "./ink.js?v=4880184a";
 
 const ICON = {
   room: '<rect x="4" y="5" width="16" height="14"/>', wall: '<path d="M3 12h18M3 9.5h18M3 14.5h18"/>', door: '<path d="M5 20V5M5 5a15 15 0 0 1 14 15M5 20h14" />', win: '<path d="M3 9h18v6H3zM3 12h18"/>',
