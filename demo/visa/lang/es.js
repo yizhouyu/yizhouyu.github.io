@@ -12,17 +12,19 @@ export default {
   catShort: { free: 'Sin visa', voa: 'Al llegar', eta: 'eVisa o ETA', visa: 'Visa previa', no: 'Sin acceso', home: 'Tu país' },
   ek: { ev: 'Visa electrónica', ea: 'Autorización en línea (ETA)' }, ekS: { ev: 'Visa electrónica', ea: 'ETA' }, maybe: 'Sin verificar', later: 'Solo después de 3 años con la tarjeta',
   gloss: (v = 'visa') => { const a = v === 'visa', una = a ? 'una visa' : 'un visado'; return { voa: [`${a ? 'Visa' : 'Visado'} a la llegada:`, `${a ? 'la visa' : 'el visado'} se tramita en el aeropuerto o la frontera al llegar, a menudo con un pago.`], ev: [`${a ? 'Visa electrónica' : 'Visado electrónico'} (eVisa):`, `${una} que se pide y se recibe por internet, sin ir al consulado; migración ${a ? 'la' : 'lo'} revisa igual al llegar.`], ea: ['Autorización en línea (ETA, eTA, ESTA…):', `un permiso por internet, no ${una}, que se saca antes del viaje; casi siempre para quien no necesita ${v}.`] }; },
-  better: x => `Más fácil con: ${x}`, qEasy: 'Sin ir al consulado', qWalk: 'Sin trámites previos', tagUnsure: 'sin verificar', tagSecondary: d => `${d}: fuente secundaria`, tagCond: 'con condiciones',
+  better: x => `Más fácil con: ${x}`, qEasy: 'Sin ir al consulado', qWalk: 'Sin trámites previos', tagUnsure: 'sin verificar', tagSecondary: d => `${d}: fuente de segunda mano`, tagCond: 'con condiciones',
   tagLater: 'solo con 3 años o más',
   concl: (c, stay, o) => o.uvBase ? `Dos fuentes no coinciden y aquí se cuenta la más estricta: ${lc(c)}. (Wikipedia dice "${lc(o.maybe)}"; ${o.x ? 'la base de datos Passport Index, de enero de 2025, dice que hace falta visa' : 'el motivo de la duda está abajo'}.)`
       : o.maybe ? `Por la regla del ${lc(o.P.n)}: ${lc(c)}. Hay quien dice que con ${o.dn || 'green card'} es "${lc(o.maybe)}", pero no está verificado, así que aquí no se cuenta.`
-      : o.later ? `Por ahora: ${lc(c)}. Sin visa solo a partir de 3 años de residencia con green card.`
-      : o.gc && o.doc === 'vs' ? `Con la visa de EE. UU.: ${lc(c)}${stay ? ', estadía de ' + stay : ''}. Abajo están los requisitos que debe cumplir la visa.${o.secondary ? ' Solo hay fuentes secundarias.' : ''}`
-      : o.gc ? `Con la green card: ${lc(c)}${stay ? ', estadía de ' + stay : ''}. Lleva la tarjeta física.${o.secondary ? ' Solo hay fuentes secundarias.' : ''}`
-      : `${c}${stay ? ', estadía de ' + stay : ''}${o.lim ? ' (' + o.lim + ')' : ''}.`,
+      : o.later ? `Sin visa solo a partir de 3 años de residencia con green card.`
+      : o.gc && o.doc === 'vs' ? `Esto es gracias a la visa de EE. UU. Abajo están los requisitos que debe cumplir la visa.${o.secondary ? ' Solo hay fuentes secundarias.' : ''}`
+      : o.gc ? `Esto es gracias a la green card. Lleva la tarjeta física.${o.secondary ? ' Solo hay fuentes secundarias.' : ''}`
+      : o.lim ? o.lim[0].toUpperCase() + o.lim.slice(1) + '.' : '', // la línea de arriba ya da el resultado y la estadía
   found: 'Resultados (sin contar región ni filtros)', same: 'Sin diferencia', partOf: (a, n) => `${a} es parte de ${n}`, outside: r => `en ${r}`,
   noneQ: q => `No hay resultados para "${q}". Prueba con el nombre de un país o una región, o toca el mapa.`,
   cov: { region: 'Región', n: 'Lugares', official: 'Ayuda: fuente oficial o respuesta de un consulado', secondary: 'Ayuda: solo fuentes secundarias', unsure: 'Las fuentes no coinciden', none: 'Revisado: no ayuda', free: 'Ya se entra sin visa', unchecked: 'Sin revisar por separado', diff: 'La regla del pasaporte difiere de los datos de 2025', total: 'Total' },
+  docDiff: (gc, up, down) => { const l = a => a.length > 4 ? a.slice(0, 3).join(', ') + ` y ${a.length - 3} más` : a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
+    return `Frente a "${gc}": ` + [up.length ? `más fácil en ${up.length} ${up.length > 1 ? 'lugares' : 'lugar'} (${l(up)})` : '', down.length ? `más difícil en ${down.length}${up.length ? '' : down.length > 1 ? ' lugares' : ' lugar'} (${l(down)})` : ''].filter(Boolean).join('; ') + '.'; },
   sumOne: (n) => `En <b>${n.easy}</b> lugares no hay que ir antes al consulado: ${n.free} sin visa, ${n.voa} con visa a la llegada, ${n.eta} con trámite en línea.`,
   sumCmp: (a, b, g, l, m, lt) => `Más fácil con "${b}": <b>${g.total}</b> lugares (${g.free === g.total ? 'todos sin visa' : g.free + ' de ellos sin visa'}). Más fácil con "${a}": <b>${l}</b>${lt ? `. Otros ${lt}, solo tras 3 años con la tarjeta` : ''}${m ? `. ${m} sin verificar, no se cuentan` : ''}.`,
   regions: { all: 'Todas', na: 'Norte y Centroamérica', carib: 'Caribe', sa: 'Sudamérica', eu: 'Europa', as: 'Asia', me: 'Medio Oriente', af: 'África', oc: 'Oceanía' },
@@ -37,7 +39,7 @@ export default {
       firsthand: 'Se basa en la respuesta escrita de un consulado al autor del sitio; la página oficial dice otra cosa.',
       secondary: 'No pude leer ningún texto oficial, solo fuentes secundarias. Confírmalo con el consulado antes de viajar.',
       unsure: 'Las fuentes no coinciden o no hablan de este documento. El mapa lo cuenta como si no ayudara y lo marca con rayas.',
-      wiki: 'Esta fila viene de la tabla de requisitos de visa de Wikipedia (que cita sobre todo Timatic, la base de datos de IATA que usan las aerolíneas). No es una fuente oficial.'
+      wiki: 'Esta fila viene de la tabla de requisitos de visa de Wikipedia (que cita sobre todo Timatic, la base de normas que consultan las aerolíneas al facturar). No es una fuente oficial.'
     },
   xNote: (a, b) => `Dos fuentes no coinciden: Wikipedia dice "${a}"; la base de datos Passport Index (sin cambios desde enero de 2025) dice "${b}". El mapa usa Wikipedia, que es más reciente; puede que la regla haya cambiado.`,
   inh: p => `La tabla de origen no tiene una fila aparte para este territorio, así que se muestra como su Estado (${p}). Puede no ser exacto.`,
@@ -66,7 +68,7 @@ export default {
   keyOld: 'Lo que dice la fila de Wikipedia (puede ser el texto anterior; vale la fuente oficial de arriba)', yrsS: 'Con la tarjeta', y0S: '< 3 años', y3S: '3 años o más', sharing: 'Opciones para compartir abiertas', shared: 'Compartida',
   pageTitle: '¿A dónde puedo viajar sin visa? Mapa por pasaporte',
   pageDesc: Ps => `Mapa de países sin visa con pasaporte ${and(Ps.map(P => P.a))}, solo o con visa estadounidense o green card: a dónde se puede ir sin tramitar visa antes y qué cambia, con fuentes.`,
-  qEasySub: 'incluye trámites en línea', qWalkSub: 'solo sin visa y a la llegada', gainVisa: 'No se podía → se puede con visa', gainVisaS: 'Con visa', laterS: 'Con 3 años o más', lossAll: 'todas', zero: ': ninguno',
+  qEasySub: 'incluye trámites en línea', qWalkSub: 'solo sin visa y a la llegada', gainVisa: 'No se podía → se puede con visa', gainVisaS: 'Con visa', laterS: 'Con 3 años o más', lossAll: 'de cualquier tipo, un solo color', zero: ': ninguno',
   cmpHead: (a, b) => `En cada fila: ${a} → ${b}`, capital: (kind, n) => kind === 'seat' ? 'Sede de gobierno' : n > 1 ? 'Capitales' : 'Capital', cityState: 'ciudad-Estado', cmpL: 'Comparar con',
   regL: 'Región', yInfo: 'Qué lugares dependen de los años', mapsLead: 'Más mapas: ', mapTrip: 'A dónde hemos ido (en inglés)', mapVlogs: 'Mapa de videos (en inglés)', byPlace: 'Reglas por destino', inEnglish: ' (en inglés)',
   autoLang: 'En español por el pasaporte elegido.',
@@ -84,7 +86,7 @@ export default {
 <p>Nació de un caso concreto: un pasaporte chino y una green card recién emitida. Muchos países dan facilidades a quien tiene green card o visa estadounidense, a menudo con condiciones, y las listas de internet se contradicen.</p>
 <h2>De dónde salen los datos</h2>
 <ul>
-<li><b>Los pasaportes por sí solos</b>: las tablas de requisitos de visa de Wikipedia, una por pasaporte, con la fecha de revisión en cada fila. Son fuentes secundarias que citan sobre todo Timatic, la base de datos de IATA. Comparé cada fila con la base de datos Passport Index (sin cambios desde enero de 2025); donde no coinciden, la ficha lo dice. Si Wikipedia dice visa electrónica y la otra base dice que hace falta visa, se cuenta lo más estricto hasta verificarlo y se marca con rayas.</li>
+<li><b>Los pasaportes por sí solos</b>: las tablas de requisitos de visa de Wikipedia, una por pasaporte, con la fecha de revisión en cada fila. Son fuentes secundarias que citan sobre todo Timatic, la base de normas que consultan las aerolíneas al facturar. Comparé cada fila con la base de datos Passport Index (sin cambios desde enero de 2025); donde no coinciden, la ficha lo dice. Si Wikipedia dice visa electrónica y la otra base dice que hace falta visa, se cuenta lo más estricto hasta verificarlo y se marca con rayas.</li>
 <li><b>Lo que cambia con la green card</b>: no revisé todos los países. Tomé la lista del artículo de Wikipedia sobre la green card y todas las notas de las tablas que mencionan una visa o residencia de EE. UU., y busqué cada caso en el sitio de inmigración, de la cancillería o de la embajada. Estas reglas suelen nombrar nacionalidades, así que los pasaportes ${and(A.docPasses)} se revisaron por separado, y una regla cuenta solo si su texto incluye esa nacionalidad. "Fuente oficial" quiere decir que leí la página; "solo fuentes secundarias", que no pude; "sin verificar", que las fuentes no coinciden, y el mapa lo cuenta como si no ayudara. En los demás lugares se muestra la regla del pasaporte y la ficha lo dice. El espacio Schengen se trata como uno solo, según el reglamento de la UE.</li>
 <li><b>Lo que cambia con la visa de EE. UU.</b>: igual que con la green card, suponiendo una visa vigente en el pasaporte. Cada país pide algo distinto (solo visa de turista o cualquier clase, entradas múltiples, uso previo, vigencia restante), así que cada regla detalla esas cuatro cosas y dice "la fuente no lo dice" cuando no aparece. América, el Caribe y el este de Asia son lo más revisado; en el resto, la mayoría dice "sin revisar por separado".</li>
 <li><b>Guatemala</b> es un caso de primera mano: la página de la embajada dice que basta la green card, pero el consulado general en Nueva York lo corrigió por escrito el 5 de octubre de 2026: con pasaporte chino hacen falta 3 años continuos de residencia legal en EE. UU. Por eso existe el botón "menos de 3 años / 3 años o más".</li>

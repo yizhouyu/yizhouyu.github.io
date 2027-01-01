@@ -159,6 +159,8 @@ html[lang=es] #docs{grid-template-columns:repeat(3,auto)}
 #sumrow{margin:12px 0 8px}
 #sum{display:inline;margin:0;font-size:14px;line-height:1.55;color:var(--ink-2)}
 #sum b{font-family:var(--disp);font-weight:900;font-stretch:112%;font-size:19px;color:var(--accent);letter-spacing:-.02em}
+#docdiff{margin:0 0 8px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+#docdiff[hidden]{display:none}
 #acts{display:inline-flex;gap:14px;margin:0 0 0 12px;vertical-align:baseline}
 #acts button,#acts a{font-size:12.5px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:28px}
 #acts button:hover,#acts a:hover{color:var(--ink)}
@@ -191,6 +193,7 @@ html[lang=es] #docs{grid-template-columns:repeat(3,auto)}
 .row,.frow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);min-height:36px}
 .row .nm,.frow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;font-weight:600}
 html[lang="en"] .row .nm{font-weight:700}
+.row .nm:has(.tag){white-space:normal;line-height:1.35}.row .nm .tag{display:inline-block;line-height:1.4;max-width:100%;white-space:normal}
 .frow .nm{font-size:14px}
 .row .mt,.frow .mt{font-size:13px;color:var(--muted);white-space:nowrap}
 .row:hover,.frow:hover{background:var(--bg-2)}
@@ -334,7 +337,6 @@ dialog .src{font-size:12.5px;color:var(--muted)}
   #detail .back{min-height:44px}
   dialog{padding:22px 20px}
 }
-@media (max-width:820px){#zoom #zo{display:none}}
 @media (max-width:899px){html[lang=es] #top{gap:12px}}
 @media (max-width:340px){#top{gap:10px;font-size:13px}#top .ic{margin:0 -14px}}
 /* a big phone on its side (844x390, 932x430): two columns, but the key would cover most of the map, so it folds into one bar */
