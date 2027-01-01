@@ -123,7 +123,7 @@ Every public travel vlog of the channel (Yizhou的一周), pinned where it was f
 - English titles: YouTube's own, or the `en` of the video's row for the 46 that have none on YouTube (confirmed by the owner on 2026-12-05).
 - Data: `tools/vlog_youtube.json` (public facts from YouTube, written by `python3 tools/build_vlogs.py --pull`, read-only with the youtube-manager OAuth token; never edit by hand) and `tools/vlog_places.json` (by hand: one row per video, `at` = the places, `why` = the evidence; one row per place in `stops`). `python3 tools/build_vlogs.py` writes `vlogs/episodes.js` and stamps the `?v=` hashes of the page's own files.
 - The map updates only when he asks (his call, 2026-12-09: no schedule): `python3 tools/vlog_sync.py --site-only` on this Mac (read-only pull with youtube-manager's sign-in, no API key), then commit and open a PR; the exact steps are at the top of tools/VLOGS.md. A new episode is placed from its title, YouTube's recording location or its playlist until he confirms (`build_vlogs.auto`). To confirm: `python3 tools/vlog_sync.py` (see "YouTube videos" below); it lists every public travel vlog without a confirmed place as a question. Check the place against the video (title, description, the recording location in Studio), add the row, run it again, then `node --test tests/*.test.mjs` (`npm i --no-save playwright-core` once).
-- Which videos: public, in a regional travel playlist (`REGIONAL` in `build_vlogs.py`; a new public playlist that is in neither `REGIONAL` nor `OTHER` is a question), not in the Shorts playlist. Private, unlisted and scheduled videos are never stored.
+- Which videos: public, in a regional travel playlist (`REGIONAL` in `build_vlogs.py`; a new public playlist that is in neither `REGIONAL` nor `OTHER` is a question), not in the Shorts playlist; plus the explainers (a row with `kind: explainer`), shown and marked but never counted as travel vlogs. Private, unlisted and scheduled videos are never stored.
 - The base maps come from `/trip/` at run time (`/trip/geo.js`, `/trip/data/world.json`, `/trip/data/us-states.json`), so the shapes and insets match that map. The pins use the site accent, and the states (US map) or countries (world map) with an episode are filled peach (`--land-on`, light and dark, chosen by the owner on 2026-12-07 to stay apart from the gold and orange of /trip/; following the chosen region); the three "who has been" colours of `/trip/` are not used here. The world map is centred on the Pacific (150°E, as Chinese world maps are) and opens framed on the places filmed; numbered pins merge only within one region (US map) or country (world map), and a card is titled by its state, else its region. The big number is always every travel vlog (the number in posts), with the split by country under it.
 - Analytics come from `vlogs/track.js`, host-gated like `/trip/` (events `vlogs/open_place/<place>/<from>`, `vlogs/open_group/<us|world>` (a numbered pin), `vlogs/watch_youtube/<video id>/<card|list|area|group>`, `vlogs/locate_video/<id>`, `vlogs/choose_region/<region>`, `vlogs/open_about`, `vlogs/share_copy/<us|world>`). Uses system CJK fonts, so it is outside `tools/cjk_subset.py`.
 
@@ -154,6 +154,13 @@ Every video of the channel the site shows (/vlogs/, the home Vlogs section and i
 - /trip/ links are written into the rows of his trips in scratch-map's `visited.js` (the template's code knows nothing of the catalog), then published with `tools/sync_trip.py`.
 - The daily Orca automation 「YouTube 发布后跟进」 runs `--plan` and asks him about new episodes; its step is in `tools/VLOGS.md`.
 
+## Demos list (`/demo/`)
+
+The list of works, in the soft look (no boxes, round pictures, a faint blue-grey page, three aligned columns; two on phones with picture and title only), one language at a time: EN / 中文 in the nav; first visit follows the browser, the choice is kept in localStorage `demo.lang`, `?lang=en|zh` also works, and a click on a work adds `?lang=` so it opens in the same language (every work reads it first). Without JS the page is English only. Each card carries both languages (`lang="en"` / `lang="zh-Hans"` spans, CSS shows one).
+
+- New works are added by `_tasks/deploy.py` in the demos folder (English and Chinese title, line and tags, plus `--card`); it refreshes the counts and the font subset. Never hand-edit a card's number or the counts.
+- The card picture has no words of the page on it (titles, buttons, step names). Where a work's `cover.jpg` (its share picture, left as it is) has words, the list uses `/demo/cards/<slug>.jpg` instead (microwave-works, units, fit, bag, acre since 2027-01-02).
+
 ## Chinese fonts (CJK subsets)
 
 Each page loads Noto Sans SC with `&text=<only the glyphs that page uses>` so it stays small and fully static. After editing any page or adding a post, run:
@@ -163,7 +170,7 @@ python3 tools/cjk_subset.py          # rewrites the text= parameter in every pag
 python3 tools/cjk_subset.py --check  # CI-style check, exit 1 if stale
 ```
 
-A new page must contain `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=" rel="stylesheet">`; the script fills in `text=`. It scans `index.html` and every `blog/**/index.html`.
+A new page must contain `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=" rel="stylesheet">`; the script fills in `text=`. It scans `index.html`, `demo/index.html` and every `blog/**/index.html`.
 
 ## Publishing a blog post
 

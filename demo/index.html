@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="works-pg">
 <head>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-T39LJ72QFL"></script>
@@ -44,45 +44,186 @@
     if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
   })();
 </script>
+<script>
+  /* Language: ?lang= > localStorage 'demo.lang' (a choice made on this page) > the browser's. Runs before paint; without it the page is English. */
+  (function () {
+    var l = null, q = null;
+    try { q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase(); } catch (e) {}
+    if (/^(zh|cn)/.test(q)) l = 'zh'; else if (/^en/.test(q)) l = 'en';
+    if (l) { try { localStorage.setItem('demo.lang', l); } catch (e) {} }
+    if (!l) { try { l = localStorage.getItem('demo.lang'); } catch (e) {} }
+    if (l !== 'zh' && l !== 'en') l = /^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en';
+    document.documentElement.className += ' js';
+    if (l === 'zh') { document.documentElement.lang = 'zh-Hans'; document.title = '作品 · 俞奕舟'; }
+  })();
+</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=%E4%BF%9E%E5%85%BB%E5%A5%95%E6%88%90%E7%B3%BB%E8%88%9F%EF%BC%9A" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=%E3%80%81%E3%80%82%E4%B8%80%E4%B8%83%E4%B8%89%E4%B8%8A%E4%B8%8B%E4%B8%8D%E4%B8%9C%E4%B8%A4%E4%B8%AA%E4%B8%AD%E4%B8%BA%E4%B9%88%E4%B9%9F%E4%B9%A6%E4%BA%86%E4%BA%8C%E4%BA%8E%E4%BA%92%E4%BA%94%E4%BA%A9%E4%BA%BA%E4%BB%80%E4%BB%8E%E4%BB%BB%E4%BC%9A%E4%BD%8D%E4%BD%8F%E4%BD%93%E4%BD%9C%E4%BD%A0%E4%BE%8B%E4%BF%9E%E4%BF%A1%E5%80%92%E5%81%9A%E5%81%9C%E5%82%A8%E5%84%BF%E5%85%88%E5%85%8B%E5%85%AC%E5%85%AD%E5%85%B3%E5%86%8D%E5%86%B5%E5%86%B7%E5%87%A0%E5%87%BA%E5%88%86%E5%88%87%E5%88%92%E5%88%AB%E5%88%B0%E5%88%BB%E5%89%8D%E5%89%A9%E5%89%AA%E5%8A%9E%E5%8A%A0%E5%8A%A8%E5%8C%80%E5%8C%85%E5%8C%BA%E5%8D%95%E5%8D%A1%E5%8E%86%E5%8E%BB%E5%8F%98%E5%8F%AA%E5%8F%B3%E5%8F%B7%E5%8F%B8%E5%90%84%E5%90%8C%E5%90%8E%E5%90%97%E5%91%A8%E5%92%8C%E5%93%81%E5%93%88%E5%93%AA%E5%99%A8%E5%9B%9B%E5%9B%BD%E5%9B%BE%E5%9C%A8%E5%9C%B0%E5%9C%BA%E5%9D%8F%E5%9D%90%E5%9E%AB%E5%9F%8E%E5%A1%9E%E5%A4%84%E5%A4%87%E5%A4%96%E5%A4%9A%E5%A4%A7%E5%A4%A9%E5%A4%AA%E5%A4%B4%E5%A5%95%E5%A5%97%E5%A5%BD%E5%AD%90%E5%AD%A6%E5%AE%83%E5%AE%98%E5%AE%9C%E5%AE%9E%E5%AE%B6%E5%AE%BD%E5%AF%B8%E5%AF%B9%E5%B0%8F%E5%B0%B1%E5%B0%BA%E5%B1%85%E5%B7%A5%E5%B7%A6%E5%B7%B1%E5%B9%B2%E5%B9%B3%E5%B9%B4%E5%BA%8A%E5%BA%95%E5%BA%A6%E5%BA%A7%E5%BC%80%E5%BC%84%E5%BC%A0%E5%BD%93%E5%BE%80%E5%BE%97%E5%BE%AE%E5%BF%AB%E6%80%8E%E6%83%B3%E6%88%8F%E6%88%90%E6%88%91%E6%88%96%E6%88%BF%E6%89%87%E6%89%8B%E6%89%93%E6%89%AB%E6%8A%8A%E6%8A%A4%E6%8B%89%E6%8B%8D%E6%8B%96%E6%8B%9F%E6%8C%89%E6%8C%A1%E6%8D%A2%E6%8E%89%E6%8E%A5%E6%94%B9%E6%94%BE%E6%95%99%E6%96%87%E6%96%AD%E6%96%AF%E6%96%B9%E6%97%A0%E6%97%B6%E6%98%8E%E6%98%AF%E6%98%BE%E6%99%9A%E6%99%BA%E6%9B%BC%E6%9C%89%E6%9C%AC%E6%9C%BA%E6%9D%8E%E6%9D%A1%E6%9D%A5%E6%9D%BF%E6%9E%B6%E6%9F%A5%E6%A0%B7%E6%A0%B9%E6%A0%BC%E6%A1%86%E6%A2%AF%E6%A5%BC%E6%A8%A1%E6%AC%A1%E6%AC%BE%E6%AD%A3%E6%AD%A5%E6%AE%B5%E6%AF%8F%E6%AF%94%E6%B0%B4%E6%B1%BD%E6%B3%95%E6%B3%A2%E6%B5%81%E6%B5%85%E6%B7%B1%E6%B7%B9%E6%B8%A9%E6%B8%B8%E7%81%AF%E7%82%89%E7%82%B9%E7%83%AB%E7%83%AD%E7%85%A7%E7%89%87%E7%89%88%E7%89%A9%E7%8B%97%E7%8C%9C%E7%8C%AB%E7%8E%B0%E7%90%86%E7%93%A6%E7%94%A8%E7%94%B1%E7%94%B5%E7%94%BB%E7%9A%84%E7%9B%B4%E7%9C%8B%E7%9C%9F%E7%9D%80%E7%9D%A1%E7%9F%AD%E7%A0%81%E7%A6%BB%E7%A7%8D%E7%A7%9F%E7%A7%AF%E7%A8%8B%E7%A9%BA%E7%AA%97%E7%AB%99%E7%AB%A0%E7%AC%AC%E7%AD%BE%E7%AE%97%E7%BA%A2%E7%BA%A6%E7%BA%B8%E7%BA%BD%E7%BA%BF%E7%BB%84%E7%BB%95%E7%BB%99%E7%BB%B4%E7%BB%BF%E7%BC%86%E7%BD%91%E7%BE%8E%E8%80%81%E8%83%BD%E8%84%B8%E8%87%AA%E8%88%9F%E8%88%AA%E8%89%B2%E8%8B%B1%E8%90%BD%E8%A1%8C%E8%A1%97%E8%A1%A8%E8%A3%85%E8%A5%BF%E8%A6%81%E8%A7%86%E8%A7%A3%E8%A8%80%E8%AE%A9%E8%AE%B2%E8%AE%BE%E8%AF%81%E8%AF%95%E8%AF%AD%E8%AF%B4%E8%AF%BB%E8%B5%B0%E8%B5%B7%E8%B7%9D%E8%B7%9F%E8%B7%AF%E8%BD%A6%E8%BD%AC%E8%BE%B9%E8%BF%87%E8%BF%91%E8%BF%98%E8%BF%99%E8%BF%9B%E8%BF%9C%E9%80%89%E9%82%BB%E9%83%BD%E9%87%8C%E9%87%8D%E9%92%9F%E9%92%A2%E9%93%81%E9%97%AF%E9%97%B4%E9%98%B3%E9%98%BF%E9%99%84%E9%99%8D%E9%9B%A8%E9%9D%9E%E9%9D%A2%E9%A1%B5%E9%A1%B6%E9%A1%BF%E9%A2%91%E9%A3%9E%E9%A5%AD%E9%AA%8C%E9%AA%A4%E9%BC%BB%EF%BC%8C%EF%BC%9A%EF%BC%9B%EF%BC%9F" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=4ce05105">
 <style>
 
-.bh { padding: 64px var(--gut) 48px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
-.bh h1 { font-size: clamp(64px, 10vw, 150px); }
-.bh p { margin-top: 20px; font: 500 22px/1.4 var(--font); color: var(--ink-2); max-width: 28em; }
-.bh .count { text-align: right; }
-.bh .count b { display: block; font: 900 96px/1 var(--font); font-stretch: 112%; color: var(--accent); }
+/* /demo/ only: the soft look (no boxes, round pictures, a faint blue-grey page), three aligned columns, one language at a time */
+.works-pg { --pg: #F4F6FB; --panel: #FFFFFF; --hl: rgba(30, 69, 255, .17); --glow: rgba(30, 69, 255, .20); --topo: rgba(30, 69, 255, .16); }
+@media (prefers-color-scheme: dark) { .works-pg:not([data-theme="light"]) { --pg: #0D0F15; --panel: #161922; --hl: rgba(111, 139, 255, .30); --glow: rgba(111, 139, 255, .22); --topo: rgba(111, 139, 255, .20); } }
+.works-pg[data-theme="dark"] { --pg: #0D0F15; --panel: #161922; --hl: rgba(111, 139, 255, .30); --glow: rgba(111, 139, 255, .22); --topo: rgba(111, 139, 255, .20); }
 
-.list { list-style: none; border-top: 1px solid var(--line); }
-.sec { padding: 64px var(--gut) 28px; }
-.sec p { margin-top: 12px; font: 500 19px/1.4 var(--font); color: var(--ink-2); max-width: 34em; }
-.item a { display: grid; grid-template-columns: 96px minmax(0, 1fr) 340px; text-decoration: none; border-bottom: 1px solid var(--line); transition: background .15s; }
-.item a:hover { background: var(--tint); }
-.item .no { padding: 26px 0 0 var(--gut); font: 900 34px/1 var(--font); font-stretch: 112%; color: var(--muted); }
-.item a:hover .no { color: var(--accent); }
-.item .tx { padding: 26px 28px 28px 8px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid var(--line); }
-.item h2 { font: 900 clamp(26px, 2.6vw, 38px)/1.02 var(--font); font-stretch: 112%; text-transform: uppercase; letter-spacing: -.012em; }
-.item h2 .zh { font-weight: 900; font-stretch: normal; color: var(--accent); }
-.item p { color: var(--ink-2); font-size: 17px; max-width: 40em; }
-.item .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.item .meta [hidden] { display: none; }
-.item .cv { padding: 26px var(--gut) 26px 24px; }
-.item .cv img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
-.item a:hover .cv img { transform: scale(1.04); }
+/* one language: the page is English until the script in <head> says Chinese (so without JS it is English only) */
+html:not([lang|="zh"]) body [lang|="zh"]:not(.lg *), html[lang|="zh"] body [lang="en"]:not(.lg *) { display: none !important; }
 
+.works-pg body { background: var(--pg); }
+.works-pg .frame { max-width: 1320px; padding: 16px clamp(14px, 3vw, 40px) 0; }
+.works-pg .page { border: 0; }
+
+/* nav: a soft pill instead of hairline cells */
+.works-pg .nav { top: 10px; align-items: center; gap: 4px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
+.works-pg .nav .brand { height: 44px; padding: 0 8px 0 14px; gap: 12px; }
+.works-pg .nav .brand .yzy { font-size: 23px; color: var(--ink); }
+.works-pg .nav .brand .who { font: 550 14px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.works-pg .nav .cells { gap: 2px; align-items: center; }
+.works-pg .nav .cells a, .works-pg .nav .tt { height: 38px; padding: 0 14px; border: 0; border-radius: 999px; font: 550 14px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.works-pg .nav .cells a:hover, .works-pg .nav .tt:hover { background: var(--tint); color: var(--accent); }
+.works-pg .nav .cells a[aria-current="page"] { box-shadow: none; background: var(--tint); color: var(--accent); }
+.works-pg .nav .nav-sep { width: 1px; height: 18px; margin: 0 6px; border: 0; background: var(--line); }
+.works-pg:not(.js) .lg { display: none; }   /* the switch needs the script; without it the page is English only */
+.works-pg .lg { display: flex; flex: none; padding: 3px; margin-left: 4px; border-radius: 999px; background: var(--pg); }
+.works-pg .lg button { height: 32px; min-width: 44px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 600 13px/1 var(--font); cursor: pointer; transition: background .15s, color .15s; }
+.works-pg .lg button[lang|="zh"] { font-family: var(--font); font-weight: 500; }
+.works-pg .lg button:hover { color: var(--accent); }
+.works-pg .lg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(11, 13, 18, .12); }
+.works-pg .nav .tt { width: 38px; padding: 0; justify-content: center; }
+
+/* the head: a map sheet, softened — a small collar line, faint contours, the title and a legend of the two counts */
+.works-pg .bh { position: relative; overflow: hidden; display: block; margin-top: 18px; padding: 0; border-radius: 24px; background: var(--panel); }
+.works-pg .bh .topo { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--topo);
+  -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 62%); mask-image: linear-gradient(90deg, transparent 18%, #000 62%); }
+.works-pg .collar { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 28px 0; font: 600 11.5px/1.3 var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.works-pg:lang(zh) .collar { letter-spacing: .12em; font-weight: 500; }
+.works-pg .collar .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.works-pg .bh-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 24px 40px; align-items: end; padding: 26px 28px 28px; }
+.works-pg .bh h1 { font: 850 clamp(48px, 6.2vw, 84px)/.95 var(--font); font-stretch: 110%; letter-spacing: -.025em; color: var(--ink); }
+.works-pg:lang(zh) .bh h1 { font-family: var(--font); font-weight: 900; font-size: clamp(44px, 5.4vw, 72px); letter-spacing: .02em; }
+.works-pg .lede { margin-top: 16px; font: 450 19px/1.45 var(--font); color: var(--ink-2); max-width: 34em; text-wrap: pretty; }
+.works-pg:lang(zh) .lede { font: 500 18px/1.7 var(--font); }
+.works-pg .count { justify-self: end; width: max-content; min-width: 200px; padding: 0; }   /* the dashed lines as long as the two rows, not the whole column */
+.works-pg .count > div { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: flex-end; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.works-pg .count > div:first-child { border-top: 1px dashed var(--line); }
+.works-pg .count > div:last-child { border-bottom: 0; }
+.works-pg .count dt { display: flex; align-items: center; gap: 9px; font: 500 14.5px/1.2 var(--font); color: var(--ink-2); }
+.works-pg:lang(zh) .count dt { font-family: var(--font); }
+.works-pg .count dd { min-width: 1.35em; text-align: right; font: 800 32px/1 var(--font); font-stretch: 110%; font-variant-numeric: tabular-nums; color: var(--accent); }
+.works-pg .k-d, .works-pg .k-g { flex: none; width: 9px; height: 9px; background: var(--accent); }
+.works-pg .k-d { border-radius: 50%; }
+.works-pg .k-g { border-radius: 2px; transform: rotate(45deg) scale(.86); }
+
+/* the works: three columns; each row's pictures, titles, lines and tags line up (subgrid) */
+.works-pg .list { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 28px; margin-top: 32px; border: 0; }
+.works-pg .item, .works-pg .item > a { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
+.works-pg .item > a { position: relative; color: inherit; text-decoration: none; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+.works-pg .item > a:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+.works-pg .item .cv { overflow: hidden; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); transition: transform .35s cubic-bezier(.2, .7, .2, 1), box-shadow .35s; }
+.works-pg .item .cv img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.works-pg .item h2 { margin-top: 15px; font: 720 19.5px/1.3 var(--font); font-stretch: 102%; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+.works-pg .item h2 .t[lang|="zh"] { font: 700 19px/1.45 var(--font); letter-spacing: .01em; }
+.works-pg:lang(zh) .item h2 { text-wrap: wrap; }
+.works-pg .nw { white-space: nowrap; }   /* a Chinese title breaks after its comma, not one character before the end */   /* balance splits a Chinese line anywhere, often one character from a word */
+.works-pg .item .no { display: inline-block; margin-right: 9px; padding: 4px 8px; border-radius: 999px; background: var(--tint); color: var(--accent); font: 600 12.5px/1 var(--font); font-variant-numeric: tabular-nums; vertical-align: 3px; transition: background .2s, color .2s; }
+.works-pg .item .t { background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 100% / 0 2px; transition: background-size .4s cubic-bezier(.2, .7, .2, 1), color .2s; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding-bottom: 1px; }
+.works-pg .item p { margin-top: 7px; font: 400 15px/1.55 var(--font); color: var(--ink-2); text-wrap: balance; }   /* two lines of about the same length, never two or three words left alone */
+.works-pg .item p [lang|="zh"] { font: 400 14.5px/1.7 var(--font); }
+.works-pg .item .meta { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; margin-top: 12px; }
+.works-pg .item .meta span { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); font: 550 12px/1.35 var(--font); color: var(--ink-2); }
+.works-pg .item .meta[lang|="zh"] span { font: 500 12px/1.35 var(--font); }
+
+/* the reaction: the picture lifts with a blue glow, the title gets a highlighter stroke, the number fills in.
+   Phones have no hover: pressing shows the same (touchstart in the script turns :active on in Safari). */
+.works-pg .item > a:is(:hover, :active, :focus-visible) .cv { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--line), 0 18px 34px -16px var(--glow), 0 4px 12px -6px var(--glow); }
+.works-pg .item > a:is(:hover, :active) .cv img { transform: scale(1.035); }
+.works-pg .item > a:is(:hover, :active, :focus-visible) .t { background-size: 100% 2px; color: var(--accent); }
+.works-pg .item > a:is(:hover, :active, :focus-visible) .no { background: var(--accent); color: var(--on-accent); }
+@media (hover: none) { .works-pg .item > a:active .cv { transform: scale(.985); transition-duration: .12s; } }
+
+.works-pg .sec { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 10px 32px; margin-top: 72px; padding: 28px 0 0; border-top: 1px solid var(--line); }
+.works-pg .sec h2 { font: 850 28px/1.1 var(--font); font-stretch: 108%; letter-spacing: -.015em; color: var(--ink); }
+.works-pg:lang(zh) .sec h2 { font: 900 26px/1.3 var(--font); letter-spacing: .02em; }
+.works-pg .sec p { margin: 0; font: 400 16px/1.6 var(--font); color: var(--ink-2); max-width: 46em; }
+.works-pg .sec p [lang|="zh"] { font: 400 15.5px/1.8 var(--font); }
+.works-pg .guides { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 24px; }
+.works-pg .guides .item h2 { font-size: 17.5px; }
+.works-pg .guides .item h2 .t[lang|="zh"] { font-size: 17px; }
+
+.works-pg .foot { display: flex; align-items: center; gap: 18px; margin-top: 72px; padding: 26px 4px 34px; border: 0; border-top: 1px solid var(--line); }
+.works-pg .foot .yzy { font-size: 30px; }
+.works-pg:lang(zh) .foot p { font-family: var(--font); }
+
+@media (max-width: 1100px) {
+  .works-pg .guides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .works-pg .nav .cells a { padding: 0 11px; }
+}
+@media (max-width: 1000px) {
+  .works-pg .list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 22px; }
+}
 @media (max-width: 900px) {
-  .bh { grid-template-columns: 1fr; padding-top: 36px; }
-  .bh .count { text-align: left; }
-  .bh .count b { font-size: 56px; }
-  .item a { grid-template-columns: 1fr; }
-  .item .no { padding: 18px var(--gut) 0; font-size: 22px; }
-  .item .tx { padding: 10px var(--gut) 22px; border-right: 0; }
-  .item .cv { order: -1; padding: 18px var(--gut) 0; }
-  .sec { padding: 40px var(--gut) 22px; }
+  .works-pg .frame { padding: 10px 12px 0; }
+  .works-pg .nav { top: 6px; border-radius: 22px; padding: 4px 4px 6px; row-gap: 0; }
+  .works-pg .nav .brand { height: 46px; }
+  .works-pg .nav .brand .who { display: inline; }
+  .works-pg .lg { order: 2; }
+  .works-pg .nav .tt { order: 2; height: 38px; }
+  .works-pg .nav .cells { border-top: 1px solid var(--line); padding-top: 6px; }
+  .works-pg .nav .cells a { height: 36px; padding: 0 12px; }
+  .works-pg .nav .cells a:first-child { margin-left: 4px; }
+  :root.works-pg { --nav-h: 104px; }
+  .works-pg .main { display: block; }
+  .works-pg .bh-in { grid-template-columns: 1fr; gap: 20px; padding: 18px 20px 20px; }
+  .works-pg .collar { padding: 14px 20px 0; }
+  .works-pg .bh .topo { -webkit-mask-image: linear-gradient(180deg, #000, rgba(0, 0, 0, .35)); mask-image: linear-gradient(180deg, #000, rgba(0, 0, 0, .35)); }
+  /* the legend in one line under the words: the number first */
+  .works-pg .count { display: flex; flex-wrap: wrap; gap: 6px 28px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .works-pg .count > div, .works-pg .count > div:first-child { flex: none; gap: 8px; padding: 0; border: 0; }
+  .works-pg .count dd { min-width: 0; }
+  .works-pg .count dd { font-size: 26px; }
+  .works-pg .sec { grid-template-columns: 1fr; margin-top: 56px; }
+}
+/* phone: two columns of small cards (picture, number, title); the line and the tags stay on wider screens */
+@media (max-width: 600px) {
+  .works-pg .nav .brand .who { font-size: 13px; }
+  .works-pg .bh { margin-top: 12px; border-radius: 20px; }
+  .works-pg .collar { font-size: 10.5px; letter-spacing: .12em; }
+  .works-pg .bh h1 { font-size: 46px; }
+  .works-pg:lang(zh) .bh h1 { font-size: 40px; }
+  .works-pg .lede { margin-top: 10px; font-size: 16px; }
+  .works-pg:lang(zh) .lede { font-size: 15.5px; }
+  .works-pg .count { gap: 4px 22px; padding-top: 12px; }
+  .works-pg .count dt { font-size: 14px; }
+  .works-pg .count dd { font-size: 23px; }
+  .works-pg .bh-in { gap: 16px; padding: 14px 18px 18px; }
+  .works-pg .collar { padding: 14px 18px 0; }
+  .works-pg .list, .works-pg .guides { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; margin-top: 20px; }
+  .works-pg .item, .works-pg .item > a { grid-row: span 2; }
+  .works-pg .item p, .works-pg .item .meta { display: none; }
+  .works-pg .item .cv { border-radius: 11px; }
+  .works-pg .item h2, .works-pg .guides .item h2 { margin-top: 9px; font-size: 14.5px; line-height: 1.3; letter-spacing: -.01em; }
+  .works-pg .item h2 .t[lang|="zh"], .works-pg .guides .item h2 .t[lang|="zh"] { font-size: 14px; line-height: 1.5; }
+  .works-pg .item .nw:first-child:not(:last-child) { white-space: normal; }   /* a long first half of a comma title may wrap; the half after the comma stays whole */
+  .works-pg .item h2 { overflow-wrap: anywhere; }
+  .works-pg .item .no { display: none; }   /* no room for it beside a two-line title; the order shows it */
+  .works-pg .sec { margin-top: 44px; padding-top: 22px; }
+  .works-pg .sec h2 { font-size: 22px; }
+  .works-pg .sec p { font-size: 14.5px; }
+  .works-pg .foot { margin-top: 48px; }
+}
+@media (max-width: 400px) {
+  .works-pg .nav .brand { padding-left: 10px; gap: 9px; }
+  .works-pg .nav .brand .yzy { font-size: 21px; }
+  .works-pg .lg button { min-width: 38px; padding: 0 8px; }
+}
+/* less motion: nothing moves, only colours change */
+@media (prefers-reduced-motion: reduce) {
+  .works-pg .item .cv, .works-pg .item .cv img, .works-pg .item .t, .works-pg .item .no { transition: none; }
+  .works-pg .item > a:is(:hover, :active, :focus-visible) .cv, .works-pg .item > a:is(:hover, :active) .cv img { transform: none; }
+  .works-pg .item > a:is(:hover, :active, :focus-visible) .cv { box-shadow: 0 0 0 2px var(--accent); }
 }
 </style>
 </head>
@@ -91,188 +232,215 @@
   <header class="nav">
     <div class="brand">
       <a class="yzy" href="/" aria-label="YZY — Yizhou Yu, home"><span class="y1">Y</span><span class="z">Z</span><span class="y2">Y</span></a>
-      <span class="who">Yizhou Yu · <span class="zh" lang="zh-Hans">俞奕舟</span></span>
+      <span class="who"><span lang="en">Yizhou Yu</span><span lang="zh-Hans">俞奕舟</span></span>
     </div>
     <nav class="cells" aria-label="Site">
-      <a href="/blog/">Writing</a>
-      <a href="/demo/" aria-current="page">Demos</a>
-      <a href="/vlogs/">Vlogs</a>
-      <a href="/weeks/">Weeks</a>
+      <a href="/blog/"><span lang="en">Writing</span><span lang="zh-Hans">文章</span></a>
+      <a href="/demo/" aria-current="page"><span lang="en">Demos</span><span lang="zh-Hans">作品</span></a>
+      <a href="/vlogs/"><span lang="en">Vlogs</span><span lang="zh-Hans">视频</span></a>
+      <a href="/weeks/"><span lang="en">Weeks</span><span lang="zh-Hans">周历</span></a>
       <span class="nav-sep" aria-hidden="true"></span>
-      <a href="/#now">Now</a>
-      <a href="/#contact-sec">About</a>
-      <a href="/#work">Work</a>
+      <a href="/#now"><span lang="en">Now</span><span lang="zh-Hans">近况</span></a>
+      <a href="/#contact-sec"><span lang="en">About</span><span lang="zh-Hans">关于</span></a>
+      <a href="/#work"><span lang="en">Work</span><span lang="zh-Hans">工作</span></a>
     </nav>
+    <div class="lg" role="group" aria-label="Language / 语言"><button type="button" data-lang-set="en" lang="en">EN</button><button type="button" data-lang-set="zh" lang="zh-Hans">中文</button></div>
     <button class="tt" type="button" data-theme-toggle><svg class="tt-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg><span data-theme-label>Light</span></button>
   </header>
   <div class="page" style="grid-template-columns:minmax(0,1fr)">
     <main class="main">
       <header class="bh">
-        <div>
-          <span class="cap">Demos</span>
-          <h1 class="d" style="margin-top:14px">Demos.</h1>
-          <p>Things I built with AI agents. Each one is a page you can open and use.</p>
+        <svg class="topo" viewBox="0 0 1320 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M1025 150C1027 152 1029 154 1029 157C1029 159 1026 162 1024 163C1021 165 1017 166 1014 167C1010 168 1007 169 1004 169C1001 170 999 171 996 171C993 172 991 173 988 173C985 174 982 173 980 173C977 173 974 172 972 172C969 171 967 171 964 170C961 170 957 170 954 170C951 170 946 169 943 168C940 167 937 165 936 163C935 161 936 158 937 156C939 153 942 151 944 150C945 148 947 146 948 145C949 143 948 142 948 140C948 138 947 135 948 133C948 131 949 128 951 127C953 125 957 124 960 123C963 122 967 122 970 122C973 122 976 122 980 122C983 122 986 122 989 122C992 123 995 124 997 126C999 127 1001 130 1002 131C1003 133 1002 136 1003 137C1004 139 1005 140 1007 141C1009 142 1012 143 1015 144C1018 146 1023 147 1025 150Z"/><path d="M1078 150C1081 154 1081 160 1078 164C1075 168 1068 172 1063 175C1057 178 1049 180 1043 182C1037 184 1032 186 1027 188C1022 190 1018 192 1012 194C1007 195 1002 196 996 197C991 197 985 196 980 195C974 195 969 194 964 194C958 194 953 194 946 194C939 194 931 195 924 194C917 193 909 191 904 188C900 185 897 180 897 175C897 170 901 165 904 161C907 156 912 153 913 150C915 146 915 144 915 140C914 136 911 132 910 128C910 124 909 118 911 114C913 110 918 106 923 104C928 101 935 99 941 98C947 97 954 96 960 95C967 95 973 94 980 94C986 94 993 95 998 96C1004 98 1009 102 1013 105C1016 109 1017 114 1020 117C1022 120 1022 124 1026 126C1029 128 1034 129 1040 131C1046 133 1055 134 1061 137C1068 141 1076 145 1078 150Z"/><path d="M1132 150C1133 156 1127 164 1121 170C1114 176 1103 181 1095 185C1086 190 1078 193 1070 196C1063 200 1057 204 1051 207C1044 210 1037 214 1029 215C1021 217 1012 218 1004 218C996 218 988 217 980 217C971 217 964 218 955 219C946 220 935 223 925 223C914 223 900 224 891 221C882 218 872 213 868 207C864 201 865 191 867 184C869 177 875 170 878 164C881 159 883 155 882 150C882 144 877 140 874 134C871 128 866 121 866 114C866 108 868 100 873 95C878 89 887 85 895 81C904 78 914 76 923 74C932 71 941 69 951 68C960 67 970 65 980 66C989 67 999 70 1006 74C1014 78 1020 84 1024 89C1029 95 1031 101 1035 104C1040 108 1044 110 1052 112C1060 114 1072 115 1083 117C1094 120 1109 124 1117 129C1125 135 1131 143 1132 150Z"/><path d="M1179 150C1176 159 1164 168 1154 175C1145 183 1133 188 1124 194C1114 200 1107 205 1099 211C1091 216 1084 222 1074 226C1065 230 1055 234 1044 236C1033 238 1022 238 1011 238C1000 239 991 239 980 241C968 243 957 247 944 249C931 252 914 256 900 256C886 255 869 252 860 247C850 241 843 230 841 221C838 212 844 200 846 191C848 182 853 175 853 168C852 161 848 156 843 150C839 143 829 135 825 127C821 118 817 108 819 100C821 91 829 83 837 76C846 70 858 65 870 61C881 56 893 52 905 49C916 46 928 42 941 41C953 39 968 39 980 42C991 44 1003 51 1012 57C1021 63 1027 72 1034 77C1040 83 1044 87 1053 90C1062 93 1074 92 1088 94C1102 95 1123 96 1137 101C1151 105 1168 113 1175 121C1182 129 1182 140 1179 150Z"/><path d="M1215 150C1208 161 1193 170 1183 179C1172 188 1162 196 1153 203C1144 211 1138 219 1129 226C1119 233 1109 240 1097 245C1085 249 1071 252 1058 254C1045 257 1031 257 1018 260C1005 262 994 266 980 271C965 275 949 283 931 286C914 289 892 292 876 288C860 285 843 277 835 267C826 257 824 242 823 230C822 218 828 206 828 197C827 187 826 181 820 173C815 165 802 159 793 150C785 140 773 129 770 119C767 108 769 96 774 86C780 76 793 67 805 60C816 52 831 46 844 40C858 34 871 28 885 23C900 19 916 15 932 15C948 15 965 18 980 23C994 28 1006 38 1016 45C1027 52 1033 60 1043 64C1054 68 1063 68 1079 69C1094 70 1116 67 1136 69C1155 71 1181 75 1196 82C1211 89 1223 102 1227 113C1230 124 1222 138 1215 150Z"/><path d="M1242 150C1233 162 1220 173 1210 183C1201 194 1195 204 1186 214C1178 223 1170 234 1158 242C1147 249 1132 256 1117 261C1103 266 1086 268 1071 272C1056 276 1043 280 1028 286C1012 292 998 301 980 308C961 314 938 324 917 325C897 326 872 324 855 316C839 309 826 293 819 279C812 266 814 248 812 236C810 223 811 213 805 204C799 194 787 189 775 180C763 171 744 161 734 150C725 138 716 123 716 111C717 98 725 85 735 73C744 62 760 53 774 44C788 34 802 26 817 18C833 11 849 2 867 -1C884 -5 906 -7 925 -5C943 -3 964 4 980 11C995 18 1007 30 1020 35C1033 41 1041 44 1057 45C1073 46 1093 40 1115 40C1138 39 1169 36 1192 40C1215 44 1240 54 1252 65C1265 76 1268 93 1266 107C1265 121 1251 137 1242 150Z"/><path d="M1265 150C1257 164 1250 176 1242 188C1235 201 1231 213 1221 225C1212 236 1200 247 1185 255C1171 264 1152 269 1135 276C1119 282 1102 285 1086 293C1070 300 1057 310 1040 320C1022 329 1002 344 980 351C957 358 928 364 905 361C882 358 857 347 842 334C826 322 819 300 812 285C805 270 807 254 800 242C793 230 784 224 770 215C756 206 733 199 717 188C701 177 681 164 673 150C665 135 664 118 669 104C673 89 687 75 699 62C711 50 727 38 742 27C757 16 771 4 789 -3C807 -12 828 -20 850 -23C872 -25 898 -22 920 -18C942 -13 962 -1 980 5C997 11 1008 19 1025 21C1042 23 1057 18 1080 15C1103 12 1134 3 1162 2C1190 2 1226 3 1248 11C1270 19 1289 36 1296 51C1304 66 1298 87 1293 103C1288 120 1274 135 1265 150Z"/><path d="M1292 150C1287 165 1285 179 1279 194C1273 208 1266 223 1255 235C1243 247 1225 258 1208 267C1191 276 1171 282 1154 291C1137 300 1124 309 1107 320C1091 332 1076 350 1055 362C1033 374 1006 389 980 393C953 398 919 396 896 387C872 378 851 358 836 342C821 325 817 303 808 289C798 274 792 263 778 253C763 244 741 239 720 230C699 221 670 211 652 198C635 184 621 166 617 150C613 133 621 114 628 98C636 81 651 66 664 52C677 37 690 22 707 9C723 -3 741 -17 763 -25C785 -33 813 -38 839 -37C865 -37 895 -29 918 -23C942 -17 960 -5 980 -2C999 0 1012 0 1034 -4C1056 -8 1082 -20 1111 -26C1141 -32 1181 -40 1212 -38C1243 -35 1277 -26 1296 -12C1314 0 1323 23 1326 42C1328 61 1318 83 1312 100C1307 118 1298 134 1292 150Z"/><path d="M1326 150C1324 166 1324 183 1317 199C1310 215 1297 231 1282 244C1268 257 1246 266 1229 278C1211 289 1195 298 1179 311C1163 324 1153 341 1135 357C1117 374 1097 396 1071 408C1045 420 1009 430 980 428C950 427 915 413 891 399C867 385 851 360 836 342C820 325 814 308 798 296C782 285 764 280 741 272C717 265 683 260 658 249C633 238 604 224 590 207C575 190 570 169 571 150C571 130 583 111 592 92C601 74 613 57 626 40C639 23 652 5 671 -8C691 -22 716 -35 743 -41C770 -47 806 -46 835 -43C864 -40 893 -29 917 -25C942 -21 958 -16 980 -19C1001 -23 1020 -35 1048 -45C1077 -54 1114 -71 1149 -77C1184 -82 1229 -83 1258 -75C1288 -67 1314 -48 1328 -29C1342 -10 1342 15 1343 37C1343 58 1335 79 1332 98C1329 116 1329 133 1326 150Z"/><path d="M1365 150C1364 168 1361 187 1351 204C1341 221 1321 236 1305 251C1289 265 1268 276 1253 290C1238 305 1228 321 1214 339C1200 358 1189 383 1168 402C1146 420 1117 442 1086 450C1054 458 1012 457 980 448C947 440 915 417 891 399C867 382 854 358 834 344C815 330 801 321 777 314C752 306 719 306 689 299C658 292 619 284 593 270C568 255 547 235 537 215C526 195 529 171 532 150C535 128 545 107 553 87C562 66 570 45 585 27C599 8 616 -11 641 -24C666 -36 701 -45 734 -49C766 -52 805 -45 836 -42C866 -40 891 -31 915 -33C939 -34 954 -42 979 -53C1005 -64 1033 -87 1068 -99C1102 -112 1149 -127 1187 -127C1224 -128 1267 -118 1293 -103C1320 -89 1336 -61 1346 -38C1357 -15 1354 10 1356 33C1358 55 1357 74 1359 94C1361 113 1367 131 1365 150Z"/><path d="M1403 150C1400 169 1389 190 1377 208C1364 226 1342 241 1328 258C1313 275 1301 289 1290 309C1279 329 1275 354 1261 377C1246 400 1229 430 1202 447C1174 464 1133 478 1096 479C1059 480 1013 466 980 452C946 438 918 411 893 395C867 379 852 363 826 355C801 346 773 347 740 343C707 339 663 339 629 330C594 321 557 306 535 288C513 269 501 244 494 221C488 198 493 173 495 150C498 126 502 103 510 80C518 58 526 33 545 14C563 -4 591 -23 623 -33C654 -44 699 -46 734 -48C770 -49 807 -41 836 -42C865 -43 883 -44 907 -55C931 -65 949 -88 979 -105C1010 -123 1050 -150 1089 -160C1129 -171 1181 -176 1219 -170C1256 -163 1291 -141 1314 -120C1337 -99 1345 -68 1355 -43C1365 -18 1367 5 1373 27C1380 49 1389 68 1394 88C1399 109 1406 130 1403 150Z"/><path d="M692 330C690 332 687 334 685 335C682 337 679 338 677 340C675 341 673 342 671 344C669 345 667 346 665 347C662 348 659 349 657 349C654 350 651 350 648 350C645 350 643 351 640 351C636 352 633 353 630 354C626 354 621 355 618 355C614 354 610 353 608 352C605 350 604 347 604 345C604 343 605 340 606 339C606 337 606 335 606 334C605 332 603 331 601 330C600 328 597 326 596 324C595 322 595 320 596 318C597 316 599 314 602 313C604 311 607 310 610 309C613 308 616 307 619 306C623 306 626 305 629 304C633 304 636 304 640 305C643 306 646 308 648 309C650 310 651 312 653 313C655 314 657 315 660 315C663 316 667 315 671 316C675 316 680 316 684 318C688 319 691 321 692 323C694 325 693 327 692 330Z"/><path d="M735 330C732 333 726 337 723 340C719 343 717 346 713 349C710 352 708 355 704 358C699 360 694 363 689 364C684 366 678 366 672 367C667 369 662 369 657 371C651 373 646 375 640 377C633 379 625 382 618 383C610 383 601 383 595 381C589 379 584 374 581 370C578 366 579 361 578 357C577 353 579 349 577 346C575 343 572 341 568 339C564 336 557 333 554 330C550 326 547 322 546 318C546 314 549 310 552 306C555 303 561 300 566 297C571 294 576 291 582 289C587 287 593 284 599 283C605 282 613 281 620 281C626 282 634 284 640 286C645 288 650 292 654 294C659 296 662 297 667 298C672 298 679 297 686 297C694 297 705 296 713 297C722 298 731 300 736 304C741 307 743 312 743 316C743 321 738 326 735 330Z"/><path d="M771 330C767 335 764 340 760 345C757 350 755 355 751 359C746 364 741 368 734 371C727 375 719 377 711 379C703 382 696 383 689 386C681 389 675 393 667 397C659 401 650 406 640 409C629 412 616 414 605 413C595 412 583 408 576 403C569 398 566 389 562 383C559 377 560 371 557 366C554 361 550 359 543 355C537 352 526 349 519 345C512 340 502 335 499 330C495 324 495 317 497 311C499 306 505 300 511 295C516 290 523 286 530 281C537 277 544 272 552 269C560 265 570 262 580 261C590 260 602 261 612 263C622 265 631 270 640 272C648 275 653 278 660 279C668 279 675 278 686 276C696 275 710 271 723 271C736 271 753 272 763 275C773 278 782 284 785 291C789 297 786 305 784 311C781 318 775 324 771 330Z"/><path d="M806 330C804 337 803 343 800 350C797 356 793 363 786 369C780 374 770 379 761 383C752 388 742 390 733 395C724 399 718 404 709 410C700 416 692 424 681 430C669 435 654 442 640 443C625 444 608 442 595 438C583 433 572 423 565 416C557 408 555 399 549 392C544 386 539 382 531 378C522 374 509 372 497 368C485 363 470 358 461 352C452 346 446 337 445 330C443 322 448 313 452 306C457 298 464 291 471 284C478 278 484 271 493 265C502 259 512 252 524 249C536 246 552 244 566 244C580 245 595 249 608 252C620 254 629 259 640 260C650 261 657 259 669 257C682 254 696 248 713 245C729 242 751 239 767 241C783 242 800 248 809 254C818 261 821 272 822 281C823 289 818 299 815 307C812 315 809 322 806 330Z"/><path d="M846 330C845 338 845 347 840 355C835 363 826 370 817 377C808 384 796 388 786 395C777 401 770 406 761 414C753 422 747 432 736 441C725 450 712 461 695 466C679 471 657 473 640 471C622 468 603 459 589 451C576 443 568 431 558 423C549 415 543 409 532 404C521 400 506 399 491 395C476 392 454 389 440 383C425 377 411 368 404 359C397 350 397 339 398 330C399 320 405 310 410 300C415 291 421 282 429 273C436 264 444 255 457 248C469 242 486 236 503 234C520 232 541 234 558 235C575 237 590 242 604 243C618 244 626 243 640 240C653 236 666 228 684 222C701 217 725 208 746 207C767 205 792 207 808 212C824 218 836 229 842 240C849 250 848 263 848 274C849 284 846 294 845 303C845 313 847 321 846 330Z"/><path d="M888 330C886 340 881 350 874 359C866 368 853 376 844 384C835 393 826 399 819 409C812 418 809 430 800 441C792 453 783 468 768 477C752 486 729 495 708 496C687 498 660 492 640 486C619 479 602 465 587 456C572 448 564 438 550 433C536 428 521 427 503 425C484 422 459 423 439 418C419 414 396 407 382 398C368 390 359 377 355 366C351 354 354 341 355 330C357 318 360 306 365 295C370 283 374 271 385 261C395 252 410 241 428 236C446 230 471 228 492 227C513 226 536 231 554 231C571 231 583 232 598 228C612 223 622 214 640 205C657 197 679 183 702 177C725 171 756 167 778 169C801 172 823 182 837 192C851 202 857 218 863 230C869 243 869 256 872 267C875 279 879 288 882 299C884 309 889 319 888 330Z"/></g></svg>
+        <p class="collar"><span class="dot" aria-hidden="true"></span><span lang="en">Made in New York</span><span lang="zh-Hans">在纽约做的</span></p>
+        <div class="bh-in">
+          <div>
+            <h1><span lang="en">Demos</span><span lang="zh-Hans">作品</span></h1>
+            <p class="lede"><span lang="en">Things I built with AI agents. Each one is a page you can open and use.</span><span lang="zh-Hans">我和 AI 智能体一起做的小东西，每个都是打开就能用的网页。</span></p>
+          </div>
+          <dl class="count">
+            <div><dt><span lang="en">Interactive pages</span><span lang="zh-Hans">互动网页</span></dt><dd data-n="demos">17</dd></div>
+            <div><dt><span lang="en">IKEA manuals</span><span lang="zh-Hans">宜家说明书</span></dt><dd data-n="guides">4</dd></div>
+          </dl>
         </div>
-        <div class="count"><b data-n="all">20</b><span class="cap">Live: <span data-n="demos">16</span> demos, <span data-n="guides">4</span> manuals</span></div>
       </header>
       <ol class="list" reversed>
+        <li class="item"><a href="/demo/microwave-works/">
+          <div class="cv"><img loading="lazy" src="/demo/cards/microwave-works.jpg?v=bf6350f7" alt="A microwave oven cut open from the side and top, with a bowl of rice, a glass of water and an empty plate on the turntable" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">17</span><span class="t" lang="en">How does a microwave oven work?</span><span class="t" lang="zh-Hans">微波炉是怎么工作的？</span></h2>
+          <p><span lang="en">Four small experiments inside a microwave, each computed from how the waves move.</span><span lang="zh-Hans"><span class="nw">在微波炉里做四个小实验，</span><span class="nw">看微波怎么把东西热起来。</span></span></p>
+          <div class="meta" lang="en"><span>Four experiments</span><span>Real physics</span></div><div class="meta" lang="zh-Hans"><span>四个实验</span><span>真实物理</span></div>
+        </a></li>
         <li class="item"><a href="/demo/units/">
-          <span class="no" aria-hidden="true">16</span>
-          <div class="tx"><h2>An acre or a square kilometer?</h2>
-          <p>Guess how big the other side’s unit of area is, then see it on a real map next to the one you know. Any two of six units, the smaller laid over the bigger, and a zoom through familiar things when they are far apart.</p>
-          <div class="meta cap"><span>Guess first</span><span>Six units of area</span><span>Real map, true scale</span></div></div>
-          <div class="cv"><img loading="lazy" src="/demo/units/cover.jpg?v=3dbd0b67" alt="A square kilometer on a map of Midtown Manhattan, covered with 247 acres, one of them marked" width="1280" height="720"></div>
+          <div class="cv"><img loading="lazy" src="/demo/cards/units.jpg?v=32a8f2ea" alt="A square kilometer on a map of Midtown Manhattan, covered with 247 acres, one of them marked" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">16</span><span class="t" lang="en">An acre or a square kilometer?</span><span class="t" lang="zh-Hans">一英亩还是一平方公里？</span></h2>
+          <p><span lang="en">Guess how big the other side’s unit of area is, then see it on a real map.</span><span lang="zh-Hans"><span class="nw">先猜对方的面积单位有多大，</span><span class="nw">再放到真地图上比一比。</span></span></p>
+          <div class="meta" lang="en"><span>Guess first</span><span>Six units of area</span><span>Real map, true scale</span></div><div class="meta" lang="zh-Hans"><span>先猜再看</span><span>六种面积单位</span><span>真地图，真比例</span></div>
         </a></li>
         <li class="item"><a href="/demo/fit/">
-          <span class="no" aria-hidden="true">15</span>
-          <div class="tx"><h2>Will it fit in my car?</h2>
-          <p>TVs and washers in their boxes, bikes, queen mattresses and flat-packed KALLAX shelves, loaded into twelve popular cars in 3D. See which way it goes in, or where it gets stuck.</p>
-          <div class="meta cap"><span>3D</span><span>Cars</span><span>Search pages</span></div></div>
-          <div class="cv"><img loading="lazy" src="/demo/fit/cover.jpg?v=efb4c2e7" alt="A see-through Honda CR-V with a boxed 65 inch TV leaning in through the open hatch" width="1280" height="720"></div>
+          <div class="cv"><img loading="lazy" src="/demo/cards/fit.jpg?v=6304fc9d" alt="A see-through Honda CR-V with a boxed 65 inch TV leaning in through the open hatch" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">15</span><span class="t" lang="en">Will it fit in my car?</span><span class="t" lang="zh-Hans">这东西塞得进我的车吗？</span></h2>
+          <p><span lang="en">Load TVs, bikes, mattresses and shelves into twelve cars in 3D.</span><span lang="zh-Hans"><span class="nw">把电视、</span><span class="nw">自行车、</span><span class="nw">床垫、</span><span class="nw">书架装进 12 款车，</span><span class="nw">看卡在哪。</span></span></p>
+          <div class="meta" lang="en"><span>3D</span><span>Cars</span><span>Look up an item</span></div><div class="meta" lang="zh-Hans"><span>3D</span><span>汽车</span><span>按物品查</span></div>
         </a></li>
         <li class="item"><a href="/demo/bed/">
-          <span class="no" aria-hidden="true">14</span>
-          <div class="tx"><h2>How big is a bed, with everyone in it?</h2>
-          <p>Put yourself, your partner, the kid, the cat and the dog in a full, a queen or a king, to scale, and see how many inches each of you gets. Then let everyone sleep one night and see who took the bed.</p>
-          <div class="meta cap"><span>Six US sizes in 3D</span><span>One simulated night</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/bed/cover.jpg" alt="A queen bed from above with two people at the edges and a cat and a large dog between them" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">14</span><span class="t" lang="en">How big is a bed, with everyone in it?</span><span class="t" lang="zh-Hans"><span class="nw">一家人睡上去，</span><span class="nw">床到底有多大？</span></span></h2>
+          <p><span lang="en">Put the family, the cat and the dog in one bed, to scale.</span><span lang="zh-Hans"><span class="nw">把一家人、</span><span class="nw">猫和狗按真实大小放上床，</span><span class="nw">看每人分到多宽。</span></span></p>
+          <div class="meta" lang="en"><span>Six US sizes in 3D</span><span>One simulated night</span></div><div class="meta" lang="zh-Hans"><span>六种美国床尺寸，3D</span><span>模拟睡一晚</span></div>
         </a></li>
         <li class="item"><a href="/demo/bag/">
-          <span class="no" aria-hidden="true">13</span>
-          <div class="tx"><h2>Will your bag fit?</h2>
-          <p>Pick an airline and a bag, drop it into the size box, and see in 3D whether it goes in, jams, or needs a push. Under-seat and overhead limits read on 12 airlines’ own pages.</p>
-          <div class="meta cap"><span>12 airlines</span><span>Under the seat or overhead</span></div></div>
-          <div class="cv"><img loading="lazy" src="/demo/bag/cover.jpg" alt="The same yellow backpack dropped into nine airlines’ under-seat size boxes: in some it sits inside, on others it is stuck on top" width="1280" height="720"></div>
+          <div class="cv"><img loading="lazy" src="/demo/cards/bag.jpg?v=90bd267c" alt="The same suitcase inside American’s under-seat size box and stuck on top of United’s" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">13</span><span class="t" lang="en">Will your bag fit?</span><span class="t" lang="zh-Hans">你的包放得进去吗？</span></h2>
+          <p><span lang="en">Drop a bag into twelve airlines’ size boxes and see if it goes in.</span><span lang="zh-Hans"><span class="nw">把包放进 12 家航空公司的尺寸框，</span><span class="nw">看放不放得进。</span></span></p>
+          <div class="meta" lang="en"><span>12 airlines</span><span>Under the seat or overhead</span></div><div class="meta" lang="zh-Hans"><span>12 家航空公司</span><span>座位下或头顶行李架</span></div>
         </a></li>
         <li class="item"><a href="/demo/acre/">
-          <span class="no" aria-hidden="true">12</span>
-          <div class="tx"><h2>How big is an acre?</h2>
-          <p>Drop an acre on your own street and drag it around. Compare any size of land with a football field, Central Park or Texas, tap a city block to measure it, and see 1,000 square feet with the furniture in.</p>
-          <div class="meta cap"><span>Real map, true scale</span><span>From a sheet of paper to Alaska</span></div></div>
-          <div class="cv"><img loading="lazy" src="/demo/acre/cover.jpg?v=eeeb3d07" alt="One acre laid over a football field on a map of Bryant Park in New York" width="1280" height="720"></div>
+          <div class="cv"><img loading="lazy" src="/demo/cards/acre.jpg?v=06730085" alt="One acre laid over a football field on a map of Bryant Park in New York" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">12</span><span class="t" lang="en">How big is an acre?</span><span class="t" lang="zh-Hans">一英亩有多大？</span></h2>
+          <p><span lang="en">Drop an acre on your own street and drag it around.</span><span lang="zh-Hans"><span class="nw">把一英亩放到你家街上，</span><span class="nw">拖来拖去看有多大。</span></span></p>
+          <div class="meta" lang="en"><span>Real map, true scale</span><span>From a sheet of paper to Alaska</span></div><div class="meta" lang="zh-Hans"><span>真地图，真比例</span><span>从一张纸到阿拉斯加</span></div>
         </a></li>
         <li class="item"><a href="/demo/visa/">
-          <span class="no" aria-hidden="true">11</span>
-          <div class="tx"><h2>Where can this passport go?</h2>
-          <p>A world map for eleven passports: Chinese, Indian, Philippine, Mexican, Colombian, Dominican, Spanish, French, Canadian, US and Singapore, some of them also with a US visa or a US green card. See where each can go without a consulate visit, what the visa or the green card really adds, and the source and check date behind every entry. In English, Chinese and Spanish.</p>
-          <div class="meta cap"><span>244 countries and regions</span><span>Sources on every entry</span></div></div>
-          <div class="cv"><img loading="lazy" src="/demo/visa/thumb.jpg" alt="World map coloured by entry requirement for a Chinese passport plus a US green card" width="1280" height="720"></div>
+          <div class="cv"><img loading="lazy" src="/demo/visa/thumb.jpg?v=9784a0cb" alt="World map coloured by entry requirement for a Chinese passport plus a US green card" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">11</span><span class="t" lang="en">Where can this passport go?</span><span class="t" lang="zh-Hans">这本护照能去哪儿？</span></h2>
+          <p><span lang="en">Eleven passports on one world map, with or without a US visa or green card.</span><span lang="zh-Hans"><span class="nw">11 种护照，</span><span class="nw">加不加美国签证、</span><span class="nw">绿卡，</span><span class="nw">各能去哪。</span></span></p>
+          <div class="meta" lang="en"><span>244 countries and regions</span><span>Sources on every entry</span></div><div class="meta" lang="zh-Hans"><span>244 个国家和地区</span><span>每条都有出处</span></div>
         </a></li>
         <li class="item"><a href="/demo/seat/">
-          <span class="no" aria-hidden="true">10</span>
-          <div class="tx"><h2>Left or right side of the plane?</h2>
-          <p>Pull up a shade and land at Newark: is Manhattan on your side? The wind decides. Then find your own airport: Seattle, San Francisco, Las Vegas, Honolulu, Heathrow, Dubai, Singapore, Sydney. And check which side gets the sun.</p>
-          <div class="meta cap"><span>11 airports</span><span>Real flight paths</span></div></div>
-          <div class="cv"><img loading="lazy" src="/demo/seat/cover.jpg" alt="Two airplane windows, one showing the Manhattan skyline" width="1280" height="720"></div>
+          <div class="cv"><img loading="lazy" src="/demo/seat/cover.jpg?v=63e45409" alt="Two airplane windows, one showing the Manhattan skyline" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">10</span><span class="t" lang="en">Left or right side of the plane?</span><span class="t" lang="zh-Hans">飞机上坐左边还是右边？</span></h2>
+          <p><span lang="en">Landing at Newark: is Manhattan on your side? Then try your own airport.</span><span lang="zh-Hans"><span class="nw">降落纽瓦克时，</span><span class="nw">曼哈顿在你这边吗？</span><span class="nw">再查你自己的机场。</span></span></p>
+          <div class="meta" lang="en"><span>11 airports</span><span>Real flight paths</span></div><div class="meta" lang="zh-Hans"><span>11 个机场</span><span>真实航线</span></div>
         </a></li>
         <li class="item"><a href="/demo/walk/">
-          <span class="no" aria-hidden="true">09</span>
-          <div class="tx"><h2>Never wait at a red light</h2>
-          <p>Walk Midtown Manhattan corner by corner: red ahead, do you wait or cross the other way? Race a neighbor who chooses the opposite, and learn how New Yorkers keep moving without ever crossing on red.</p>
-          <div class="meta cap"><span>Midtown signals</span><span>Race a neighbor</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/walk/cover.jpg?v=19c42eae" alt="Midtown Manhattan from above with a walker choosing at a red light" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">09</span><span class="t" lang="en">Never wait at a red light</span><span class="t" lang="zh-Hans">红灯别干站</span></h2>
+          <p><span lang="en">Walk Midtown corner by corner and keep moving without crossing on red.</span><span lang="zh-Hans"><span class="nw">在曼哈顿中城一路走，</span><span class="nw">不闯红灯，</span><span class="nw">也不停下。</span></span></p>
+          <div class="meta" lang="en"><span>Midtown signals</span><span>Race a neighbor</span></div><div class="meta" lang="zh-Hans"><span>中城的红绿灯</span><span>和邻居比一比</span></div>
         </a></li>
         <li class="item"><a href="/demo/selfie/">
-          <span class="no" aria-hidden="true">08</span>
-          <div class="tx"><h2>Why does my face look big in selfies?</h2>
-          <p>Drag the phone away from a sculpted head and watch the nose shrink: it is the distance, not your face. Then zoom, group photos, and the one move that fixes it.</p>
-          <div class="meta cap"><span>Drag the phone</span><span>For every selfie</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/selfie/cover.jpg?v=d77be09c" alt="A sculpted white head photographed very close, its nose looking large" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">08</span><span class="t" lang="en">Why does my face look big in selfies?</span><span class="t" lang="zh-Hans">自拍为什么显得脸大？</span></h2>
+          <p><span lang="en">Drag the phone away and watch the nose shrink: it is the distance.</span><span lang="zh-Hans"><span class="nw">把手机拉远，</span><span class="nw">鼻子就变小：</span><span class="nw">是距离，</span><span class="nw">不是你的脸。</span></span></p>
+          <div class="meta" lang="en"><span>Drag the phone</span><span>For every selfie</span></div><div class="meta" lang="zh-Hans"><span>拖动手机</span><span>每次自拍都用得上</span></div>
         </a></li>
         <li class="item"><a href="/demo/microwave/">
-          <span class="no" aria-hidden="true">07</span>
-          <div class="tx"><h2>Why is it hot outside and cold inside?</h2>
-          <p>Cut a heap of reheated rice and look: the edge is burning, the middle is cold. Press it flat, cover it, stir halfway, and see how far the coldest bite is from the safe line. Last, a ring.</p>
-          <div class="meta cap"><span>Five moves</span><span>Heat computed live</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/microwave/cover.jpg?v=7cd31164" alt="A heap of rice cut open on a plate, red hot at the edges and blue cold in the middle" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">07</span><span class="t" lang="en">Why is it hot outside and cold inside?</span><span class="t" lang="zh-Hans">微波炉为什么外烫里冷？</span></h2>
+          <p><span lang="en">Cut reheated rice open, find the cold middle, then learn to heat it evenly.</span><span lang="zh-Hans"><span class="nw">切开热过的剩饭，</span><span class="nw">看中间为什么冷，</span><span class="nw">再学怎么热得匀。</span></span></p>
+          <div class="meta" lang="en"><span>Five moves</span><span>Heat computed live</span></div><div class="meta" lang="zh-Hans"><span>五个办法</span><span>当场算温度</span></div>
         </a></li>
         <li class="item"><a href="/demo/elevator/">
-          <span class="no" aria-hidden="true">06</span>
-          <div class="tx"><h2>If the cable snaps, do I fall?</h2>
-          <p>Cut the six cables of an old New York elevator, one by one, and see what catches you. Then take away the next thing, and the next: how many must fail before it really falls, and why it can even shoot upward.</p>
-          <div class="meta cap"><span>Seven small experiments</span><span>Real physics</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/elevator/cover.jpg?v=c25ecc55" alt="A cutaway model of an old elevator with its machine room and a passenger in the car" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">06</span><span class="t" lang="en">If the cable snaps, do I fall?</span><span class="t" lang="zh-Hans"><span class="nw">电梯钢缆断了，</span><span class="nw">人会掉下去吗？</span></span></h2>
+          <p><span lang="en">Cut an old elevator’s cables one by one and see what catches you.</span><span lang="zh-Hans"><span class="nw">把老电梯的钢缆一根根剪断，</span><span class="nw">看是什么接住了你。</span></span></p>
+          <div class="meta" lang="en"><span>Seven small experiments</span><span>Real physics</span></div><div class="meta" lang="zh-Hans"><span>七个小实验</span><span>真实物理</span></div>
         </a></li>
         <li class="item"><a href="/demo/window/">
-          <span class="no" aria-hidden="true">05</span>
-          <div class="tx"><h2>When does the sun come in this window?</h2>
-          <p>Pick any window in Manhattan and drag the sun through a day or a year. See which building takes your light, what a few floors more would give you, and a trick for your next apartment viewing: count fists.</p>
-          <div class="meta cap"><span>Real buildings</span><span>For apartment hunting</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/window/cover.jpg?v=4a298cdc" alt="A living room with a sofa, a cat asleep on the rug in a patch of sunlight from the window" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">05</span><span class="t" lang="en">When does the sun come in this window?</span><span class="t" lang="zh-Hans">这扇窗几点有太阳？</span></h2>
+          <p><span lang="en">Pick any window in Manhattan and drag the sun through a day or a year.</span><span lang="zh-Hans"><span class="nw">在曼哈顿任选一扇窗，</span><span class="nw">拖着太阳走一天、</span><span class="nw">走一年。</span></span></p>
+          <div class="meta" lang="en"><span>Real buildings</span><span>For apartment hunting</span></div><div class="meta" lang="zh-Hans"><span>真实楼房</span><span>看房用得上</span></div>
         </a></li>
         <li class="item"><a href="/demo/subway/">
-          <span class="no" aria-hidden="true">04</span>
-          <div class="tx"><h2>How far can I get in 30 minutes?</h2>
-          <p>Tap the station nearest your home: how much of the city is within 30 minutes, at 8:30 a.m. and in the dead of night? Guess, race an express against a local, and find the minute not to miss.</p>
-          <div class="meta cap"><span>Real timetable</span><span>Every minute of the day</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/subway/cover.jpg?v=8a3d8013" alt="A night map of the New York subway with the streets within 30 minutes lit up" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">04</span><span class="t" lang="en">How far can I get in 30 minutes?</span><span class="t" lang="zh-Hans"><span class="nw">地铁</span> <span class="nw">30</span> <span class="nw">分钟能到哪里？</span></span></h2>
+          <p><span lang="en">Tap your station and see how much of the city is 30 minutes away.</span><span lang="zh-Hans"><span class="nw">点你家附近的车站，</span><span class="nw">看 30 分钟能到多远。</span></span></p>
+          <div class="meta" lang="en"><span>Real timetable</span><span>Every minute of the day</span></div><div class="meta" lang="zh-Hans"><span>真实时刻表</span><span>一天里每一分钟</span></div>
         </a></li>
         <li class="item"><a href="/demo/flood/">
-          <span class="no" aria-hidden="true">03</span>
-          <div class="tx"><h2>Pour water on New York</h2>
-          <p>You are renting in New York. Before you sign, make it rain: where does the water go, which flat floods, and when is it the sea instead? Then look up any place in the five boroughs.</p>
-          <div class="meta cap"><span>For renters</span><span>Look up your street</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/flood/cover.jpg?v=09e90620" alt="A plaster model of lower Manhattan with water in its streets" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">03</span><span class="t" lang="en">Pour water on New York</span><span class="t" lang="zh-Hans">往纽约倒水</span></h2>
+          <p><span lang="en">Make it rain before you sign a lease: where does the water go?</span><span lang="zh-Hans"><span class="nw">租房签约前先下一场雨：</span><span class="nw">水往哪流，</span><span class="nw">哪套房会淹？</span></span></p>
+          <div class="meta" lang="en"><span>For renters</span><span>Look up your street</span></div><div class="meta" lang="zh-Hans"><span>给租房的人</span><span>查你的街</span></div>
         </a></li>
         <li class="item"><a href="/demo/wifi/">
-          <span class="no" aria-hidden="true">02</span>
-          <div class="tx"><h2>Where should I put the router?</h2>
-          <p>Drag the router until every room can play video, in 15 different homes or your own. Then see both kinds of Wi-Fi at once: what 2.4 and 5 GHz really are, and which one to join where.</p>
-          <div class="meta cap"><span>Draw your home</span><span>Waves computed live</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/wifi/cover.jpg?v=ab090105" alt="A blueprint of an apartment with Wi-Fi waves spreading through it" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">02</span><span class="t" lang="en">Where should I put the router?</span><span class="t" lang="zh-Hans">路由器放哪里？</span></h2>
+          <p><span lang="en">Drag the router until every room can play video.</span><span lang="zh-Hans"><span class="nw">拖动路由器，</span><span class="nw">直到每个房间都能看视频。</span></span></p>
+          <div class="meta" lang="en"><span>Draw your home</span><span>Waves computed live</span></div><div class="meta" lang="zh-Hans"><span>画出你的家</span><span>当场算信号</span></div>
         </a></li>
         <li class="item"><a href="/demo/qr/">
-          <span class="no" aria-hidden="true">01</span>
-          <div class="tx"><h2>Ruin a QR code</h2>
-          <p>Three scratches to make it unreadable. Then six scenes from daily life: will it scan? Learn what the three corners are for, and make a code with your own logo that still works.</p>
-          <div class="meta cap"><span>Game</span><span>How QR codes work</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/qr/cover.jpg?v=dae94a50" alt="A letterpress QR code being scratched" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">01</span><span class="t" lang="en">Ruin a QR code</span><span class="t" lang="zh-Hans">把二维码弄坏</span></h2>
+          <p><span lang="en">Three scratches to make it unreadable, then see how QR codes work.</span><span lang="zh-Hans"><span class="nw">划三下让它扫不出来，</span><span class="nw">再看二维码是怎么读的。</span></span></p>
+          <div class="meta" lang="en"><span>Game</span><span>How QR codes work</span></div><div class="meta" lang="zh-Hans"><span>小游戏</span><span>二维码怎么读</span></div>
         </a></li>
       </ol>
       <header class="sec">
-        <span class="cap">Manuals, rebuilt</span>
-        <p>Picture-only assembly manuals turned into guides you can follow step by step. Each comes in two versions: <b>step by step</b> plays a short film of every step and runs on any phone; <b>in 3D</b> draws the same steps live, so you can turn the model and zoom in, on a faster device. Unofficial; not affiliated with IKEA.</p>
+        <h2><span lang="en">IKEA manuals, rebuilt</span><span lang="zh-Hans">重做的宜家说明书</span></h2>
+        <p><span lang="en">Picture-only assembly manuals turned into guides you can follow step by step. Each comes in two versions: <b>step by step</b> plays a short film of every step and runs on any phone; <b>in 3D</b> draws the same steps live, so you can turn the model and zoom in, on a faster device. Unofficial; not affiliated with IKEA.</span><span lang="zh-Hans">只有图的组装说明书，改成跟着做的分步教程。每本有两种：<b>分步</b>版每步放一段短片，什么手机都能看；<span class="nw"><b>3D</b> 版</span>在网页里现画同样的步骤，能转着看、放大看，要快一点的设备。非官方，和宜家无关。</span></p>
       </header>
       <ol class="list guides" reversed>
         <li class="item"><a href="/demo/ikea-brimnes-3d/">
-          <span class="no" aria-hidden="true">04</span>
-          <div class="tx"><h2>IKEA BRIMNES storage bed in 3D</h2>
-          <p>All 48 steps of the bed as a live 3D view. When a panel hides the hardware you are fitting, drag to look behind it, or zoom in on a single cam lock.</p>
-          <div class="meta cap"><span>48 steps</span><span>Drag to look around</span><span>Unofficial</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/ikea-brimnes-3d/cover.jpg" alt="The finished bed with its four drawers pulled out, in the live 3D view" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">04</span><span class="t" lang="en">IKEA BRIMNES storage bed in 3D</span><span class="t" lang="zh-Hans"><span class="nw">宜家</span> <span class="nw">BRIMNES</span> <span class="nw">储物床 ·</span> <span class="nw">3D</span></span></h2>
+          <p><span lang="en">All 48 steps of the bed as a live 3D view you can turn.</span><span lang="zh-Hans"><span class="nw">48 步都能转着看，</span><span class="nw">板子挡住了就绕到后面看。</span></span></p>
+          <div class="meta" lang="en"><span>48 steps</span><span>Drag to look around</span><span>Unofficial</span></div><div class="meta" lang="zh-Hans"><span>48 步</span><span>拖动看四周</span><span>非官方</span></div>
         </a></li>
         <li class="item"><a href="/demo/ikea-kallax-3d/">
-          <span class="no" aria-hidden="true">03</span>
-          <div class="tx"><h2>IKEA KALLAX shelf in 3D</h2>
-          <p>The same shelf, drawn live in the browser instead of played as a video. Drag to look behind a panel, zoom in on a screw, and press Reset view to go back to the suggested angle.</p>
-          <div class="meta cap"><span>9 steps</span><span>Drag to look around</span><span>Unofficial</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/ikea-kallax-3d/cover.jpg" alt="The seven panels of the shelf unit laid out, in the live 3D view" width="1280" height="720"></div>
+          <h2><span class="no" aria-hidden="true">03</span><span class="t" lang="en">IKEA KALLAX shelf in 3D</span><span class="t" lang="zh-Hans"><span class="nw">宜家</span> <span class="nw">KALLAX</span> <span class="nw">格子架 ·</span> <span class="nw">3D</span></span></h2>
+          <p><span lang="en">The same shelf, drawn live, so you can look behind any panel.</span><span lang="zh-Hans"><span class="nw">同一个格子架在网页里现画，</span><span class="nw">能绕到板子后面看。</span></span></p>
+          <div class="meta" lang="en"><span>9 steps</span><span>Drag to look around</span><span>Unofficial</span></div><div class="meta" lang="zh-Hans"><span>9 步</span><span>拖动看四周</span><span>非官方</span></div>
         </a></li>
         <li class="item"><a href="/demo/ikea-brimnes/">
-          <span class="no" aria-hidden="true">02</span>
-          <div class="tx"><h2>IKEA BRIMNES storage bed, step by step</h2>
-          <p>A 48-step picture manual with no words, turned into a guide you can follow: a 3D animation for every step, narration and captions in English and Chinese, a picture of every piece of hardware, and the official drawing beside each step.</p>
-          <div class="meta cap"><span>48 steps</span><span>About 3 hours to build</span><span>Unofficial</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/ikea-brimnes/finished.jpg" alt="3D render of the finished bed frame with drawers" width="1600" height="900"></div>
+          <h2><span class="no" aria-hidden="true">02</span><span class="t" lang="en">IKEA BRIMNES storage bed, step by step</span><span class="t" lang="zh-Hans"><span class="nw">宜家</span> <span class="nw">BRIMNES</span> <span class="nw">储物床 ·</span> <span class="nw">分步</span></span></h2>
+          <p><span lang="en">A 48-step picture manual turned into a guide you can follow.</span><span lang="zh-Hans"><span class="nw">48 步只有图的说明书，</span><span class="nw">改成有动画、</span><span class="nw">有讲解的教程。</span></span></p>
+          <div class="meta" lang="en"><span>48 steps</span><span>About 3 hours to build</span><span>Unofficial</span></div><div class="meta" lang="zh-Hans"><span>48 步</span><span>约 3 小时装好</span><span>非官方</span></div>
         </a></li>
         <li class="item"><a href="/demo/ikea-kallax/">
-          <span class="no" aria-hidden="true">01</span>
-          <div class="tx"><h2>IKEA KALLAX shelf, step by step</h2>
-          <p>The first test of the idea, on a 9-step manual. Claude read the manual page by page, wrote the build as data, and animated it in Blender. A program checks the animation before it goes out, for example that every screw turns clockwise.</p>
-          <div class="meta cap"><span>9 steps</span><span>About 25 minutes to build</span><span>Unofficial</span></div></div>
           <div class="cv"><img loading="lazy" src="/demo/ikea-kallax/finished.jpg" alt="3D render of the finished 2 by 2 shelf unit" width="1600" height="900"></div>
+          <h2><span class="no" aria-hidden="true">01</span><span class="t" lang="en">IKEA KALLAX shelf, step by step</span><span class="t" lang="zh-Hans"><span class="nw">宜家</span> <span class="nw">KALLAX</span> <span class="nw">格子架 ·</span> <span class="nw">分步</span></span></h2>
+          <p><span lang="en">The first test of the idea, on a 9-step manual.</span><span lang="zh-Hans"><span class="nw">第一次试这个想法：</span><span class="nw">一本 9 步的说明书。</span></span></p>
+          <div class="meta" lang="en"><span>9 steps</span><span>About 25 minutes to build</span><span>Unofficial</span></div><div class="meta" lang="zh-Hans"><span>9 步</span><span>约 25 分钟装好</span><span>非官方</span></div>
         </a></li>
       </ol>
     </main>
   </div>
   <footer class="foot">
     <a class="yzy" href="/" aria-label="YZY — home"><span class="y1">Y</span><span class="z">Z</span><span class="y2">Y</span></a>
-    <p><b>YZY reads the same both ways.</b></p>
+    <p><b><span lang="en">YZY reads the same both ways.</span><span lang="zh-Hans">YZY 正着读、倒着读都一样。</span></b></p>
   </footer>
 </div>
-<script>/* the numbers at the top are counted from the lists below, so they cannot drift */
+<script>
+/* the numbers at the top are counted from the lists below, so they cannot drift */
 (function () { var d = document.querySelectorAll('ol.list:not(.guides) > li.item').length, g = document.querySelectorAll('ol.guides > li.item').length, n = { all: String(d + g).padStart(2, '0'), demos: d, guides: g };
-  document.querySelectorAll('.bh .count [data-n]').forEach(function (e) { e.textContent = n[e.dataset.n]; }); })();</script>
+  document.querySelectorAll('.bh .count [data-n]').forEach(function (e) { e.textContent = n[e.dataset.n]; }); })();
+/* one language at a time: EN / 中文 in the nav; the choice is kept (localStorage 'demo.lang') and handed to the works */
+(function () {
+  var root = document.documentElement, T = { en: 'Demos - Yizhou Yu', zh: '作品 · 俞奕舟' };
+  function lang() { return /^zh/.test(root.lang) ? 'zh' : 'en'; }
+  function themeText() {   // site.js writes the theme button's label in English; in Chinese it is said again here
+    var t = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), o = t === 'dark' ? 'light' : 'dark', zh = lang() === 'zh', Z = { dark: '深色', light: '浅色' };
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
+      b.setAttribute('aria-label', zh ? '现在是' + Z[t] + '，换成' + Z[o] : 'Theme: ' + t + '. Switch to ' + o);
+      b.title = zh ? '换成' + Z[o] : 'Switch to ' + o + ' theme';
+    });
+  }
+  function show() {
+    var l = lang();
+    document.querySelectorAll('[data-lang-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.langSet === l)); });
+    document.title = T[l];
+    themeText();
+  }
+  function set(l) {
+    root.lang = l === 'zh' ? 'zh-Hans' : 'en';
+    try { localStorage.setItem('demo.lang', l); } catch (e) {}
+    try { var u = new URL(location.href); if (u.searchParams.has('lang')) { u.searchParams.set('lang', l); history.replaceState(history.state, '', u); } } catch (e) {}
+    show();
+  }
+  document.querySelectorAll('[data-lang-set]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.langSet !== lang()) set(b.dataset.langSet); }); });
+  new MutationObserver(themeText).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(themeText); });
+  /* a work opens in the same language: every one of them reads ?lang=en|zh first. The link itself stays /demo/<name>/ until it is used. */
+  function hand(e) { var a = e.target.closest && e.target.closest('ol.list a[href^="/demo/"]'); if (!a) return; var u = new URL(a.href); u.searchParams.set('lang', lang()); a.href = u.pathname + u.search; }
+  ['click', 'auxclick', 'contextmenu', 'dragstart'].forEach(function (t) { document.addEventListener(t, hand, true); });
+  document.addEventListener('touchstart', function () {}, { passive: true });   // lets Safari show :active when a card is pressed
+  addEventListener('DOMContentLoaded', show); show();
+})();
+</script>
 <script src="/assets/site.js?v=ac057bc2"></script>
 </body>
 </html>

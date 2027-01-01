@@ -1,9 +1,10 @@
 // /demo/flood-map/: "Would your New York apartment flood?" The address box first, then Manhattan south of 26th Street on the 1865 map
 // against Sandy's measured flood. The search and the sentences are the full demo's own (lookup.js, places.js: the city's layers on a 20 m grid).
 // What is typed never goes into the address bar, the counts or a log; a full address goes only to the city's GeoSearch, once, on submit.
-import { Lookup, utm } from '/demo/flood/lookup.js?v=2bc277ff';
-import { X0, Y0, S as SPAN, BORO, sx } from '/demo/flood/places.js?v=2bc277ff';
-import { start, track, first } from '/demo/flood/track.js?v=2bc277ff';
+import { Lookup, utm } from '/demo/flood/lookup.js?v=996a0e07';
+import { X0, Y0, S as SPAN, BORO, sx } from '/demo/flood/places.js?v=996a0e07';
+import { start, track, first } from '/demo/flood/track.js?v=996a0e07';
+import { findAddress, outside, inBoro, WORDS as AW, short } from '/demo/flood/addr.js?v=996a0e07';
 const $ = s => document.querySelector(s), root = document.documentElement;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ls = { get: k => { try { return localStorage.getItem('flood.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('flood.' + k, v); } catch { } } };
@@ -13,13 +14,13 @@ const pc = v => Math.round(v * 100) + '%';
 const T = {
   en: {
     title: 'Would your New York apartment flood?', home: '← All demos', lang: '中文', theme: 'Light or dark',
-    q: 'Would your New York apartment flood?', sub: 'Type an address in any of the five boroughs.', ph: 'e.g. 1 Centre St, Manhattan', aria: 'Address, street corner, ZIP code or neighborhood', go: 'Check',
-    tryl: 'Try:', tries: ['21 Peck Slip, Manhattan', '200 Eastern Pkwy, Brooklyn', '600 Father Capodanno Blvd, Staten Island', '40-10 Main St, Queens', '890 Grand Concourse, Bronx'],
+    q: 'Would your New York apartment flood?', sub: 'All five boroughs.', ph: 'Type an address or a corner', aria: 'Address, street corner, ZIP code or neighborhood', go: 'Check',
+    tryl: 'Try:', tries: ['21 Peck Slip, Manhattan', 'Ave C & E 13th St', '200 Eastern Pkwy, Brooklyn', '600 Father Capodanno Blvd, Staten Island', '40-10 Main St, Queens', '890 Grand Concourse, Bronx'],
     priv: 'An address is sent only to the city’s own address search, to find it. This page does not keep, count or link what you type.',
     addr: q => `Look up the address “${q}”`, addrn: 'sent to the city’s address search', busy: 'Looking…', notyet: 'Loading the city’s maps…',
     none: 'Not found. Did you mean:', none2: 'Not recognised. Try a house number and street (250 Water St), a corner (Canal St & Broadway), a ZIP code (11231) or a neighborhood. Or start from a borough:',
     out: 'That is outside New York City; these maps cover only the five boroughs:', water: 'That spot is in the water. Nearby neighborhoods:', fail: 'That address was not found (or you are offline). The whole street instead:',
-    alt: 'Or did you mean:', inexact: q => `“${q}” was not found exactly. The closest addresses the city’s search knows:`, watch: 'What to watch for', sandy: 'Sandy, 2012', y1865: 'In 1865', high: 'Height', evac: 'Evacuation', rain: 'Heavy rain',
+    alt: 'Or did you mean:', watch: 'What to watch for', sandy: 'Sandy, 2012', y1865: 'In 1865', high: 'Height', evac: 'Evacuation', rain: 'Heavy rain',
     cls: ['', '', 'dry land.', 'land already filled in.', 'marsh or a pond.', 'river, filled in later.'],
     off: 'The 1865 map below covers only Manhattan south of 26th Street.', seepin: 'See it on the 1865 map', seepin2: 'it is the black pin.',
     basis: (area) => area ? `This is what the city’s maps show for the whole ${area}: Sandy’s measured flood, evacuation zones, the rain flood map, FEMA’s 2007 map and ground height. It is not a prediction for one building.` : 'This is what the city’s maps show within about 160 ft of this spot: Sandy’s measured flood, evacuation zones, the rain flood map, FEMA’s 2007 map and ground height. It is not a prediction for your building: your floor, a basement and the drains matter too.',
@@ -34,13 +35,13 @@ const T = {
   },
   zh: {
     title: '你在纽约的公寓会淹吗？', home: '← 全部 demo', lang: 'EN', theme: '浅色或深色',
-    q: '你在纽约的公寓会淹吗？', sub: '输入地址，纽约五个区都能查。', ph: '例如 1 Centre St, Manhattan', aria: '地址、路口、邮编或街区', go: '查',
-    tryl: '试试：', tries: ['21 Peck Slip, Manhattan', '200 Eastern Pkwy, Brooklyn', '600 Father Capodanno Blvd, Staten Island', '40-10 Main St, Queens', '890 Grand Concourse, Bronx'],
+    q: '你在纽约的公寓会淹吗？', sub: '纽约 5 个区都能查。', ph: '输入地址或路口', aria: '地址、路口、邮编或街区', go: '查',
+    tryl: '试试：', tries: ['21 Peck Slip, Manhattan', 'Ave C & E 13th St', '200 Eastern Pkwy, Brooklyn', '600 Father Capodanno Blvd, Staten Island', '40-10 Main St, Queens', '890 Grand Concourse, Bronx'],
     priv: '地址只发给纽约市政府自己的地址搜索，用来找到位置。本页不保存、不统计、不放进链接。',
     addr: q => `查地址「${q}」`, addrn: '会发给市政府的地址搜索', busy: '正在查……', notyet: '正在载入市政府的地图……',
     none: '没找到。是不是想查：', none2: '没认出来。试试门牌加街名（250 Water St）、路口（Canal St & Broadway）、邮编（11231）或街区名。也可以先选一个区：',
     out: '这里不在纽约市，这些地图只覆盖五个区：', water: '这一点在水面上。附近的街区：', fail: '这个门牌没查到（或者没联网）。先告诉你整条街：',
-    alt: '也可能是：', inexact: q => `没找到完全一样的「${q}」。市政府地址搜索里最接近的是：`, watch: '要防什么', sandy: '2012 年桑迪', y1865: '1865 年', high: '地面高度', evac: '撤离区', rain: '暴雨',
+    alt: '也可能是：', watch: '要防什么', sandy: '2012 年桑迪', y1865: '1865 年', high: '地面高度', evac: '撤离区', rain: '暴雨',
     cls: ['', '', '这里是干地。', '这里已经是填出来的地。', '这里是沼泽或池塘。', '这里是河面，后来才填成陆地。'],
     off: '下面的 1865 年地图只画了曼哈顿 26 街以南。', seepin: '在 1865 年的地图上看', seepin2: '黑色图钉就是这里。',
     basis: (area) => area ? `这是市政府的地图对整个${area}的说法：桑迪实测淹没区、撤离区、雨洪图、联邦 2007 年洪水保险图和地面高度。这不是对某一栋楼的预测。` : '这是市政府的地图在这一点周围约 50 米内的说法：桑迪实测淹没区、撤离区、雨洪图、联邦 2007 年洪水保险图和地面高度。这不是对你那栋楼的预测：住几楼、有没有地下室、下水道，都会有影响。',
@@ -60,7 +61,7 @@ let lang = pickLang(), t = T[lang];
 const lk = new Lookup(document.createElement('canvas'));
 let ready = null; const load = () => ready ||= lk.load().then(() => { lk.extra(); return lk; });
 load().catch(e => console.warn(e));
-let shown = null, gen = 0;
+let shown = null, gen = 0, sugT = 0; // sugT: the suggestions wait 90 ms after the last key; a look-up cancels them
 
 function words() {
   t = T[lang]; root.lang = lang === 'zh' ? 'zh-CN' : 'en'; document.title = t.title;
@@ -85,28 +86,22 @@ function suggest() {
   const q = $('#in').value, U = $('#sug'); U.innerHTML = ''; if (!q.trim() || !lk.P) return; const r = lk.P.search(q, lang, 6);
   const add = (h, fn) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = h; b.onclick = fn; li.append(b); U.append(li); };
   if (r.address) add(esc(t.addr(q.trim())) + `<small>${t.addrn}</small>`, () => addr(q, gen));
-  for (const x of r.filter(x => x.score < 4.2).slice(0, 5)) add(esc(lk.P.name(x, lang)), () => tell(x, r));
+  for (const x of inBoro(q, lk.P, r.filter(x => x.score < 4.2)).slice(0, 5)) add(esc(lk.P.name(x, lang)), () => tell(x, r));
 }
-const OUT = /\b(hoboken|jersey city|newark|yonkers|weehawken|union city|bayonne|fort lee|new rochelle|mount vernon|great neck|hempstead|nassau|long beach|white plains|stamford|boston|philadelphia|los angeles|chicago|london|beijing|shanghai|new jersey|nj|ct|ma|pa|ca)\b|霍博肯|泽西|新泽西|纽瓦克|扬克斯|波士顿|芝加哥|北京|上海|长滩市/i;
-const STATE = /,[^,]*?\b(al|ak|az|ar|ca|co|ct|de|dc|d\.c|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|pr|washington|district of columbia)\.?\s*(\d{5}(-\d{4})?)?(,?\s*(usa|us|united states))?\s*$/i;
 async function go(q, how) {
-  q = q.trim(); if (!q) return; $('#sug').innerHTML = ''; const my = ++gen; first('look');
+  q = q.trim(); if (!q) return; clearTimeout(sugT); $('#sug').innerHTML = ''; const my = ++gen; first('look');
   if (!lk.P) { busy(t.notyet); try { await load(); } catch (e) { console.error(e); return; } if (my !== gen) return; }
-  const P = lk.P, r = P.search(q, lang, 7), tail = q.split(',').slice(1).join(',');
-  if ((r.outside && !(r[0] && r[0].score < 1)) || OUT.test(tail) || STATE.test(q) || (OUT.test(q) && !(r[0] && r[0].score < .4))) return miss(t.out, P.p.filter(p => p.kind === 'b').map(p => P.wrap(p)), 'outside');
+  const P = lk.P, r = P.search(q, lang, 7);
+  if (outside(q, r)) return miss(t.out, P.p.filter(p => p.kind === 'b').map(p => P.wrap(p)), 'outside');
   if (r.address && !(r[0] && r[0].score < .4)) return addr(q, my);
   if (!r.length || r[0].score > 4.2) { if (r.length) return miss(t.none, r.slice(0, 6), 'none'); return miss(t.none2, P.p.filter(p => p.kind === 'b').map(p => P.wrap(p)), 'none'); }
   tell(r[0], r, '', how);
 }
-// GeoSearch ranks by the street alone ("1 Bay St, Staten Island" comes back as the Bronx's first): the borough and the house number typed come first
-const WANT = [[/\b(staten island|richmond)\b|史坦顿岛|斯塔滕岛/i, 5], [/\bbronx\b|布朗克斯/i, 2], [/\bbrooklyn\b|布鲁克林/i, 3], [/\bqueens\b|皇后区/i, 4], [/\bmanhattan\b|曼哈顿|new york,?\s*ny\b/i, 1]];
-const want = q => (WANT.find(([re]) => re.test(q)) || [0, 0])[1], numOf = q => (/^\s*(\d+(?:-\d+)?)/.exec(q) || [])[1];
-function exact(q, x) { const b = want(q), n = numOf(q); return (!b || x.b === b) && (!n || new RegExp('^' + n + '\\b').test(x.label || '')); }
-export function rank(q, list) { const b = (WANT.find(([re]) => re.test(q)) || [0, 0])[1], num = (/^\s*(\d+(?:-\d+)?)/.exec(q) || [])[1]; const sc = x => (b && x.b !== b ? 2 : 0) + (num && !new RegExp('^' + num + '\\b').test(x.label || '') ? 1 : 0); return list.map((x, i) => [sc(x), i, x]).sort((a, c) => a[0] - c[0] || a[1] - c[1]).map(v => v[2]); }
+// the borough written, the same address in several boroughs, a house number that is not there: site/addr.js, shared with /demo/flood/ step 8
 async function addr(q, my) {
-  busy(t.busy); let r = []; try { r = rank(q, await lk.address(q)); } catch { } if (my !== gen) return;
-  if (r.length && exact(q, r[0])) return tell(r[0], [], '', 'address');
-  if (r.length) { track('look_up_place', { how: 'address', found: 'inexact' }, ['address', 'inexact']); pin(null); shown = () => { $('#res').innerHTML = `<p class="msg">${esc(t.inexact(q))}</p>${chips(r.slice(0, 5))}`; bind(r.slice(0, 5)); }; return shown(); }
+  busy(t.busy); let r; try { r = await findAddress(lk, q); } catch { r = { kind: 'none' }; } if (my !== gen) return; __fm.addr = r;
+  if (r.kind === 'one') return tell(r.x, [], '', 'address');
+  if (r.kind !== 'none') { track('look_up_place', { how: 'address', found: r.kind }, ['address', r.kind]); pin(null); const l = r.list; shown = () => { const W = AW[lang], s = short(q); $('#res').innerHTML = `<p class="msg">${esc(r.kind === 'pick' ? W.pick(s, l) : r.kind === 'notin' ? W.notin(s, r.b) : W.inexact(s))}</p>${chips(l)}`; bind(l); }; return shown(); }
   const l = lk.P.search(q, lang, 6).filter(x => x.score < 4); if (l.length) return tell(l[0], l, t.fail, 'name');
   miss(t.none2, lk.P.p.filter(p => p.kind === 'b').map(p => lk.P.wrap(p)), 'none');
 }
@@ -120,6 +115,7 @@ function miss(msg, l, why) {
 
 // ---------- the answer
 function tell(x, list, note, how = 'name') {
+  __fm.shown = { type: x.type, b: x.b };
   const P = lk.P, A = P.say(x, lang), F = P.facts(x);
   track('look_up_place', { how: x.type === 'g' ? 'address' : how === 'example' ? 'example' : 'name', found: A ? 'yes' : 'water' }, [x.type === 'g' ? 'address' : how === 'example' ? 'example' : 'name']); /* how it was looked up, never where */
   if (!A) return miss(t.water, P.nearest(x.x, x.y, 'n').slice(0, 4).map(p => P.wrap(p)), 'water');
@@ -143,7 +139,8 @@ function tell(x, list, note, how = 'name') {
     mini(x, F);
   };
   shown(); $('#in').blur();
-  if (innerWidth <= 900) requestAnimationFrame(() => $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+  // phone: the answer to the top; computer: scroll only as far as needed for the answer and its little map to be on screen together, the box stays in view when it fits
+  requestAnimationFrame(() => { const sm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'; if (innerWidth <= 900) return $('#res').scrollIntoView({ behavior: sm, block: 'start' }); const r = $('#res').getBoundingClientRect(), m = ($('#res .mleg') || $('#res')).getBoundingClientRect(), over = m.bottom + 16 - innerHeight; if (over > 0) scrollBy({ top: Math.min(over, r.top - 12), behavior: sm }); });
 }
 
 // the small map under an answer: the city's Sandy and rain layers (painted by lookup.js), the streets, one pin
@@ -221,7 +218,7 @@ function placeLabels() {
 words();
 start('flood-map', { lang });
 $('#f').onsubmit = e => { e.preventDefault(); const on = $('#sug button.on'); on ? on.click() : go($('#in').value, 'typed'); };
-{ const i = $('#in'); let tm; i.oninput = () => { clearTimeout(tm); tm = setTimeout(() => load().then(suggest), 90); };
+{ const i = $('#in'); i.oninput = () => { clearTimeout(sugT); const g0 = gen; sugT = setTimeout(() => load().then(() => { if (g0 === gen) suggest(); }), 90); };
   i.onkeydown = e => { const li = [...document.querySelectorAll('#sug button')], at = li.findIndex(b => b.classList.contains('on')); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = Math.max(0, Math.min(li.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1))); li.forEach((b, j) => b.classList.toggle('on', j === n)); } else if (e.key === 'Escape') $('#sug').innerHTML = ''; }; }
 $('#lang').onclick = () => { lang = lang === 'en' ? 'zh' : 'en'; track('switch_lang', { to: lang }, [lang]); ls.set('lang', lang); words(); suggest(); };
 const themed = () => { $('#tc').content = dark() ? '#131517' : '#e6e6e4'; drawFig(); paintLegend(); if (shown) shown(); };
@@ -231,4 +228,4 @@ $('#about').addEventListener('toggle', () => { if ($('#about').open) track('open
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawFig(); if (shown && $('#mini')) shown(); }, 120); });
 $('#sheet').onclick = toggleSheet;
 loadFig().catch(e => console.error(e));
-window.__fm = { lk, go, get fig() { return FIG; }, cls1865, T };   // for the tests
+window.__fm = { lk, go, addr: null, get fig() { return FIG; }, cls1865, T };   // for the tests

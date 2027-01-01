@@ -1,5 +1,5 @@
 // A small WebGL2 renderer: stone sitters lit by three baked lights (window, sky, rim), any number of views on one canvas, plus a light cast from the lens.
-import { mul, frustum, translate, ident, rotY, portrait, project } from './optics.js?v=239c951d';
+import { mul, frustum, translate, ident, rotY, portrait, project } from './optics.js?v=f2971493';
 const VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec2 uv;layout(location=2)in vec4 n;
 uniform mat4 vp,model,lvp;uniform vec3 lo,hi;out vec2 vuv;out vec3 wp;out vec4 lp;out float part;out vec3 vn;
@@ -43,7 +43,7 @@ export class GL {
   constructor(canvas) {
     const g = this.g = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); if (!g) throw new Error('nogl');
     this.c = canvas; this.heads = {}; this.lost = false; this.init();
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); for (const k in this.heads) { const h = this.heads[k]; h.real ? this.uploadReal(h) : this.upload(h); } this.onrestore && this.onrestore(); });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); for (const k in this.heads) { const h = this.heads[k]; h.photo ? this.uploadPhoto(h) : h.real ? this.uploadReal(h) : this.upload(h); } this.onrestore && this.onrestore(); });
   }
   prog(vs, fs) { const g = this.g, p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); g.attachShader(p, o); p['s' + t] = o; } g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error('shader ' + g.getShaderInfoLog(p['s' + g.VERTEX_SHADER]) + g.getShaderInfoLog(p['s' + g.FRAGMENT_SHADER])); const u = {}; const n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = g.getActiveUniform(p, i); u[a.name] = g.getUniformLocation(p, a.name); } return { p, u }; }
   init() {
@@ -56,7 +56,7 @@ export class GL {
   async load(name, meta, base = 'assets/') {
     if (this.heads[name]) return this.heads[name];
     if (this.pending?.[name]) return this.pending[name]; this.pending ||= {};
-    return this.pending[name] = meta.real ? realCode().then(() => { if (!this.skin) this.initReal(); return this.loadReal(name, meta, base); }).then(h => this.heads[name] = h) : (async () => {
+    return this.pending[name] = meta.photo ? photoCode(GL).then(() => this.loadPhoto(name, meta, base)).then(h => this.heads[name] = h) : meta.real ? realCode().then(() => { if (!this.skin) this.initReal(); return this.loadReal(name, meta, base); }).then(h => this.heads[name] = h) : (async () => {
       const img = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
       const [bin, n, l] = await Promise.all([fetch(base + name + '.bin').then(r => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); }), img(base + name + '_n.webp'), img(base + name + '_l.webp')]);
       const h = { ...meta, name, bin, imgs: [n, l] }; const v = h.v; h.q = new Uint16Array(bin, 0, v * 3); h.nb = new Int8Array(bin, v * 10, v * 4); this.upload(h); this.heads[name] = h; return h;
@@ -93,9 +93,11 @@ export class GL {
     g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, this.sm); g.uniform1i(u.tn, 0); g.uniform1i(u.tl, 1); g.uniform1i(u.ts, 2); g.uniform3fv(u.eye, v.eye); g.uniform1f(u.ortho, v.ortho ? 1 : 0); g.uniform3fv(u.viewDir, v.viewDir || [0, 0, 1]);
     const L = v.look; g.uniform3fv(u.keyC, L.key); g.uniform3fv(u.fillC, L.fill); g.uniform3fv(u.rimC, L.rim); g.uniform1f(u.grain, L.grain); g.uniform1f(u.tr, 0);
     g.uniformMatrix4fv(u.lvp, false, lvp || ident()); g.uniform1f(u.lens, v.lens ? v.lens.amount : 0); g.uniform3fv(u.acc, v.lens ? v.lens.acc : [0, 0, 0]); if (v.lens) g.uniform3fv(u.eye, v.lens.pos);
-    for (const it of v.items) { let h = it.head; if (h.real && this.realOff && this.heads[h.stone]) h = this.heads[h.stone]; const m = STONE[h.name]; if (h.real) { this.drawReal(h, it, v, L, lvp); g.useProgram(P.p); continue; } this.bindHead(P, h, it.model || ident(), v.vp); g.uniform3fv(u.ls, h.ls); g.uniform3fv(u.alb, m.alb); g.uniform3fv(u.specC, m.spec); g.uniform2fv(u.rough, m.rough); g.uniform1f(u.sss, m.sss); g.uniform1f(u.expo, L.expo * (it.expo || 1)); g.uniform1f(u.ghost, it.ghost || 0); g.uniform3fv(u.ink, it.ink || [0, 0, 0]); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, h.tex[0]); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, h.tex[1]); this.drawHead(h); }
+    for (const it of v.items) { let h = it.head; if ((h.real || h.photo) && this.realOff && this.heads[h.stone]) h = this.heads[h.stone]; const m = STONE[h.name]; if (h.photo) { this.drawPhoto(h, it, v, L); g.useProgram(P.p); continue; } if (h.real) { this.drawReal(h, it, v, L, lvp); g.useProgram(P.p); continue; } this.bindHead(P, h, it.model || ident(), v.vp); g.uniform3fv(u.ls, h.ls); g.uniform3fv(u.alb, m.alb); g.uniform3fv(u.specC, m.spec); g.uniform2fv(u.rough, m.rough); g.uniform1f(u.sss, m.sss); g.uniform1f(u.expo, L.expo * (it.expo || 1)); g.uniform1f(u.ghost, it.ghost || 0); g.uniform3fv(u.ink, it.ink || [0, 0, 0]); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, h.tex[0]); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, h.tex[1]); this.drawHead(h); }
     g.disable(g.CULL_FACE); g.disable(g.SCISSOR_TEST);
   }
 }
 // the lifelike heads' code comes only when one is loaded: the page's first words do not wait for it
-let realP = null; export const realCode = () => realP ??= import('./real.js?v=239c951d').then(m => m.installReal(GL));
+let realP = null; export const realCode = () => realP ??= import('./real.js?v=f2971493').then(m => m.installReal(GL));
+// the photo pets' code likewise, only when the dog or the cat is loaded
+let photoP = null; export const photoCode = () => photoP ??= import('./photo.js?v=f2971493').then(m => m.installPhoto(GL));

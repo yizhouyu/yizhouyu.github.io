@@ -1,6 +1,6 @@
 // race.js: step 4's race seen close up. Two lanes, the express (5) above and the local (6) below, each a camera riding beside its
 // train on the real track. Where the platforms are and which tracks run beside: Lexington Av line, northbound (CHECKPOINT.md).
-import { makePath, makeMotion, drawLane } from "./cars.js?v=72df488a";
+import { makePath, makeMotion, drawLane } from "./cars.js?v=559ef5a6";
 
 const GREEN = "#00933C", LEN = 10 * 15.6 + 9 * .55;             // Lexington line green; a train of ten cars, metres
 // northbound platforms: side of the train (+1 right, -1 left), island (shared with the other northbound track) or side platform;

@@ -1,4 +1,4 @@
-import { track } from "./track.js?v=72df488a";
+import { track } from "./track.js?v=559ef5a6";
 // The ending, the challenge, the print.
 export function initMore(A, core, ui) {
   const { $, S, E, D, net } = A, z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -16,7 +16,7 @@ export function initMore(A, core, ui) {
   A.rank = rank;
   ui.endPanel = () => {
     const T = z(), x = ui.L.sh || (ui.L.sh = ui.sharp()), w = S.dest, h = S.alt >= 0 && w >= 0 ? ui.homes2() : null, r = (a, b) => `<li><b>${a}</b><span>${b}</span></li>`, ok = h && h.A[1] < 180 && h.B[1] < 180;
-    return `<ul class="rules">${r(T.r1, T.r1b(A.tag(S.cx), T.time(x.at), x.a, x.b, x.places))}${r(T.r2, T.r2b)}${r(T.r3, ok ? T.r3b(A.tag(S.cx), A.tag(S.alt), h.A.map(Math.round), h.B.map(Math.round)) : T.r3c)}</ul><div class="row"><button type="button" class="main" data-a="keep">${T.tools.keep}</button><button type="button" data-a="game">${T.tools.game}</button><button type="button" data-a="free">${T.free}</button></div>`;
+    return `<ul class="rules">${r(T.r1, T.r1b(A.tag(S.cx), T.time(x.at), x.a, x.b, x.places))}${r(T.r2, T.r2b)}${r(T.r3, ok ? T.r3b(A.tag(S.cx), A.tag(S.alt), h.A.map(Math.round), h.B.map(Math.round)) : T.r3c)}</ul><div class="row">${A.phone() ? "" : `<button type="button" class="main" data-a="keep">${T.tools.keep}</button>`}<button type="button"${A.phone() ? ' class="main"' : ""} data-a="game">${T.tools.game}</button><button type="button" data-a="free">${T.free}</button></div>`;
   };
   const swing = (v = A.countsFor(S.cx)) => [[420, 1380], [0, 300]].map(([a, b]) => { let x = 0, at = a; for (let m = a; m < b; m++) if (v[m] - v[m + 1] > x) { x = v[m] - v[m + 1]; at = m; } return [at, v[at], v[at + 1]]; });   // the sharpest minute between 7 a.m. and 11 p.m., and between midnight and 5
   A.swing = swing;
@@ -44,7 +44,7 @@ export function initMore(A, core, ui) {
     // the whole day
     const v = A.countsFor(S.cx); let mx = 10; for (const q of v) mx = Math.max(mx, q); const x0 = 100, w = W - 200, base = 2300, hh = 96; both(() => { for (let m = 0; m < 1440; m += 4) { const h = Math.min(v[m], v[m + 1], v[m + 2], v[m + 3]) / mx * hh; g.globalAlpha = .9; g.fillRect(Math.round(x0 + m / 1440 * w), base - h, 2, h); } g.globalAlpha = 1; g.fillRect(x0, base, w, 1.5); g.font = `32px ${F}`; g.textAlign = "center"; for (const k in T.hours) g.fillText(T.hours[k], x0 + k / 24 * w, base + 42); g.font = `32px ${F}`; g.textAlign = "left"; });
     g.globalAlpha = .5; g.lineWidth = 3; g.strokeStyle = ci; g.strokeRect(1.5, 1.5, mw, H - 3); g.strokeStyle = cn; g.strokeRect(mw, 1.5, mw - 1.5, H - 3); g.globalAlpha = 1;
-    g.font = `28px ${F}`; g.fillStyle = ci; g.globalAlpha = .8; g.textAlign = "left"; g.fillText("yizhouyu.dev/demo/subway", 100, H - 22); g.fillStyle = cn; g.textAlign = "right"; g.fillText(T.posterBy, W - 100, H - 22); return c;
+    g.font = `28px ${F}`; g.fillStyle = ci; g.globalAlpha = .8; g.textAlign = "left"; g.fillText("yizhouyu.dev/demo/subway", 100, H - 22); g.fillStyle = cn; g.textAlign = "right"; g.fillText(typeof T.posterBy === "function" ? T.posterBy(T.week.of[A.week]) : T.posterBy, W - 100, H - 22); return c;
   }
   A.countsFor = cx => { const o = new Int16Array(1440); for (let m = 0; m < 1440; m++) o[m] = A.countAt(cx, m, S.lim, 9); return o; };
   A.print = print;
@@ -53,7 +53,7 @@ export function initMore(A, core, ui) {
   let blob = null;
   ui.keep = async () => {
     const { a, b } = ends(), T = z(); ui.modal(`<p class="mk">${T.making}</p><div class="row"><button type="button" class="main" data-a="savePng" disabled>${T.save}</button><button type="button" data-a="copy">${T.copy}</button>${navigator.share ? `<button type="button" data-a="share">${T.share}</button>` : ""}</div>`, "keep", ui.keep);
-    if (!A.G || A.G.flat) { $("#modal .mk").textContent = T.nogl; return; } await new Promise(r => setTimeout(r, 60)); const c = await print(); blob = await new Promise(r => c.toBlob(r, "image/png")); if ($("#modal").hidden || !$("#modal").classList.contains("keep")) return; const i = new Image(); i.alt = T.posterAlt(A.cxName[S.cx], a, b); i.src = URL.createObjectURL(blob); await i.decode(); $("#modal .mk")?.replaceWith(i); $("#modal .main").disabled = false;
+    if (!A.G || A.G.flat) { $("#modal .mk").textContent = T.nogl; return; } await new Promise(r => setTimeout(r, 60)); const c = await print(); blob = await new Promise(r => c.toBlob(r, "image/png")); if ($("#modal").hidden || !$("#modal").classList.contains("keep")) return; const i = new Image(); i.alt = T.posterAlt(A.cxName[S.cx], a, b, T.week?.of?.[A.week]); i.src = URL.createObjectURL(blob); await i.decode(); $("#modal .mk")?.replaceWith(i); $("#modal .main").disabled = false;
   };
   ui.act.savePng = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${S.lim}-minutes-${A.cxName[S.cx].replace(/[^a-z0-9]+/gi, "-")}.png`; document.body.append(a); a.click(); a.remove(); };
   ui.act.copy = () => copy(link());
@@ -65,7 +65,7 @@ export function initMore(A, core, ui) {
   ui.deal = seed => { const r = rng("subway" + seed), used = new Set(), o = []; const hubs = [...Array(net.nC).keys()].filter(k => A.weight[k] > 900), all = [...Array(net.nC).keys()].filter(k => A.weight[k] > 350); for (let i = 0; i < 5; i++) { const pool = i % 2 ? all : hubs; let k, n = 0; do { k = pool[r() * pool.length | 0]; n++; } while (n < 60 && (used.has(k) || net.D.routes[A.cxRoutes[k][0]][0] === "SI")); used.add(k); o.push({ cx: k, m: TIMES[i] + (r() * 40 | 0) }); } return o; };
   const today = () => new Date().toISOString().slice(0, 10);
   // the challenge is the same for everyone: on a weekday
-  ui.gameOpen = seed => { if (A.week !== "wk") A.setWeek("wk"); if (!S.game) A.limKeep = S.lim; ui.stopFollow(); S.step = 0; S.tool = ""; S.dest = -1; A.legs = null; S.view = "map"; S.ch = 9; S.lim = 30; S.playing = false; S.game = { seed: seed || today(), phase: "intro", i: 0, pts: [], link: !!seed && seed !== today() }; S.seed = null; S.hide = false; A.moved = false; ui.render(); A.recentre(); A.saveURL(); };
+  ui.gameOpen = seed => { if (A.week !== "wk") A.setWeek("wk"); S.trains = S.homes = S.all = false; if (ui.L) ui.L.lay = false;   /* the challenge starts on a clean map (layers off) */ if (!S.game) A.limKeep = S.lim; ui.stopFollow(); S.step = 0; S.tool = ""; S.dest = -1; A.legs = null; S.view = "map"; S.ch = 9; S.lim = 30; S.playing = false; S.game = { seed: seed || today(), phase: "intro", i: 0, pts: [], link: !!seed && seed !== today() }; S.seed = null; S.hide = false; A.moved = false; ui.render(); A.recentre(); A.saveURL(); };
   const begin = () => { const G = S.game; G.deck = ui.deal(G.seed); G.i = 0; G.pts = []; round(); };
   const round = () => { const G = S.game, q = G.deck[G.i]; G.phase = "ask"; G.pick = -1; S.lim = 30; S.hide = true; S.cx = q.cx; S.m = q.m; S.dest = -1; A.legs = null; core.solve(); A.moved = false; A.numbers(); ui.render(); A.look({ ...core.frameFor(), mpp: core.frameFor().mpp * 1.15 }); A.saveURL(); A.pokeStrip(); };
   const best = G => { const q = G.deck[G.i]; let b = -1, bd = 0; for (let k = 0; k < net.nC; k++) if (k !== q.cx && A.arrCx(k) <= 1800) { const d = A.dist(k, q.cx); if (d > bd) { bd = d; b = k; } } return [b, bd]; };

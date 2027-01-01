@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=72df488a";
-import { makeGL } from "./gl.js?v=72df488a";
-import { makeFlat } from "./flat.js?v=72df488a";
-import { T } from "./i18n.js?v=72df488a";
-import * as sky from "./sky.js?v=72df488a";
-import { initUI } from "./ui.js?v=72df488a";
-import { makeLabels } from "./labels.js?v=72df488a";
-import { start, first } from "./track.js?v=72df488a";
-import { stations, makeMap, YAW } from "./map.js?v=72df488a";
-import { buildRace, drawRace } from "./race.js?v=72df488a";
+import * as E from "./engine.js?v=559ef5a6";
+import { makeGL } from "./gl.js?v=559ef5a6";
+import { makeFlat } from "./flat.js?v=559ef5a6";
+import { T } from "./i18n.js?v=559ef5a6";
+import * as sky from "./sky.js?v=559ef5a6";
+import { initUI } from "./ui.js?v=559ef5a6";
+import { makeLabels } from "./labels.js?v=559ef5a6";
+import { start, first } from "./track.js?v=559ef5a6";
+import { stations, makeMap, YAW } from "./map.js?v=559ef5a6";
+import { buildRace, drawRace } from "./race.js?v=559ef5a6";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -50,6 +50,29 @@ A.setWeek = async w => {
 A.weekLoaded = w => w === "wk" || !!weekFiles[w];
 // the same question on a weekday (for "204 on a weekday" beside a weekend number)
 A.countWk = (cx, m, lim = S.lim) => { wkNet ??= E.buildNet(wkD); wkR ??= E.newReach(wkNet); E.reach(wkNet, wkR, cx, m * 60, lim * 60, { countOnly: true }); return wkR.count; };
+// ---------- typical (the short address only): one hour's 60 departure minutes, the median of their station counts (rounded, halves
+// up); the map shows the minute whose count is that number, the one nearest half past on a tie (the earlier of two equally near).
+// When no minute has it (the two middle counts two or more apart) the minute with the nearest count, same tie rule: the big number
+// is always what the map lights. Computed here (60 searches a day, ~0.2 ms each), kept per day, station, minutes, changes and hour.
+const dayNets = {}, rOf = new Map(), typC = new Map();
+const netOf = w => w === A.week ? net : w === "wk" ? (wkNet ??= E.buildNet(wkD)) : weekFiles[w] ? (dayNets[w] ??= E.buildNet(E.withDay(wkD, weekFiles[w]))) : null;
+const countOn = (nt, cx, m, lim, ch) => { let c = rOf.get(nt); if (!c) rOf.set(nt, c = { R: E.newReach(nt), Q: null });
+  if (ch > 4) { E.reach(nt, c.R, cx, m * 60, lim * 60, { countOnly: true }); return c.R.count; }
+  c.Q ??= E.newRounds(nt, 3); const q = { ...c.Q, K: ch + 1 }; E.reachRounds(nt, q, cx, m * 60, lim * 60); c.Q.gen = q.gen; return E.roundsCount(nt, q, ch, lim * 60); };
+export const pickTypical = (c, h) => { const s = [...c].sort((a, b) => a - b), med = (s[29] + s[30]) / 2, want = Math.floor(med + .5); let k = -1;
+  for (let i = 0; i < 60; i++) { const d = Math.abs(c[i] - want); if (k < 0 || d < Math.abs(c[k] - want) || d === Math.abs(c[k] - want) && Math.abs(i - 30) < Math.abs(k - 30)) k = i; }
+  return { n: c[k], m: h * 60 + k, med }; };
+A.typical = (w = A.week, cx = S.cx, lim = S.lim, ch = S.ch, h = S.typ ?? 13) => {
+  const key = [w, cx, lim, ch, h].join(); let r = typC.get(key); if (r) return r; const nt = netOf(w); if (!nt) return null;
+  const c = []; for (let i = 0; i < 60; i++) c.push(countOn(nt, cx, (h * 60 + i) % 1440, lim, ch));
+  if (typC.size > 3000) typC.clear(); typC.set(key, r = pickTypical(c, h)); return r; };
+// a day's number for the day switch: the typical one, or at the minute shown; null while that day's file is not here
+// (the shown day at once; the other two typical numbers just after, so a new station's big number is not kept waiting)
+let dayT = 0;
+A.dayCount = w => { if (S.typ != null) { if (w === A.week) return A.typical(w)?.n ?? null; const r = typC.get([w, S.cx, S.lim, S.ch, S.typ].join());
+    if (r || !(w === "wk" || weekFiles[w])) return r?.n ?? null; clearTimeout(dayT); dayT = setTimeout(() => { for (const d of ["wk", "sat", "sun"]) A.typical(d); A.numbers(); }, 0); return null; } const nt = netOf(w); return nt ? countOn(nt, S.cx, Math.floor(S.m) % 1440, S.lim, S.ch) : null; };
+A.toTypical = (h = 13) => { S.typ = h; typKey = ""; dirty = stripDirty = true; solve(); A.saveURL(); A.numbers(); A.ui?.tools?.(); };
+let typKey = "";
 
 // ---------- stations (map.js: shared with the other subway demos)
 const XY = D.stopXY, nC = net.nC, ST = stations(net, () => A.isDark), cxXY = ST.cxXY, { hopEnds, stopOff, cxOff } = ST;
@@ -57,8 +80,11 @@ for (const k of ["cxXY", "cxRoutes", "cxName", "weight", "routeName", "letters",
 S.cx = A.byId("631");                                             // Grand Central-42 St
 
 // ---------- URL
+// a short address (/demo/subway-weekend/: the same files, <base href="/demo/subway/">) opens on a view of its own, data-start on
+// <html>, when it has no # (a # in the link wins); it is left bare in the bar until the reader changes what is shown
+const START = document.documentElement.dataset.start || ""; A.short = /(^|&)typ=/.test(START);
 A.fromURL = () => {
-  const h = new URLSearchParams(location.hash.slice(1)), n = (k, d, lo, hi) => { const v = parseInt(h.get(k), 10); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+  const h = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : START), n = (k, d, lo, hi) => { const v = parseInt(h.get(k), 10); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
   if (h.has("s")) { const c = A.byId(h.get("s")); if (c >= 0) S.cx = c; }
   if (h.has("t")) { const x = /^(\d{1,2})(\d{2})$/.exec(h.get("t")); if (x) S.m = Math.min(1439, +x[1] * 60 + +x[2]); }
   S.lim = n("n", 30, A.LO, A.HI); S.ch = n("c", 9, 0, 9); if (S.ch > 2) S.ch = 9; S.view = h.get("v") === "min" ? "min" : "map";
@@ -66,15 +92,19 @@ A.fromURL = () => {
   if (["auto", "light", "dark"].includes(h.get("l"))) S.theme = h.get("l");
   { const y = h.get("y") || ""; S.homes = y.includes("h"); S.trains = y.includes("t"); S.all = y.includes("s"); }
   S.week = ["sat", "sun"].includes(h.get("w")) ? h.get("w") : "wk";
+  S.typ = A.short && h.has("typ") ? n("typ", 13, 0, 23) : null; if (S.typ != null) { S.m = S.typ * 60 + 30; typKey = ""; }
   S.step = n("p", [...h.keys()].length ? 0 : 1, 0, 6); S.seed = h.get("g") || null; return [...h.keys()].length > 0;
 };
 let urlT = 0;
-A.hash = () => { const m = Math.floor(S.m), h = [["s", A.idOf(S.cx)], ["t", String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0")]]; if (A.week !== "wk") h.push(["w", A.week]); if (S.lim !== 30) h.push(["n", S.lim]); if (S.ch !== 9) h.push(["c", S.ch]); if (S.view === "min") h.push(["v", "min"]); if (S.dest >= 0) h.push(["d", A.idOf(S.dest)]); if (S.alt >= 0) h.push(["e", A.idOf(S.alt)]); if (S.theme !== "auto") h.push(["l", S.theme]); { const y = (S.homes ? "h" : "") + (S.trains ? "t" : "") + (S.all ? "s" : ""); if (y) h.push(["y", y]); } if (S.step) h.push(["p", S.step]); if (S.game) h.push(["g", S.game.seed]); return "#" + h.map(x => x.join("=")).join("&"); };
-A.saveURL = () => { clearTimeout(urlT); urlT = setTimeout(() => { try { history.replaceState(null, "", location.pathname + location.search + A.hash()); } catch { } }, 250); };
+A.hash = () => { const m = Math.floor(S.m), h = [["s", A.idOf(S.cx)], S.typ != null ? ["typ", S.typ] : ["t", String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0")]]; if (A.week !== "wk") h.push(["w", A.week]); if (S.lim !== 30) h.push(["n", S.lim]); if (S.ch !== 9) h.push(["c", S.ch]); if (S.view === "min") h.push(["v", "min"]); if (S.dest >= 0) h.push(["d", A.idOf(S.dest)]); if (S.alt >= 0) h.push(["e", A.idOf(S.alt)]); if (S.theme !== "auto") h.push(["l", S.theme]); { const y = (S.homes ? "h" : "") + (S.trains ? "t" : "") + (S.all ? "s" : ""); if (y) h.push(["y", y]); } if (S.step) h.push(["p", S.step]); if (S.game) h.push(["g", S.game.seed]); return "#" + h.map(x => x.join("=")).join("&"); };
+A.saveURL = () => { clearTimeout(urlT); urlT = setTimeout(() => { try { const hs = A.hash(); if (START && location.hash.length <= 1 && hs === "#" + START) return; history.replaceState(null, "", location.pathname + location.search + hs); } catch { } }, 250); };
 
 // ---------- answer
 const cache = { key: "" };
 export function solve() {
+  if (S.typ != null) { const tk = [A.week, S.cx, S.lim, S.ch, S.typ].join();
+    if (tk !== typKey) { const r = A.typical(); if (r) { typKey = tk; A.typM = r.m; if (Math.floor(S.m) !== r.m) { S.m = r.m; stripDirty = true; } } }
+    else if (Math.floor(S.m) % 1440 !== A.typM) { S.typ = null; typKey = ""; A.saveURL(); A.ui?.tools?.(); } }           // the clock was moved: one minute
   const m = Math.floor(S.m) % 1440, far = S.view === "min" || A.warp > 0, lim = Math.max(far ? 7200 : 3600, S.lim * 60), key = [S.cx, m, S.ch, lim].join();
   if (key !== cache.key) {
     cache.key = key;
@@ -121,7 +151,7 @@ let W = innerWidth, H = innerHeight, dpr = 1; A.warp = 0; let warpGoal = 0, F = 
 A.poke = () => { dirty = true; }; A.pokeStrip = () => { stripDirty = dirty = true; };
 export const free = A.free = () => {                              // the part of the window the map may use
   const r = e => e.getBoundingClientRect(); const dock = r($("#dock")); const side = $("#side"), sr = r(side), has = side.childElementCount && sr.height > 4;
-  if (A.phone()) return [0, Math.max(54, r($("header")).bottom), W, has ? Math.min(sr.top, dock.top) : dock.top];
+  if (A.phone()) { const ly = $("#layers"), lr = ly && !ly.hidden && ly.offsetParent ? r(ly) : null, bot = lr && lr.height ? Math.min(dock.top, lr.top) : dock.top; return [0, Math.max(54, r($("header")).bottom), W, has ? Math.min(sr.top, bot) : bot]; }
   return [S.step === 6 && W > 1150 ? 600 : Math.min(460, W * .4), 0, W, dock.top + 26];
 };
 function reachBox(yaw) {                                          // what can be reached now (and by day too, in the chapter that compares): centre and half sizes in camera axes, the walk included
@@ -134,8 +164,19 @@ A.reachBox = yaw => reachBox(yaw);
 function frameFor() {                                             // where the camera wants to be for the current view
   const [x0, y0, x1, y1] = free(), w = Math.max(120, x1 - x0), h = Math.max(120, y1 - y0), o = { ox: (x0 + x1) / 2 - W / 2, oy: (y0 + y1) / 2 - H / 2 };
   if (S.view === "min") { const r = Math.max(60, S.lim) * MIN; return { ...o, x: cxXY[2 * S.cx], y: cxXY[2 * S.cx + 1], mpp: r / (Math.min(w, h) * .5 * (A.phone() ? 1.6 : 1.12)), yaw: 0, pitch: 0 }; }
-  const b = S.route && S.focus?.length ? routeBox(YAW) : S.hide || S.pick ? [cxXY[2 * S.cx] * .75, cxXY[2 * S.cx + 1] * .75, 10500, 10500] : reachBox(YAW), pitch = S.homes ? .62 : 0, ph = A.phone(), mx = ph ? 26 : 64, my = ph ? 30 : 46, need = Math.max((b[2] * 2) / Math.max(80, w - 2 * mx), (b[3] * 2) * Math.cos(pitch * .9) / Math.max(80, h - 2 * my));
-  return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(S.lim > 60 ? 120 : 85, need)), yaw: YAW, pitch };
+  if (A.phone() && A.ui?.showPlaces?.()) return placesFrame(o);
+  const b = S.route && S.focus?.length ? routeBox(YAW) : S.hide || S.pick ? [cxXY[2 * S.cx] * .75, cxXY[2 * S.cx + 1] * .75, 10500, 10500] : reachBox(YAW), pitch = S.homes ? .62 : 0, ph = A.phone(), tp = ph && S.step === 0 && S.typ != null, mx = tp ? 18 : ph ? 26 : 64, my = tp ? 8 : ph ? 30 : 46, need = Math.max((b[2] * 2) / Math.max(80, w - 2 * mx), (b[3] * 2) * Math.cos(pitch * .9) / Math.max(80, h - 2 * my));
+  if (tp) o.ox += Math.min(40, w * .08);   // the weekend address on a phone: the reach leans on the Hudson, so a little more water on the left for its labels
+  return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(ph && (S.step === 6 || (S.step === 0 && S.typ != null)) ? 400 : S.lim > 60 ? 120 : 85, need)), yaw: YAW, pitch };   // the phone's ending, and the typical view (the weekend address: from Times Sq the reach runs from the Bronx to Brooklyn): the start and all its reach in a small map
+}
+// step 1 on a phone: the twelve places and the start in the map, the Manhattan names' column on the river to their left (labels.js placesPhone)
+const mctx = document.createElement("canvas").getContext("2d");
+function placesFrame(o) {
+  const [x0, y0, x1, y1] = A.mapRect(), c = Math.cos(YAW), s = Math.sin(YAW), pl = A.ui.places(); let a = 1e9, b = -1e9, d = 1e9, e = -1e9;
+  for (const k of [S.cx, ...pl.all.map(x => x.k)]) { const X = cxXY[2 * k] * c + cxXY[2 * k + 1] * s, Y = -cxXY[2 * k] * s + cxXY[2 * k + 1] * c; a = Math.min(a, X); b = Math.max(b, X); d = Math.min(d, Y); e = Math.max(e, Y); }
+  mctx.font = `14px ${FONT()}`; const L = Math.max(0, ...pl.all.filter(x => x.m && x.k !== S.cx).map(x => mctx.measureText(x.name).width)) + 24, R = 14, T = 16, B = 16, w = Math.max(80, x1 - x0 - L - R), h = Math.max(80, y1 - y0 - T - B);
+  const mpp = Math.max(9, (b - a) / w, (e - d) / h), mx = (a + b) / 2, my = (d + e) / 2;
+  return { ox: (x0 + L + x1 - R) / 2 - W / 2, oy: (y0 + T + y1 - B) / 2 - H / 2, x: mx * c - my * s, y: mx * s + my * c, mpp, yaw: YAW, pitch: 0 };
 }
 A.recentre = (instant) => { Object.assign(goal, frameFor()); A.moved = false; if (instant) Object.assign(cam, goal); dirty = true; A.ui?.tools(); };
 A.refit = () => { if (A.moved || S.follow || S.game || S.view === 'min' || drag.strip || S.playing) return; solve(); const f = frameFor(); Object.assign(goal, f); dirty = true; };
@@ -208,7 +249,7 @@ function drawGL() {
     let a = vp.at(sv - L, [0, 0, 0, 0]); for (let q = 1; q <= 4; q++) { const b = vp.at(sv - L + L * q / 4, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1, u = y / d * r.side * 40, v = -x / d * r.side * 40; G.trP.push(a[0], a[1], b[0], b[1], u, v, u, v, rgb[0], rgb[1], rgb[2], 255, 1.35, 1, 0); a = b; } }
   else if (only) for (const r of only.trips) trainSeg(r.trip, A.raceX(r, sec), G.trP, len * 1.6, 1, 1.35, r.side, INKP);
   else if (A.warp < .6 && !A.noTrains && (trainA > .02 || moveA > .02 || S.follow)) { const mine = new Set(A.cxRoutes[S.cx]); E.eachTrain(net, sec % 86400, (i, x) => { const f = S.follow && S.follow.trip === i, al = f ? 1 : S.follow ? .5 : S.hide ? 0 : Math.max(trainA, mine.has(D.patRoute[D.tripPat[i]]) ? moveA * .9 : 0); if (al > .02) trainSeg(i, x, G.trP, f ? len * 1.4 : len, al * (1 - A.warp / .6), f ? 1.6 : 1, 0, f ? INKP : null); }); }
-  GS.trainN = G.trP.n;
+  GS.trainN = G.trP.n; GS.trainEdge = trainA > .5 && !S.follow;   // the trains layer: each train with a dark edge (the legend under Layers says so)
   // the way to the chosen station
   G.rtP.reset(); const legs = S.follow?.race ? S.follow.race.legs : S.route ? (A.legs2 ? [...(A.legs || []), ...A.legs2] : A.legs) : null;
   if (legs) for (const pass of [0, 1]) for (const l of legs) A.legPts(l, (a, b, c) => { const x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, k = l.side || 0, u = y / L * k, v = -x / L * k, w = l.w || 1; if (!pass) c = INKP; G.rtP.push(a[0], a[1], b[0], b[1], (a[2] + u) * 40, (a[3] + v) * 40, (b[2] + u) * 40, (b[3] + v) * 40, c[0], c[1], c[2], 255, pass ? w : w * 1.45, 1, 0); }); GS.routeN = G.rtP.n;
@@ -244,8 +285,8 @@ function drawOver() {
   const fs = phone ? 14 : 15; g.save(); g.lineJoin = "round";
   const halo = (tx, x, yy, col, lw = 4) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeText(tx, x, yy); g.fillStyle = ink; g.fillText(tx, x, yy); };
   if (still) {
-    const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? pl.all.map(x => x.k) : S.focus || []; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
-    placed = LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
+    const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? [...pl.all].sort((p, q) => (q.a <= S.lim * 60) - (p.a <= S.lim * 60)).map(x => x.k) : S.focus || []; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
+    placed = pl && phone ? LB.placesPhone(g, { view, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, dots: dotBoxes, shortPlate: true, items: pl.all.map(x => ({ k: x.k, text: x.name.replace(/^the /, ""), m: x.m, need: x.a <= S.lim * 60 })), key: [view.map(v => v | 0), cam.x | 0, cam.y | 0, cam.mpp.toFixed(2), cam.yaw.toFixed(3), cam.pitch.toFixed(2), cam.ox | 0, cam.oy | 0, S.cx, A.lang, S.lim, A.count, Math.floor(S.m), plateSize(), rings.map(b => b.map(v => v | 0)).join(";")].join() }) : LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
     A.placed = placed; A.named = pl ? EMPTY : new Set(placed.filter(p => !p.plate).map(p => p.k)); if (pl) for (const x of pl.all) { if (x.k === S.cx) continue; const q = G.project(...cxPos(x.k)); if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) continue; const ok = x.a <= lim; g.globalAlpha = 1; g.beginPath(); g.arc(q[0], q[1], ok ? 5.2 : 4.6, 0, 7); g.fillStyle = ok ? ink : sky.css(pal.land); g.fill(); g.lineWidth = 1.5; g.strokeStyle = ok ? sky.css(pal.bg) : ink; g.stroke(); } const bgc = sky.css(w > .5 ? pal.bg : pal.land);
     g.font = `${fs}px ${FONT()}`; g.textAlign = "left";
     for (const p of placed) { if (p.lead) { g.globalAlpha = p.plate ? 1 : .6; g.strokeStyle = ink; g.lineWidth = p.plate ? 1.3 : .9; g.beginPath(); g.moveTo(p.lead[0], p.lead[1]); g.lineTo(p.lead[2], p.lead[3]); g.stroke(); g.globalAlpha = 1; } if (p.plate) { if (y.dataset.s !== (p.short ? shortTag() : "0")) { y.dataset.s = p.short ? shortTag() : "0"; y.innerHTML = p.short ? shortTag() : A.tag(S.cx); } y.style.transform = `translate(${p.box[0].toFixed(1)}px,${p.box[1].toFixed(1)}px)`; A.plateBox = p.box; } else { g.font = `${p.k === S.dest ? "bold " : ""}${fs}px ${FONT()}`; if (pl) g.globalAlpha = A.arrCx(p.k) <= lim ? 1 : .68; halo(p.text, p.box[0], p.box[1] + fs - 1, bgc, 3); } }
@@ -291,18 +332,40 @@ A.redrawStrip = drawStrip;
 let shownN = -1, lastMin = -1;
 // on a weekend the unit says the weekday number for the same station and minute ("204 on a weekday")
 export function numbers() {
-  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy, A.week].join(); if (key === shownN) return; shownN = key;
+  const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy, A.week, S.typ, Object.keys(weekFiles).length, A.phone()].join(); if (key === shownN) return; shownN = key;
   $("#clock").innerHTML = z.clock(m); const st = $("#strip"); st.setAttribute("aria-valuenow", m); st.setAttribute("aria-valuetext", z.slider(z.time(m), A.count, A.cxName[S.cx]));
-  const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : A.week !== "wk" && S.ch === 9 && !S.hide ? z.ansWk(A.countWk(S.cx, m)) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
-  let bm = -1; if (S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip && !A.ui?.lim?.busy) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
+  const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : !A.short && A.week !== "wk" && S.ch === 9 && !S.hide ? z.ansWk(A.countWk(S.cx, m)) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
+  if (A.short) typLine(z, m, pl);
+  let bm = -1; if (!A.short && S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip && !A.ui?.lim?.busy) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
 }
 A.numbers = () => { shownN = -1; numbers(); };
+// the short address opened bare (Times Sq, 30 minutes, no # in the link): one line under the number naming a station the weekend does change
+// (Astoria-Ditmars Blvd, a tap moves the start there); gone for good once the station, the minutes or the changes are not the default any more
+const cmp = { a: A.short && location.hash.length <= 1 ? A.byId(new URLSearchParams(START).get("s")) : -1, b: A.byId("R01"), t: 0 }; cmp.on = cmp.a >= 0 && cmp.b >= 0 && cmp.a !== cmp.b;
+A.cmpB = cmp.b;
+// the short address: under the number, "typical, 1 to 2 p.m." or the one minute with a way back; each day's number in the day switch
+function typLine(z, m, pl) {
+  let ty = $("#ans .ty"); if (!ty) { ty = document.createElement("span"); ty.className = "ty"; $("#ans .w").before(ty); }
+  let cm = $("#ans .cmp"); if (!cm) { cm = document.createElement("span"); cm.className = "cmp"; $("#ans .w").before(cm); }
+  ty.hidden = !!pl || S.hide || S.pick || S.step !== 0 || !!S.game || !!S.follow;
+  if (cmp.on && (S.cx !== cmp.a || S.lim !== 30 || S.ch !== 9)) cmp.on = false;
+  let txt = ""; if (cmp.on) { const n = (w, k) => typC.get([w, k, 30, 9, 13].join())?.n, v = [n("wk", cmp.b), n("sat", cmp.b), n("wk", cmp.a), n("sat", cmp.a)];
+    if (v.some(x => x == null)) { if (weekFiles.sat && !cmp.t) cmp.t = setTimeout(() => { for (const w of ["wk", "sat"]) for (const k of [cmp.a, cmp.b]) A.typical(w, k, 30, 9, 13); A.numbers(); }, 0); }
+    else if (v[0] - v[1] >= 10 && Math.abs(v[2] - v[3]) <= v[2] * .05) txt = (A.phone() ? z.cmpS : z.cmp)(`<button type="button" class="nw" data-a="cmp">${A.cxName[cmp.b]}</button>`, v[0], v[1]); }   // only while Times Sq really barely changes and Astoria really does
+  if (cm.innerHTML !== txt) cm.innerHTML = txt; cm.hidden = !txt || ty.hidden; const on = !cm.hidden; document.body.classList.toggle("cmpon", on);
+  // with that line on a phone, "typical ..." takes the place of the homes line beside the number and leaves the minute to the clock below, so the map keeps its room
+  const tt = S.typ != null ? z.typ(S.typ, z.time(m), z.week?.of?.[A.week]) : "";
+  ty.innerHTML = S.typ != null ? (on && A.phone() ? tt.split(" · ")[0] : tt) : `${z.one(z.time(m))} <button type="button" data-a="typ">${z.typBack(13)}</button>`;
+  for (const b of document.querySelectorAll("#days [data-v]")) { let i = b.querySelector("b"); if (!i) { i = document.createElement("b"); b.append(i); } const v = A.dayCount(b.dataset.v); i.textContent = v ?? ""; }
+}
 // ---------- loop
 let lastT = performance.now(); A.fps = [];
+let placesK = "";
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(80, now - lastT); lastT = now; if (document.hidden) return;
   if (S.playing) { S.m = (S.m + dt / 1000 * 24) % 1440; dirty = stripDirty = true; A.saveURL(); }
   if (A.tick?.(dt, now)) dirty = true;
+  if (A.phone() && (A.ui?.showPlaces?.() || (S.step === 0 && S.typ != null)) && !A.moved && !S.follow && !S.game && S.view === "map") { const k = [...A.mapRect().map(v => v | 0), S.cx, A.lang, S.typ, A.week, A.count].join(); if (k !== placesK) { placesK = k; Object.assign(goal, frameFor()); dirty = true; } } else placesK = "";   // step 1 on a phone, and the typical view of the weekend address: framed again when the map's room or the reach changes (the panel below grows once its text is in; the typical minute is solved after the first frame)
   const dk = A.palette()[2]; A.isDark = dk; const Ft = dk ? 1 : 0; if (F !== Ft) { F = A.calm ? Ft : F + Math.sign(Ft - F) * Math.min(Math.abs(Ft - F), dt / 420); dirty = stripDirty = true; }
   if (reveal < 1e8) { const u = (now - revealT) / 1000; reveal = u > 1.25 ? 1e9 : S.lim * 60 * 1.06 * (1 - (1 - Math.min(1, u / 1.2)) ** 2.2); dirty = true; }
   const ra = S.hide || S.pick || S.route || (S.follow && !S.follow.keepReach) ? 0 : 1; if (reachA !== ra) { reachA = A.calm ? ra : reachA + Math.sign(ra - reachA) * Math.min(Math.abs(ra - reachA), dt / 300); dirty = true; }
@@ -386,11 +449,12 @@ addEventListener("resize", () => { clearTimeout(A.rz); A.rz = setTimeout(resize,
 document.addEventListener("visibilitychange", () => { lastT = performance.now(); });
 map.addEventListener("webglcontextlost", e => { e.preventDefault(); A.lost = true; G = A.G = null; document.body.classList.add("nogl"); }); map.addEventListener("webglcontextrestored", () => location.reload());
 const restored = A.fromURL(); F = A.palette()[2] ? 1 : 0; A.isDark = !!F;
-start("subway", { lang: A.lang }); initUI(A, { solve, numbers, frameFor });
+start(document.documentElement.dataset.page || "subway", { lang: A.lang }); initUI(A, { solve, numbers, frameFor });
 try { await document.fonts.load("16px OST"); } catch { }
 if (S.week !== "wk" && (S.step || !(await A.setWeek(S.week)))) S.week = "wk";   // only an address with w=sat / w=sun fetches a weekend file (not in the lesson)
 solve(); resize(); load.remove(); document.body.classList.add("ready"); if (S.view === "min") { A.warpT = 1; A.warp = 1; warpGoals(); wp.set(wg); A.recentre(true); }
 A.startReveal(); A.ui.start(restored); requestAnimationFrame(frame); A.ready = true;
+if (A.short) (async () => { for (const w of ["sat", "sun"]) { try { weekFiles[w] ??= E.unpack(await bin(WEEK[w])); } catch (e) { console.warn(e); } } A.ui?.tools?.(); A.numbers(); })();   // every day's number in the switch
 // a slow device gets fewer pixels
 { let n0 = 0, t0 = 0; setTimeout(() => { n0 = A.frames; t0 = performance.now(); dirty = true; setTimeout(() => { const f = (A.frames - n0) / (performance.now() - t0) * 1000; if (f < 24 && !document.hidden) { A.lowRes = true; resize(); } }, 2500); }, 1500); }
 addEventListener("hashchange", async () => { A.fromURL(); if (S.step) S.week = "wk"; if (S.week !== A.week && !(await A.setWeek(S.week))) S.week = A.week; solve(); dirty = stripDirty = true; A.ui.start(true); });

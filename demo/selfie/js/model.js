@@ -1,5 +1,5 @@
 // The parts of the page that can be checked without a browser.
-import * as O from './optics.js?v=239c951d';
+import * as O from './optics.js?v=f2971493';
 export const HUMANS = ['plaster', 'basalt', 'honey', 'terracotta', 'child'];
 export const turn = (X, D) => Math.atan2(-X, D);
 export function pointsOf(h) { if (h.pts) return h.pts; const n = h.v, out = [], q = h.q, s = [0, 1, 2].map(k => (h.hi[k] - h.lo[k]) / 65535); for (let i = 0; i < n; i += 7) { const p = [0, 1, 2].map(k => h.lo[k] + q[i * 3 + k] * s[k]); if (p[1] > -105) out.push(p); } return h.pts = out; }

@@ -4,6 +4,7 @@
 Usage (from repo root):  python3 tools/cjk_subset.py          # rewrite all pages
                          python3 tools/cjk_subset.py --check  # exit 1 if any page is stale
 
+Pages: index.html, demo/index.html and every blog/**/index.html.
 Collects every CJK / fullwidth character a page can show (its HTML, minus <style> blocks,
 plus assets/site.js, since JS can insert text) and writes them, URL-encoded, into the
 `&text=` parameter of the Noto Sans SC stylesheet link. Pages stay fully static.
@@ -14,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINK = re.compile(r'(family=Noto\+Sans\+SC[^"]*?&text=)[^"&]*')
 
 def pages():
-    out = [ROOT / 'index.html']
+    out = [ROOT / 'index.html'] + [p for p in [ROOT / 'demo' / 'index.html'] if p.exists()]   # /demo/ shows Chinese too (EN / 中文 switch)
     out += sorted((ROOT / 'blog').rglob('index.html'))
     return out
 

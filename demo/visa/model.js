@@ -1,6 +1,6 @@
 // Which identities exist and what the entry rule is for one of them. Used by the page (app.js), by the search pages (build/pages.mjs) and by their tests.
 // An identity = a passport, alone or with a US document ('vs' a US visa, 'gc' a US green card). The list comes from passports.js.
-import { CONFIG } from './passports.js?v=c6c8a951';
+import { CONFIG } from './passports.js?v=e75db3b5';
 export const RANK = { home: -1, free: 0, voa: 1, eta: 2, visa: 3, no: 4 };
 export const PASS = {}, ID = {}, IDS = [];
 for (const p of CONFIG.passports) {
@@ -21,28 +21,39 @@ export function st(p, id, y) {
   const under = !!(g.minYears && y < g.minYears);
   const gs = under ? g.under.s : g.s;
   if (g.conf === 'unsure') return base({ maybe: gs, uvBase: false, g });
-  if (RANK[gs] < RANK[b.s] || (gs === b.s && g.d && !under)) return { s: gs, d: under ? '' : g.d, note: [], src: [], conf: g.conf, g, viaGc: true, chip: g.chip };
+  if (RANK[gs] < RANK[b.s] || (gs === b.s && g.d && !under)) return { s: gs, ek: under ? g.under.ek : g.ek, d: under ? '' : g.d, note: [], src: [], conf: g.conf, g, viaGc: true, chip: g.chip };
   return base({ g });
 }
 // a place whose rule for this identity depends on the years the card has been held
+// an 'eta' result is an eVisa (ek = ev) or an electronic travel authorisation (ek = ea: ETA, eTA, ESTA…); the kind comes from build/eta_kinds.json
+export const kindOf = s => s.s === 'eta' && (s.ek === 'ev' || s.ek === 'ea') ? s.ek : '';
+// the same for an unverified claim (s.maybe = 'eta'): the kind the source's wording names, where the row has one
+export const maybeKind = s => s.maybe === 'eta' && s.uvBase && (s.uek === 'ev' || s.uek === 'ea') ? s.uek : '';
 export const byYears = (p, id) => !!(ID[id].doc === 'gc' && p[id] && p[id].minYears && p[id].conf !== 'unsure');
 
 // The first view of a visitor who has not said who they are: an address that names an identity wins, then what this browser chose before, then a
 // guess from the browser's languages, then the page's default. An address with any other state but no identity is an old link: there the
 // identity left out has always meant the default, and so it stays (links shared before 2026-12-21 carry no id for it).
-export function firstIdentity({ query, stored, languages }) {
+export function firstIdentity({ query, stored, languages, pageLang }) {
   const id = query.get('id'), std = { id: CONFIG.default, how: 'default' };
   if (ID[id]) return { id, how: 'address' };
   if (['id', 'y', 'cmp', 'r', 'c', 'sel'].some(k => query.has(k)) || query.get('utm_source') === 'share') return std;
   if (ID[stored]) return { id: stored, how: 'stored' };
-  const g = guess(languages);
+  // the English fallback (guessAfter) is for a plain address only: any old link with a parameter in it (even just ?lang=en) keeps its old meaning; tracking tags are not state
+  const plain = [...query.keys()].every(k => k.startsWith('utm_') || k === 'notrack');
+  const g = guess(languages, pageLang, plain);
   return g ? { id: g, how: g === CONFIG.default ? 'default' : 'guess' } : std;
 }
-export function guess(languages) { // 'en-IN' has the region -in; 'hi' is a language; 'es-mx' is a language in one country only; the first language that says something decides
+export function guess(languages, pageLang, after = true) { // 'en-IN' has the region -in; 'hi' is a language; 'es-mx' is a language in one country only; the first language that says something decides
   for (const l of languages || []) {
     const tag = String(l).toLowerCase().replace(/_/g, '-'), sub = tag.split('-');
     for (const p of CONFIG.passports) if (p.guess.some(g => g[0] === '-' ? sub.slice(1).includes(g.slice(1)) : g.includes('-') ? tag === g || tag.startsWith(g + '-') : sub[0] === g)) return p.start;
   }
+  // nothing guessed from any language: the browser's first language alone may still say one (guessAfter: English -> the US passport; en-IN, en-CA, en-PH,
+  // en-US with es-MX after it keep their own guess, and a browser that is Spanish or Chinese first keeps the page's default)
+  const first = String((languages || [])[0] || '').toLowerCase().split(/[-_]/)[0];
+  if (!after || (pageLang && pageLang !== first)) return null; // the page itself in another language (?lang=zh, a language picked before) keeps the default
+  for (const p of CONFIG.passports) if ((p.guessAfter || []).includes(first)) return p.start;
   return null;
 }
 // The page language: an address that names one wins, then the one picked by hand here before; without either, a passport the visitor chose (or a link to it)

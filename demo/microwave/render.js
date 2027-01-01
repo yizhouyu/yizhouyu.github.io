@@ -1,6 +1,6 @@
 // The picture. One ray per pixel: plate, wheel, food (its shape is the one that is simulated), knife, lid, spoon, and the waves in the plane of the cut.
 // When the cut opens, the front half fades from solid (uFront); app.js then draws its outline in ink, so it reads as one whole ring.
-import { G } from "./heat.js?v=d0a1d281"; import { lut, T0, T1 } from "./glaze.js?v=d0a1d281"; import * as W from "./wave.js?v=d0a1d281"; import { COLS, TW, TH } from "./gpu.js?v=d0a1d281";
+import { G } from "./heat.js?v=850909ac"; import { lut, T0, T1 } from "./glaze.js?v=850909ac"; import * as W from "./wave.js?v=850909ac"; import { COLS, TW, TH } from "./gpu.js?v=850909ac";
 const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
 export const SR = 132, SZ = 92, RMAX = 13.2, ZMIN = -1.6, ZMAX = 7.6; // shape sheet, cm

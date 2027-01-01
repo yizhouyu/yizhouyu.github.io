@@ -319,6 +319,9 @@ export const CONFIG = {
    "iso": "USA",
    "start": "us",
    "guess": [],
+   "guessAfter": [
+    "en"
+   ],
    "name": {
     "zh": "美国护照",
     "en": "US passport",

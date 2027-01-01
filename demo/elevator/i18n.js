@@ -26,7 +26,7 @@ const en = {
   s4r1: "Past floor 12, and the motor keeps pulling.", s4r2: "Past floor 1, at full speed.",
   take: "So if your elevator stops between floors, it is almost certainly not about to fall: something did its job. Press the alarm, stay inside, never climb out.", s5a: "Break anything. Most think of the cables first; then do it with fewer.",
   riders: "People", floor: "Floor", undo: "Undo", reset: "Reset", share: "Copy link", save: "Save the picture", hint: "Hint", goUp: "Send it up", goDown: "Send it down", pastTop: "{d} past floor 12", pastBottom: "past the bottom", topF: "top floor", botF: "bottom floor", held: "Floor {f}", copied: "Link copied", copyFail: "Copy this link:", saved: "Picture saved", less: "Fewer", more: "More",
-  list: "Broken", none: "nothing yet", things: n => n === 1 ? "1 thing" : n + " things",
+  dialT: "The car is on this floor", list: "Broken", none: "nothing yet", things: n => n === 1 ? "1 thing" : n + " things",
   v: {
     cables: n => n === 1 ? "One cable left, and it holds." : `${num(n)} cables still hold it.`, cablesBoth: n => `It holds: ${n === 1 ? "one cable" : num(n).toLowerCase() + " cables"} and the brake.`,
     clamps: d => `It fell ${d}. Then the clamps bit the rails.`, clamp1: d => `One clamp alone stopped it, after ${d}.`, stillClamped: "The clamps still hold it.", clampsBack: "It went up, fell back, and the clamps bit the rails.", stillClamp1: "One clamp still holds it.",
@@ -161,7 +161,7 @@ const zh = {
   s4r1: "过了 12 楼，马达还在拉。", s4r2: "全速冲过 1 楼。",
   take: "所以，电梯停在半路，几乎可以肯定不是要掉下去，而是有东西起了作用。按警铃，待在里面等，不要扒开门爬出来。", s5a: "什么都可以拆。先试钢缆，再想办法拆得更少。",
   riders: "人数", floor: "楼层", undo: "撤销", reset: "重来", share: "复制链接", save: "保存图片", hint: "提示", goUp: "往上开", goDown: "往下开", pastTop: "冲过 12 楼 {d}", pastBottom: "冲过底层", topF: "顶层", botF: "底层", held: "{f} 楼", copied: "链接已复制", copyFail: "请复制这个链接：", saved: "图片已保存", less: "减人", more: "加人",
-  list: "拆了", none: "还没拆", things: n => n + " 样东西",
+  dialT: "轿厢在几楼", list: "拆了", none: "还没拆", things: n => n + " 样东西",
   v: {
     cables: n => n === 1 ? "只剩 1 根钢缆，它还是吊住了。" : `还有 ${n} 根钢缆吊着。`, cablesBoth: n => `没动：还有 ${n} 根钢缆和刹车。`,
     clamps: d => `掉了 ${d}，夹钳咬住了导轨。`, clamp1: d => `只靠 1 个夹钳，滑了 ${d} 也停住了。`, stillClamped: "夹钳还咬着导轨。", clampsBack: "它先冲上去，又掉回来，夹钳咬住了导轨。", stillClamp1: "1 个夹钳还咬着导轨。",
@@ -170,7 +170,7 @@ const zh = {
   },
   hints: ["剪断全部钢缆，夹钳会接住。那么，是谁告诉夹钳的？", "是左边的细绳告诉夹钳的。先剪它，再剪钢缆。", "还有一种办法，1 根钢缆都不用剪。是什么不让轮子转？", "刹车和马达都没了，空轿厢就是轻的那头。到低一点的楼层试试。", "坐满人的轿厢是重的那头。坐满，开到高处，再拆刹车、马达和铜球。"],
   eUp: "它往上掉了。", eDown: "它掉下去了。", eDownS: "它以 {v} 撞到井底。", eUpHit: "它以 {v} 撞上屋顶。", door: "该小心的是门口，不是钢缆。", extra: "更多",
-  eDid: "你一共拆了 {n}。", eMin: "这种掉法，最少要拆 {m} 样。", lFall: "正在往下掉……", lUp: "往上走，越来越快。", lDown: "往下走，越来越快。", lUpS: "慢慢往上走。", lDownS: "慢慢往下走。", s4f: "{f} 楼。它停不下来。", roof: "屋顶", pit: "井底", yourTurn: "轮到你了", undoLast: "撤销最后一步", eDidG: "一共拆了 {n}。", wayThey: "这一次：{n} 样", take2: "现实里没有人会把它们一起拆掉。", safe1: "所以电梯晃一下，最不用担心的就是钢缆。真正要小心的是门口。", safe2: "很少见，但电梯还停在别的楼层时，门也可能打开。不看就迈进去，人会掉进井道，也就是电梯上下跑的那条空竖井。美国一份报告统计了 1992 到 2003 年上班时坐电梯死亡的 68 人，41 人是摔死的，几乎都是掉进井道；其中 18 次是门开了，电梯却不在这一层。", safe3: "进门前先看一眼脚下有没有地板。卡在两层之间，就按警铃，待在里面，别往外爬。", ahaCut: "你剪的那根钢缆，没有起什么作用。", eBestW: "这种掉法，这已经是最少的了。", eBest: "这已经是最少的了。",
+  eDid: "你一共拆了 {n}。", eMin: "这种掉法，最少要拆 {m} 样。", lFall: "正在往下掉……", lUp: "往上走，越来越快。", lDown: "往下走，越来越快。", lUpS: "慢慢往上走。", lDownS: "慢慢往下走。", s4f: "{f} 楼。它停不下来。", roof: "屋顶", pit: "井底", yourTurn: "轮到你了", undoLast: "撤销最后一步", eDidG: "一共拆了 {n}。", wayThey: "这一次：{n} 样", take2: "现实里没有人会把它们一起拆掉。", safe1: "所以电梯晃一下，最不用担心的就是钢缆。真正要小心的是门口。", safe2: "很少见，但电梯还停在别的楼层时，门也可能打开。不看就迈进去，人会掉进井道，也就是电梯上下跑的那条空竖井。美国一份报告统计了 1992 到 2003 年上班时坐电梯死亡的 68 人，41 人是摔死的，几乎都是掉进井道；其中 18 次是门开了，电梯却不在这一层。", safe3: "进门前先看一眼脚下有没有地板。卡在两层之间，就按警铃，待在里面，别往外爬。", ahaCut: "你剪的那根钢缆，没有起什么作用。", eBestW: "这种掉法，已经是最少的了。", eBest: "这已经是最少的了。",
   unknown: "还没找到", ways: "一共有 3 种掉法", way: { cables: "往下，剪钢缆", nocable: "往下，钢缆还连着", }, wayN: "找到 {n} / 3", wayPick: "找到 {n} / 3。点一种掉法就能换。", wayMin: "最少 {n} 样", wayYou: "你：{n} 样",
   aha: "钢缆从来不是最弱的地方。最短的 2 种掉法，1 根钢缆都没有碰。", aha7: "大家最怕的那一种，要拆 {n} 样。",
   ahaCode: "“往上掉”是真事：美国矿山安全与健康管理局的一篇论文引用的数字是，5 年里至少有 18 部电梯冲上井顶。新电梯为此另装了一套刹车。",

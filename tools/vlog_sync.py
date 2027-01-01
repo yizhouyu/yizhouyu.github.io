@@ -48,7 +48,8 @@ def load(yt=None):
     pl = json.load(open(bv.PLACES, encoding="utf-8"))
     shorts = set(yt["playlists"].get(bv.SHORTS, {}).get("videos", []))
     regional = [p for p, _, _ in bv.REGIONAL]
-    travel = [v for v in yt["videos"] if v not in shorts and any(v in yt["playlists"].get(p, {}).get("videos", []) for p in regional)]
+    # an explainer (kind in its row) is not a travel vlog, in a playlist or not: never in the counts, no trip
+    travel = [v for v in yt["videos"] if v not in shorts and not pl["videos"].get(v, {}).get("kind") and any(v in yt["playlists"].get(p, {}).get("videos", []) for p in regional)]
     return yt, pl, shorts, travel
 
 

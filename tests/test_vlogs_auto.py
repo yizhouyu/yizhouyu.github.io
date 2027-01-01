@@ -4,6 +4,7 @@ import copy, json, os, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_vlogs as bv  # noqa: E402
+import vlog_sync as vs  # noqa: E402
 
 GB = "PLF-wsfoWAFfU"
 
@@ -67,6 +68,16 @@ class Auto(unittest.TestCase):
     def test_his_row_wins(self):
         self.assertEqual(self.build(self.yt)[0]["BAY8S_454bY"]["at"], ["antigua"])
         self.assertNotIn("auto", self.build(self.yt)[0]["BAY8S_454bY"])
+
+    def test_explainer_is_on_the_map_but_not_a_travel_vlog(self):
+        v = "gGej4sFkRBQ"
+        yt = copy.deepcopy(self.yt)
+        for y in (self.yt, yt):  # in no playlist, and also if it is ever put in a travel one
+            e = self.build(y)[0][v]
+            self.assertEqual((e["kind"], e["at"], e["when"]), ("explainer", ["costa-rica"], "2027-01"))
+            self.assertNotIn(v, [x["id"] for x in bv.LAST["eps"]])  # the pages per state or country
+            self.assertNotIn(v, vs.load(y)[3])  # the home page's count and the trips
+            yt["playlists"][GB]["videos"].append(v)
 
 
 if __name__ == "__main__":

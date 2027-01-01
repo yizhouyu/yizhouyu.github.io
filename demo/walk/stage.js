@@ -7,8 +7,8 @@
 // Nothing blinks. Cars are drawn only on the "which avenue" page, where the text talks about them (st.showCars).
 // Walkers are drawn where they are: a walker's small side offset (lane, metres, at most 1.8 m) is fixed for the whole walk,
 // so a figure never jumps and never stands in the road (every corner is 2.2 m back from the curb, engine.js CURB).
-import * as E from "./engine.js?v=0ecc89ef";
-import { drawCity, THEMES, tint, hasCity, PARK } from "./city.js?v=0ecc89ef";
+import * as E from "./engine.js?v=f2c000bd";
+import { drawCity, THEMES, tint, hasCity, PARK } from "./city.js?v=f2c000bd";
 const CARS = ["#d0625a", "#5f8fd0", "#cf7fb0", "#8a7fc4"];   // car bodies: red, blue, pink, violet (no white, grey, yellow-you, green, orange)
 const PAINT = { you: "#ffcf1f", nb: "#c9ced1", a: "#ffffff", b: "#8fd0f0", c: "#b9e08a", wait: "#ff6a1a" };
 export { PAINT };
@@ -124,12 +124,16 @@ export class Stage {
   spots(ctx, a) {
     if (a.hide) return; const c = this.spot || 2.1, o = lane(a);
     const R = q => Math.max(0, Math.min(this.sim.t, q.t1) - q.t0), rad = s => Math.max(2.5, c * Math.sqrt(s));
-    for (const q of a.stops) {   // on the walker's own corner; a second walker's circle moves aside (into the block, or along the avenue when that side is off the screen) only where it would cover another walker's circle
-      const s = R(q); if (s < .4) continue; const r = rad(s); let x = this.X(q.x + o), y = this.Y(q.y - o), r2 = 0;
+    // whole seconds on the circles that add up to the total in the panel (largest remainder; the panel rounds the sum): 2027-01-01, the neighbour's 22 + 16 showed 0:44 because a small circle had no number
+    const val = a.stops.map(R), whole = val.map(Math.floor); let left = Math.round(val.reduce((x, y) => x + y, 0)) - whole.reduce((x, y) => x + y, 0);
+    for (const i of val.map((v, i) => i).sort((i, j) => (val[j] - whole[j]) - (val[i] - whole[i]))) { if (left <= 0) break; whole[i]++; left--; }
+    for (const [qi, q] of a.stops.entries()) {   // on the walker's own corner; a second walker's circle moves aside (into the block, or along the avenue when that side is off the screen) only where it would cover another walker's circle
+      const s = R(q), n = whole[qi]; if (s < .4 && n < 1) continue; const r = rad(s); let x = this.X(q.x + o), y = this.Y(q.y - o), r2 = 0;
       if (a.spotX) for (const b of this.sim.actors) if (b !== a && !b.hide && !b.spotX) for (const p of b.stops) { const sp = R(p); if (sp < .4) continue; const rp = rad(sp), ob = lane(b); if (Math.hypot(this.X(p.x + ob) - x, this.Y(p.y - ob) - y) < r + rp + 1) r2 = Math.max(r2, rp); }
       if (r2) { const m = r + r2 + 3, xx = x + (q.e ? 1 : -1) * m; if (xx - r > 2 && xx + r < this.W - 2) x = xx; else y -= (q.n ? 1 : -1) * m; }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = PAINT.wait; ctx.globalAlpha = .93; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = r > 5 ? 3 : 2; ctx.strokeStyle = a.color; ctx.stroke();
-      if (!this.plain && r > 8.5 && s >= 1) { ctx.fillStyle = "#1a0d05"; ctx.font = `700 ${Math.min(17, Math.max(11, r * .95))}px Sofia, "Arial Narrow", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(Math.round(s), x, y + .5); }
+      if (!this.plain && n >= 1) { ctx.textBaseline = "middle"; if (r > 8.5) { ctx.fillStyle = "#1a0d05"; ctx.font = `700 ${Math.min(17, Math.max(11, r * .95))}px Sofia, "Arial Narrow", sans-serif`; ctx.textAlign = "center"; ctx.fillText(n, x, y + .5); }
+        else { ctx.font = `700 12px Sofia, "Arial Narrow", sans-serif`; const tw = ctx.measureText(String(n)).width, rt = x + r + 4 + tw < this.W - 2; ctx.textAlign = rt ? "left" : "right"; const tx = rt ? x + r + 4 : x - r - 4; ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,12,14,.85)"; ctx.strokeText(n, tx, y + .5); ctx.fillStyle = PAINT.wait; ctx.fillText(n, tx, y + .5); } } // a circle too small for its number has it beside, in the circle's orange
     }
   }
   man(ctx, x, y, s, color, ph, face, wave) {      // the walking figure, side view, like road paint

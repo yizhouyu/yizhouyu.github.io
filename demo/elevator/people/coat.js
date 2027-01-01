@@ -2,7 +2,7 @@
 // Surfaces of the carved bodies (skin.js): fur, skin and cloth. Everything is computed from the rest-pose position of each point
 // (the mesh's own position attribute, before skinning), so patterns and painted lines stay put on the body however it bends.
 // Needs only three.js 0.170.
-import * as THREE from '../vendor/three.module.min.js?v=b8c8d268';
+import * as THREE from '../vendor/three.module.min.js?v=86683c72';
 
 // value noise in 3D, smooth; and the bump of a normal from a height via screen derivatives (as three's bump map does)
 const NOISE = /* glsl */`

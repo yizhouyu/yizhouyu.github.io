@@ -1,6 +1,6 @@
 // The same model as a flat section, for browsers without WebGL 2. Same interface as View in scene.js.
-import { Art, drawStatic, makeDummies, X, MR, ropeOff } from "./flatdraw.js?v=b8c8d268";
-import { P } from "./sim.js?v=b8c8d268";
+import { Art, drawStatic, makeDummies, X, MR, ropeOff } from "./flatdraw.js?v=86683c72";
+import { P } from "./sim.js?v=86683c72";
 const G = { Ta: 43.9, Pb: 1.75, Hm: 4.7, gap: .34, top: 48.6 };
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export class Flat {
