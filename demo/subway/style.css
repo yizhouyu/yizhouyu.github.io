@@ -186,4 +186,4 @@ h1 .limnote{font-size:15px;line-height:1.2;color:var(--soft);margin-left:10px;wh
 #days button:first-child{border-left-width:1px}#days .on{background:var(--ink);color:var(--bg)}#days .wait{opacity:.55}
 body.busy #days{visibility:hidden}
 @media (min-width:1000px) and (min-height:520px){#days{order:0;margin:0 auto 0 40px}#days button{flex:none;min-height:36px;padding:4px 16px}}
-@media (max-height:519px){#days{order:0;margin:0 8px}#days button{min-height:36px;padding:4px 8px}}
+@media (max-height:519px){nav #days{position:absolute;left:50%;top:6px;transform:translateX(-50%);margin:0}#days button{min-height:36px;padding:4px 10px;font-size:14px}}
