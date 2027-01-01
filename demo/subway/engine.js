@@ -9,6 +9,12 @@ export function unpack(ab) {
   return o;
 }
 
+// a weekend file (sat.bin.gz, sun.bin.gz) holds only a timetable; stations, tracks and colours come from the weekday file
+const TIMETABLE = ["patOff", "patStops", "patHops", "patRoute", "patHead", "patDir", "profOff", "profRun", "profDwell", "tripPat", "tripProf", "tripStart", "heads"];
+export function withDay(D, W) { const o = { ...D, abs: 0, service: "Weekday" }; for (const k of TIMETABLE) o[k] = W[k]; o.abs = W.abs || 0; o.service = W.service; return o; }
+
+// D.abs (weekend files): times are on that calendar day's clock and are not folded back past 24:00 (its early hours hold the night
+// before's trains, its own late trains sit at 24:xx); the weekday file folds 24:30 onto 00:30 (weekday after weekday)
 export function buildNet(D) {
   const nS = D.stops.length, nT = D.tripPat.length, nC = D.complexes.length;
   const cof = new Uint16Array(nS); D.complexes.forEach(([, m], k) => m.forEach(i => cof[i] = k));
@@ -28,7 +34,7 @@ export function buildNet(D) {
     const p = D.tripPat[i], s0 = D.patOff[p], f = D.profOff[D.tripProf[i]], m = D.patOff[p + 1] - s0; let t = D.tripStart[i] * 30;
     for (let k = 0; k < m - 1; k++) {
       t += D.profDwell[f + k] * 30; const d = t; t += D.profRun[f + k + 1] * 30;
-      dep[c] = d % DAY; arr[c] = dep[c] + (t - d); from[c] = D.patStops[s0 + k]; to[c] = D.patStops[s0 + k + 1]; trip[c] = i; hop[c] = D.patHops[s0 + k]; pos[c] = k; c++;
+      dep[c] = D.abs ? d : d % DAY; arr[c] = dep[c] + (t - d); from[c] = D.patStops[s0 + k]; to[c] = D.patStops[s0 + k + 1]; trip[c] = i; hop[c] = D.patHops[s0 + k]; pos[c] = k; c++;
     }
   }
   const ord = Array.from({ length: n }, (_, i) => i).sort((a, b) => dep[a] - dep[b] || arr[a] - arr[b]);
@@ -115,7 +121,7 @@ const _o = {};
 export function trainAt(net, i, x, out) { const s = tripState(net, i, x, _o); if (!s) return null; return hopPoint(net, s.hop, s.at ? s.u : ease(s.u), out); }
 // all trips running at clock second t: calls f(trip, service-day second). After midnight both last night's and today's trips run.
 export function eachTrain(net, t, f) {
-  for (let i = 0; i < net.nT; i++) { if (net.t0[i] <= t && t <= net.t1[i]) f(i, t); else { const y = t + DAY; if (net.t0[i] <= y && y <= net.t1[i]) f(i, y); } }
+  const wrap = !net.D.abs; for (let i = 0; i < net.nT; i++) { if (net.t0[i] <= t && t <= net.t1[i]) f(i, t); else if (wrap) { const y = t + DAY; if (net.t0[i] <= y && y <= net.t1[i]) f(i, y); } }
 }
 export function tripStops(net, i) {
   const D = net.D, p = D.tripPat[i], s0 = D.patOff[p], f = D.profOff[D.tripProf[i]], m = D.patOff[p + 1] - s0, o = []; let t = D.tripStart[i] * 30;
@@ -125,7 +131,7 @@ export function tripStops(net, i) {
 // ---------- one station's day
 export function pulse(net, cx) {
   const { C, D } = net, hours = new Uint16Array(24), times = [], lines = new Map(), dirs = new Map(), add = (m, k, t) => { if (!m.has(k)) m.set(k, []); m.get(k).push(t); };
-  for (let k = 0; k < C.n; k++) if (net.cof[C.from[k]] === cx) {
+  for (let k = 0; k < C.n; k++) if (net.cof[C.from[k]] === cx && C.dep[k] < DAY) {   // (a weekend file's 24:xx trains belong to the next day)
     hours[Math.floor(C.dep[k] / 3600)]++; times.push(C.dep[k]); const p = D.tripPat[C.trip[k]], r = D.patRoute[p], n = D.routes[r][1].replace(/(?<=[67F])X$/, "") + D.routes[r][2];
     add(lines, r, C.dep[k]); add(dirs, n + "|" + D.patDir[p] + "|" + C.from[k] + "|" + r, C.dep[k]);
   }

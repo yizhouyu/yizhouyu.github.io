@@ -180,3 +180,10 @@ h1 .limnote{font-size:15px;line-height:1.2;color:var(--soft);margin-left:10px;wh
 #limpop .ln{font-size:14px;color:var(--soft);margin:0 0 4px;min-height:0}#limpop .ln:empty{display:none}
 #limpop button:focus-visible,#limpop input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (max-width:999px),(max-height:519px){h1 .spin{width:.24em;margin-left:.05em}:lang(zh) h1{letter-spacing:-.03em}}
+/* which day's timetable (ui.tools): under the clock on a phone, beside it on a wide screen */
+#days{order:1;display:flex;margin:2px 52px 4px 0}#days[hidden]{display:none}
+#days button{flex:1;min-height:40px;padding:4px 10px;border:1px solid var(--ink);border-left-width:0;font-size:15px;text-align:center;white-space:nowrap}
+#days button:first-child{border-left-width:1px}#days .on{background:var(--ink);color:var(--bg)}#days .wait{opacity:.55}
+body.busy #days{visibility:hidden}
+@media (min-width:1000px) and (min-height:520px){#days{order:0;margin:0 auto 0 40px}#days button{flex:none;min-height:36px;padding:4px 16px}}
+@media (max-height:519px){#days{order:0;margin:0 8px}#days button{min-height:36px;padding:4px 8px}}
