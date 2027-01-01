@@ -1,16 +1,16 @@
-import * as P from "./physics.js?v=652087fd";
-import { PLANS, clone, raster, findRooms, encodePlan, decodePlan, wallRect, gapRect, fill, fillMirror, crossings, mirrorEnds, rg } from "./plans.js?v=652087fd";
-import { Engine } from "./engine.js?v=652087fd";
-import { drawInk, toView, toPlan, circlePath, arrowPath, PAPER, INK } from "./ink.js?v=652087fd";
-import { SCENES, MATS, HAND, share, in1000, farther } from "./chapters.js?v=652087fd";
-import { findBest, findPair, quickBest, roomLevels, coarseRooms, weakestOf, standable, nearest, reached } from "./search.js?v=652087fd";
-import { picture, waves, whyPrint } from "./picture.js?v=652087fd";
-import { createEditor } from "./editor.js?v=652087fd";
-import { createBands, STEPS_N, BAND_KS } from "./bands.js?v=652087fd";
-import { ORDER, OPENERS } from "./homes.js?v=652087fd";
-import { GOALS } from "./goals.js?v=652087fd";
-import { T } from "./i18n.js?v=652087fd";
-import { start, track, once, first, reached as reachedEnd } from "./track.js?v=652087fd";
+import * as P from "./physics.js?v=81892231";
+import { PLANS, clone, raster, findRooms, encodePlan, decodePlan, wallRect, gapRect, fill, fillMirror, crossings, mirrorEnds, rg } from "./plans.js?v=81892231";
+import { Engine } from "./engine.js?v=81892231";
+import { drawInk, toView, toPlan, circlePath, arrowPath, PAPER, INK } from "./ink.js?v=81892231";
+import { SCENES, MATS, HAND, share, in1000, farther } from "./chapters.js?v=81892231";
+import { findBest, findPair, quickBest, roomLevels, coarseRooms, weakestOf, standable, nearest, reached } from "./search.js?v=81892231";
+import { picture, waves, whyPrint } from "./picture.js?v=81892231";
+import { createEditor } from "./editor.js?v=81892231";
+import { createBands, STEPS_N, BAND_KS } from "./bands.js?v=81892231";
+import { ORDER, OPENERS } from "./homes.js?v=81892231";
+import { GOALS } from "./goals.js?v=81892231";
+import { T } from "./i18n.js?v=81892231";
+import { start, track, once, first, reached as reachedEnd } from "./track.js?v=81892231";
 
 const $ = (id) => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const store = { get: (k) => { try { return localStorage.getItem("wifi-" + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("wifi-" + k, v); } catch { /* private mode */ } } };
@@ -241,7 +241,7 @@ function bandDone(k) { once("finish_step", { step: "s5-" + k }, ["s5-" + k], "s5
 function sceneTick(dt) { // called with every reading
   const s = S.sc; if (!s) return; if (s.stage5) return bands.tick(dt); const st = S.stage, settled = eng.n > 2600;
   if (st === 1 && s.tried.length === 3 && !drag) { s.held += dt; if (s.held > 900) win({ c: in1000(share("concrete", "5")), d: in1000(share("drywall", "5")), x: farther("concrete", "5") }); }
-  if (st === 2 || st === 3) { if (!s.ph || s.ph[0] !== S.phone[0] || s.ph[1] !== S.phone[1]) { if (s.ph && !s.won) s.base = null; s.ph = [...S.phone]; } /* the phone carried somewhere else starts the count again: only the mirror or the fridge wins the step */ if (s.base == null) { if (settled) s.base = S.areaDb; } else { const gain = (S.areaDb - s.base) * (st === 2 ? 1 : -1), n0 = P.bars(s.base), n1 = P.bars(S.areaDb); const now = performance.now(); if (!s.calm || Math.abs(S.areaDb - s.calm.d) > .75) s.calm = { d: S.areaDb, t: now }; if (gain > 9 && (st === 2 ? n1 > n0 : n1 < n0) && (eng.n >= S.settledAt || now - s.calm.t > 800)) { s.held += dt; if (s.held > 700 && !drag) win({ a: t.bars(shown(s.base)), b: t.bars(shown(S.areaDb)), a0: n0, b0: n1 }); } else s.held = 0; } }
+  if (st === 2 || st === 3) { if (!s.ph || s.ph[0] !== S.phone[0] || s.ph[1] !== S.phone[1]) { if (s.ph && !s.won) s.base = null; s.ph = [...S.phone]; } /* the phone carried somewhere else starts the count again: only the mirror or the fridge wins the step; the verdict comes within a second of letting go: 0.3 s past the mark is enough, no waiting for the waves to settle */ if (s.base == null) { if (settled) s.base = S.areaDb; } else { const gain = (S.areaDb - s.base) * (st === 2 ? 1 : -1), n0 = P.bars(s.base), n1 = P.bars(S.areaDb); const now = performance.now(); if (!s.calm || Math.abs(S.areaDb - s.calm.d) > .75) s.calm = { d: S.areaDb, t: now }; if (gain > 9 && (st === 2 ? n1 > n0 : n1 < n0)) { s.held += dt; if (s.held > 300 && !drag) win({ a: t.bars(shown(s.base)), b: t.bars(shown(S.areaDb)), a0: n0, b0: n1 }); } else s.held = 0; } }
   if (st === 4 && settled && S.phoneDb != null) { const q = { x: S.readAt[0], y: S.readAt[1], d: S.phoneDb }, l = s.trace[s.trace.length - 1];
     if (!l || Math.hypot(l.x - q.x, l.y - q.y) > .0015) { s.trace.push(q); if (Math.hypot(q.x - s.home[0], q.y - s.home[1]) < HAND && (s.top == null || q.d > s.top)) s.top = q.d; /* the best reading inside the hand circle: the words say what the readout said there */ if (s.trace.length > 600) s.trace.shift(); let b = s.pair; for (const o of s.trace) { const D = Math.hypot(o.x - q.x, o.y - q.y); if (D < HAND && D > .02) { const r = Math.abs(o.d - q.d); if (!b || r > b.r + .2) { const hi = o.d > q.d ? o : q, lo = hi === o ? q : o; b = { r, hi, lo, cm: D * 100, x: Math.round(10 ** (r / 10)) }; } } } if (b !== s.pair) { s.pair = b; pencil(); } drawTrace(); }
     const D = Math.hypot(S.phone[0] - s.home[0], S.phone[1] - s.home[1]); if (D < HAND && P.bars(S.phoneDb) <= 1 && S.readAt && Math.hypot(S.readAt[0] - S.phone[0], S.readAt[1] - S.phone[1]) < .004) { s.held += dt; if (s.held > 250) win({ cm: (D * 100).toFixed(1), hi: t.bars(shown(s.top ?? S.phoneDb)), lo: t.bars(shown(S.phoneDb)) }); } else if (!s.won) s.held = 0; }

@@ -1,6 +1,6 @@
 // The print to keep: waves, drawing, lettering and a title block, at print resolution.
-import * as P from "./physics.js?v=652087fd";
-import { drawInk, toView, circlePath, arrowPath, scalePath, PAPER, INK } from "./ink.js?v=652087fd";
+import * as P from "./physics.js?v=81892231";
+import { drawInk, toView, circlePath, arrowPath, scalePath, PAPER, INK } from "./ink.js?v=81892231";
 
 export function drawBars(g, x, y, h, n, color) { for (let i = 0; i < 4; i++) { const H = h * (.4 + .2 * i); g.globalAlpha = i < n ? 1 : .28; g.fillStyle = color; g.fillRect(x + i * h * .34, y - H, h * .22, H); } g.globalAlpha = 1; }
 export function router2D(g, x, y, s) { g.save(); g.translate(x - 26 * s, y - 34 * s); g.scale(s, s); g.lineCap = "round"; g.lineJoin = "round"; const ant = (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(14, 31); g.lineTo(8, 10); g.moveTo(38, 31); g.lineTo(44, 10); g.stroke(); }; ant(6, PAPER); g.fillStyle = "#e0352b"; g.strokeStyle = PAPER; g.lineWidth = 2.4; g.beginPath(); g.roundRect(4, 28, 44, 17, 3); g.fill(); g.stroke(); ant(3, "#e0352b"); g.fillRect(6, 30, 40, 13); g.fillStyle = PAPER; for (const c of [13, 20, 27]) { g.beginPath(); g.arc(c, 36.5, 1.9, 0, 7); g.fill(); } g.restore(); }
