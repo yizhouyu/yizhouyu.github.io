@@ -1,8 +1,8 @@
-import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=c6c8a951';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf } from './model.js?v=c6c8a951';
-import { CONFIG } from './passports.js?v=c6c8a951';
-import { createMap, project, W as MW, H as MH } from './map.js?v=c6c8a951';
-import { track, visit } from './track.js?v=c6c8a951';
+import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=cd0394ff';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=cd0394ff';
+import { CONFIG } from './passports.js?v=cd0394ff';
+import { createMap, project, W as MW, H as MH } from './map.js?v=cd0394ff';
+import { track, visit } from './track.js?v=cd0394ff';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -19,8 +19,8 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const qs = new URLSearchParams(location.search);
 const pick = (v, list, d) => list.includes(v) ? v : d;
 // who the visitor is: the address, else what they chose here before, else a guess from the browser's languages, else the default (model.js)
-const first = firstIdentity({ query: qs, stored: store.get('visa.id'), languages: navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language] });
 const browserLang = guessLang(navigator.language);
+const first = firstIdentity({ query: qs, stored: store.get('visa.id'), languages: navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language], pageLang: qs.get('lang') || store.get('visa.lang') || browserLang });
 const S = {
   lang: pick(qs.get('lang') || store.get('visa.lang') || (/^(address|stored)$/.test(first.how) ? langFor(first.id, browserLang) : browserLang), Object.keys(LANGS), 'en'),
   langSet: !!(qs.get('lang') || store.get('visa.lang')), // the address or the visitor said which language: from then on a passport no longer changes it
@@ -48,7 +48,7 @@ const touch = matchMedia('(pointer: coarse)').matches;
 
 /* ---------- model ---------- */
 const st = (p, id) => rule(p, id, S.y);
-const lab = (s, short) => s.chip ? tr(s.chip, S.lang) : (short ? t.catShort : t.cat)[s.s];
+const lab = (s, short) => s.chip ? tr(s.chip, S.lang) : kindOf(s) ? (short ? t.ekS : t.ek)[kindOf(s)] : (short ? t.catShort : t.cat)[s.s]; // one place's result: an 'eta' says eVisa or ETA
 function delta(p) { // from S.cmp to S.id
   const a = st(p, S.cmp), b = st(p, S.id);
   if (RANK[b.s] < RANK[a.s]) return { kind: 'gain', a, b };
@@ -205,13 +205,26 @@ function setCompare(id) { // from the 'compare with' list
   const v = id === 'none' ? null : id; if (v === S.cmp) return;
   clearSearch(true); S.cmp = v; S.cat = null; if (S.cmp) noteCompare(); update();
 }
+// one plain sentence for "visa on arrival", "eVisa" and "e-authorisation" (t.gloss) where the word first appears; shown = the ones this panel already explained.
+// terms(s) = the words one result uses: an 'eta' result of known kind needs only its own (ev or ea), the category needs both
+const terms = s => s.chip ? [] : s.s === 'voa' ? ['voa'] : s.s === 'eta' ? (kindOf(s) ? [kindOf(s)] : ['ev', 'ea']) : [];
+function gloss(keys, shown) {
+  const G = t.gloss(), box = el('div', 'gloss');
+  for (const c of ['voa', 'ev', 'ea']) if (keys.includes(c) && !(shown && shown.has(c))) {
+    if (shown) shown.add(c);
+    const p = el('p'); p.dataset.k = c; p.append(el('b', '', G[c][0]), t.sp + G[c][1]); box.append(p);
+  }
+  return box.children.length ? box : null;
+}
 function renderLegend() {
-  const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = '';
+  const n = tally(), sum = $('#sum'), lg = $('#legend'), qk = $('#quick'); lg.textContent = ''; qk.textContent = ''; $('#glossp').textContent = '';
+  // the plain sentences go under the key on wide screens; on phones under the count sentence, so the two steps of the identity stay on the first screen
+  const putGloss = gl => { if (gl) (narrow820() ? $('#glossp') : lg).append(gl); };
   const toggle = key => () => { clearSearch(); S.cat = S.cat === key ? null : key; if (S.cat) track('use_filter', { filter: S.cat, compare: S.cmp ? 'yes' : 'no' }, [S.cat]); update(); };
   const row = (key, color, label, count, hatch) => {
     const b = el('button', 'lg' + (S.cat === key ? ' on' : ''));
     const sw = el('i', 'sw' + (hatch ? ' hatch' + (S.cmp ? ' cmp' : '') : '')); sw.style.setProperty('--c', color);
-    b.append(sw, el('span', 'lgt', label), el('b', '', String(count)));
+    b.append(sw, el('span', 'lgt', key === 'eta' ? label.replace('/', '/\u200b') : label), el('b', '', String(count))); // "电子签/电子许可" breaks after the slash only
     b.dataset.k = key; b.setAttribute('aria-pressed', S.cat === key);
     b.onclick = toggle(key);
     lg.append(b);
@@ -233,6 +246,7 @@ function renderLegend() {
     info('var(--home)', narrow ? t.catShort.home : t.legendHome);
     dotRow();
     if (S.cat) { const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', narrow ? t.legendOutS : t.legendOut)); lg.append(r); }
+    putGloss(gloss(['voa', 'ev', 'ea']));
     const hit = c => !S.cat || S.cat === c || (S.cat === 'easy' && ['free', 'voa', 'eta'].includes(c)) || (S.cat === 'walk' && ['free', 'voa'].includes(c));
     for (const b of lg.querySelectorAll('.lg[data-k]')) b.classList.toggle('dim', !hit(b.dataset.k));
   } else {
@@ -246,6 +260,7 @@ function renderLegend() {
     head(t.better(A) + (n.loss ? '' : t.zero));
     if (n.loss) row('loss', 'var(--loss)', t.lossAll, n.loss);
     const r = el('div', 'lg note blank'); const sw = el('i', 'sw'); sw.style.setProperty('--c', 'var(--blank)'); r.append(sw, el('span', 'lgt', t.same)); lg.append(r);
+    putGloss(gloss([...(n.g.voa ? ['voa'] : []), ...(n.g.eta ? ['ev', 'ea'] : [])]));
   }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -353,8 +368,8 @@ function renderList() {
     }
     b.append(sw, nm);
     const meta = s.s === 'home' && !S.cmp ? lab(s)
-      : S.cmp ? (kind === 'same' ? (lab(r.d.a, true) === lab(s, true) ? t.sameAs(lab(s, true) + (s.d ? ' ' + dur(s.d) : '')) : t.same + ' · ' + lab(r.d.a, true) + ' → ' + lab(s, true)) : `${lab(r.d.a, true)} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? t.catShort[r.p[S.id].s] : lab(s, true)}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
-      : (q || s.chip ? lab(s, true) + (s.d ? ' · ' : '') : '') + dur(s.d);
+      : S.cmp ? (kind === 'same' ? (lab(r.d.a, true) === lab(s, true) ? t.sameAs(lab(s, true) + (s.d ? ' ' + dur(s.d) : '')) : t.same + ' · ' + lab(r.d.a, true) + ' → ' + lab(s, true)) : `${lab(r.d.a, true)} → ${kind === 'maybe' ? t.catShort[s.maybe] + '?' : kind === 'later' ? lab({ s: r.p[S.id].s, ek: r.p[S.id].ek }, true) : lab(s, true)}${kind === 'gain' && s.d ? ' · ' + dur(s.d) : ''}`)
+      : (q || s.chip || kindOf(s) ? lab(s, true) + (s.d ? ' · ' : '') : '') + dur(s.d); // in the eVisa-or-ETA group each row says which
     b.append(el('span', 'mt', meta));
     b.onclick = () => select(r.p.id, true);
     li.append(b); frag.append(li);
@@ -481,11 +496,14 @@ function renderDetail() {
   line.append(chip);
   if (s.d) line.append(el('span', 'stay', t.stay + ' ' + dur(s.d)));
   d.append(line);
+  // a word the key beside the card already explains on this screen is not explained again in the card (one sentence once per screen)
+  const lgk = $('#legend'), inKey = !narrow820() && getComputedStyle(lgk).display !== 'none' ? [...lgk.querySelectorAll('.gloss p[data-k]')].map(p => p.dataset.k) : [];
+  const glossed = new Set(inKey), g1 = gloss(terms(s), glossed); if (g1) d.append(g1);
   d.append(el('p', 'idline', t.ids[S.id] + (years(S.id) ? ' · ' + (S.y >= 3 ? t.y3 : t.y0) : '')));
   const L = S.lang, D = ID[S.id].doc ? ID[S.id] : null, P = t.P[ID[S.id].pass], dn = D ? t.docName[D.doc] : '', dnote = D ? p[D.note] : null, dkind = D ? p[D.kind] : '';
   const later = byYears(p, S.id) && S.y < p[S.id].minYears;
   if (s.s !== 'home' || s.chip) d.append(el('p', 'concl', s.chip && s.g ? tr(s.g, L)[0] : !s.viaGc && s.cc && !s.maybe ? tr(s.cc, L)
-    : t.concl(t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: D ? D.doc : '', dn, P, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? t.catShort[s.maybe] : '', uvBase: !!s.uvBase, x: !!s.x, lim: !s.viaGc && s.lim ? tr(s.lim, L) : '', later })
+    : t.concl(kindOf(s) ? t.ek[kindOf(s)] : t.cat[s.s], dur(s.d), { gc: !!s.viaGc, doc: D ? D.doc : '', dn, P, secondary: !!s.viaGc && s.conf === 'secondary', maybe: s.maybe ? (maybeKind(s) ? t.ekS[maybeKind(s)] : t.catShort[s.maybe]) : '', uvBase: !!s.uvBase, x: !!s.x, lim: !s.viaGc && s.lim ? tr(s.lim, L) : '', later })
       + (D && !s.g && dnote && dnote.k === 'info' ? t.seeBelow : '')));
   const say = txt => d.append(el('p', 'say', txt));
   if (s.s === 'home' && !s.chip) say(s.gcHome ? t.homeGc : DOCS(ID[S.id].pass).length ? t.homeOn(P) : t.homeHere);
@@ -522,15 +540,16 @@ function renderDetail() {
     if (b && b.s !== 'home') {
       const sec = el('section', 'base');
       const h = el('h3', '', t.ids[bid] + ' '); h.append(badge(b.cc && b.cc.conf ? b.cc.conf : 'wiki')); sec.append(h);
-      const l2 = el('p', 'baseline'); const c2 = el('span', 'cat'); const s2 = el('i', 'sw'); s2.style.setProperty('--c', `var(--${b.s})`); c2.append(s2, el('span', '', t.cat[b.s])); l2.append(c2);
+      const l2 = el('p', 'baseline'); const c2 = el('span', 'cat'); const s2 = el('i', 'sw'); s2.style.setProperty('--c', `var(--${b.s})`); c2.append(s2, el('span', '', kindOf(b) ? t.ek[kindOf(b)] : t.cat[b.s])); l2.append(c2);
       if (b.d) l2.append(el('span', 'stay', t.stay + ' ' + dur(b.d)));
       sec.append(l2);
+      const g2 = gloss(terms(b), glossed); if (g2) sec.append(g2);
       if (b.uv) sec.append(el('p', 'conflict', t.stricter));
       const nz = LANGS[L].notes && b[LANGS[L].notes]; // hand-written notes in this language
       const det = el('details', 'notes'); det.append(el('summary', '', t.details));
       const above = s.viaGc && (s.conf === 'official' || s.conf === 'firsthand');
       if (nz) { const ul = el('ul', 'cond'); for (const n of nz) ul.append(el('li', '', n)); if (above) det.append(el('p', 'fine key', t.keyOld), ul); else sec.append(ul); }
-      const quiet = LANGS[L].quiet, bt = quiet ? t.cat[b.uv || b.s] : b.t || t.cat[b.s], bx = b.x && (quiet ? t.cat[catOf(b.x)] : b.x); // a language that leaves out the tables' English wording says what it means
+      const quiet = LANGS[L].quiet, bt = quiet ? (!b.uv && kindOf(b) ? t.ek[kindOf(b)] : t.cat[b.uv || b.s]) : b.t || t.cat[b.s], bx = b.x && (quiet ? t.cat[catOf(b.x)] : b.x); // a language that leaves out the tables' English wording says what it means
       if (b.t && !quiet) det.append(el('p', 'fine', t.wikiRow + ': ' + b.t));
       if (b.x) det.append(el('p', 'conflict soft', b.uv ? t.uvNote(bt, bx) : t.xNote(bt, bx)));
       if (b.note && b.note.length && !quiet) { const ul = el('ul', 'cond en'); ul.lang = 'en'; for (const n of b.note) ul.append(el('li', '', n)); det.append(el('p', 'fine key', t.notes), ul); }
@@ -545,6 +564,7 @@ function renderDetail() {
   // all four
   const four = el('section', 'four'); four.append(el('h3', '', t.four));
   // the visitor's passport with each document, then the passports kept as a yardstick (refs); every passport alone when none with documents was picked
+  const fourCats = [];
   const mine = S.home ? IDS.filter(id => ID[id].pass === S.home).concat(CONFIG.refs) : CONFIG.passports.map(p => p.id);
   for (const id of mine) {
     const q = st(p, id), b = el('button', 'frow' + (id === S.id ? ' on' : ''));
@@ -553,8 +573,9 @@ function renderDetail() {
     b.dataset.id = id;
     b.append(sw4, el('span', 'nm', t.idShort[id]), el('span', 'mt', lab(q, true) + (q.d ? ' · ' + dur(q.d) : '') + (q.maybe ? ' ?' : '')));
     b.onclick = () => { chooseId(id); update(); };
-    four.append(b);
+    four.append(b); fourCats.push(...terms(q));
   }
+  const g3 = gloss(fourCats, glossed); if (g3) four.append(g3);
   d.append(four, el('p', 'warn2', t.warnTop));
   // "This rule changed?": the feedback dialog for this passport x place (the GitHub issue stays as a link inside it)
   const rp = el('p', 'report'), rb = el('button', '', t.report); rb.type = 'button';
@@ -688,7 +709,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=c6c8a951').then(r => r.json()), fetch('data/world.json?v=c6c8a951').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=cd0394ff').then(r => r.json()), fetch('data/world.json?v=cd0394ff').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {

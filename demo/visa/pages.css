@@ -96,6 +96,9 @@ thead th{font-size:13px;color:var(--muted);font-weight:600}
 .need dt{color:var(--muted)}
 .need dd{margin:0}
 .fine{font-size:13px;color:var(--muted);margin:8px 0}
+.gloss{font-size:14px;line-height:1.5;color:var(--ink-2);margin:10px 0}
+.gloss p{margin:3px 0}
+.gloss b{font-weight:600;color:var(--ink)}
 .key{font-weight:600;color:var(--ink-2)}
 .srcl{font-size:14px;padding-left:20px;margin:6px 0}
 .srcl li{margin:4px 0;overflow-wrap:anywhere}
