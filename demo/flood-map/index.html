@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/demo/flood/">
+<script>/* ?notrack=1 (kept in this browser, ?notrack=0 undoes it): Cloudflare adds its own visitor beacon to every page on the way; tell it it already ran, and drop anything it would send */(function(){try{var m=location.search.match(/[?&]notrack=([01])/);if(m)localStorage.setItem('visa.notrack',m[1]);if(localStorage.getItem('visa.notrack')!=='1')return;window.__cfBeacon={load:'single'};var r=/\/cdn-cgi\/rum/,n=navigator,b=n.sendBeacon,f=window.fetch,x=XMLHttpRequest.prototype,o=x.open,s=x.send;if(b)n.sendBeacon=function(u,d){return r.test(String(u))||b.call(n,u,d)};if(f)window.fetch=function(u){return r.test(String(u&&u.url||u))?Promise.resolve(new Response(null,{status:204})):f.apply(this,arguments)};x.open=function(a,u){this._nt=r.test(String(u));return o.apply(this,arguments)};x.send=function(){if(!this._nt)return s.apply(this,arguments)}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="canonical" href="https://yizhouyu.dev/demo/flood-map/">
+<title>Would your New York apartment flood?</title>
+<meta name="description" content="Look up any address in the five boroughs. South of 26th Street, 88% of the land Hurricane Sandy flooded was water or filled-in land on the 1865 map; only 4% of the old dry land flooded.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Would your New York apartment flood? · 你在纽约的公寓会淹吗？">
+<meta property="og:description" content="Look up any address in the five boroughs. South of 26th Street, 88% of the land Hurricane Sandy flooded was water or filled-in land on the 1865 map; only 4% of the old dry land flooded.">
+<meta property="og:image" content="https://yizhouyu.dev/demo/flood-map/card.jpg?v=702d5434">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://yizhouyu.dev/demo/flood-map/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e6e6e4" id="tc">
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="font/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/demo/flood-map/map.css?v=44ea8ac2">
+<script>try{var q=new URLSearchParams(location.search).get('theme')||localStorage.getItem('flood.theme');if(q==='dark'||q==='light')document.documentElement.dataset.theme=q}catch(e){}</script>
+</head>
+<body>
+<header class="bar"><a id="home" href="/demo/">← All demos</a><span class="tools"><button id="theme" type="button" aria-label="Light or dark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button">中文</button></span></header>
+<main class="page">
+  <section class="ask" id="ask">
+    <h1 id="q">Would your New York apartment flood?</h1>
+    <p class="sub" id="sub">Type an address in any of the five boroughs.</p>
+    <form id="f" role="search" autocomplete="off">
+      <input id="in" type="search" placeholder="e.g. 1 Centre St, Manhattan" aria-label="Address, street corner, ZIP code or neighborhood" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button id="go" type="submit">Check</button>
+    </form>
+    <ul id="sug" role="listbox"></ul>
+    <p class="try" id="try"></p>
+    <p class="priv" id="priv">An address is sent only to the city’s own address search, to find it. This page does not keep, count or link what you type.</p>
+    <div id="res" aria-live="polite"></div>
+  </section>
+  <section class="fig" id="fig">
+    <h2 id="figh">What Sandy flooded used to be water</h2>
+    <div class="nums">
+      <p><b id="n88">88%</b><span id="t88">of the land Hurricane Sandy flooded south of 26th Street was water, marsh or filled-in land on the 1865 map.</span></p>
+      <p><b id="n4">4%</b><span id="t4">of the land that was already dry in 1865 flooded.</span></p>
+    </div>
+    <div class="map" id="map"><canvas id="cv" role="img" aria-label="Map of Manhattan south of 26th Street: the 1865 water and filled-in land, and the edge of Sandy’s flood in 2012"></canvas><div id="labels" aria-hidden="true"></div></div>
+    <ul class="legend" id="legend"></ul>
+    <p class="view"><button type="button" id="sheet" aria-pressed="false">See the 1865 map itself</button></p>
+    <p class="how" id="how"></p>
+  </section>
+  <section class="next" id="next">
+    <a class="big" id="full" href="/demo/flood/">Pour water on a street yourself: the full demo →</a>
+  </section>
+  <details class="about" id="about"><summary id="abs">How this was made, and the sources</summary><div id="abt"></div></details>
+</main>
+<script type="module" src="/demo/flood-map/map.js?v=ab12008e"></script>
+</body>
+</html>
