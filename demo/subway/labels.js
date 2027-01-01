@@ -12,7 +12,8 @@ export function makeLabels(A) {
     const add = (q, p) => { if (Math.max(q[0], p[0]) > X0 && Math.min(q[0], p[0]) < X1 && Math.max(q[1], p[1]) > Y0 && Math.min(q[1], p[1]) < Y1) segs.push(p[0], p[1], q[0], q[1]); };
     for (let h = 0; h < net.nH; h++) {
       if (w) { const o = 4 * h; if (Math.min(A.hops[o + 1], A.hops[o + 3]) > lim) continue; const e = A.hopEndsPx(h); if (e) add([e[2], e[3]], [e[0], e[1]]); continue; }
-      for (let i = D.hopOff[h]; i < D.hopOff[h + 1]; i++) { if (ridden && Math.min(A.hops[4 * h + 1], A.hops[4 * h + 3]) > lim) break; const p = D.hopPts[i] * 2, q = G.project(D.ptXY[p] + D.hopOx[2 * i] / 40 * sl, D.ptXY[p + 1] + D.hopOx[2 * i + 1] / 40 * sl); if (i > D.hopOff[h]) add(q, prev); prev[0] = q[0]; prev[1] = q[1]; }
+      const o4 = 4 * h, t0 = A.hops[o4], t1 = A.hops[o4 + 1], u0 = A.hops[o4 + 2], u1 = A.hops[o4 + 3], a = D.hopOff[h], L = net.hopLen[D.hopOff[h + 1] - 1] || 1; if (ridden && Math.min(t0, u0) > lim) continue; let was = false;
+      for (let i = a; i < D.hopOff[h + 1]; i++) { const f = net.hopLen[i] / L, on = !ridden || Math.min(t0 + (t1 - t0) * f, u0 + (u1 - u0) * (1 - f)) <= lim, p = D.hopPts[i] * 2, q = G.project(D.ptXY[p] + D.hopOx[2 * i] / 40 * sl, D.ptXY[p + 1] + D.hopOx[2 * i + 1] / 40 * sl); if (i > a && on && was) add(q, prev); prev[0] = q[0]; prev[1] = q[1]; was = on; }   // ridden: the part of a hop within reach, point by point
     }
     return segs;
   }
@@ -36,7 +37,8 @@ export function makeLabels(A) {
     const nw = Math.ceil((X1 + 4) / C), nh = Math.ceil((Y1 + 4) / C), start = P(cx), okey = [cx, A.lang, A.phone(), cam.x.toFixed(0), cam.y.toFixed(0), cam.mpp.toFixed(2), cam.yaw.toFixed(3), cam.pitch.toFixed(2), cam.ox | 0, cam.oy | 0, A.warp > .5 ? A.S.m | 0 : A.warp, nw, nh, plate + "", o.only, !!o.names, o.must + "", boxes.map(b => b.map(v => v | 0)).join(";"), o.all].join();
     if (okey !== key) {
       const sameStart = key.split(",")[0] === cx + ""; if (!sameStart) dirs.clear(); key = okey; frontKey = ""; if (nw !== W || nh !== H || !occ) { W = nw; H = nh; occ = new Uint8Array(W * H); } else occ.fill(0);
-      mark(0, 0, X0, Y1 + 9); mark(0, 0, X1 + 9, Y0); for (const b of boxes) mark(...b); const pad = (cam.lw || 3) / 2 + 2.5, ink = s => { for (let i = 0; i < s.length; i += 4) { const dx = s[i + 2] - s[i], dy = s[i + 3] - s[i + 1], m = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2)); for (let q = 0; q <= m; q++) { const x = s[i] + dx * q / m, y = s[i + 1] + dy * q / m; mark(x - pad, y - pad, x + pad, y + pad); } } }; ink(o.only && !o.names ? legs() : lines(view));
+      mark(0, 0, X0, Y1 + 9); mark(0, 0, X1 + 9, Y0); for (const b of boxes) mark(...b); if (o.dots) for (const d of o.dots()) mark(d[0] - d[2] - 1, d[1] - d[2] - 1, d[0] + d[2] + 1, d[1] + d[2] + 1);   // station dots (map.js)
+      const pad = (cam.lw || 3) / 2 + 2.5, ink = s => { for (let i = 0; i < s.length; i += 4) { const dx = s[i + 2] - s[i], dy = s[i + 3] - s[i + 1], m = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2)); for (let q = 0; q <= m; q++) { const x = s[i] + dx * q / m, y = s[i + 1] + dy * q / m; mark(x - pad, y - pad, x + pad, y + pad); } } }; ink(o.only && !o.names ? legs() : lines(view));
       spots.clear(); plateAt = null; mark(start[0] - 11, start[1] - 11, start[0] + 11, start[1] + 11);
       for (const k of o.must) { const p = P(k); if (p) mark(p[0] - 8, p[1] - 8, p[0] + 8, p[1] + 8); }
       if (plate) {                                                  // the full name if there is room close by, else a short word (the question above names the station)

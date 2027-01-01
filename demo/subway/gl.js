@@ -85,8 +85,9 @@ const DOT_V = `#version 300 es
 precision highp float; layout(location=0) in vec2 q; layout(location=1) in vec4 P; uniform mat4 M; uniform vec2 res; uniform float dpr; out vec2 v; flat out float R,k;
 void main(){ vec4 a=M*vec4(P.xy,0.,1.); R=P.z*dpr; k=P.w; v=q*(R+2.*dpr); vec2 s=(a.xy/a.w*.5+.5)*res+v; gl_Position=vec4(s/res*2.-1.,0.,1.); if(a.w<0.) gl_Position=vec4(2.); }`;
 const DOT_F = `#version 300 es
-precision mediump float; in vec2 v; flat in float R,k; uniform vec3 ink, fill, far; uniform float dpr, farA; out vec4 o;
+precision highp float; in vec2 v; flat in float R,k; uniform vec3 ink, fill, far; uniform float dpr, farA, stA; out vec4 o;
 void main(){ float r=length(v); float A=1.-smoothstep(R-.6,R+.6,r); if(k<.5){ float a=A*farA; o=vec4(far*a,a); return; }
+  if(k>1.5){ float e=R-(k>2.5?1.9:1.)*dpr, in_=1.-smoothstep(e-.6,e+.6,r), a=A*mix(k>2.5?1.:stA,1.,in_); o=vec4(mix(ink,fill,in_)*a,a); return; }   // 2: a station (paper inside a quiet ring), 3: the one pointed at
   float in_=1.-smoothstep(R*.62-.6,R*.62+.6,r); vec3 c=mix(ink,fill,in_); o=vec4(c*A,A); }`;
 
 export function makeGL(canvas, net, city, shoreImg) {
@@ -186,7 +187,7 @@ export function makeGL(canvas, net, city, shoreImg) {
       gl.disable(gl.STENCIL_TEST);
       caps(outo.v, outo.n, { w: 1, fade: .6 * P.shoreA * g, tint: P.shore }); caps(outl.v, outl.n, { w: 1, fade: P.shoreA * g, tint: P.shore });
       // tracks: thin ink first
-      if (S.pickA > .01) caps(baseV, nb, { w: 2.2, slot, fade: .5 * S.pickA * g }); if (S.pickA < .99) caps(baseV, nb, { w: S.ride ? 2 : px, slot, fade: (S.ride ? .42 : P.ghostA + (P.baseA - P.ghostA) * S.allA) * g * (1 - S.pickA), tint: S.ride ? null : P.baseTint, tintA: 1 - .5 * S.allA });
+      if (S.pickA > .01) caps(baseV, nb, { w: 2.2, slot, fade: .5 * S.pickA * g }); if (S.pickA < .99) caps(baseV, nb, { w: S.ride ? 2 : px, slot, fade: (S.ride ? .42 : (P.baseLo ?? P.ghostA) + (P.baseA - (P.baseLo ?? P.ghostA)) * S.allA) * g * (1 - S.pickA), tint: S.ride ? null : P.baseTint, tintA: (P.baseTintA ?? 1) * (1 - .5 * S.allA) });
       // homes: only when asked for, only the lit ones
       if (S.homesA > .01) { gl.useProgram(pl.p); gl.bindVertexArray(cellV); const u = pl.u; gl.uniformMatrix4fv(u.M, false, M); gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform1f(u.ext, city.ext); gl.uniform1f(u.ex, Math.max(1.6, Math.min(7, cam.mpp / 5)) * g * S.homesA); gl.uniform1f(u.w, Math.max(1, Math.min(14, 46 / cam.mpp)) * dpr * .95); gl.uniform1f(u.lim, S.lim); gl.uniform1f(u.top, S.litTop || 3600); gl.uniform1f(u.reveal, S.reachA < .02 ? -1 : S.reveal); gl.uniform1f(u.dpr, dpr); gl.uniform3fv(u.dim, P.dim); gl.uniform1f(u.dimA, 0.); gl.uniform3fv(u.lit, P.lit); gl.uniform3fv(u.litTop, P.litTop); gl.uniform1f(u.geo, g * S.homesA * .9); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nCell); }
     }
@@ -198,7 +199,7 @@ export function makeGL(canvas, net, city, shoreImg) {
     // trains
     if (S.trainN) { gl.bindBuffer(gl.ARRAY_BUFFER, trB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Uint8Array(trP.ab, 0, S.trainN * ST)); caps(trV, S.trainN, { w: S.ride ? Math.max(3, Math.min(6.5, 130 / cam.mpp)) : Math.max(2.4, lw * .9), slot, mode: 2, night, glow: .5 * night * S.allA, boost: .55, casing: P.trainCase, caseW: 0 }); }
     // stations
-    gl.useProgram(pt.p); gl.bindVertexArray(dotV); gl.bindBuffer(gl.ARRAY_BUFFER, dotB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dotA); gl.uniformMatrix4fv(pt.u.M, false, M); gl.uniform2f(pt.u.res, canvas.width, canvas.height); gl.uniform1f(pt.u.dpr, dpr); gl.uniform3fv(pt.u.ink, P.dotInk); gl.uniform3fv(pt.u.fill, P.dotFill); gl.uniform3fv(pt.u.far, P.ink); gl.uniform1f(pt.u.farA, P.farA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, net.nS);
+    gl.useProgram(pt.p); gl.bindVertexArray(dotV); gl.bindBuffer(gl.ARRAY_BUFFER, dotB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, dotA); gl.uniformMatrix4fv(pt.u.M, false, M); gl.uniform2f(pt.u.res, canvas.width, canvas.height); gl.uniform1f(pt.u.dpr, dpr); gl.uniform3fv(pt.u.ink, P.dotInk); gl.uniform3fv(pt.u.fill, P.dotFill); gl.uniform3fv(pt.u.far, P.ink); gl.uniform1f(pt.u.farA, P.farA); gl.uniform1f(pt.u.stA, (P.stA ?? .55) * (S.stA ?? 1)); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, net.nS);
   }
   function uploadWarp(a) { warpData.set(a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, warpTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, HR, gl.RGBA, gl.FLOAT, warpData); gl.activeTexture(gl.TEXTURE0); }
   function uploadHops(a) { hopData.set(a); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hopTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, HR, gl.RGBA, gl.FLOAT, hopData); }
