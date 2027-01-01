@@ -1,5 +1,5 @@
 {
-  "about": "Where each travel vlog was filmed: the only hand-kept data behind /vlogs/. Read by tools/build_vlogs.py. stops: one row per place a pin stands for (city or national park), ll = [lat, lon] of the place, in = the state, territory or country it is in (US-XX, PRI, VIR, MEX, CN-XX). videos: one row per video id; at = the stops it shows (first = main one), why = the evidence (title, YouTube recording location, description), en = an English title written here when YouTube has none, when = 'YYYY-MM' only when YouTube has no recording date, trip = the trip of /trip/ it belongs to ('YYYY-MM CODE': the row's when and a place code; '' = not a trip) only when it cannot be worked out (tools/VLOGS.md). home.cards: the four playlists shown as cards in the home page's Vlogs section, each with the video whose thumbnail it uses; every other travel playlist is a chip there. home.links: the links under them, in order (href, en, zh when it has a Chinese name; a page of this site gets ' →').",
+  "about": "Where each travel vlog was filmed: the only hand-kept data behind /vlogs/. Read by tools/build_vlogs.py. stops: one row per place a pin stands for (city or national park), ll = [lat, lon] of the place, in = the state, territory or country it is in (US-XX, PRI, VIR, MEX, CN-XX). videos: one row per video id; at = the stops it shows (first = main one), why = the evidence (title, YouTube recording location, description), en = an English title written here when YouTube has none, when = 'YYYY-MM' only when YouTube has no recording date, trip = the trip of /trip/ it belongs to ('YYYY-MM CODE': the row's when and a place code; '' = not a trip) only when it cannot be worked out (tools/VLOGS.md). kind = 'explainer' with region = an id of REGIONAL in build_vlogs.py: not a travel vlog, in no playlist; at = the country it is about. home.cards: the four playlists shown as cards in the home page's Vlogs section, each with the video whose thumbnail it uses; every other travel playlist is a chip there. home.links: the links under them, in order (href, en, zh when it has a Chinese name; a page of this site gets ' →').",
   "stops": {
     "nyc": { "zh": "纽约市", "en": "New York City", "ll": [40.758, -73.9855], "in": "US-NY" },
     "belleayre": { "zh": "Belleayre 雪场", "en": "Belleayre Mountain", "ll": [42.1334, -74.5085], "in": "US-NY" },
@@ -110,6 +110,7 @@
     "atm-cave": { "zh": "ATM 洞穴", "en": "ATM cave", "ll": [17.2097, -88.8578], "in": "BLZ", "names": ["ATM洞穴", "Actun Tunichil Muknal"] },
     "xunantunich": { "zh": "苏南图尼奇", "en": "Xunantunich", "ll": [17.089, -89.142], "in": "BLZ" },
     "great-blue-hole": { "zh": "大蓝洞", "en": "Great Blue Hole", "ll": [17.3156, -87.5346], "in": "BLZ", "names": ["蓝洞", "Blue Hole"] },
+    "costa-rica": { "zh": "哥斯达黎加", "en": "Costa Rica", "ll": [9.7489, -83.7534], "in": "CRI" },
     "shanghai": { "zh": "上海", "en": "Shanghai", "ll": [31.24, 121.49], "in": "CN-SH" },
     "hangzhou": { "zh": "杭州", "en": "Hangzhou", "ll": [30.259, 120.15], "in": "CN-ZJ" }
   },
@@ -234,6 +235,7 @@
     "cK8zgxPUNjA": { "at": ["xunantunich"], "why": "标题 伯利兹玛雅遗址 Xunantunich；已核对：苏南图尼奇（第 135 期）" },
     "dtXRkg4MWws": { "at": ["san-ignacio"], "why": "标题 San Ignacio, Belize；已核对：圣伊格纳西奥（第 136 期）" },
     "RMxQtD4PRkc": { "at": ["great-blue-hole"], "why": "标题 伯利兹大蓝洞｜Great Blue Hole Belize；已核对：大蓝洞（第 137 期）" },
+    "gGej4sFkRBQ": { "kind": "explainer", "region": "CRI", "at": ["costa-rica"], "why": "讲解视频，不是旅行 vlog；讲全国的森林怎么恢复，所以放在国家中心，不是拍摄地点" },
     "ZylshBCYz2w": { "at": ["death-valley", "las-vegas"], "why": "标题 死亡谷 恶水盆地 拉斯维加斯；YouTube 拍摄地点 Las Vegas；简介：从拉斯维加斯往返死亡谷" },
     "JKyKwFrmSVE": { "at": ["shanghai"], "why": "标题 上海南京路 外滩" },
     "w5jxQHqXhWU": { "at": ["shanghai"], "why": "标题 上海外滩" },
