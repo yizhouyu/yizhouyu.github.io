@@ -1,6 +1,6 @@
-import * as E from "./engine.js?v=a54ca37c"; import "./lpi.js?v=a54ca37c";
-import { loadCity } from "./city.js?v=a54ca37c"; import { Stage, PAINT, AVN } from "./stage.js?v=a54ca37c"; import { Sim } from "./sim.js?v=a54ca37c"; import { T as DICT } from "./i18n.js?v=a54ca37c"; import { piles } from "./chart.js?v=a54ca37c"; import { about } from "./about.js?v=a54ca37c"; import { poster } from "./poster.js?v=a54ca37c";
-import { start, track, once, first, reached } from "./track.js?v=a54ca37c";
+import * as E from "./engine.js?v=f2c000bd"; import "./lpi.js?v=f2c000bd";
+import { loadCity } from "./city.js?v=f2c000bd"; import { Stage, PAINT, AVN } from "./stage.js?v=f2c000bd"; import { Sim } from "./sim.js?v=f2c000bd"; import { T as DICT } from "./i18n.js?v=f2c000bd"; import { piles } from "./chart.js?v=f2c000bd"; import { about } from "./about.js?v=f2c000bd"; import { poster } from "./poster.js?v=f2c000bd";
+import { start, track, once, first, reached } from "./track.js?v=f2c000bd";
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const store = { get(k) { try { return localStorage.getItem("walk-" + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("walk-" + k, v); } catch { } } };
 let lang = Q.get("lang") || store.get("lang") || (/^zh/i.test(navigator.language) ? "zh" : "en"); if (lang !== "en") lang = "zh"; let t = DICT[lang];
@@ -18,7 +18,7 @@ function setBody(...k) { $("#body").replaceChildren(...k.flat().filter(Boolean))
 function setAct(...k) { $("#act").replaceChildren(...k.flat().filter(Boolean)); }
 const prog = n => h("div", { class: "prog", "aria-label": t.stepOf(n, 3) }, [1, 2, 3].map(i => h("i", { class: i <= n ? "on" : "" })));
 function row(a, txt) { const n = h("span", { class: "n" }); const r = h("div", { class: "row" }, h("span", { class: "nm" }, h("b", { style: `background:${a.color}` }), a.name), h("span", { class: "tx" }, txt || ""), n); a.row = r; a.num = n; n.innerHTML = `<small>${t.stood}</small>0:00`; return r; }
-function tick() { if (!sim) return; const first = sim.actors.find(a => a.num); for (const a of sim.actors) if (a.num) a.num.innerHTML = `${a === first ? `<small>${t.stood}</small>` : ''}${t.mmss(sim.waited(a))}`; } // "waited" once, over the first number (2027-01-01: it was on every row)
+function tick() { if (!sim) return; const first = sim.actors.find(a => a.num); for (const a of sim.actors) if (a.num) a.num.innerHTML = `${a === first || sim.both ? `<small>${t.stood}</small>` : ''}${t.mmss(sim.waited(a))}`; } // "waited" once, over the first number (2027-01-01: it was on every row); on both rows of the avenue page (sim.both): there a bare 4:19 reads as nothing
 const read = E.saver();   // the rule: red ahead and the other way open? take it
 function lettering(aves, streets, trip) {
   const L = []; const p = E.pos(trip.from), q = E.pos(trip.to), y0 = Math.min(p.y, q.y), x0 = Math.min(p.x, q.x);
@@ -204,7 +204,7 @@ const AV = {
   n: 6, rate: 80, v: 1,
   enter(snap) { st.showCars = true; this.trip = { from: node("5", 48), to: node("Mad", 56, 1), max: 2 }; this.trip.names = lettering(["5", "Mad"], [48, 50, 52, 54, 56], { ...this.trip, lx: 256 }); this.seed = 11; this.build(); show(this.trip, snap); st.goal = null; this.wins = [0, 0]; this.panel(); },
   refit() { fitTrip(this.trip, true); },
-  build() { const w = E.world(this.seed, { v: this.v }); sim = new Sim(w); const mk = (id, e, c, name) => sim.add({ from: node(id, 48, e), to: node(id, 56, e), main: "N", policy: () => "N", color: c, name, thick: 5 }); this.a = mk("5", 1, PAINT.you, t.ave.a); this.b = mk("Mad", 0, PAINT.c, t.ave.b); st.sim = sim; st.spot = 1.9; },
+  build() { const w = E.world(this.seed, { v: this.v }); sim = new Sim(w); sim.both = 1; const mk = (id, e, c, name) => sim.add({ from: node(id, 48, e), to: node(id, 56, e), main: "N", policy: () => "N", color: c, name, thick: 5 }); this.a = mk("5", 1, PAINT.you, t.ave.a); this.b = mk("Mad", 0, PAINT.c, t.ave.b); st.sim = sim; st.spot = 1.9; },
   panel(res) {
     const out = h("output", {}, t.ave.speed(this.v)), inp = h("input", { type: "range", min: .8, max: 1.5, step: .1, value: this.v, "aria-label": "speed" }); inp.oninput = () => { if (playing) return; this.v = +(+inp.value).toFixed(1); out.textContent = t.ave.speed(this.v); }; inp.onchange = () => { if (playing) return; this.build(); this.panel(); $("#panel input").focus(); };
     setBody(h("h1", { style: "margin-top:16px" }, t.ave.h), h("p", {}, t.ave.p), h("div", { class: "speed" }, inp, out), h("div", { class: "rows" }, row(this.a), row(this.b)), res || [], btn(t.free.back, () => go("end"), "link", "back")); setAct(btn(t.ave.go, () => this.go(), "btn", "run")); tick();
@@ -233,6 +233,6 @@ setLang(); setTheme(); st.size(); start("walk", { lang });
 const H = decodeURIComponent(location.hash.slice(1)), [pid, ...rest] = H.split("&"), po = Object.fromEntries(rest.map(x => x.split("=")));
 if (pid === "3" && /^[rw]*$/.test(po.c || "x") && +po.seed > 0) { go("3", { seed: Math.floor(+po.seed), auto: 1 }, true); L3.shared = true; L3.rewind2([...po.c].map(x => x === "r")); } else go(PAGES[pid] ? pid : "1", pid === "3" ? {} : po, true); requestAnimationFrame(loop);
 window.__walk = { E, get sim() { return sim; }, get cur() { return cur; }, st, go, L3, TRIPS, get playing() { return playing; }, t: () => t };
-loadCity("city.bin?v=a54ca37c").then(() => { st.detail = null; st.dirty = true; window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
+loadCity("city.bin?v=f2c000bd").then(() => { st.detail = null; st.dirty = true; window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
 st.loadMap("map.webp").then(() => { window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
 document.fonts && document.fonts.ready.then(() => { st.dirty = true; cur && cur.place && cur.place(); });

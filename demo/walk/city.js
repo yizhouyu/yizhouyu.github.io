@@ -1,5 +1,5 @@
 // The picture of Midtown from straight above: asphalt, blocks, roofs and the shadows of the real buildings.
-import { AVE, ST, FT } from "./engine.js?v=a54ca37c";
+import { AVE, ST, FT } from "./engine.js?v=f2c000bd";
 // streets outside the walking area, only for the picture
 const XA = [{ x: -681.4, w: 70 }, { x: -406.9, w: 60 }, ...AVE, { x: 1245.6, w: 70 }];
 const XS = [...[40, 41, 42, 43, 44, 45].map((n, i) => ({ n, y: 407.1 - (45 - n + 1) * 79.6 - (n <= 42 ? 8 : 0), w: n === 42 ? 60 : 32 })), ...ST, ...[61, 62, 63, 64].map(n => ({ n, y: 1532.5 + (n - 60) * 79.4, w: 34 }))];
