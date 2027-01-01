@@ -1,8 +1,8 @@
 // 2.4 or 5 GHz? Six small things to do. Both bands are computed at the same time: the 5 GHz one by A.eng, the 2.4 GHz one by A.eng2.
-import * as P from "./physics.js?v=563b8442";
-import { clone, PLANS, raster, rg } from "./plans.js?v=563b8442";
-import { toView, PAPER, INK } from "./ink.js?v=563b8442";
-import { share, in1000 } from "./chapters.js?v=563b8442";
+import * as P from "./physics.js?v=652087fd";
+import { clone, PLANS, raster, rg } from "./plans.js?v=652087fd";
+import { toView, PAPER, INK } from "./ink.js?v=652087fd";
+import { share, in1000 } from "./chapters.js?v=652087fd";
 
 export const STEPS_N = 6, BAND_KS = [1, 2, 6], /* 2-1, 2-2, 2-3: the old 2-3, 2-4 and 2-5 links open 2-1 */ WALL_SET = ["drywall", "glass", "brick", "concrete", "door"], WIDTHS = [20, 40, 80, 160];
 export const LANES = { 20: 234, 40: 468, 80: 980, 160: 1960 };                   // Wi-Fi 6 data sub-carriers
@@ -28,7 +28,7 @@ export function createBands(A) {
   const { S } = A, el = A.el, empty = () => clone({ walls: [], feats: [], boxes: [], labels: [] }); let dots = null, lastK4 = 0;
   const sc = () => S.sc, b = () => A.t.bands;
   function scene(k) {
-    if (k === 1) return { plan: clone(PLANS.concrete), view: null, router: [...BOX], phone: [2.3, 5.6], main: "phone", dual: { mode: "twin", crop: HOUSE }, rooms: 1 };
+    if (k === 1) return { plan: clone(PLANS.concrete), view: null, router: [...BOX], phone: [1.85, 5.6], main: "phone", dual: { mode: "twin", crop: HOUSE }, rooms: 1 }; /* the phone starts at the living room's left, so its label leaves the Study's number free */
     if (k === 2) { const plan = empty(); plan.walls.push({ m: "drywall", x1: 5.6, y1: .1, x2: 5.6, y2: 7.58 }); return { plan, view: [...WALLBOX], router: [3.9, 3.84], phone: [-5, -5], main: "wall", dual: { mode: "twin", crop: WALLBOX }, tried: ["drywall"] }; }
     if (k === 3) { const plan = empty(); for (const [x, m] of [[3.3, "drywall"], [5.4, "brick"], [7.6, "concrete"]]) plan.walls.push({ m, x1: x, y1: .1, x2: x, y2: 7.58 }); return { plan, view: [.9, .86, 9.8, 5.96 * 9.8 / 8.69], router: [1.9, 3.84], phone: [2.8, 3.84], main: "phone", dual: { mode: "py", at: .5 }, curve: [], rail: 3.84 }; }
     if (k === 4) return { plan: empty(), view: null, router: [-9, -9], phone: [-5, -5], main: "road", still: 1, width: 20, tried: [20] };

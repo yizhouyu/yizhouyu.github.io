@@ -1,6 +1,6 @@
 // The drafted part: walls, doors, windows, mirrors, the scale. Canvas 2D, any zoom, both orientations.
-import { WALLS, C, BANDS } from "./physics.js?v=563b8442";
-import { wallRect, gapRect, leafRect, mirrorEnds, MIRROR_T } from "./plans.js?v=563b8442";
+import { WALLS, C, BANDS } from "./physics.js?v=652087fd";
+import { wallRect, gapRect, leafRect, mirrorEnds, MIRROR_T } from "./plans.js?v=652087fd";
 
 export const PAPER = "#f3f5f3", INK = "#061a38", RED = "#e0352b";
 // plan metres <-> picture pixels. v = { x, y, w, h (metres shown), k (pixels per metre), p (portrait) }
