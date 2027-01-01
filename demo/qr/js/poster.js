@@ -1,5 +1,5 @@
-import { Paper } from "./paper.js?v=4d0ffa68";
-import { text } from "./draw.js?v=4d0ffa68";
+import { Paper } from "./paper.js?v=9489eb6c";
+import { text } from "./draw.js?v=9489eb6c";
 let lamp = null;
 // A print-quality sheet, 2400×3000: the object, lit, with a wall label under it.
 export async function poster(S, { src, marks, head, lines, stamp }) {
