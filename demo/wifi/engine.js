@@ -1,5 +1,5 @@
 // The wave machine: runs the update of physics.js on the graphics chip and turns the field into a picture and numbers.
-import { C0, W, H, SRC_SIGMA, WALLS, SPONGE, bandParams, allFits, coefficients, sourceAmp, dbm1m } from "./physics.js?v=e4f19c6a";
+import { C0, W, H, SRC_SIGMA, WALLS, SPONGE, bandParams, allFits, coefficients, sourceAmp, dbm1m } from "./physics.js?v=fac1c58a";
 
 const VS = `#version 300 es
 in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
@@ -23,15 +23,21 @@ void main(){
 // field -> (slowed wave real, imaginary, power with the 3-D distance law)
 const OBS = (f) => `${HEAD}
 ${f ? "uniform sampler2D S;\n#define GET(c) texelFetch(S,c,0).xy" : "uniform highp usampler2D S;\n#define GET(c) uintBitsToFloat(texelFetch(S,c,0).xy)"}
-uniform vec2 trig; uniform vec2 rot; uniform vec2 src; uniform float dx, dist;
-out vec4 o;
+uniform vec2 trig; uniform vec2 dem; uniform vec2 rot; uniform vec2 src; uniform float dx, dist, al; uniform sampler2D A;
+layout(location=0) out vec4 o; layout(location=1) out vec4 oa;
+// z: the field as a phasor. x, y = the wave for the picture, slowed to about one wave a second; z = its power (all the numbers come from z);
+// w = the power of the same phasor averaged over the last frames, for the picture only. Averaged with the simulation's own phase taken out
+// (dem), a settled wave stays the same from frame to frame, and what has not settled yet (just after a wall changed or the waves started)
+// lands at another angle every frame and averages away instead of making the whole picture flicker.
 void main(){
   ivec2 c = ivec2(gl_FragCoord.xy); vec2 s = GET(c);
   vec2 z = vec2(s.x, (-s.y*trig.x + s.x*trig.y));
   float a2 = dot(z,z);
-  z = vec2(z.x*rot.x - z.y*rot.y, z.x*rot.y + z.y*rot.x);
-  float r = max(length(vec2(c)-src)*dx, .2);
-  o = vec4(z*8., min(a2*mix(1.,1./r,dist)*64., 60000.), 1.);
+  vec2 d = vec2(z.x*dem.x - z.y*dem.y, z.x*dem.y + z.y*dem.x), m = mix(texelFetch(A,c,0).xy, d, al);
+  oa = vec4(m, 0., 1.);
+  vec2 v = vec2(m.x*rot.x - m.y*rot.y, m.x*rot.y + m.y*rot.x);
+  float r = max(length(vec2(c)-src)*dx, .2), g = mix(1.,1./r,dist)*64.;
+  o = vec4(v*8., min(a2*g, 60000.), min(dot(m,m)*g, 60000.));
 }`;
 const DRAW = `${HEAD}
 uniform sampler2D O, O2; uniform vec2 size, grid, grid2, src, src2, WH; uniform vec4 view, L[12]; uniform float portrait, p1, flash, search, ppm, sharp, px, paper, lev, two, edge; uniform vec2 off;
@@ -60,11 +66,11 @@ void main(){
   vec4 z = cubic(O,uv,grid); vec2 from = src;
   float lodS = mix(2.6,.5,sharp);
   vec2 j = mix(3.2,.6,sharp)/grid;
-  float P = (textureLod(O,uv+j*vec2(.7,.3),lodS).z+textureLod(O,uv+j*vec2(-.3,.7),lodS).z+textureLod(O,uv+j*vec2(-.7,-.3),lodS).z+textureLod(O,uv+j*vec2(.3,-.7),lodS).z)*.25/64.;
+  float P = (textureLod(O,uv+j*vec2(.7,.3),lodS).w+textureLod(O,uv+j*vec2(-.3,.7),lodS).w+textureLod(O,uv+j*vec2(-.7,-.3),lodS).w+textureLod(O,uv+j*vec2(.3,-.7),lodS).w)*.25/64.;
   vec2 jl = 3.2/grid;
-  float PL = (textureLod(O,uv+jl*vec2(3,0),4.).z+textureLod(O,uv-jl*vec2(3,0),4.).z+textureLod(O,uv+jl*vec2(0,3),4.).z+textureLod(O,uv-jl*vec2(0,3),4.).z)*.25/64.;
-  if (two > .5) { vec2 j2 = 3.2/grid2; float Q = (textureLod(O2,uv+j2*vec2(.7,.3),2.6).z+textureLod(O2,uv+j2*vec2(-.3,.7),2.6).z+textureLod(O2,uv+j2*vec2(-.7,-.3),2.6).z+textureLod(O2,uv+j2*vec2(.3,-.7),2.6).z)*.25/64.; // two routers on two channels: the phone takes the stronger
-    if (Q > P) { P = Q; PL = (textureLod(O2,uv+j2*vec2(3,0),4.).z+textureLod(O2,uv-j2*vec2(3,0),4.).z+textureLod(O2,uv+j2*vec2(0,3),4.).z+textureLod(O2,uv-j2*vec2(0,3),4.).z)*.25/64.; z = cubic(O2,uv,grid2); from = src2; } }
+  float PL = (textureLod(O,uv+jl*vec2(3,0),4.).w+textureLod(O,uv-jl*vec2(3,0),4.).w+textureLod(O,uv+jl*vec2(0,3),4.).w+textureLod(O,uv-jl*vec2(0,3),4.).w)*.25/64.;
+  if (two > .5) { vec2 j2 = 3.2/grid2; float Q = (textureLod(O2,uv+j2*vec2(.7,.3),2.6).w+textureLod(O2,uv+j2*vec2(-.3,.7),2.6).w+textureLod(O2,uv+j2*vec2(-.7,-.3),2.6).w+textureLod(O2,uv+j2*vec2(.3,-.7),2.6).w)*.25/64.; // two routers on two channels: the phone takes the stronger
+    if (Q > P) { P = Q; PL = (textureLod(O2,uv+j2*vec2(3,0),4.).w+textureLod(O2,uv-j2*vec2(3,0),4.).w+textureLod(O2,uv+j2*vec2(0,3),4.).w+textureLod(O2,uv-j2*vec2(0,3),4.).w)*.25/64.; z = cubic(O2,uv,grid2); from = src2; } }
   float d = p1 + 4.342945*log(max(P,1e-12));                 // dBm, small neighbourhood
   float dL = p1 + 4.342945*log(max(PL,1e-12));
   float base = clamp((mix(d,dL,mix(.5,0.,sharp))+90.)/60.,0.,1.);  // -90 dBm black-blue ... -30 dBm white
@@ -97,6 +103,7 @@ void main(){
   col = vec4(c*al, al);
 }`;
 
+const AVG_MS = 140; // memory of the picture's average (engine.observe)
 export class Engine {
   constructor(canvas, tier = 0, opt = {}) {
     this.canvas = canvas;
@@ -121,6 +128,8 @@ export class Engine {
     this.O = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.O); gl.texStorage2D(gl.TEXTURE_2D, this.levels, gl.RGBA16F, nx, ny);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     this.Of = []; for (let l = 0; l < 6; l++) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.O, l); this.Of.push(f); }
+    this.A = [0, 1].map(() => this.tex(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.NEAREST)); this.ai = 0; this.fresh = true; this.obsT = 0;
+    this.Ofa = this.A.map((t) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.O, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); return f; });
     this.RL = 4; this.rx = nx >> this.RL; this.ry = ny >> this.RL;
     this.src = [W / 2, H / 2]; this.portrait = false; this.search = 0; this.flash = 0; this.pending = null; this.lastObs = -1;
     this.reset();
@@ -132,7 +141,7 @@ export class Engine {
   tex(i, f, t, filter) { const gl = this.gl, x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, i, this.nx, this.ny, 0, f, t, null);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return x; }
   state() { const gl = this.gl, t = this.tex(...this.sf, gl.NEAREST), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f }; }
-  reset() { const gl = this.gl; for (const s of this.S) { gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); if (this.full) gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); else gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0]); } this.n = 0; this.ramp0 = 0; this.phase = 0; }
+  reset() { const gl = this.gl; for (const s of this.S) { gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); if (this.full) gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); else gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0]); } this.n = 0; this.ramp0 = 0; this.phase = 0; this.fresh = true; }
   setBand(band) { this.dx = W / this.nx; this.band = band; this.p = bandParams(band, this.dx); this.fits = allFits(band, this.dx); this.amp = sourceAmp(this.p); this.p1 = dbm1m(band); }
   setPlan(ids) { this.ids = ids; const gl = this.gl, c = coefficients(ids, this.nx, this.ny, this.band, this.dx, this.fits);
     gl.bindTexture(gl.TEXTURE_2D, this.M); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.nx, this.ny, gl.RG, gl.FLOAT, c); }
@@ -167,20 +176,23 @@ export class Engine {
     }
   }
   observe() { // field -> wave + power texture with averages
-    const gl = this.gl, pr = this.prog.obs, w = this.p.w; gl.useProgram(pr.p); gl.viewport(0, 0, this.nx, this.ny); gl.bindFramebuffer(gl.FRAMEBUFFER, this.Of[0]);
+    const gl = this.gl, pr = this.prog.obs, w = this.p.w, now = performance.now(), dt = now - this.obsT; this.obsT = now; gl.useProgram(pr.p); gl.viewport(0, 0, this.nx, this.ny); gl.bindFramebuffer(gl.FRAMEBUFFER, this.Ofa[1 - this.ai]);
+    // how much of this frame goes into the picture's average: about 0.14 s of memory; all of it after a reset, while searching, or after a pause
+    const al = this.fresh || this.search || !(dt < 1000) ? 1 : Math.max(.06, 1 - Math.exp(-dt / AVG_MS)); this.fresh = false;
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.A[this.ai]); gl.uniform1i(pr.u.A, 1); gl.uniform1f(pr.u.al, al); gl.uniform2f(pr.u.dem, Math.cos(this.phase), -Math.sin(this.phase)); this.ai = 1 - this.ai;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.S[0].t); gl.uniform1i(pr.u.S, 0);
     gl.uniform2f(pr.u.trig, 1 / (2 * Math.sin(w / 2) * Math.cos(w / 2)), Math.tan(w / 2));
-    const d = this.vis - this.phase; gl.uniform2f(pr.u.rot, Math.cos(d), Math.sin(d));
+    gl.uniform2f(pr.u.rot, Math.cos(this.vis), Math.sin(this.vis));
     gl.uniform2f(pr.u.src, this.src[0] / this.dx - 0.5, this.src[1] / this.dx - 0.5); gl.uniform1f(pr.u.dx, this.dx); gl.uniform1f(pr.u.dist, this.search ? 0 : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, this.O); gl.generateMipmap(gl.TEXTURE_2D);
   }
   // opt.cut = [x, y, w, h] of the picture (top left origin) to draw; opt.keep = leave what is there; opt.second = another engine with a second router
   draw(w, h, opt = {}) {
-    const gl = this.gl, pr = this.prog.draw; gl.useProgram(pr.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); { const o = opt.at; gl.viewport(o ? o[0] : 0, o ? o[1] : 0, w, h); gl.uniform2f(pr.u.off, o ? o[0] : 0, o ? o[1] : 0); gl.uniform1f(pr.u.edge, o ? 1 : 0); } if (!opt.keep) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } if (opt.cut) { const [x, y, cw, ch] = opt.cut.map(Math.round); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, (opt.full || h) - y - ch, Math.max(0, cw), Math.max(0, ch)); }
+    const gl = this.gl, pr = this.prog.draw; gl.useProgram(pr.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); { const o = opt.at; gl.viewport(o ? o[0] : 0, o ? o[1] : 0, w, h); gl.uniform2f(pr.u.off, o ? o[0] : 0, o ? o[1] : 0); gl.uniform1f(pr.u.edge, o ? (opt.edge ?? 1) : 0); } if (!opt.keep) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } if (opt.cut) { const [x, y, cw, ch] = opt.cut.map(Math.round); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, (opt.full || h) - y - ch, Math.max(0, cw), Math.max(0, ch)); }
     const s2 = opt.second; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, s2 ? s2.O : this.O); gl.uniform1i(pr.u.O2, 1); gl.uniform1f(pr.u.two, s2 ? 1 : 0); gl.uniform2f(pr.u.grid2, s2 ? s2.nx : this.nx, s2 ? s2.ny : this.ny); if (s2) gl.uniform2f(pr.u.src2, s2.src[0], s2.src[1]);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.O); gl.uniform1i(pr.u.O, 0);
     gl.uniform2f(pr.u.size, w, h); gl.uniform2f(pr.u.grid, this.nx, this.ny); gl.uniform2f(pr.u.src, this.src[0], this.src[1]);
-    const v = opt.view || this.view; gl.uniform2f(pr.u.WH, W, H); gl.uniform4f(pr.u.view, v.x, v.y, v.w, v.h); gl.uniform4fv(pr.u["L[0]"], opt.at ? new Float32Array(48) : this.labels); gl.uniform1f(pr.u.sharp, this.sharp); gl.uniform1f(pr.u.px, this.px); gl.uniform1f(pr.u.paper, this.paper); gl.uniform1f(pr.u.lev, this.lev ?? -94);
+    const v = opt.view || this.view; gl.uniform2f(pr.u.WH, W, H); gl.uniform4f(pr.u.view, v.x, v.y, v.w, v.h); gl.uniform4fv(pr.u["L[0]"], opt.labels || (opt.at ? new Float32Array(48) : this.labels)); gl.uniform1f(pr.u.sharp, this.sharp); gl.uniform1f(pr.u.px, this.px); gl.uniform1f(pr.u.paper, this.paper); gl.uniform1f(pr.u.lev, this.lev ?? -94);
     gl.uniform1f(pr.u.portrait, this.portrait && !opt.upright ? 1 : 0); gl.uniform1f(pr.u.p1, this.p1); gl.uniform1f(pr.u.flash, this.flash); gl.uniform1f(pr.u.search, this.search ? 1 : 0);
     gl.uniform1f(pr.u.ppm, w / (this.portrait && !opt.upright ? v.h : v.w));
     gl.drawArrays(gl.TRIANGLES, 0, 3); if (opt.cut) gl.disable(gl.SCISSOR_TEST);
