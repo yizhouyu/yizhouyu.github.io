@@ -1,5 +1,5 @@
 // Bed sizes, who is in the bed, and what is left for each: numbers only, no drawing. Used by the page, the page builder and the tests. Inches.
-import { shoulder, personPose, bodyDims, hipZ, person, personCaps, petPose, petDims, pet, petCaps, extent, PKEYS, QKEYS } from './rig.js?v=15ef33d6';
+import { shoulder, personPose, bodyDims, hipZ, person, personCaps, petPose, petDims, pet, petCaps, extent, PKEYS, QKEYS } from './rig.js?v=e301c947';
 export { shoulder };
 
 export const BEDS = { twin: [38, 75], txl: [38, 80], full: [54, 75], queen: [60, 80], king: [76, 80], cal: [72, 84] };

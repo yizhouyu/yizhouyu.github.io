@@ -1,11 +1,11 @@
 // Cats and dogs as one carved, skinned mesh each (build/bodies/pets.py), posed by the joints of rig.js through bones.js.
 // Only the drawing: the count still uses the capsules of rig.js.
-import * as T from './vendor/three.module.min.js?v=15ef33d6';
-import { pet } from './rig.js?v=15ef33d6';
-import { petBones } from './bones.js?v=15ef33d6';
-import { fetchBody, skinned, pose } from './skin.js?v=15ef33d6';
-import { surface, packInk } from './coat.js?v=15ef33d6';
-import { blob } from './look.js?v=15ef33d6';
+import * as T from './vendor/three.module.min.js?v=e301c947';
+import { pet } from './rig.js?v=e301c947';
+import { petBones } from './bones.js?v=e301c947';
+import { fetchBody, skinned, pose } from './skin.js?v=e301c947';
+import { surface, packInk } from './coat.js?v=e301c947';
+import { blob } from './look.js?v=e301c947';
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const BASE = new URL('./bodies/', import.meta.url), VER = new URL(import.meta.url).searchParams.get('v') || '';

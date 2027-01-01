@@ -1,6 +1,6 @@
 // How things look: light, cloth, wood, fur, skin, hair. Pure appearance: nothing here changes a number or a position.
 // Every texture is drawn by this file at load time (no image files, no outside models), so the page stays small and owes no licence.
-import * as T from './vendor/three.module.min.js?v=15ef33d6';
+import * as T from './vendor/three.module.min.js?v=e301c947';
 
 export const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, f) => a + (b - a) * f, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 

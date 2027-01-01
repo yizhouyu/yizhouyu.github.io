@@ -1,10 +1,10 @@
 // The bed's side of the carved bodies: which body, hair and colours each sleeper gets, loading them after the first picture,
 // and telling the stage when they have arrived (until then the older drawing of figures.js stands in).
-import * as T from './vendor/three.module.min.js?v=15ef33d6';
-import { person } from './rig.js?v=15ef33d6';
-import { Pet, loadPet, petKind } from './pets.js?v=15ef33d6';
-import { Person, load as loadPerson } from './people.js?v=15ef33d6';
-import { print } from './look.js?v=15ef33d6';
+import * as T from './vendor/three.module.min.js?v=e301c947';
+import { person } from './rig.js?v=e301c947';
+import { Pet, loadPet, petKind } from './pets.js?v=e301c947';
+import { Person, load as loadPerson } from './people.js?v=e301c947';
+import { print } from './look.js?v=e301c947';
 
 // the sleepers of the page: p0 short hair, p1 long hair, p2 curls, k0 and k1 children; pyjama prints as before
 export const LOOK = {
