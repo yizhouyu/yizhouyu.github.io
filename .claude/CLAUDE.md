@@ -47,7 +47,7 @@ Hairline-gridded editorial layout. Everything lives in `assets/site.css`; pages 
 - **Structure:** `.frame` > `.nav` (hairline cells) + `.page` (main + sticky `.rail` "At a glance") + `.foot`. Sections are `.sec` with numbered `.sec-top`. Chips `.chip`, buttons `.btn`/`.btn.primary`, inline links `.lnk`.
 - **YZY mark:** `<a class="yzy"><span class="y1">Y</span><span class="z">Z</span><span class="y2">Y</span></a>`; the two Ys swap places (palindrome). Footer line: "YZY reads the same both ways."
 - **Dark mode:** toggle in the nav (`[data-theme-toggle]`), stored in localStorage key `theme`. An inline snippet in `<head>` applies it before paint; `?theme=dark|light` overrides it (used for screenshots).
-- **Copy rules:** no "Last updated" or colophon lines. Write "AI-generated content (AIGC)" on first mention.
+- **Copy rules:** no "Last updated" or colophon lines. Write "AI-generated content (AIGC)" on first mention. Page heads carry no self-introduction small print (no "Made in New York"-style collar line, no "Things I built…" lede under the title): the title and its facts only, in both languages; the meta description stays (the owner, 2027-01-01, on /demo/).
 - **Responsive:** breakpoints 1100 / 900 / 600px; no horizontal overflow at 375px.
 
 ## Link previews (required in `<head>` of every page)
