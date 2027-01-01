@@ -1,6 +1,6 @@
-import { track, once, first, reached } from "./track.js?v=28fa792c";
+import { track, once, first, reached } from "./track.js?v=49c9ac6b";
 // Words and controls: the question, the five chapters, the panels.
-import { initMore } from "./more.js?v=28fa792c";
+import { initMore } from "./more.js?v=49c9ac6b";
 export function initUI(A, core) {
   const { $, S, E, D, net } = A, side = $("#side"), z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ui = A.ui = {}; const L = {}; ui.L = L; const SHORT = matchMedia("(max-height:519px)");                   // L = what has been done in the lesson
@@ -63,7 +63,7 @@ export function initUI(A, core) {
   ui.tools = () => {
     const t = z().tools, b = (a, x, on) => `<button type="button" data-a="${a}" class="${on ? "on" : ""}" ${on !== undefined ? `aria-pressed="${!!on}"` : ""}>${x}</button>`, freeP = S.step === 0 && !S.game && !S.follow;
     $("#tools").innerHTML = freeP ? b("min", t.min, S.view === "min") + b("chg", t.chg, S.tool === "chg" || S.ch < 9) + b("to", t.to, S.tool === "to") + b("sta", t.sta, S.tool === "sta") + b("game", t.game) + b("keep", t.keep) + `<button type="button" data-a="play" class="playb" aria-label="${S.playing ? t.pause : t.play}" title="${S.playing ? t.pause : t.play}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${S.playing ? '<path d="M4 2.5v11M12 2.5v11" stroke="currentColor" stroke-width="2"/>' : '<path d="M3.5 2v12l10-6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'}</svg></button>` : "";
-    let ly = $("#layers"); if (!ly) { ly = document.createElement("div"); ly.id = "layers"; ly.setAttribute("role", "group"); document.body.append(ly); } ly.hidden = !!S.follow || S.hide || !!S.game || S.step === 6; const lt = z().layers; ly.setAttribute("aria-label", lt.name); ly.hidden = ly.hidden || S.route || S.pick; ly.innerHTML = (S.view === "map" && !S.hide && !S.homes ? `<span id="cap">${lt.cap(S.lim)}</span>` : "") + `<button type="button" data-a="lay" data-v="open" aria-expanded="${!!L.lay}">${lt.name}</button>` + [["homes", lt.homes], ["trains", lt.trains], ["all", lt.all]].map(([k, x]) => `<button type="button" data-a="lay" data-v="${k}" aria-pressed="${S[k]}" class="${S[k] ? "on" : ""}" ${L.lay || S[k] ? "" : "hidden"}>${x}</button>`).join("");
+    let ly = $("#layers"); if (!ly) { ly = document.createElement("div"); ly.id = "layers"; ly.setAttribute("role", "group"); document.body.append(ly); } ly.hidden = !!S.follow || S.hide || !!S.game || S.step === 6; const lt = z().layers; ly.setAttribute("aria-label", lt.name); ly.hidden = ly.hidden || S.route || S.pick; ly.innerHTML = (S.view === "map" && !S.hide && !S.homes ? `<span id="cap">${S.trains ? lt.capTr : lt.cap(S.lim)}</span>` : "") + `<button type="button" data-a="lay" data-v="open" aria-expanded="${!!L.lay}">${lt.name}</button>` + [["homes", lt.homes], ["trains", lt.trains], ["all", lt.all]].map(([k, x]) => `<button type="button" data-a="lay" data-v="${k}" aria-pressed="${S[k]}" class="${S[k] ? "on" : ""}" ${L.lay || S[k] ? "" : "hidden"}>${x}</button>`).join("");
     // which day's timetable: free play only (the lesson and the challenge are weekdays); made here so an old cached index.html gets it too
     // on a short screen (a phone on its side) the bottom row is full: the switch sits in the middle of the top bar instead
     let dy = $("#days"); if (!dy) { dy = document.createElement("div"); dy.id = "days"; dy.setAttribute("role", "group"); SHORT.addEventListener("change", () => ui.tools()); }
@@ -96,9 +96,10 @@ export function initUI(A, core) {
   ui.animTime = animTime;
   const tick0 = A.tick; A.tick = (dt, now) => { let r = false; if (L.anim) r = L.anim(now) || r; if (S.follow?.tick) r = S.follow.tick(dt, now) || r; return r || tick0?.(dt, now); };
   // ---------- five chapters
-  const PLACES = [["127", "times"], ["125", "park"], ["631", "grand"], ["419", "wall"], ["Q01", "china"], ["L08", "will"], ["D24", "barc"], ["414", "yank"], ["117", "colu"], ["701", "flus"], ["D43", "coney"], ["G06", "jfk"]].map(([id, k]) => [A.byId(id), k]).filter(x => x[0] >= 0);
+  const MAN = ["times", "park", "grand", "wall", "china", "colu"];   // the six in Manhattan: on a phone their names stand in one column on the river
+  const PLACES = [["127", "times"], ["125", "park"], ["631", "grand"], ["419", "wall"], ["Q01", "china"], ["L08", "will"], ["D24", "barc"], ["414", "yank"], ["117", "colu"], ["701", "flus"], ["D43", "coney"], ["G06", "jfk"]].map(([id, k]) => [A.byId(id), k, MAN.includes(k)]).filter(x => x[0] >= 0);
   // of twelve places everyone knows: how many within the limit, and the nearest that is not
-  ui.PLACES = PLACES; ui.places = () => { const far = E.INF, r = PLACES.map(([k, w]) => ({ k, name: z().places[w], a: A.arrCx(k) })), yes = r.filter(x => x.a <= S.lim * 60), no = r.filter(x => x.a > S.lim * 60).sort((p, q) => p.a - q.a); return { n: yes.length, of: r.length, yes, no, all: r }; };
+  ui.PLACES = PLACES; ui.places = () => { const far = E.INF, r = PLACES.map(([k, w, m]) => ({ k, name: z().places[w], a: A.arrCx(k), m })), yes = r.filter(x => x.a <= S.lim * 60), no = r.filter(x => x.a > S.lim * 60).sort((p, q) => p.a - q.a); return { n: yes.length, of: r.length, yes, no, all: r }; };
   // type a name: a real box on the desktop, a full page on the phone
   const box = () => A.phone() ? `<button type="button" class="fbox" data-a="find">${z().typeName}</button>` : `<input class="fbox" type="search" autocomplete="off" spellcheck="false" aria-label="${z().typeName}" placeholder="${z().typeName}"><ul class="list flist"></ul>`;
   side.addEventListener("input", e => { if (!e.target.classList.contains("fbox")) return; const q = e.target.value.trim(), l = side.querySelector(".flist"); l.innerHTML = q ? items(q, 4) : ""; A.fitLeft(); A.poke(); });

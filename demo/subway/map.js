@@ -1,7 +1,7 @@
 // The shared New York subway map: stations, camera, mouse and finger, zoom, station dots and their tip, a route and trains drawn
 // along the tracks. Source: demos/_shared/nycmap/ (README.md); sync.py copies it unchanged into every demo that uses it — never edit a copy.
 // Nothing here knows what a demo asks (reach, puzzles): those come in through the hooks h.*.
-import * as E from "./engine.js?v=28fa792c";
+import * as E from "./engine.js?v=49c9ac6b";
 
 export const YAW = -0.506;                                         // Manhattan's avenues run up the page (north is 29 degrees to the right)
 
