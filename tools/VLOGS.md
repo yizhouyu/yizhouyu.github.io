@@ -29,6 +29,12 @@ playlist was missing from `REGIONAL` until 2026-12-09, so episode 131 was not on
 
 A travel episode = a public video in a `REGIONAL` playlist and not in the Shorts playlist.
 
+An explainer (讲解) is not a travel episode: a public video with a row `{"kind": "explainer", "region": "<id in REGIONAL>",
+"at": ["<stop>"], "why": …}`, in no playlist. /vlogs/ shows it in that region, marked "Explainer / 讲解", with the month it was
+published; its stop is the country it is about (the middle of it), not a place filmed. It is not in the "N travel vlogs" counts,
+the pages per state or country, or the /trip/ links. A region with no public playlist yet has a code of its own in `REGIONAL`
+(`CRI`): put the playlist's id there, and in the row, when it gets one.
+
 ## What is generated
 
 | Where | From | How |
