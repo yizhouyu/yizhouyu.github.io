@@ -7,12 +7,15 @@ export default {
   passL: 'Pasaporte', docL: 'Doc. de EE. UU.', docPick: { '': 'Ninguno', vs: 'Visa', gc: 'Green card' }, close: 'Cerrar', sp: ' ',
   noDocs: { free: 'Sin opción de visa americana o green card: con este pasaporte ya se entra sin visa a la mayoría de los lugares.', us: 'Sin opción de visa americana o green card: los ciudadanos de EE. UU. no necesitan ninguna de las dos.' },
   idFull: (P, doc) => doc ? `${P.n} + ${doc === 'gc' ? 'green card' : 'visa de EE. UU.'}` : P.n, idBrief: (P, doc) => doc ? `${cap(P.a)} + ${doc === 'gc' ? 'green card' : 'visa de EE. UU.'}` : P.n, idTag: (P, doc) => doc ? `+ ${doc === 'gc' ? 'green card' : 'visa de EE. UU.'}` : cap(P.a),
-  home: '← yizhouyu.dev', about: 'Acerca de', theme: 'Claro / oscuro', h: '¿A dónde puedo viajar con este pasaporte?', yrs: 'Tiempo con la green card', y0: 'menos de 3 años', y3: '3 años o más', cmpNone: 'Ninguno',
-  cat: { free: 'Sin visa', voa: 'Visa a la llegada', eta: 'Visa electrónica o autorización en línea', visa: 'Visa previa', no: 'No se puede o no está claro', home: 'Tu país o tu residencia' },
+  home: '← yizhouyu.dev', about: 'Acerca de', theme: 'Claro / oscuro', h: '¿A dónde puedo viajar con este pasaporte?', yrs: 'Tiempo con la green card', y0: 'menos de 3 años', y3: '3 años o más', heldY: y => y >= 3 ? 'con la tarjeta desde hace 3 años o más' : 'con la tarjeta desde hace menos de 3 años', cmpNone: 'Ninguno',
+  cat: { free: 'Sin visa', voa: 'Visa a la llegada', eta: 'Visa electrónica o autorización en línea', visa: 'Visa previa', no: 'No se puede o no está claro', home: 'Tu país o donde vives' },
+  // lo que hace el viajero, bajo cada color de la leyenda (catDoS en el móvil)
+  catDo: { free: 'Muestras el pasaporte y entras', voa: 'Se paga en el aeropuerto al llegar', eta: 'Formulario en línea antes de volar', visa: 'En la embajada, semanas antes' },
+  catDoS: { free: 'muestras el pasaporte', voa: 'se compra en el aeropuerto', eta: 'formulario en línea antes', visa: 'embajada, semanas antes' },
   catShort: { free: 'Sin visa', voa: 'Al llegar', eta: 'eVisa o ETA', visa: 'Visa previa', no: 'Sin acceso', home: 'Tu país' },
   ek: { ev: 'Visa electrónica', ea: 'Autorización en línea (ETA)' }, ekS: { ev: 'Visa electrónica', ea: 'ETA' }, maybe: 'Sin verificar', later: 'Solo después de 3 años con la tarjeta',
-  gloss: (v = 'visa') => { const a = v === 'visa', una = a ? 'una visa' : 'un visado'; return { voa: [`${a ? 'Visa' : 'Visado'} a la llegada:`, `${a ? 'la visa' : 'el visado'} se tramita en el aeropuerto o la frontera al llegar, a menudo con un pago.`], ev: [`${a ? 'Visa electrónica' : 'Visado electrónico'} (eVisa):`, `${una} que se pide y se recibe por internet, sin ir al consulado; migración ${a ? 'la' : 'lo'} revisa igual al llegar.`], ea: ['Autorización en línea (ETA, eTA, ESTA…):', `un permiso por internet, no ${una}, que se saca antes del viaje; casi siempre para quien no necesita ${v}.`] }; },
-  better: x => `Más fácil con: ${x}`, qEasy: 'Sin ir al consulado', qWalk: 'Sin trámites previos', tagUnsure: 'sin verificar', tagSecondary: d => `${d}: fuente de segunda mano`, tagCond: 'con condiciones',
+  gloss: (v = 'visa') => { const a = v === 'visa', una = a ? 'una visa' : 'un visado'; return { voa: [`${a ? 'Visa' : 'Visado'} a la llegada:`, `${a ? 'la visa' : 'el visado'} se tramita en el aeropuerto o la frontera al llegar, a menudo con un pago.`], ev: [`${a ? 'Visa electrónica' : 'Visado electrónico'} (eVisa):`, `${una} que se pide y se recibe por internet; migración ${a ? 'la' : 'lo'} revisa igual al llegar.`], ea: ['Autorización en línea (ETA, eTA, ESTA…):', `un permiso por internet, no ${una}, que se saca antes del viaje; casi siempre para quien no necesita ${v}.`] }; },
+  better: x => `Más fácil con: ${x}`, qEasy: 'Llegar o tramitar en línea', qWalk: 'Nada que hacer antes de volar', tagUnsure: 'sin verificar', tagSecondary: d => `${d}: fuente de segunda mano`, tagCond: 'con condiciones',
   tagLater: 'solo con 3 años o más',
   concl: (c, stay, o) => o.uvBase ? `Dos fuentes no coinciden y aquí se cuenta la más estricta: ${lc(c)}. (Wikipedia dice "${lc(o.maybe)}"; ${o.x ? 'la base de datos Passport Index, de enero de 2025, dice que hace falta visa' : 'el motivo de la duda está abajo'}.)`
       : o.maybe ? `Por la regla del ${lc(o.P.n)}: ${lc(c)}. Hay quien dice que con ${o.dn || 'green card'} es "${lc(o.maybe)}", pero no está verificado, así que aquí no se cuenta.`
@@ -25,19 +28,19 @@ export default {
   cov: { region: 'Región', n: 'Lugares', official: 'Ayuda: fuente oficial o respuesta de un consulado', secondary: 'Ayuda: solo fuentes secundarias', unsure: 'Las fuentes no coinciden', none: 'Revisado: no ayuda', free: 'Ya se entra sin visa', unchecked: 'Sin revisar por separado', diff: 'La regla del pasaporte difiere de los datos de 2025', total: 'Total' },
   docDiff: (gc, up, down) => { const l = a => a.length > 4 ? a.slice(0, 3).join(', ') + ` y ${a.length - 3} más` : a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
     return `Frente a "${gc}": ` + [up.length ? `más fácil en ${up.length} ${up.length > 1 ? 'lugares' : 'lugar'} (${l(up)})` : '', down.length ? `más difícil en ${down.length}${up.length ? '' : down.length > 1 ? ' lugares' : ' lugar'} (${l(down)})` : ''].filter(Boolean).join('; ') + '.'; },
-  sumOne: (n) => `En <b>${n.easy}</b> lugares no hay que ir antes al consulado: ${n.free} sin visa, ${n.voa} con visa a la llegada, ${n.eta} con trámite en línea.`,
+  sumOne: (n, P, doc, yrs) => `Con ${P.n[0].toLowerCase() + P.n.slice(1)}${doc ? ` y tu ${doc}${yrs ? ` (${yrs})` : ''} a mano` : ''}, en <b>${n.easy}</b> lugares puedes llegar o tramitar en línea: ${n.free} sin visa, ${n.voa} con visa que se paga en el aeropuerto, ${n.eta} con un formulario en línea (visa electrónica o ETA).`,
   sumCmp: (a, b, g, l, m, lt) => `Más fácil con "${b}": <b>${g.total}</b> lugares (${g.free === g.total ? 'todos sin visa' : g.free + ' de ellos sin visa'}). Más fácil con "${a}": <b>${l}</b>${lt ? `. Otros ${lt}, solo tras 3 años con la tarjeta` : ''}${m ? `. ${m} sin verificar, no se cuentan` : ''}.`,
   regions: { all: 'Todas', na: 'Norte y Centroamérica', carib: 'Caribe', sa: 'Sudamérica', eu: 'Europa', as: 'Asia', me: 'Medio Oriente', af: 'África', oc: 'Oceanía' },
   search: 'Buscar país o región', none: 'Nada coincide con este filtro.', count: n => `${n} lugares (sin contar tu país)`, back: '← Volver a la lista', stay: 'Estadía:',
   days: n => `${n} día${n == 1 ? '' : 's'}`, months: n => `${n} mes${n == 1 ? '' : 'es'}`, weeks: n => `${n} semana${n == 1 ? '' : 's'}`, years: n => `${n} año${n == 1 ? '' : 's'}`, upto: 'hasta ',
   notes: 'Notas de Wikipedia',
-  uvNote: (a, b) => `Wikipedia dice "${a}"; la base de datos Passport Index (sin cambios desde enero de 2025) dice "${b}". Cada fuente separa a su manera la visa electrónica de la visa común, así que, hasta verificarlo, esta página lo cuenta como visa previa y no como "sin ir al consulado".`,
+  uvNote: (a, b) => `Wikipedia dice "${a}"; la base de datos Passport Index (sin cambios desde enero de 2025) dice "${b}". Cada fuente separa a su manera la visa electrónica de la visa común, así que, hasta verificarlo, esta página lo cuenta como visa previa y no como "llegar o tramitar en línea".`,
   chk: d => `Revisado el ${day(d)}`,
   conf: { official: 'Fuente oficial', firsthand: 'Respuesta escrita de un consulado', secondary: 'Solo fuentes secundarias', unsure: 'Sin verificar, las fuentes no coinciden', wiki: 'Fuente secundaria: Wikipedia' },
   confLong: {
       official: 'Leí la página oficial (enlace abajo) en la fecha indicada.',
       firsthand: 'Se basa en la respuesta escrita de un consulado al autor del sitio; la página oficial dice otra cosa.',
-      secondary: 'No pude leer ningún texto oficial, solo fuentes secundarias. Confírmalo con el consulado antes de viajar.',
+      secondary: 'No pude leer ningún texto oficial, solo fuentes secundarias. Confírmalo con la embajada antes de viajar.',
       unsure: 'Las fuentes no coinciden o no hablan de este documento. El mapa lo cuenta como si no ayudara y lo marca con rayas.',
       wiki: 'Esta fila viene de la tabla de requisitos de visa de Wikipedia (que cita sobre todo Timatic, la base de normas que consultan las aerolíneas al facturar). No es una fuente oficial.'
     },
@@ -61,20 +64,20 @@ export default {
       ? `Sin revisar por separado. La fila de Wikipedia para el ${lc(P.n)} no menciona la visa de EE. UU., así que se muestra la regla del pasaporte. Si sabes que aquí la aceptan, confirma con la embajada.`
       : `Sin revisar por separado. La fila de Wikipedia para el ${lc(P.n)} no menciona la residencia en EE. UU., así que se muestra la regla del pasaporte. Si sabes que aquí ayuda la green card, confirma con la embajada.`,
   need: { cls: 'Clase de visa', multi: 'Entradas múltiples', used: 'Ya usada', valid: 'Vigencia restante' }, needH: 'Requisitos que debe cumplir la visa de EE. UU.', tagUntil: u => `hasta ${day(u)}`,
-  legendHome: 'Tu país o tu residencia', legendOut: 'En blanco: fuera del filtro', countFound: n => `${n} resultado${n == 1 ? '' : 's'}`, sameAs: l => `Sin diferencia · en los dos: ${lc(l)}`,
+  legendHome: 'Tu país o donde vives', legendOut: 'En blanco: fuera del filtro', countFound: n => `${n} resultado${n == 1 ? '' : 's'}`, sameAs: l => `Sin diferencia · en los dos: ${lc(l)}`,
   schengenLine: P => `El espacio Schengen se trata como uno solo, según el reglamento de la UE: con ${lc(P.n)} hace falta visa Schengen, con o sin visa de EE. UU. o green card. Abajo están los países Schengen y los microestados a los que solo se llega por ellos.`, schengenFree: P => `Abajo están los países Schengen y los microestados a los que solo se llega por ellos. Con ${lc(P.n)} no hace falta visa Schengen para una visita corta.`,
   details: 'Detalles de los datos', stricter: 'Dos fuentes no coinciden; aquí se cuenta la más estricta.', warnShort: 'Única fuente: Wikipedia. Confirma con la embajada.',
-  legendDot: 'Punto: un lugar pequeño', legendDotS: 'Lugar pequeño', legendUnsureS: 'Dudoso', legendOutS: 'Fuera del filtro', lgOpen: 'Colores', lgClose: 'Ocultar colores', inHand: 'Visa en mano', saved: 'Guardada',
+  legendDot: 'Punto: muy pequeño para verse', legendDotS: 'Punto: muy pequeño para verse', legendUnsureS: 'Dudoso', legendOutS: 'Fuera del filtro', lgOpen: 'Colores', lgClose: 'Ocultar colores', inHand: 'Visa en mano', saved: 'Guardada',
   keyOld: 'Lo que dice la fila de Wikipedia (puede ser el texto anterior; vale la fuente oficial de arriba)', yrsS: 'Con la tarjeta', y0S: '< 3 años', y3S: '3 años o más', sharing: 'Opciones para compartir abiertas', shared: 'Compartida',
   pageTitle: '¿A dónde puedo viajar sin visa? Mapa por pasaporte',
   pageDesc: Ps => `Mapa de países sin visa con pasaporte ${and(Ps.map(P => P.a))}, solo o con visa estadounidense o green card: a dónde se puede ir sin tramitar visa antes y qué cambia, con fuentes.`,
-  qEasySub: 'incluye trámites en línea', qWalkSub: 'solo sin visa y a la llegada', gainVisa: 'No se podía → se puede con visa', gainVisaS: 'Con visa', laterS: 'Con 3 años o más', lossAll: 'de cualquier tipo, un solo color', zero: ': ninguno',
+  qEasySub: 'sin visa, visa en el aeropuerto o formulario en línea', qWalkSub: 'sin visa, o visa que se paga en el aeropuerto', gainVisa: 'No se podía → se puede con visa', gainVisaS: 'Con visa', laterS: 'Con 3 años o más', lossAll: 'de cualquier tipo, un solo color', zero: ': ninguno',
   cmpHead: (a, b) => `En cada fila: ${a} → ${b}`, capital: (kind, n) => kind === 'seat' ? 'Sede de gobierno' : n > 1 ? 'Capitales' : 'Capital', cityState: 'ciudad-Estado', cmpL: 'Comparar con',
   regL: 'Región', yInfo: 'Qué lugares dependen de los años', mapsLead: 'Más mapas: ', mapTrip: 'A dónde hemos ido (en inglés)', mapVlogs: 'Mapa de videos (en inglés)', byPlace: 'Reglas por destino', inEnglish: ' (en inglés)',
   autoLang: 'En español por el pasaporte elegido.',
   shareX: 'Publicar en X', paren: x => ` (${x})`, madeBy: 'Hecho por', report: '¿Cambió alguna regla? Avísame', thanksLine: names => `Gracias a quienes avisaron de un cambio: ${names.join(', ')}.`,
   feedback: 'Comentarios', fbLine: '¿Hay algo mal, falta algo o el español suena raro?', fbWhere: 'Mapa de visas', fbSays: 'Esta página dice: ', fbUnsure: 'No sé', fbChk: d => ` (revisado el ${day(d)})`,
-  xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? ' en ' + reg : ''}: en ${easy} lugares no hay que ir antes al consulado (${free} sin visa, ${voa} a la llegada, ${eta} en línea).`,
+  xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? ' en ' + reg : ''}: en ${easy} lugares puedes llegar o tramitar en línea (${free} sin visa, ${voa} en el aeropuerto, ${eta} formulario en línea).`,
   xCmp: (a, b, g, l, reg) => `${reg ? reg + ': ' : ''}frente a "${a}", con "${b}" es más fácil entrar a ${g} lugares${+l ? ` y más difícil a ${l}` : ''}.`,
   xPlace: (place, id, cat, stay) => `${place} · ${id}: ${lc(cat)}${stay ? ', estadía de ' + stay : ''}.`, reportTitle: (place, id) => `Revisar datos: ${place} · ${id}`,
   reportHead: (place, code, id, status, url) => `**Lugar**: ${place} (${code})\n**Documentos**: ${id}\n**La página muestra**: ${status}\n**Página**: ${url}\n\nLo que dice la página (se llena solo):\n`,
@@ -100,13 +103,13 @@ export default {
 <div id="cov-vs"></div>
 <h2>Qué quieren decir los cinco colores</h2>
 <ul>
-<li><b>Sin visa</b>: se llega con los documentos y ya; no hay nada que tramitar.</li>
-<li><b>Visa a la llegada</b>: se da en la frontera, casi siempre pagando, a veces con fila o con foto.</li>
-<li><b>Visa electrónica o autorización en línea</b>: todo se hace por internet, sin entregar el pasaporte ni ir a una entrevista, y normalmente se decide en menos de dos semanas. Algunas salen en minutos y otras tardan días, así que conviene pedirla con tiempo. Si se pide en línea pero se tramita como visa consular (por ejemplo, Ecuador con pasaporte chino), va en la clase siguiente.</li>
-<li><b>Visa previa</b>: hay que llevar papeles a un consulado o centro de visas, muchas veces en persona; calcula semanas.</li>
+<li><b>Sin visa</b>: muestras el pasaporte y entras; no hay nada que tramitar.</li>
+<li><b>Visa a la llegada</b>: se paga en el aeropuerto o la frontera al llegar, a veces con fila o con foto.</li>
+<li><b>Visa electrónica o autorización en línea</b>: un formulario en línea antes de volar; todo se hace por internet, sin entregar el pasaporte ni ir a una entrevista, y normalmente se decide en menos de dos semanas. Algunas salen en minutos y otras tardan días, así que conviene pedirla con tiempo. Si se pide en línea pero se tramita como visa consular (por ejemplo, Ecuador con pasaporte chino), va en la clase siguiente.</li>
+<li><b>Visa previa</b>: hay que llevar papeles a una embajada o centro de visas, muchas veces en persona; calcula semanas.</li>
 <li><b>No se puede o no está claro</b>: no admiten la entrada, suspendieron las visas o las fuentes no dicen nada.</li>
 </ul>
-<p>"Sin ir al consulado" suma las tres primeras; "sin trámites previos" suma las dos primeras.</p>
+<p>"Llegar o tramitar en línea" suma las tres primeras; "nada que hacer antes de volar" suma las dos primeras.</p>
 <h2>Lo que esta página no puede hacer por ti</h2>
 <ul>
 <li>Las reglas cambian, y a veces rápido. <b>Antes de viajar, confirma con la embajada del destino y con tu aerolínea.</b></li>

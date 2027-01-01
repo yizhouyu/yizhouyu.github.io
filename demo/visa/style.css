@@ -102,7 +102,9 @@ html[lang="zh-Hans"] #share{min-width:4em}
 #warnmore:hover{color:var(--ink)}
 
 /* legend: floats on the map (wide) or heads the panel (phones) */
-#legend{display:flex;flex-direction:column}
+#legend{display:flex;flex-flow:row wrap}
+#legend>*{flex:1 1 100%}
+#legend>.lg.pair{flex-basis:40%;border-bottom:0}
 #lgt{display:none}
 #stage>#legend{position:absolute;left:28px;bottom:calc(var(--warnh,38px) + 12px);background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:var(--r-m);padding:2px 12px;max-width:330px}
 @media (min-width:1200px){#stage>#legend{max-width:390px}}
@@ -115,6 +117,9 @@ button.lg:hover .lgt{text-decoration:underline;text-underline-offset:3px}
 .lg.dim{opacity:.38}
 .lg.head{font-size:12px;font-weight:600;color:var(--muted);min-height:24px;padding-top:4px;border-bottom:0}
 .lg.note{color:var(--muted);min-height:26px}
+/* the four main colours: under the name, what you do for it (t.catDo), always visible */
+.lg.cat4{flex-wrap:wrap;row-gap:0;padding:3px 0 4px;line-height:1.25}
+.lg .lgd{flex-basis:100%;padding-left:23px;font-size:12px;line-height:1.2;color:var(--muted)}
 .sw{width:14px;height:14px;flex:none;background:var(--c);display:inline-block;border-radius:var(--r-s);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}
 .sw.hatch{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--hatch) 50%,var(--c)) 0 2px,var(--c) 2px 5px)}
 .sw.hatch.cmp{background:repeating-linear-gradient(135deg,var(--c) 0 2px,var(--blank) 2px 5px)}
@@ -161,6 +166,7 @@ html[lang=es] #docs{grid-template-columns:repeat(3,auto)}
 #sum b{font-family:var(--disp);font-weight:900;font-stretch:112%;font-size:19px;color:var(--accent);letter-spacing:-.02em}
 #docdiff{margin:0 0 8px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
 #docdiff[hidden]{display:none}
+#qwho{display:none}
 #acts{display:inline-flex;gap:14px;margin:0 0 0 12px;vertical-align:baseline}
 #acts button,#acts a{font-size:12.5px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:28px}
 #acts button:hover,#acts a:hover{color:var(--ink)}
@@ -307,6 +313,13 @@ dialog .src{font-size:12.5px;color:var(--muted)}
   .lg.note{min-height:28px}
   .lg.note .lgt{max-width:calc(100% - 22px)}
   .lg.head{grid-column:1/-1;min-height:24px;padding-top:0}
+  #quick{margin:2px 0 4px}
+  #qwho:not(:empty){display:block;margin:0 0 4px;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+  /* two to a row: the four main colours carry a second line, the rest their whole name ("Dot: too small to see", not "Small place") */
+  #legend{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .lg{grid-column:span 3}
+  .lg.cat4{padding:3px 0;align-content:center}
+  .lg .lgd{padding-left:20px;font-size:12px;line-height:1.25;white-space:normal}
   #glossp .gloss{font-size:13px;line-height:1.45}
   .lg[data-k=eta] .lgt{white-space:normal;line-height:1.15;word-break:keep-all} /* "eVisa / ETA", "电子签/电子许可": may take two lines */
   #legend.cmp .lg.note{grid-column:1/-1}

@@ -7,14 +7,17 @@ export default {
   passL: 'Passport', docL: 'US status', docPick: { '': 'None', vs: 'US visa', gc: 'Green card' }, close: 'Close', sp: ' ',
   noDocs: { free: 'No US visa or green card option: this passport already gets into most places without a visa.', us: 'No US visa or green card option: US citizens need neither.' },
   idFull: (P, doc) => doc ? `${P.n} + ${doc === 'gc' ? 'US green card' : 'US visa'}` : P.n, idBrief: (P, doc) => doc ? `${P.a} + ${doc === 'gc' ? 'green card' : 'US visa'}` : P.n, idTag: (P, doc) => doc ? `+ ${doc === 'gc' ? 'green card' : 'US visa'}` : P.a,
-  home: '← yizhouyu.dev', about: 'About', theme: 'Light / dark', h: 'Where can this passport go?', yrs: 'Green card held for', y0: 'under 3 years', y3: '3 years or more', cmpNone: 'None',
-  cat: { free: 'Visa-free', voa: 'Visa on arrival', eta: 'eVisa or e-authorisation', visa: 'Visa in advance', no: 'Not possible or unclear', home: 'Home or residence' },
+  home: '← yizhouyu.dev', about: 'About', theme: 'Light / dark', h: 'Where can this passport go?', yrs: 'Green card held for', y0: 'under 3 years', y3: '3 years or more', heldY: y => y >= 3 ? 'card held 3 years or more' : 'card held under 3 years', cmpNone: 'None',
+  cat: { free: 'Visa-free', voa: 'Visa on arrival', eta: 'eVisa or ETA', visa: 'Visa in advance', no: 'Not possible or unclear', home: 'Home, or where you live' },
+  // what the traveller does, under each colour of the key (catDoS on phones)
+  catDo: { free: 'Show your passport and walk in', voa: 'Buy it at the airport when you land', eta: 'Fill in a form online before you fly', visa: 'Apply at an embassy, weeks ahead' },
+  catDoS: { free: 'show passport, walk in', voa: 'buy it at the airport', eta: 'online form before you fly', visa: 'embassy, weeks ahead' },
   catShort: { free: 'Visa-free', voa: 'On arrival', eta: 'eVisa / ETA', visa: 'Visa', no: 'No entry', home: 'Home' },
   // one place's 'eta' result, by kind (model.js kindOf): an eVisa, or an electronic travel authorisation
-  ek: { ev: 'eVisa', ea: 'e-authorisation (ETA)' }, ekS: { ev: 'eVisa', ea: 'ETA' }, maybe: 'Possibly, unverified', later: 'Only after 3 years with the card',
+  ek: { ev: 'eVisa', ea: 'ETA (online travel permit)' }, ekS: { ev: 'eVisa', ea: 'ETA' }, maybe: 'Possibly, unverified', later: 'Only after 3 years with the card',
   // one plain sentence for the words of the categories that are not everyday words; shown where they first appear (legend, place card, search pages). v: the word for visa (Spanish only)
-  gloss: () => ({ voa: ['Visa on arrival:', 'the visa is issued at the airport or border when you arrive, often for a fee.'], ev: ['eVisa:', 'a visa you apply for and receive online, with no consulate visit; the border still checks it when you arrive.'], ea: ['e-authorisation (ETA, eTA, ESTA…):', 'an online permission, not a visa, to be got before the trip; mostly for travellers who need no visa.'] }),
-  better: x => `Easier with: ${x}`, qEasy: 'No consulate visit', qWalk: 'Just turn up', tagUnsure: 'unverified', tagSecondary: d => `${d}: secondhand source`, tagCond: 'conditions',
+  gloss: () => ({ voa: ['Visa on arrival:', 'the visa is issued at the airport or border when you arrive, often for a fee.'], ev: ['eVisa:', 'a visa you apply for and get online; the border still checks it when you arrive.'], ea: ['ETA (eTA, ESTA…):', 'an online travel permit, not a visa, to get before the trip; mostly for travellers who need no visa.'] }),
+  better: x => `Easier with: ${x}`, qEasy: 'Fly in or apply online', qWalk: 'Nothing to do before you fly', tagUnsure: 'unverified', tagSecondary: d => `${d}: secondhand source`, tagCond: 'conditions',
   tagLater: 'free after 3 years',
   concl: (c, stay, o) => o.uvBase ? `Two sources differ; counted the stricter way: ${lc(c)}. (Wikipedia says ${lc(o.maybe)}, ${o.x ? 'the older dataset says a visa is required' : 'the reason for the doubt is below'}.)`
       : o.maybe ? `By the ${o.P.a}-passport rule: ${lc(c)}. A waiver with ${o.dn || 'a green card'} (${lc(o.maybe)}) is claimed but unverified, so it is not counted here.`
@@ -27,13 +30,13 @@ export default {
   cov: { region: 'Region', n: 'Places', official: 'Helps: official or consulate reply', secondary: 'Helps: secondary only', unsure: 'Sources disagree', none: 'Checked: no concession', free: 'Already visa-free', unchecked: 'Not checked separately', diff: 'Passport row differs from 2025 dataset', total: 'Total' },
   docDiff: (gc, up, down) => { const l = a => a.length > 4 ? a.slice(0, 3).join(', ') + ` and ${a.length - 3} more` : a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
     return `Compared with "${gc}": ` + [up.length ? `easier in ${up.length} ${up.length > 1 ? 'places' : 'place'} (${l(up)})` : '', down.length ? `harder in ${down.length}${up.length ? '' : down.length > 1 ? ' places' : ' place'} (${l(down)})` : ''].filter(Boolean).join('; ') + '.'; },
-  sumOne: (n) => `<b>${n.easy}</b> places need no consulate visit first: ${n.free} visa-free, ${n.voa} on arrival, ${n.eta} eVisa or ETA.`,
+  sumOne: (n, P, doc, yrs) => `With ${/^[AEIO]/.test(P.a) ? 'an' : 'a'} ${P.a} passport${doc ? ` and ${doc}${yrs ? ` (${yrs})` : ''} in hand` : ''}, in <b>${n.easy}</b> places you can fly in or apply online: ${n.free} visa-free, ${n.voa} with a visa bought at the airport, ${n.eta} with an online form (eVisa or ETA).`,
   sumCmp: (a, b, g, l, m, lt) => `Easier with "${b}": <b>${g.total}</b> places (${g.free === g.total ? 'all visa-free' : g.free + ' of them visa-free'}). Easier with "${a}": <b>${l}</b>${lt ? `. ${lt} more only after 3 years with the card` : ''}${m ? `. ${m} unverified, not counted` : ''}.`,
   regions: { all: 'All', na: 'North & Central America', carib: 'Caribbean', sa: 'South America', eu: 'Europe', as: 'Asia', me: 'West Asia', af: 'Africa', oc: 'Oceania' },
   search: 'Search a country or region', none: 'Nothing matches this filter.', count: n => `${n} places (home not counted)`, back: '← Back to the list', stay: 'Stay',
   days: n => `${n} day${n == 1 ? "" : "s"}`, months: n => `${n} month${n == 1 ? "" : "s"}`, weeks: n => `${n} week${n == 1 ? "" : "s"}`, years: n => `${n} year${n == 1 ? "" : "s"}`, upto: 'up to ',
   notes: 'Notes from Wikipedia',
-  uvNote: (a, b) => `Wikipedia says "${a}"; the Passport Index dataset (frozen January 2025) says "${b}". Sources draw the line between an eVisa and a visa differently, so until verified this page counts it as a visa in advance, not as "no consulate visit".`,
+  uvNote: (a, b) => `Wikipedia says "${a}"; the Passport Index dataset (frozen January 2025) says "${b}". Sources draw the line between an eVisa and a visa differently, so until verified this page counts it as a visa in advance, not as "fly in or apply online".`,
   chk: d => `Checked ${d}`,
   conf: {
       official: 'Official source', firsthand: 'Written reply from a consulate', secondary: 'Secondary sources only', unsure: 'Unverified, sources disagree', wiki: 'Secondary: Wikipedia'
@@ -41,7 +44,7 @@ export default {
   confLong: {
       official: 'I read the official page below on the check date.',
       firsthand: 'Based on a consulate\'s written reply to the site owner; the official web page says otherwise.',
-      secondary: 'No official text could be read, only secondary sources. Confirm with the consulate before you go.',
+      secondary: 'No official text could be read, only secondary sources. Confirm with the embassy before you go.',
       unsure: 'Sources disagree or do not mention green cards. The map counts it as no concession and marks it with stripes.',
       wiki: 'This row comes from Wikipedia\'s visa-requirements table (mostly citing Timatic, the rule database airlines check at check-in). Not an official source.'
     },
@@ -65,20 +68,20 @@ export default {
       ? `Not checked separately. The Wikipedia row for ${P.a} passports does not mention a US visa, so the passport rule is shown. If you know a US visa is accepted here, go by the embassy.`
       : `Not checked separately. The Wikipedia row for ${P.a} passports does not mention US residence, so the passport rule is shown. If you know of a green-card concession here, go by the embassy.`,
   need: { cls: 'Visa class', multi: 'Multiple entry', used: 'Used before', valid: 'Validity left' }, needH: 'What this place asks of the US visa', tagUntil: u => `until ${u}`,
-  legendHome: 'Home or residence', legendOut: 'Blank: outside the current filter', countFound: n => `${n} found`, sameAs: l => `No difference · both ${lc(l)}`,
+  legendHome: 'Home, or where you live', legendOut: 'Blank: outside the current filter', countFound: n => `${n} found`, sameAs: l => `No difference · both ${lc(l)}`,
   schengenLine: P => `The Schengen area is handled as one, from the EU regulation: ${lc(an(P.n))} needs a Schengen visa, with or without a US visa or green card. Below are the Schengen states and the microstates reachable only through them.`, schengenFree: P => `Below are the Schengen states and the microstates reachable only through them. ${an(P.n)} needs no Schengen visa for a short visit.`,
   details: 'Data details (source wording, cross-check, notes)', stricter: 'Two sources differ; this page counts the stricter one.', warnShort: 'Only source: Wikipedia. Confirm with the embassy.',
-  legendDot: 'Dot: a small place', legendDotS: 'Small place', legendUnsureS: 'Unverified', legendOutS: 'Filtered out', lgOpen: 'Key', lgClose: 'Hide key', inHand: 'Visa in hand', saved: 'Saved',
+  legendDot: 'Dot: a place too small to see', legendDotS: 'Dot: too small to see', legendUnsureS: 'Unverified', legendOutS: 'Filtered out', lgOpen: 'Key', lgClose: 'Hide key', inHand: 'Visa in hand', saved: 'Saved',
   keyOld: 'What the Wikipedia row says (may be the older wording; the official source above prevails)', yrsS: 'Held for', y0S: '< 3 yrs', y3S: '3+ yrs', sharing: 'Share sheet open', shared: 'Shared',
   pageTitle: 'Where can this passport go?',
   pageDesc: Ps => `${Ps.map(P => P.a).join(', ')} passports, with or without a US visa or a US green card: where you can go without arranging a visa first, and what changes, with sources.`,
-  qEasySub: 'eVisa and ETA included', qWalkSub: 'visa-free and on arrival only', gainVisa: 'no entry → visa possible', gainVisaS: 'Visa possible', laterS: 'After 3 yrs', lossAll: 'any kind, one colour', zero: ': none',
+  qEasySub: 'visa-free, visa at the airport, or an online form', qWalkSub: 'visa-free, or a visa bought at the airport', gainVisa: 'no entry → visa possible', gainVisaS: 'Visa possible', laterS: 'After 3 yrs', lossAll: 'any kind, one colour', zero: ': none',
   cmpHead: (a, b) => `Each row: ${a} → ${b}`, capital: (kind, n) => kind === 'seat' ? 'Seat of government' : n > 1 ? 'Capitals' : 'Capital', cityState: 'city-state', cmpL: 'Compare with',
   regL: 'Region', yInfo: 'Which places depend on the years', mapsLead: 'More maps: ', mapTrip: 'Where we\'ve been', mapVlogs: 'Vlog map', byPlace: 'Rules by destination', inEnglish: '',
   autoLang: 'The language follows the passport you picked.',
   shareX: 'Post on X', paren: x => ` (${x})`, madeBy: 'Made by', report: 'This rule changed?', thanksLine: names => `Thanks to the readers who reported a change: ${names.join(', ')}.`,
   feedback: 'Feedback', fbLine: 'Something wrong or missing?', fbWhere: 'Visa map', fbSays: 'This page says: ', fbUnsure: 'Not sure', fbChk: d => ` (checked ${d})`,
-  xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? ' in ' + reg : ''}: ${easy} places need no consulate visit first (${free} visa-free, ${voa} on arrival, ${eta} eVisa or ETA).`,
+  xOne: (id, easy, free, voa, eta, reg) => `${id}${reg ? ' in ' + reg : ''}: in ${easy} places you can fly in or apply online (${free} visa-free, ${voa} visa at the airport, ${eta} online form).`,
   xCmp: (a, b, g, l, reg) => `${reg ? reg + ': ' : ''}Compared with "${a}", "${b}" makes ${g} places easier to enter${+l ? ` and ${l} harder` : ''}.`,
   xPlace: (place, id, cat, stay) => `${place} · ${id}: ${cat}${stay ? ', stay ' + stay : ''}.`, reportTitle: (place, id) => `Data check: ${place} · ${id}`,
   reportHead: (place, code, id, status, url) => `**Place**: ${place} (${code})\n**Identity**: ${id}\n**The page now shows**: ${status}\n**Page**: ${url}\n\nWhat the page says (filled in automatically):\n`,
@@ -104,13 +107,13 @@ export default {
 <div id="cov-vs"></div>
 <h2>What the five colours mean</h2>
 <ul>
-<li><b>Visa-free</b>: turn up with your documents; nothing to arrange.</li>
-<li><b>Visa on arrival</b>: issued at the border, usually for a fee, sometimes with a queue or a photo.</li>
-<li><b>eVisa or e-authorisation</b>: done entirely online, no passport handed in, no interview, normally decided within two weeks. Some come in minutes, some take days, so plan ahead. Applications filed online but processed like a consular visa (Ecuador for Chinese passports, for one) go in the next class.</li>
-<li><b>Visa in advance</b>: papers go to a consulate or visa centre, often in person; think in weeks.</li>
+<li><b>Visa-free</b>: show your passport and walk in; nothing to arrange.</li>
+<li><b>Visa on arrival</b>: bought at the airport or border when you land, usually for a fee, sometimes with a queue or a photo.</li>
+<li><b>eVisa or ETA</b>: a form filled in online before you fly; done entirely online, no passport handed in, no interview, normally decided within two weeks. Some come in minutes, some take days, so plan ahead. Applications filed online but processed like a consular visa (Ecuador for Chinese passports, for one) go in the next class.</li>
+<li><b>Visa in advance</b>: papers go to an embassy or visa centre, often in person; think in weeks.</li>
 <li><b>Not possible or unclear</b>: no admission, visas suspended, or nothing in the sources.</li>
 </ul>
-<p>"No consulate visit" is the first three together; "just turn up" is the first two.</p>
+<p>"Fly in or apply online" is the first three together; "nothing to do before you fly" is the first two.</p>
 <h2>What this page cannot do for you</h2>
 <ul>
 <li>Rules change, often quickly. <b>Before you travel, go by the destination's embassy and your airline.</b></li>
