@@ -14,8 +14,8 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/demo/units/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/demo/acre/font/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/demo/units/style.css?v=30d7276e">
-<script type="module" src="/demo/units/app.js?v=30d7276e"></script>
+<link rel="stylesheet" href="/demo/units/style.css?v=8dcd4ff9">
+<script type="module" src="/demo/units/app.js?v=8dcd4ff9"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","@id":"https://yizhouyu.dev/demo/units/","url":"https://yizhouyu.dev/demo/units/","name":"How big is an acre, or a square kilometer? See both on a map","description":"An acre is about 63.6 by 63.6 meters; a square kilometer is 247 acres. Guess how big the other side’s unit is, then see it on a real map, next to your own.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL for the map","inLanguage":["en","zh-Hans"],"author":{"@type":"Person","name":"Yizhou Yu","url":"https://yizhouyu.dev/"},"image":"https://yizhouyu.dev/demo/units/cover.jpg"}</script>
 </head>
 <body>
@@ -30,8 +30,9 @@
 <section id="play" aria-live="polite">
 <p class="cap" id="gstep"></p>
 <p class="ask" id="gask"></p>
+<p class="zoomed" id="gzoom" aria-live="polite"></p>
 <p class="read" id="gread"></p>
-<div class="row"><button class="btn" id="gdone" type="button" data-t="done">That’s my guess</button><button class="lk" id="gskip" type="button" data-t="skip">Skip</button></div>
+<div class="row"><button class="btn" id="gdone" type="button" data-t="done">That’s my guess</button><button class="lk" id="gskip" type="button" data-t="skip">Skip the guessing</button></div>
 </section>
 <section id="res" hidden aria-live="polite">
 <p class="big" id="rbig"></p>
@@ -41,13 +42,14 @@
 </section>
 <section id="cmp" hidden>
 <p class="line" aria-live="polite"><span class="a" id="c1"></span><span><span class="eqs">= </span><span class="b" id="c2"></span></span></p>
+<p class="cap" data-t="pick">Pick any two units</p>
 <div class="pk"><i>1</i><div class="chips" id="ca" role="group"></div></div>
 <div class="swaprow"><button id="swap" type="button"><span aria-hidden="true">⇅</span> <span data-t="swap">Swap</span></button></div>
 <div class="pk"><i>=</i><div class="chips" id="cb" role="group"></div></div>
 <p class="feel" id="cfeel" style="margin-top:14px"></p>
 <p><button class="lk" id="ctour" type="button" hidden></button></p>
 <div class="near"><h2 data-t="near">See it where you live</h2>
-<form id="find" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="A town, street or ZIP code" placeholder="A town, street or ZIP code"><button type="submit" data-t="go">Show</button></form>
+<form id="find" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="A town, street or address" placeholder="A town, street or address"><button type="submit" data-t="go">Show</button></form>
 <button class="lk" id="mine" type="button" data-t="mine">Use my location</button>
 <p class="msg" id="msg" hidden aria-live="polite"></p><p class="where" id="where"></p></div>
 <div class="foot2"><button class="lk" id="copy" type="button" data-t="copy">Copy link</button><button class="lk" id="again" type="button" data-t="again">Guess again</button></div>
