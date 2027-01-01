@@ -1,7 +1,7 @@
 // Surfaces of the carved bodies (skin.js): fur, skin and cloth. Everything is computed from the rest-pose position of each point
 // (the mesh's own position attribute, before skinning), so patterns and painted lines stay put on the body however it bends.
 // Needs only three.js 0.170.
-import * as THREE from './vendor/three.module.min.js?v=6473fdc5';
+import * as THREE from './vendor/three.module.min.js?v=e301c947';
 
 // value noise in 3D, smooth; and the bump of a normal from a height via screen derivatives (as three's bump map does)
 const NOISE = /* glsl */`
@@ -38,10 +38,10 @@ export function surface(o = {}) {
     uStripe: { value: new THREE.Vector4(st ? st.freq : 0, st ? st.warp : 0, st ? st.amount ?? 1 : 0, st ? st.width ?? 0.5 : 0) }, uStripeC: { value: new THREE.Color(st ? st.color : '#000') },
     uInkA: { value: ink.a }, uInkB: { value: ink.b }, uInkN: { value: ink.n }, uInkC: { value: (o.inkColors || []).concat([0, 0, 0, 0].map(() => new THREE.Color('#000'))).slice(0, 4) },
     uInkS: { value: new THREE.Vector4(...(o.inkCenter || [0, 0, 0, -1])) }, uInkP: { value: [0, 1, 2, 3].map(i => new THREE.Vector4(...((o.inkAxes || [])[i] || [0, 0, 1, -1]))) },
-    uPrint: { value: pr ? pr.tex : null }, uPrintS: { value: pr ? pr.scale : 0 },
+    uPrint: { value: pr ? pr.tex : null }, uPrintS: { value: pr ? pr.scale : 0 }, uFloor: { value: 0 }, uAO: { value: 0 },
   };
   m.userData.u = U;
-  m.customProgramCacheKey = () => 'coat' + (fur ? 1 : 0) + (st ? 1 : 0) + (ink.n ? 1 : 0) + (pr ? 1 : 0);
+  m.customProgramCacheKey = () => 'coat' + (fur ? 1 : 0) + (st ? 1 : 0) + (ink.n ? 1 : 0) + (pr ? 1 : 0) + (o.ao ? 'a' : '');
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -88,6 +88,10 @@ float bw = fwidth(vMx) * 0.75 + 0.01, rmS = smoothstep(0.5 - bw, 0.5 + bw, vMx),
   }
 }`);
     if (fur) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal = bumpN(-vViewPosition, normal, gFur * uFur.z, faceDirection);`);
+    // o.ao: the room's light (not the sun) is dimmed within an inch above uFloor, where a pet lies on the bed
+    if (o.ao) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWY;').replace('#include <project_vertex>', '#include <project_vertex>\nvWY = (modelMatrix * vec4(transformed, 1.0)).y;');
+      f = f.replace('#include <common>', '#include <common>\nvarying float vWY; uniform float uFloor, uAO;').replace('#include <aomap_fragment>', `#include <aomap_fragment>
+{ float ao = 1.0 - uAO * (1.0 - smoothstep(0.0, 1.5, vWY - uFloor)); reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao; }`); }
     sh.fragmentShader = f;
   };
   return m;

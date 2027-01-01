@@ -1,12 +1,13 @@
 // The 3D picture: a bed, the people and animals in it, a blanket whose colours show who has which part, a ruler at the foot.
 // All positions come from model.js / rig.js; nothing here changes a number.
-import * as T from './vendor/three.module.min.js?v=6473fdc5';
-import * as M from './model.js?v=6473fdc5';
-import { person, pet, petCaps } from './rig.js?v=6473fdc5';
-import { Human, Animal, ball } from './figures.js?v=6473fdc5';
-import { Pet, Folk, carved, onCarved, isCarved, pending } from './bodies.js?v=6473fdc5';
-import * as L from './look.js?v=6473fdc5';
-import { toes } from './bones.js?v=6473fdc5';
+import * as T from './vendor/three.module.min.js?v=e301c947';
+import * as M from './model.js?v=e301c947';
+import { person, pet, petCaps } from './rig.js?v=e301c947';
+import { Human, Animal, ball } from './figures.js?v=e301c947';
+import { Pet, Folk, carved, onCarved, isCarved, pending } from './bodies.js?v=e301c947';
+import { lieW, shifted, tailClear, tailSwing, tailBad, legsOn } from './pets.js?v=e301c947';
+import * as L from './look.js?v=e301c947';
+import { toes } from './bones.js?v=e301c947';
 
 export const COLORS = { p0: '#7DB4E6', p1: '#F2978A', p2: '#8CC9A1', k0: '#F7D26A', k1: '#9ADBD3', c0: '#F0A04B', c1: '#8D99A6', d0: '#C99A62', d1: '#6E8B74' };
 const LAND = { p0: '#A9D0F2', p1: '#F8BDB3', p2: '#B5DFC3', k0: '#FBE39B', k1: '#BDEAE4', c0: '#F9C78C', c1: '#C3CBD3', d0: '#E4C79F', d1: '#B2C6B4' };
@@ -23,11 +24,26 @@ class Blanket {
   static height(caps, x, z) { // the cloth rests on the bodies and falls away softly around them
     let s = 0.0001; for (const c of caps) { const dx = c[3] - c[0], dz = c[5] - c[2], dd = dx * dx + dz * dz || 1e-9; let t = ((x - c[0]) * dx + (z - c[2]) * dz) / dd; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - c[0] - t * dx, ez = z - c[2] - t * dz, d2 = ex * ex + ez * ez, r = c[6], th = c.top || r, top = c[1] + t * (c[4] - c[1]) + th + 0.9; if (d2 > (r + 14) * (r + 14)) continue; const q = Math.max(0, Math.sqrt(d2) - r * 0.55) / (r * 0.45 + 4.2), h = top * Math.exp(-q * q * 1.1), h2 = h * h; s += h2 * h2 * h2; } return 0.7 + Math.pow(s, 1 / 6); }
   set(caps, W, L, bl, top, pair, pets = []) {
-    const P = this.pos, U = this.uv, U1 = this.uv1, Cc = this.col, hang = 9; let o = 0, u = 0, u1 = 0, cc = 0;
+    const P = this.pos, U = this.uv, U1 = this.uv1, Cc = this.col, hang = 9, wide = caps.some(c => Math.max(Math.abs(c[0]), Math.abs(c[3])) + c[6] > W / 2 - 0.5); let o = 0, u = 0, u1 = 0, cc = 0;
+    // how far past each long side a hand or a knee holds the cloth out (sp, inches past the edge) and how high (hs), per row, spread
+    // along the side a few inches (the cloth next to a hand is held up too) and smoothed, so the hanging part stays one piece
+    const SP = [[], []], HS = [[], []];
+    // the part past a long side stretched by er / el past its first 3 inches, most at its far end, at most doubled next to the rolled hem (drawing only: reaches past a hand, the cloth on the bed stays)
+    const reach = (x, fz) => { const s = Math.sign(x), o = hang + s * bl.dx * (1 - fz * 0.4), e0 = (s > 0 ? bl.er : bl.el) || 0, e = Math.min(e0, lerp(o - 3, e0, smooth(fz / 0.2))); return e > 0 && Math.abs(x) > W / 2 + 3 && o > 3.5 ? s * (Math.abs(x) + e * ((Math.abs(x) - W / 2 - 3) / (o - 3)) ** 2) : x; };
+    for (let j = 0; j < NZ; j++) for (const k of [0, 1]) { const sg = k ? 1 : -1, fz = j / (NZ - 1), xe = reach(sg * (W / 2 + hang) + bl.dx * (1 - fz * 0.4), fz), cz = Math.min(lerp(top + lerp(bl.tl, bl.tr, smooth((xe + W / 2) / W)), L + hang, fz), L + 0.6); let sp = 0;
+      if (wide) for (const c of caps) for (let t = 0; t <= 1; t += 0.25) { const px = c[0] + (c[3] - c[0]) * t, dz = cz - (c[2] + (c[5] - c[2]) * t); if (Math.sign(px) === sg && Math.abs(dz) < c[6]) sp = Math.max(sp, Math.abs(px) + Math.sqrt(c[6] * c[6] - dz * dz) - W / 2); }
+      SP[k][j] = Math.min(Math.max(0, sp), hang - 1); HS[k][j] = SP[k][j] ? Blanket.height(caps, sg * (W / 2 + 0.6 + SP[k][j]), cz) : 0; }
+    for (const k of [0, 1]) for (const A of [SP, HS]) { const a = A[k], m = a.map((_, j) => Math.max(...a.slice(Math.max(0, j - 3), j + 4))); A[k] = m.map((_, j) => { let s = 0; for (let e = -4; e <= 4; e++) s += (5 - Math.abs(e)) * m[clamp(j + e, 0, NZ - 1)]; return s / 25; }); }
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-      const fx = i / (NX - 1), fz = j / (NZ - 1), x = lerp(-W / 2 - hang, W / 2 + hang, fx) + bl.dx * (1 - fz * 0.4), edge = top + lerp(bl.tl, bl.tr, smooth((x + W / 2) / W)) + Math.sin(fx * 9 + 1) * 0.8, z = lerp(edge, L + hang, fz);
+      const fx = i / (NX - 1), fz = j / (NZ - 1), x = reach(lerp(-W / 2 - hang, W / 2 + hang, fx) + bl.dx * (1 - fz * 0.4), fz), edge = top + lerp(bl.tl, bl.tr, smooth((x + W / 2) / W)) + Math.sin(fx * 9 + 1) * 0.8, z = lerp(edge, L + hang, fz);
       const cx = clamp(x, -W / 2 - 0.6, W / 2 + 0.6), cz = Math.min(z, L + 0.6), ox = Math.abs(x) - W / 2 - 0.6, oz = z - L - 0.6; let y = Blanket.height(caps, cx, cz) + Math.sin(cx * 0.33 + cz * 0.12) * Math.sin(cz * 0.21 - cx * 0.05) * 0.35; if (pair) y = Math.max(0.5, y - 5 * Math.exp(-cx * cx / 4));
-      let X = cx, Z = cz; if (ox > 0) { y -= ox; X += Math.sign(x) * (0.5 + ox * 0.1 + Math.sin(z * 0.4) * 0.35); } if (oz > 0) { y -= oz; Z += 0.5 + oz * 0.1 + Math.sin(x * 0.4) * 0.35; } if (j === 0) y -= 0.5; else if (j === 1) y += 0.35;
+      let X = cx, Z = cz; if (ox > 0) { const k = x > 0 ? 1 : 0, sp = SP[k][j], hs = HS[k][j], yn = y - ox, xn = X + Math.sign(x) * (0.5 + ox * 0.1 + Math.sin(z * 0.4) * 0.35);
+        // held out to sp by a hand or a knee past the edge: the cloth lies over it (on the body where it is higher), then falls;
+        // blended with the plain hang by how far out it is held, so neighbouring rows stay one piece
+        let ys = yn, xs = xn; if (sp > 0.05) { if (ox <= sp) { xs = x; ys = Math.max(y + (hs - y) * smooth(ox / sp), Blanket.height(caps, x, cz)); }
+          else { const d = ox - sp, om = Math.abs(reach(Math.sign(x) * (W / 2 + hang) + bl.dx * (1 - fz * 0.4), fz)) - W / 2 - 0.6; ys = hs + (yn - hs) * smooth(d / Math.max(0.5, om - sp));   // (down to where this row's plain hang ends)
+            xs = Math.sign(x) * (W / 2 + 0.6 + sp + 0.5 + d * 0.1 + Math.sin(z * 0.4) * 0.35); } }
+        const w = smooth(sp / 2); y = yn + (ys - yn) * w; X = xn + (xs - xn) * w; } if (oz > 0) { y -= oz; Z += 0.5 + oz * 0.1 + Math.sin(x * 0.4) * 0.35; } if (j === 0) y -= 0.5; else if (j === 1) y += 0.35;
       y = Math.max(y, -9); P[o++] = X; P[o++] = y; P[o++] = Z; U[u++] = (cx + W / 2) / W; U[u++] = cz / L; U1[u1++] = x; U1[u1++] = z;
       let sh = 1; for (const c of pets) { const dx = c[3] - c[0], dz = c[5] - c[2], dd = dx * dx + dz * dz || 1e-9; let t = ((cx - c[0]) * dx + (cz - c[2]) * dz) / dd; t = t < 0 ? 0 : t > 1 ? 1 : t; const e = Math.hypot(cx - c[0] - t * dx, cz - c[2] - t * dz) - c[6]; if (e < 3.5) sh = Math.min(sh, 0.62 + 0.38 * smooth((e + 0.5) / 4)); } const ao = j === 0 ? 0.86 : 1; Cc[cc++] = sh * ao; Cc[cc++] = sh * ao; Cc[cc++] = sh * ao;
     }
@@ -96,6 +112,36 @@ function soften(t, col) {
 
 /* ---------- the stage ---------- */
 const HEMI = 0.55, SUN = 3.0;
+// how far (dx, dz) a cat drawn at offset o should move: every body point on one side of the blanket's top edge with room to spare,
+// out of the cloth rising over a sleeper, out of the sleepers and the dog; null when it is clear. Drawing only
+const SWING = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.5, -1.5, 2, -2];   // the tail's bends tried, radians
+const RING = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]];
+function aside(j, o, w, p, F, b, W, caps, folk, dogs) {
+  const d = w.d, rest = Math.max(lieW(p, w), smooth((p.lg - 0.25) / 0.3)), pts = [[j.head, d.head], [j.spine[0], d.rB], [j.spine[3], d.rB], [j.spine[5], d.rB]];
+  const top = x => 25 + lerp(b.bl.tl, b.bl.tr, smooth((x + W / 2) / W)), y0 = F.y || 0; let dx = 0, dz = 0, any = false, sunk = 0;
+  // the cloth rising over a sleeper: how deep the round body is in it at each point (a ring around it), and the way out (the
+  // paws too)
+  for (const [q, r] of pts.concat(j.legs.map(l => [l[2], d.rL * 1.6]))) { const x = q[0] + o[0], z = q[2] + o[1], yc = y0 + q[1]; if (Math.abs(x) > W / 2 - 1 || z < top(x) - r - 1.5) continue;
+    const c0 = Blanket.height(caps, x, z); let best = z > top(x) ? c0 - (yc - r * 0.9) : -1, bx = 0, bz = 0, bc = c0;
+    const rr = q === j.head ? r * 1.08 : r * 0.85; for (const [ux, uz] of RING) { const sx = x + ux * rr, sz = z + uz * rr, e = top(sx); if (sz < e - 1.5) continue;   // (the head's skin reaches past its joint; the rolled hem along the top edge counts as cloth, not for a resting head: the rule below moves it off the hem)
+      const c = Blanket.height(caps, sx, Math.max(sz, e + 0.5)) + (sz < e + 2.5 && !(q === j.head && rest > 0.3) ? 1.2 : 0), dep = c - (yc - r * 0.5); if (dep > best) { best = dep; bx = ux; bz = uz; bc = c; } }
+    if (best < 0.3) continue; sunk = Math.max(sunk, best);
+    if (!bx && !bz) continue;
+    const g = Math.max(0.3, (bc - c0) / rr), m = Math.min(4, best / g) * 0.5; dx -= bx * m; dz -= bz * m; any = true; }
+  // resting across the top edge: all of it (and the root of its tail) on one side, with room for the rolled hem. The side is chosen from where the model puts
+  // it (the same every time): off the blanket, onto the sheet toward the pillows, unless that is more than 10 inches away
+  if (rest > 0.3) { let on = -1e9, off = -1e9, off0 = -1e9; for (const [q, r] of j.tail ? pts.concat([[j.tail[1], d.rL * 2]]) : pts) { const m = r * 0.6 + 2.5, e = q[2] + o[1] - top(q[0] + o[0]), e0 = q[2] - top(q[0]); on = Math.max(on, m - e); off = Math.max(off, e + m); off0 = Math.max(off0, e0 + m); }
+    if (off0 > -2) { const need = off0 < 10.5 ? (off > 0 ? -off : 0) : Math.max(0, on); if (need) { dz += need; any = true; } } }
+  const push = (cs, y1, ps, gap = 0.8) => { for (const [q, r] of ps) { const x = q[0] + o[0], y = q[1] + y0, z = q[2] + o[1];
+    for (const c of cs) { const ax = c[3] - c[0], ay = c[4] - c[1], az = c[5] - c[2], dd = ax * ax + ay * ay + az * az || 1e-9; let t = ((x - c[0]) * ax + (y - c[1] - y1) * ay + (z - c[2]) * az) / dd; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = x - c[0] - t * ax, ey = y - c[1] - y1 - t * ay, ez = z - c[2] - t * az, e = Math.hypot(ex, ez), pen = c[6] + r * 0.8 + gap - Math.hypot(ex, ey, ez);
+      if (pen > 0 && e > 1e-3) { dx += ex / e * pen; dz += ez / e * pen; any = true; } } } };
+  const sx = dx, sz = dz; push(folk, 0, pts); const legs = pts.concat(...j.legs.map(l => [[l[1], d.rL * 1.5], [l[2], d.rL * 1.5]])); for (const G of dogs) if (G && G.caps) push(G.caps, G.y || 0, legs, G.cat ? 2 : 0.8);   // (the dog's legs and tail keep off the cat's legs too; another cat, lying down drawn rounder than its capsules, a little further)
+  F.hard = [dx - sx, dz - sz];   // (out of a sleeper or the dog: at once, not eased)
+  // stay on the mattress
+  for (const [q, r] of pts) { const x = q[0] + o[0] + dx, lim = W / 2 - r - 0.5; if (Math.abs(q[0]) < W / 2 && Math.abs(x) > lim) { dx -= x - Math.sign(x) * lim; any = true; } }
+  return any ? [dx, dz] : null;
+}
 // the blanket also covers the drawn hands, which reach past the wrist (only the drawing: the count uses rig.js)
 // carved feet point their toes up (on the back) or forward: a capsule from the ankle along the foot keeps them under the blanket
 function footCap(a, f, h, up) { const k = a[2], e = a[1], l = Math.hypot(k[0] - e[0], k[1] - e[1], k[2] - e[2]) || 1, s = h * 0.02 / l, t = h * 0.075; return [k[0], k[1] + up, k[2], k[0] + f[0] * t + (k[0] - e[0]) * s, k[1] + up + f[1] * t + (k[1] - e[1]) * s, k[2] + f[2] * t + (k[2] - e[2]) * s, h * 0.026]; }
@@ -166,14 +212,43 @@ export class Stage {
     const caps = [], all = [], petc = []; let k = 0; const heads = [];
     for (const w of b.who) { const key = w.id + (w.size || ''), F = b.fig[key]; let p;
       if (n) p = M.sample(n, w, this.nt, this.nd || 0.2); else { const m = b.mv[w.id]; const q = m ? clamp((now - m.t) / m.ms, 0, 1) : 1; p = m ? M.tween(m.a, m.b, q, w) : b.cur[w.id]; if (q < 1) this.moving = true; p.pose = m ? m.b.pose : p.pose; }
-      b.cur[w.id] = p; F.p = p; if (w.kind === 'person' || w.kind === 'kid') { F.set(p, Math.sin(now * 0.0021 + (k += 2))); const c = M.capsOf(w, p); const up = p.lift ? p.lift * 2.5 : 0; c.forEach(q => q.tag !== 'head' && caps.push(up ? Object.assign(q.slice(), { 1: q[1] + up, 4: q[4] + up, top: q.top }) : q)); if (isCarved(F)) { for (const a of [F.j.armL, F.j.armR]) caps.push(handCap(a, w.d.h, up)); for (const a of [F.j.legL, F.j.legR]) caps.push(footCap(a, toes(F.j, a), w.d.h, up)); } all.push(c); heads.push([F.j.head, w, p]); } else { const c = M.capsOf(w, p); all.push(c); for (const q of c) if (!q.tail) petc.push(q); } }
+      b.cur[w.id] = p; F.p = p; if (w.kind === 'person' || w.kind === 'kid') { F.set(p, Math.sin(now * 0.0021 + (k += 2))); const c = M.capsOf(w, p); const up = p.lift ? p.lift * 2.5 : 0; c.forEach(q => q.tag !== 'head' && caps.push(up ? Object.assign(q.slice(), { 1: q[1] + up, 4: q[4] + up, top: q.top }) : q)); if (isCarved(F)) { for (const a of [F.j.armL, F.j.armR]) caps.push(handCap(a, w.d.h, up)); for (const a of [F.j.legL, F.j.legR]) caps.push(footCap(a, toes(F.j, a), w.d.h, up)); } all.push(c); heads.push([F.j.head, w, p]); } else { const c = M.capsOf(w, p), o = F.off; F.caps = c; all.push(c); for (const q of c) if (!q.tail) petc.push(o ? Object.assign([q[0] + o[0], q[1], q[2] + o[1], q[3] + o[0], q[4], q[5] + o[1], q[6]], { tail: q.tail }) : q); } }
     b.pil.forEach((p, i) => { const [h, w] = heads[i], wd = w.kind === 'kid' ? 7 : 11; p.position.x += (h[0] - p.position.x) * (this.quick ? 1 : 0.12); p.position.y = 2; p.position.z = 9.5; p.scale.set(Math.min(wd, W / 2 / Math.max(1, heads.length) * 0.98), 2.9, w.kind === 'kid' ? 5.5 : 8); });
     const bl = n ? M.blanketAt(n, this.nt) : { tl: 0, tr: 0, dx: 0 }, e = this.quick ? 1 : 1 - Math.exp(-dt / 160); for (const q in b.bl) b.bl[q] += ((bl[q] || 0) - b.bl[q]) * (n ? 1 : e);
-    b.blanket.set(caps, W, L, b.bl, Math.min(...b.who.filter(w => w.kind === 'person').map(w => w.h * 0.36)) + 2, b.pair, petc);
-    for (const w of b.who) if (w.kind === 'cat' || w.kind === 'dog') { const F = b.fig[w.id + (w.size || '')], p = F.p, j = pet(p, w.d); let y = 0; for (const q of [j.spine[0], j.spine[3], j.spine[5]]) { const top = 25 + lerp(b.bl.tl, b.bl.tr, clamp((q[0] + W / 2) / W, 0, 1)), on = q[2] > top - 3; const h = Math.abs(q[0]) < W / 2 ? Blanket.height(on ? caps : [], q[0], q[2]) : 0; y += h; } y = y / 3 - 0.4; F.y = F.y === undefined || this.quick ? y : F.y + (y - F.y) * 0.25;
+    // drawing only: a blanket pulled to one side still reaches 2.5 inches past the sleeper on the other side, and the part hanging
+    // past the mattress 6 inches (at most 7 past the mattress: er, el), so its free edge hangs beside their knee and hand
+    let xr = -1e9, xl = 1e9; const tz = 25 + Math.min(b.bl.tl, b.bl.tr); for (const c of caps) if (Math.max(c[2], c[5]) + c[6] > tz) { xr = Math.max(xr, c[0] + c[6], c[3] + c[6]); xl = Math.min(xl, c[0] - c[6], c[3] - c[6]); }
+    const dx = xr > -1e9 ? clamp(b.bl.dx, xr + 2.5 - (W / 2 + 9), Math.max(xr + 2.5 - (W / 2 + 9), xl - 2.5 + (W / 2 + 9))) : b.bl.dx, bd = xr > -1e9 ? { ...b.bl, dx, er: Math.max(0, Math.min(xr + 6, W / 2 + 7) - (W / 2 + 9) - dx), el: Math.max(0, dx - (W / 2 + 9) - Math.max(xl - 6, -W / 2 - 7)) } : b.bl;
+    b.blanket.set(caps, W, L, bd, Math.min(...b.who.filter(w => w.kind === 'person').map(w => w.h * 0.36)) + 2, b.pair, petc);
+    const folk = all.filter((c, i) => b.who[i].kind === 'person' || b.who[i].kind === 'kid').flat(), dogs = b.who.filter(w => w.kind === 'dog').map(w => b.fig[w.id + (w.size || '')]);
+    for (const w of b.who) if (w.kind === 'cat' || w.kind === 'dog') { const F = b.fig[w.id + (w.size || '')], p = F.p, lie = isCarved(F) && lieW(p, w) > 0; let j = pet(p, w.d);
+      // drawing only: a cat is drawn up to 10 inches aside (the counting keeps its place) where it would lie across the blanket's top
+      // edge, in the cloth where it rises over a sleeper, in a sleeper or in the dog; it moves there smoothly, and back when it can
+      if (w.kind === 'cat' && isCarved(F)) { const o = F.off || (F.off = [0, 0]);
+        // (the dogs, and the other cats where they are drawn)
+        const near = dogs.concat(b.who.filter(v => v.kind === 'cat' && v !== w).map(v => { const G = b.fig[v.id + (v.size || '')], q = G && G.off; return G && G.caps ? { cat: 1, caps: q ? G.caps.map(c => [c[0] + q[0], c[1], c[2] + q[1], c[3] + q[0], c[4], c[5] + q[1], c[6]]) : G.caps, y: G.y } : null; })); for (let it = this.quick ? 10 : 1; it--;) { const D = aside(j, o, w, p, F, b, W, caps, folk, near), k = this.quick ? 0.6 : 0.35;
+          if (D) { const h = F.hard; o[0] += (D[0] - h[0]) * k + h[0] * (this.quick ? 0.6 : 0.55); o[1] += (D[1] - h[1]) * k + h[1] * (this.quick ? 0.6 : 0.55); } else { o[0] *= 0.96; o[1] *= 0.96; } const l = Math.hypot(o[0], o[1]); if (l > 10) { o[0] *= 10 / l; o[1] *= 10 / l; } }
+        j = shifted(j, o); }
+      // (a cat lying on its side, off the blanket, lies on the sheet itself)
+      const hAt = q => { const top = 25 + lerp(b.bl.tl, b.bl.tr, clamp((q[0] + W / 2) / W, 0, 1)), on = q[2] > top - 3; if (lie && !on) bare++; return Math.abs(q[0]) < W / 2 ? (on || !lie ? Blanket.height(on ? caps : [], q[0], q[2]) : 0.4 + b.sheet.position.y) : 0; }; let bare = 0;
+      const h0 = hAt(j.spine[0]), h3 = hAt(j.spine[3]), h5 = hAt(j.spine[5]), b3 = bare / 3; let y = (h0 + h3 + h5) / 3 - 0.4; F.y = F.y === undefined || this.quick ? y : F.y + (y - F.y) * 0.25;
+      // lying on its side (drawing only): the slope of the ground along the body and across it, out over the legs
+      let tl = [0, 0]; if (lie) { const s = j.spine, c = s[3], ux = s[5][0] - s[0][0], uz = s[5][2] - s[0][2], ul = Math.hypot(ux, uz) || 1, bl = Math.hypot(j.back[0], j.back[2]) || 1, ox = -j.back[0] / bl, oz = -j.back[2] / bl, r = w.d.H * 0.3;
+        const ga = (h5 - h0) / ul, gc = (hAt([c[0] + ox * r, 0, c[2] + oz * r]) - hAt([c[0] - ox * w.d.rB, 0, c[2] - oz * w.d.rB])) / (r + w.d.rB); tl = [ga * ux / ul + gc * ox, ga * uz / ul + gc * oz]; }
+      F.tl = F.tl === undefined || this.quick ? tl : [F.tl[0] + (tl[0] - F.tl[0]) * 0.25, F.tl[1] + (tl[1] - F.tl[1]) * 0.25];
       // where the blanket rises over a foot or a knee next to the head, the head rests on it instead of under it
       let hu = 0; if (isCarved(F)) { const q = j.head, top = 25 + lerp(b.bl.tl, b.bl.tr, clamp((q[0] + W / 2) / W, 0, 1)); if (q[2] > top - 3 && Math.abs(q[0]) < W / 2) hu = clamp(Blanket.height(caps, q[0], q[2]) + w.d.head * 0.5 - (q[1] + F.y), 0, w.d.head * 1.4); }
-      F.hu = F.hu === undefined || this.quick ? hu : F.hu + (hu - F.hu) * 0.25; F.set(p, Math.sin(now * 0.0032 + (k += 2)), F.y, F.hu); }
+      F.hu = F.hu === undefined || this.quick ? hu : F.hu + (hu - F.hu) * 0.25; F.bare = F.bare === undefined || this.quick ? b3 : F.bare + (b3 - F.bare) * 0.25; F.floor = b.sheet.position.y;
+      // the tail bends around the sleepers and lies on the blanket, not through them
+      const adj = F.off ? (q => { q = shifted(q, F.off); if (lie) q = legsOn(q, w.d, (x, z) => Math.abs(x) < W / 2 - 0.5 && z > 25 + lerp(b.bl.tl, b.bl.tr, smooth((x + W / 2) / W)) + 1.5 ? Blanket.height(caps, x, z) - F.y : null);
+        // lying, the head rests on the blanket where it rises (over a hand or a knee, or the rolled hem), raised with the neck and the
+        // shoulders a little less
+        if (lie) { const h = q.head, e = 25 + lerp(b.bl.tl, b.bl.tr, smooth((h[0] + W / 2) / W)), g = Math.min(3, Math.abs(h[2] - e)); if (h[2] > e - 3 && Math.abs(h[0]) < W / 2 - 1) { const u = clamp(Blanket.height(caps, h[0], Math.max(h[2], e + 0.5)) + 2.4 * (1 - g / 3) + w.d.head * 1.1 - (h[1] + F.y), 0, w.d.head * 0.7); if (u > 0) q = { ...q, head: [h[0], h[1] + u, h[2]], neck: [q.neck[0], q.neck[1] + u * 0.75, q.neck[2]], spine: q.spine.map((v, i) => i < 4 ? v : [v[0], v[1] + u * (i === 5 ? 0.3 : 0.1), v[2]]), legs: q.legs.map((l, i) => i > 1 ? l : l.map(v => [v[0], v[1] + u * 0.3, v[2]])) }; } }
+        if (!q.tail) return q; const y0 = F.y, cs = folk.concat(...dogs.map(G => G && G.caps ? G.caps.map(c => [c[0], c[1] + (G.y || 0), c[2], c[3], c[4] + (G.y || 0), c[5], c[6]]) : [])).map(c => [c[0], c[1] - y0, c[2], c[3], c[4] - y0, c[5], c[6]]), top = x => 25 + lerp(b.bl.tl, b.bl.tr, smooth((x + W / 2) / W));
+        const cl = (x, z) => Math.abs(x) < W / 2 + 1 ? Blanket.height(caps, x, z) - y0 : null, ed = x => top(x) + 0.8; let to = 0, lo = 1e9;
+        for (const a of SWING) { const n = tailBad(tailSwing(q, a).tail, w.d, cs, cl, ed); if (n < lo - 0.05) { lo = n; to = a; } if (n < 0.05) break; }
+        F.ta = F.ta === undefined || this.quick ? to : F.ta + (to - F.ta) * 0.3; return tailClear(tailSwing(q, F.ta), w.d, cs, cl, ed, q.tail, lie ? 0.15 : 0.5); }) : null;   // (lying, the root hardly bends: the rump's skin hangs on it)
+      F.set(p, Math.sin(now * 0.0032 + (k += 2)), F.y, F.hu, F.tl, F.bare, adj); }
     // colours: strips on paper, nearest body at night
     if (n) { const t = M.territory(all, W, L, 2, b.own); b.own = t.own; b.share = t.share; b.paint(soften(t, b.who.map(w => rgb[w.id])), this.quick ? 1 : 0.2); }
     else { b.share = null; const ln = b.lanes, bw = M.BEDS[b.id][0]; b.paint(i => { const x = (i + 0.5) / TX * bw - bw / 2; for (const l of ln) if (x <= l.x1) return rgb[l.id]; return rgb[ln[ln.length - 1].id]; }, this.quick ? 1 : 0.22); }

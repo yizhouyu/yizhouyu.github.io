@@ -12,7 +12,7 @@
 // Filter that list by "bed/pick_bed" to get the total and the breakdown.
 // What actually reaches the services (bare path, utm_* codes, the referrer's host; never ?parameters, the #state or a referrer
 // path) is decided in send.js, the one shared with every other demo (copied from demos/_shared by sync.py; never edit the copy).
-import { SITE, count, load, prepare } from './send.js?v=6473fdc5';
+import { SITE, count, load, prepare } from './send.js?v=e301c947';
 prepare(); // Cloudflare's beacons: one report per visit, the referrer's origin only (send.js); on every visit, it sends nothing
 export const MAP = 'bed';
 

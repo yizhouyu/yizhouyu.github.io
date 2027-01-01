@@ -1,9 +1,9 @@
 // The people, children, cats and dogs as drawn. Every figure follows the joints of rig.js (the same joints the count uses);
 // this file only gives them a shape and a coat. Heads, hands and paws are carved from small distance functions once; bodies, limbs
 // and tails are soft tubes rebuilt every frame along the joints.
-import * as T from './vendor/three.module.min.js?v=6473fdc5';
-import { person, pet } from './rig.js?v=6473fdc5';
-import { S, wrap, furry, furMaterial, skinMat, clothMat, print, Q, clamp, mix, sstep, weave } from './look.js?v=6473fdc5';
+import * as T from './vendor/three.module.min.js?v=e301c947';
+import { person, pet } from './rig.js?v=e301c947';
+import { S, wrap, furry, furMaterial, skinMat, clothMat, print, Q, clamp, mix, sstep, weave } from './look.js?v=e301c947';
 
 const V = a => new T.Vector3(a[0], a[1], a[2]), lerp = mix;
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

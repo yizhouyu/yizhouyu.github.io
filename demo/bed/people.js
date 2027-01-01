@@ -1,9 +1,9 @@
 // People and children as one carved, skinned mesh each (build/bodies/people.py), plus a hair mesh carried by the head bone.
 // Stand-alone: needs three.js 0.170, bones.js and skin.js, coat.js; nothing of the bed. How to use it: PEOPLE.md.
-import * as T from './vendor/three.module.min.js?v=6473fdc5';
-import { humanBones } from './bones.js?v=6473fdc5';
-import { fetchBody, pose } from './skin.js?v=6473fdc5';
-import { surface, packInk } from './coat.js?v=6473fdc5';
+import * as T from './vendor/three.module.min.js?v=e301c947';
+import { humanBones } from './bones.js?v=e301c947';
+import { fetchBody, pose } from './skin.js?v=e301c947';
+import { surface, packInk } from './coat.js?v=e301c947';
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const BASE = new URL('./bodies/', import.meta.url), VER = new URL(import.meta.url).searchParams.get('v') || '';
