@@ -71,7 +71,7 @@ export default {
   legendHome: 'Home, or where you live', legendOut: 'Blank: outside the current filter', countFound: n => `${n} found`, sameAs: l => `No difference · both ${lc(l)}`,
   schengenLine: P => `The Schengen area is handled as one, from the EU regulation: ${lc(an(P.n))} needs a Schengen visa, with or without a US visa or green card. Below are the Schengen states and the microstates reachable only through them.`, schengenFree: P => `Below are the Schengen states and the microstates reachable only through them. ${an(P.n)} needs no Schengen visa for a short visit.`,
   details: 'Data details (source wording, cross-check, notes)', stricter: 'Two sources differ; this page counts the stricter one.', warnShort: 'Only source: Wikipedia. Confirm with the embassy.',
-  legendDot: 'Dot: a place too small to see', legendDotS: 'Dot: too small to see', legendUnsureS: 'Unverified', legendOutS: 'Filtered out', lgOpen: 'Key', lgClose: 'Hide key', inHand: 'Visa in hand', saved: 'Saved',
+  legendDot: 'Dot: a tiny place', legendDotS: 'Dot: a tiny place', legendUnsureS: 'Unverified', legendOutS: 'Filtered out', lgOpen: 'Key', lgClose: 'Hide key', inHand: 'Visa in hand', saved: 'Saved',
   keyOld: 'What the Wikipedia row says (may be the older wording; the official source above prevails)', yrsS: 'Held for', y0S: '< 3 yrs', y3S: '3+ yrs', sharing: 'Share sheet open', shared: 'Shared',
   pageTitle: 'Where can this passport go?',
   pageDesc: Ps => `${Ps.map(P => P.a).join(', ')} passports, with or without a US visa or a US green card: where you can go without arranging a visa first, and what changes, with sources.`,

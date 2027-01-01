@@ -1,8 +1,8 @@
-import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=fefd9895';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=fefd9895';
-import { CONFIG } from './passports.js?v=fefd9895';
-import { createMap, project, W as MW, H as MH } from './map.js?v=fefd9895';
-import { track, visit } from './track.js?v=fefd9895';
+import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=e75db3b5';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=e75db3b5';
+import { CONFIG } from './passports.js?v=e75db3b5';
+import { createMap, project, W as MW, H as MH } from './map.js?v=e75db3b5';
+import { track, visit } from './track.js?v=e75db3b5';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -247,8 +247,8 @@ function renderLegend() {
   };
   const info = (color, label, cls = '') => { const r = el('div', 'lg note' + cls); const sw = el('i', 'sw'); sw.style.setProperty('--c', color); r.append(sw, el('span', 'lgt', label)); lg.append(r); };
   const quick = (key, label, count, sub) => {
-    const b = el('button', 'chip qk' + (S.cat === key ? ' on' : ''), label + ' ' + count);
-    b.append(el('small', '', sub)); b.title = sub;
+    const b = el('button', 'chip qk' + (S.cat === key ? ' on' : '')); // a tick box in front: readers took the plain boxes for captions
+    b.append(el('i', 'qbox'), el('span', 'qt', label + ' ' + count), el('small', '', sub)); b.title = sub;
     b.dataset.k = key; b.setAttribute('aria-pressed', S.cat === key); b.onclick = toggle(key); qk.append(b);
   };
   const head = label => lg.append(el('div', 'lg head', label));
@@ -741,7 +741,7 @@ async function boot() {
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=fefd9895').then(r => r.json()), fetch('data/world.json?v=fefd9895').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=e75db3b5').then(r => r.json()), fetch('data/world.json?v=e75db3b5').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
