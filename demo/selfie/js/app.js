@@ -1,11 +1,11 @@
-import * as O from './optics.js?v=dfb1d107';
-import { GL, STONE } from './gl.js?v=dfb1d107';
-import { S } from './i18n.js?v=dfb1d107';
-import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=dfb1d107';
-import { Rail } from './rail.js?v=dfb1d107';
-import { about } from './about.js?v=dfb1d107';
-import { poster } from './poster.js?v=dfb1d107';
-import { start, track, once, first, reached } from './track.js?v=dfb1d107';
+import * as O from './optics.js?v=239c951d';
+import { GL, STONE } from './gl.js?v=239c951d';
+import { S } from './i18n.js?v=239c951d';
+import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=239c951d';
+import { Rail } from './rail.js?v=239c951d';
+import { about } from './about.js?v=239c951d';
+import { poster } from './poster.js?v=239c951d';
+import { start, track, once, first, reached } from './track.js?v=239c951d';
 
 const $ = id => document.getElementById(id), doc = document.documentElement, store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -19,6 +19,8 @@ const st = { step: 'near', head: DEF, d: 200, done: {}, zoomA: 1500, zoomB: 1, l
 const head = () => gl.heads[st.head] || gl.heads.plaster;
 const isCat = n => n === 'cat' || n === 'cat1' || n === 'cat2' || n === 'dog1', person = () => REAL && gl.heads.w1 && !gl.realOff ? 'w1' : 'plaster', human = () => gl.heads[isCat(st.head) || !gl.heads[st.head] ? person() : st.head];
 const dark = () => doc.dataset.light === 'off';
+// step 1's title follows the sitter: a person's face, or the dog's or a cat's nose (what the number under it measures); the tab and the shared picture keep the page's title
+const s1h = () => isCat(st.head) ? T.s1.hPet[st.head === 'dog1' ? 'dog' : 'cat'] : T.s1.h;
 const LOOK = () => dark() ? { key: [.84, .785, .70], fill: [.085, .094, .112], rim: [.50, .535, .60], expo: .9, grain: .02 } : { key: [.86, .82, .76], fill: [.235, .245, .27], rim: [.26, .27, .30], expo: .9, grain: .018 };
 // the group photo (step 4): the lifelike sitters (the cat and the dog between the men), or the stone busts (stone only, a slow GPU, ?real=0).
 // The last one is the one dragged to the middle; DONE: the order once she is there
@@ -104,12 +106,12 @@ STEP.near = stage => {
   const G = 1500; let th = null; if (st.enter && !st.done.near) st.d = Math.min(st.d, 320);
   const goal = { d: G, text: T.cm(G) + ' · ' + T.s1.goal, done: !!st.done.near };
   const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, goal, lines: 'fov', get: () => st.d, set: d => { st.d = d; if (!st.done.near && d >= G - 12) { once("finish_step", { step: "near" }, ["near"], "near"); st.done.near = true; goal.done = true; st.d = G; flash(); finish(); } refresh(); }, end: () => hash() }, { room: true });
-  const sit = picker(stage, () => st.head, n => { st.head = n; hash(); });
+  const sit = picker(stage, () => st.head, n => { st.head = n; hash(); $('h1').textContent = s1h(); });
   const finish = () => { const pet = isCat(st.head) && !!gl.heads[st.head], h = pet ? gl.heads[st.head] : human(); after(`<p class="ok">${T.s1.ok}</p><p>${pet ? T.s1.whyPet(T.p0(O.noseGrowth(h, 200))) : T.s1.why(T.p0(O.noseGrowth(h, 200)), T.p0(-O.growth(h, 200, 'sh') / (1 + O.growth(h, 200, 'sh'))), T.p0(O.noseGrowth(h, G)), T.whose[h.name])}</p>`, [btn('next', T.s1.next, () => go('why'), 'next')]); $('do').classList.add('done'); if (th) th.style.display = ''; };
   // the first print stays pinned next to the live one, so the two can be compared
   const cmp = div('photo', stage), ccap = div('cap', stage); cmp.style.display = 'none'; ccap.style.display = 'none';
   views.push(portraitView(p.ph, head, () => st.d)); views.push(() => cmp.style.display === 'none' ? null : portraitView(cmp, head, () => 200, () => ({ clear: true }))());
-  say({ kick: kicker(1), h: T.s1.h, d: T.s1.do }); if (st.done.near) finish();
+  say({ kick: kicker(1), h: s1h(), d: T.s1.do }); if (st.done.near) finish();
   return {
     layout(W, H) {
       p.layout(W, H); const b = p.box, d = !!st.done.near; cmp.style.display = ccap.style.display = d ? '' : 'none';
@@ -303,7 +305,7 @@ let wasPhone = null; addEventListener('resize', () => { if (!ready) return; cons
 $('say').addEventListener('scroll', kick);
 addEventListener('keydown', e => { if (e.target.closest?.('[role=slider],.photo')) return; if (e.key === 'Enter' && document.activeElement === document.body) $('next')?.click(); });
 function fail(msg) { $('stage').replaceChildren(); const l = div('load', $('stage')); l.style.padding = '24px'; l.textContent = msg; say({ h: T.title, d: '' }); $('steps').style.display = 'none'; }
-function boot0() { say({ kick: kicker(1), h: T.s1.h, d: T.s1.do }); meter(null); }
+function boot0() { say({ kick: kicker(1), h: s1h(), d: T.s1.do }); meter(null); }
 async function main() {
   start('selfie', { lang }); $('stage').addEventListener('pointerdown', () => first(st.step), true); $('stage').addEventListener('keydown', () => first(st.step), true);
   chrome(); readHash(); boot0(); if (REC) document.body.classList.add('rec');
@@ -312,7 +314,7 @@ async function main() {
   if (st.step === 'near' && st.head === 'w1' && st.d === 200) { const b = photoBox(stage.clientWidth, stage.clientHeight, true), ph = div('photo still', stage, `<div class="mast" style="font-size:${Math.min(b.w * .25, b.h * .20)}px">20<i>${T.unit[0]}</i></div>`); put(ph, b.x, 0, b.w, b.h); }
   else l = div('load', stage, T.loading);
   try { gl = new GL($('gl')); } catch (e) { console.info(e.message); return fail(T.nogl); } gl.onrestore = kick;
-  try { meta = await (await fetch('assets/meta.json?v=dfb1d107')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=dfb1d107')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
+  try { meta = await (await fetch('assets/meta.json?v=239c951d')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=239c951d')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
   const still = stage.querySelector('.still'); still?.remove();
   ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1;
   // the still stays under the canvas until the 3D has drawn over it: no empty frame
