@@ -1,7 +1,7 @@
 // The shared New York subway map: stations, camera, mouse and finger, zoom, station dots and their tip, a route and trains drawn
 // along the tracks. Source: demos/_shared/nycmap/ (README.md); sync.py copies it unchanged into every demo that uses it — never edit a copy.
 // Nothing here knows what a demo asks (reach, puzzles): those come in through the hooks h.*.
-import * as E from "./engine.js?v=77abcffe";
+import * as E from "./engine.js?v=7d225b47";
 
 export const YAW = -0.506;                                         // Manhattan's avenues run up the page (north is 29 degrees to the right)
 
@@ -136,12 +136,15 @@ export function makeMap(h, st) {
 
   // ---------- a route and trains along the tracks
   const pt = (hop, u, out) => h.pt ? h.pt(hop, u, out) : E.hopPoint(net, hop, u, out);
-  m.legPts = (l, f) => {                                          // every little piece of track a leg (one train from one stop to another) runs over
+  m.legPts = (l, f) => {                                          // every little piece of track a leg (one train from one stop to another) runs over; l.bare: on the track itself, not moved aside in a bundle of lines
     const p = D.tripPat[l.trip], s0 = D.patOff[p], s1 = D.patOff[p + 1]; let i = -1, j = -1; for (let k = s0; k < s1; k++) { if (i < 0 && D.patStops[k] === l.from) i = k; else if (i >= 0 && D.patStops[k] === l.to) { j = k; break; } }
-    if (i < 0 || j < 0) return; const rgb = G().rgb, few = h.fewPts?.(); for (let k = i; k < j; k++) { const hop = D.patHops[k], hh = hop >> 1, c = rgb[D.hopCol[hh]], n = few ? 4 : D.hopOff[hh + 1] - D.hopOff[hh]; let a = pt(hop, 0, [0, 0, 0, 0]); for (let q = 1; q <= n; q++) { const b = pt(hop, q / n, [0, 0, 0, 0]); if (a[0] < 9e6 && b[0] < 9e6) f(a, b, c); a = b; } }
+    if (i < 0 || j < 0) return; const rgb = G().rgb, few = h.fewPts?.();
+    if (l.via) { const c = rgb[D.hopCol[D.patHops[i] >> 1]], v = l.via, XY = D.stopXY, s0 = v.near(XY[2 * l.from], XY[2 * l.from + 1]), s1 = v.near(XY[2 * l.to], XY[2 * l.to + 1]), n = Math.max(2, Math.ceil((s1 - s0) / 25));   // l.via: drawn along this path instead ({at(s), near(x, y)}, metres)
+      let a = v.at(s0, [0, 0, 0, 0]); a[2] = a[3] = 0; for (let q = 1; q <= n; q++) { const b = v.at(s0 + (s1 - s0) * q / n, [0, 0, 0, 0]); b[2] = b[3] = 0; f(a, b, c); a = b; } return; } for (let k = i; k < j; k++) { const hop = D.patHops[k], hh = hop >> 1, c = rgb[D.hopCol[hh]], n = few ? 4 : D.hopOff[hh + 1] - D.hopOff[hh]; let a = pt(hop, 0, [0, 0, 0, 0]); if (l.bare) a[2] = a[3] = 0; for (let q = 1; q <= n; q++) { const b = pt(hop, q / n, [0, 0, 0, 0]); if (l.bare) b[2] = b[3] = 0; if (a[0] < 9e6 && b[0] < 9e6) f(a, b, c); a = b; } }
   };
   m.legStops = l => {                                             // where a leg's stops are drawn when it runs on one side of its track
-    const p = D.tripPat[l.trip], s0 = D.patOff[p], s1 = D.patOff[p + 1], o = []; let i = -1; for (let k = s0; k < s1; k++) { const s = D.patStops[k]; if (i < 0 && s === l.from) i = k; if (i < 0) continue; const end = s === l.to, hop = end ? D.patHops[k - 1] : D.patHops[k], a = pt(hop, end ? .97 : 0, [0, 0, 0, 0]), b = pt(hop, end ? 1 : .03, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, q = end ? b : a; o.push([q[0], q[1], q[2] + y / L * l.side, q[3] - x / L * l.side, s]); if (end) break; } return o;
+    if (l.via) { const p = D.tripPat[l.trip], o = [], XY = D.stopXY; let on = false; for (let k = D.patOff[p]; k < D.patOff[p + 1]; k++) { const s = D.patStops[k]; if (s === l.from) on = true; if (!on) continue; const q = l.via.at(l.via.near(XY[2 * s], XY[2 * s + 1]), [0, 0, 0, 0]); o.push([q[0], q[1], q[3] * l.side, -q[2] * l.side, s]); if (s === l.to) break; } return o; }
+    const p = D.tripPat[l.trip], s0 = D.patOff[p], s1 = D.patOff[p + 1], o = []; let i = -1; for (let k = s0; k < s1; k++) { const s = D.patStops[k]; if (i < 0 && s === l.from) i = k; if (i < 0) continue; const end = s === l.to, hop = end ? D.patHops[k - 1] : D.patHops[k], a = pt(hop, end ? .97 : 0, [0, 0, 0, 0]), b = pt(hop, end ? 1 : .03, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, q = end ? b : a, z = l.bare ? 0 : 1; o.push([q[0], q[1], q[2] * z + y / L * l.side, q[3] * z - x / L * l.side, s]); if (end) break; } return o;
   };
   // one train as a short stroke along its track: pushes it into a packer, returns [x, y, ox, oy, state]
   const _p = [0, 0, 0, 0], _q = [0, 0, 0, 0], _o = {};

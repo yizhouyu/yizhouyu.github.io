@@ -1,13 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=77abcffe";
-import { makeGL } from "./gl.js?v=77abcffe";
-import { makeFlat } from "./flat.js?v=77abcffe";
-import { T } from "./i18n.js?v=77abcffe";
-import * as sky from "./sky.js?v=77abcffe";
-import { initUI } from "./ui.js?v=77abcffe";
-import { makeLabels } from "./labels.js?v=77abcffe";
-import { start, first } from "./track.js?v=77abcffe";
-import { stations, makeMap, YAW } from "./map.js?v=77abcffe";
+import * as E from "./engine.js?v=7d225b47";
+import { makeGL } from "./gl.js?v=7d225b47";
+import { makeFlat } from "./flat.js?v=7d225b47";
+import { T } from "./i18n.js?v=7d225b47";
+import * as sky from "./sky.js?v=7d225b47";
+import { initUI } from "./ui.js?v=7d225b47";
+import { makeLabels } from "./labels.js?v=7d225b47";
+import { start, first } from "./track.js?v=7d225b47";
+import { stations, makeMap, YAW } from "./map.js?v=7d225b47";
+import { buildRace, drawRace } from "./race.js?v=7d225b47";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -187,7 +188,9 @@ function drawGL() {
   // trains
   G.trP.reset(); const sec = S.m * 60, len = Math.max(170, 5 * cam.mpp); let only = S.follow?.race;
   const INKP = F > .5 ? [244, 236, 219] : INKC;
-  if (only) for (const r of only.trips) trainSeg(r.trip, A.raceX(r, sec), G.trP, len * 1.6, 1, 1.35, r.side, INKP);
+  if (only?.cars) for (const l of only.cars) { const r = only.trips.find(q => q.trip === l.t.trip); if (!r) continue; const m = l.mot.at(sec - l.t.dep + l.t.x), L = Math.max(160, 6 * cam.mpp), rgb = INKP, vp = only.legs[0]?.via || l.path, f0 = l.path.at(m.s), sv = vp === l.path ? m.s : vp.near(f0[0], f0[1]);   // the same place as in the close-up (race.js), on the line the map draws
+    let a = vp.at(sv - L, [0, 0, 0, 0]); for (let q = 1; q <= 4; q++) { const b = vp.at(sv - L + L * q / 4, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1, u = y / d * r.side * 40, v = -x / d * r.side * 40; G.trP.push(a[0], a[1], b[0], b[1], u, v, u, v, rgb[0], rgb[1], rgb[2], 255, 1.35, 1, 0); a = b; } }
+  else if (only) for (const r of only.trips) trainSeg(r.trip, A.raceX(r, sec), G.trP, len * 1.6, 1, 1.35, r.side, INKP);
   else if (A.warp < .6 && !A.noTrains && (trainA > .02 || moveA > .02 || S.follow)) { const mine = new Set(A.cxRoutes[S.cx]); E.eachTrain(net, sec % 86400, (i, x) => { const f = S.follow && S.follow.trip === i, al = f ? 1 : S.follow ? .5 : S.hide ? 0 : Math.max(trainA, mine.has(D.patRoute[D.tripPat[i]]) ? moveA * .9 : 0); if (al > .02) trainSeg(i, x, G.trP, f ? len * 1.4 : len, al * (1 - A.warp / .6), f ? 1.6 : 1, 0, f ? INKP : null); }); }
   GS.trainN = G.trP.n;
   // the way to the chosen station
@@ -235,7 +238,12 @@ function drawOver() {
     if (!y.hidden) { g.globalAlpha = 1; g.beginPath(); g.arc(you[0], you[1], 7.5, 0, 7); g.fillStyle = sky.css(pal.bg); g.fill(); g.lineWidth = 2.4; g.strokeStyle = ink; g.stroke(); g.beginPath(); g.arc(you[0], you[1], 2.6, 0, 7); g.fillStyle = ink; g.fill(); }
   } else {
     placed = []; A.placed = []; const bgc = sky.css(pal.land), done = [], race = !!S.follow.race;
-    for (const [k, own] of S.follow.names || []) { const p0 = cxPos(k), p = G.project(p0[0], p0[1]); if (p[0] < x0 || p[0] > x1 || p[1] < y0 || p[1] > y1) continue; g.font = `${fs}px ${FONT()}`; const tw = g.measureText(own).width, dx = race ? 46 : 12, b = [p[0] + dx, p[1] - 10, p[0] + dx + tw, p[1] + 9]; if (b[2] > W - 4 || done.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue; done.push(b); halo(own, b[0], p[1] + 5, bgc, 4); }
+    // the race on a phone: a narrow strip beside the trains, so only the two ends and Grand Central, short, on two lines if need be;
+    // the far end's name above the two lines (the route numbers sit beside them), the others against the right edge, clear of the moving numbers (and of the north arrow at the bottom)
+    const nm = S.follow.names || [], thin = race && A.phone() && A.carsBox(), pick = thin ? nm.filter((q, i) => !i || i === nm.length - 1 || q[2] === "631") : nm;
+    for (const [k, full, id] of pick) { const p0 = cxPos(k), p = G.project(p0[0], p0[1]), top = thin && id === nm[nm.length - 1][2]; if (p[0] < x0 || p[0] > x1 || p[1] < y0 || p[1] > y1) continue; const f1 = thin ? Math.round(fs * .9) : fs; g.font = `${f1}px ${FONT()}`; const own = thin ? full.split("-")[0] : full, dx = thin ? 34 : race ? 46 : 12;
+      let rows = [own]; if (thin && p[0] + dx + g.measureText(own).width > W - 4 && own.includes(" ")) rows = [own.slice(0, own.lastIndexOf(" ")), own.slice(own.lastIndexOf(" ") + 1)];
+      const tw = Math.max(...rows.map(t => g.measureText(t).width)), lh = f1 + 3, y0r = top ? p[1] - 30 : p[1] + 5 - (rows.length - 1) * lh / 2, bx = top ? p[0] - tw / 2 : thin ? Math.max(p[0] + dx, x1 - (p[1] > y1 - 60 ? 34 : 6) - tw) : p[0] + dx, b = [bx, y0r - 15, bx + tw, y0r + 4 + (rows.length - 1) * lh]; if (b[2] > W - 2 || done.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue; done.push(b); rows.forEach((t, i) => halo(t, b[0], y0r + i * lh, bgc, 4)); }
   }
   g.restore();
   // boroughs, faint, only where there is room
@@ -289,8 +297,27 @@ function frame(now) {
   dayWork(A.ui?.lim?.busy ? 1 : S.playing || drag.strip ? 2 : 7);
   const pal = A.palette()[1]; paint(pal);
   if (dirty) { dirty = false; if (G) { G.setCam(cam); } drawOver(); if (G) drawGL(); }
+  drawCars(now);
   if (stripDirty) { stripDirty = false; drawStrip(); }
   A.frames = (A.frames || 0) + 1;
+}
+// ---------- step 4's race, close up (race.js): a canvas beside the map, the map's route moves right of it
+// a browser holding the old index.html has no #cars (nor its CSS): make it, placed and tap-through by inline style
+const carsC = $("#cars") || (() => { const c = document.createElement("canvas"); c.id = "cars"; c.setAttribute("aria-hidden", "true"); c.hidden = true; $("#over").after(c); return c; })(), carsG = carsC.getContext("2d"); let carsKey = "";
+Object.assign(carsC.style, { position: "absolute", pointerEvents: "none" });
+carsC.addEventListener("click", () => A.ui?.raceSkip?.());       // during a race a tap on the trains goes straight to the end (#cars.go takes taps only then)
+A.raceLanes = trips => { try { return buildRace(A, trips); } catch (e) { console.warn(e); return null; } };
+A.carsBox = () => { if (!S.follow?.race?.cars || S.view !== "map") return null; const f = free(), w = f[2] - f[0], h = f[3] - f[1];
+  if (A.phone()) return [f[0] + 8, f[1] + 6, Math.round(w * .64) - 12, Math.max(180, h - 12)];
+  return [f[0] + 20, 64, Math.min(640, Math.round(w * .56)), Math.max(240, Math.min(f[3] - 64 - 60, 720))]; };
+A.raceFree = () => { const f = free(), b = A.carsBox(); return b ? [b[0] + b[2] + 12, f[1], f[2], f[3]] : f; };
+function drawCars(now) {
+  const b = A.carsBox(); if (!b) { if (!carsC.hidden) { carsC.hidden = true; carsKey = ""; } return; }
+  const [x, y, w, h] = b, sz = [x, y, w, h, dpr].join(); if (carsC.hidden) carsC.hidden = false; const go = !!S.follow.tick; if (carsC.classList.contains("go") !== go) { carsC.classList.toggle("go", go); carsC.style.pointerEvents = go ? "auto" : "none"; }
+  if (carsC._sz !== sz) { carsC._sz = sz; carsC.style.left = x + "px"; carsC.style.top = y + "px"; carsC.style.width = w + "px"; carsC.style.height = h + "px"; carsC.width = Math.round(w * dpr); carsC.height = Math.round(h * dpr); carsKey = ""; }
+  const anim = S.follow.race.cars.some(l => l._arr && now - l._arr < 2600), k = [sz, S.m, A.isDark ? 1 : 0].join();
+  if (k === carsKey && !anim) return; carsKey = k;
+  carsG.setTransform(dpr, 0, 0, dpr, 0, 0); drawRace(carsG, [0, 0, w, h], S.follow.race.cars, S.m * 60, { dark: A.isDark, rate: A.raceRate || 50, now, cam: A.carsCam, calm: A.calm, small: A.phone(), z: A.t(), font: FONT(), time: sec => { const m = Math.floor(sec / 60 + 1e-6), x = Math.round(sec - m * 60); return x ? A.t().time(m).replace(/(\d+:\d\d)/, `$1:${String(x).padStart(2, "0")}`) : A.t().time(m); } });
 }
 A.drawNow = () => { solve(); if (G) { G.setCam(cam); } drawOver(); if (G) drawGL(); };
 A.renderTo = (w, h, over, fn) => {                                // one still at another size (poster)

@@ -15,6 +15,7 @@ em{font-style:normal;font-variant-numeric:tabular-nums lining-nums;white-space:n
 #map,#over{position:absolute;inset:0;width:100%;height:100%;display:block}
 #map{touch-action:none;cursor:grab;outline:none}#map.drag{cursor:grabbing}#map.hit{cursor:pointer}
 #over{pointer-events:none}
+#cars{position:absolute;pointer-events:none;border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}#cars[hidden]{display:none}#cars.go{pointer-events:auto;cursor:pointer}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-style:italic;font-size:22px;background:var(--bg);z-index:20}
 :lang(zh) #load{font-style:normal}
 nav{position:absolute;right:calc(var(--pad) - 8px);top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;font-size:15px;z-index:6}
