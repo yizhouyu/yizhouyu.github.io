@@ -175,8 +175,16 @@ html[lang=es] #docs{grid-template-columns:repeat(3,auto)}
 .chip{border:1px solid var(--line);padding:4px 9px;font-size:12.5px;color:var(--muted);min-height:30px;white-space:nowrap;flex:none}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip:not(.on):hover{background:var(--bg-2);color:var(--ink)}
-.qk{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.25;padding:4px 9px}
-.qk small{font-size:12px;opacity:.78}
+.qk{display:inline-grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;text-align:left;line-height:1.25;padding:4px 10px 4px 8px;border-color:color-mix(in srgb,var(--ink) 28%,var(--line))}
+.qk .qt{color:var(--ink);font-weight:600}
+.qk small{grid-column:2;font-size:12px;opacity:.78}
+/* the tick box: empty = tap to show only these, ticked = showing only these (the map greys the rest) */
+.qk .qbox{grid-row:1/span 2;position:relative;width:14px;height:14px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:3px;background:var(--bg)}
+.qk.on{border-color:var(--ink)}
+.qk.on .qt{color:var(--bg)}
+.qk.on .qbox{border-color:var(--bg)}
+.qk.on .qbox::after{content:"";position:absolute;left:3.5px;top:0;width:4px;height:8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.qk:not(.on):hover .qbox{border-color:var(--ink)}
 /* compare and region: one list each, a caption on the left */
 #pick{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;align-items:center;margin:4px 0 8px}
 .pk{display:contents}
@@ -336,6 +344,9 @@ dialog .src{font-size:12.5px;color:var(--muted)}
   #acts{display:flex;gap:22px;margin:0}
   #acts button,#acts a{min-height:44px;min-width:44px}
   .qk{min-height:44px}
+  /* the two buttons side by side; their words wrap inside (at 360 px they no longer stack and push the steps off the first screen) */
+  #quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #quick .qk{white-space:normal;padding:4px 8px 4px 7px;column-gap:7px;min-width:0;font-size:12px}
   #yinfo{width:44px;height:44px;margin:0 -13px}
   #yinfo::before{left:13px;top:13px}
   .chip{min-height:44px;padding:5px 12px}

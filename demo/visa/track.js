@@ -12,7 +12,7 @@
 // Filter that list by "visa/open_place" to get the total and the breakdown.
 // What actually reaches the services (bare path, utm_* codes, the referrer's host; never ?parameters, the #state or a referrer
 // path) is decided in send.js, the one shared with every other demo (copied from demos/_shared by sync.py; never edit the copy).
-import { SITE, count, load, prepare } from './send.js?v=46b61634';
+import { SITE, count, load, prepare } from './send.js?v=db63ecf0';
 prepare(); // Cloudflare's beacons: one report per visit, the referrer's origin only (send.js); on every visit, it sends nothing
 export const MAP = 'visa';
 

@@ -13,5 +13,5 @@
   if (location.hostname !== 'yizhouyu.dev' || dnt || robot || optout) return;
   // send.js (shared with every demo, copied from demos/_shared by sync.py) sends the bare path, utm_* codes and the referrer's host
   var me = document.currentScript && document.currentScript.src;
-  import(new URL('send.js?v=46b61634', me || location.href).href).then(function (m) { m.load(); m.count({ path: location.pathname }); }).catch(function () { });
+  import(new URL('send.js?v=db63ecf0', me || location.href).href).then(function (m) { m.load(); m.count({ path: location.pathname }); }).catch(function () { });
 })();
