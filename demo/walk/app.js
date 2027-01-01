@@ -1,6 +1,6 @@
-import * as E from "./engine.js?v=db234601"; import "./lpi.js?v=db234601";
-import { loadCity } from "./city.js?v=db234601"; import { Stage, PAINT, AVN } from "./stage.js?v=db234601"; import { Sim } from "./sim.js?v=db234601"; import { T as DICT } from "./i18n.js?v=db234601"; import { piles } from "./chart.js?v=db234601"; import { about } from "./about.js?v=db234601"; import { poster } from "./poster.js?v=db234601";
-import { start, track, once, first, reached } from "./track.js?v=db234601";
+import * as E from "./engine.js?v=0ecc89ef"; import "./lpi.js?v=0ecc89ef";
+import { loadCity } from "./city.js?v=0ecc89ef"; import { Stage, PAINT, AVN } from "./stage.js?v=0ecc89ef"; import { Sim } from "./sim.js?v=0ecc89ef"; import { T as DICT } from "./i18n.js?v=0ecc89ef"; import { piles } from "./chart.js?v=0ecc89ef"; import { about } from "./about.js?v=0ecc89ef"; import { poster } from "./poster.js?v=0ecc89ef";
+import { start, track, once, first, reached } from "./track.js?v=0ecc89ef";
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const store = { get(k) { try { return localStorage.getItem("walk-" + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("walk-" + k, v); } catch { } } };
 let lang = Q.get("lang") || store.get("lang") || (/^zh/i.test(navigator.language) ? "zh" : "en"); if (lang !== "en") lang = "zh"; let t = DICT[lang];
@@ -131,7 +131,8 @@ const L3 = {
   build() { sim = new Sim(E.world(this.seed)); const tr = this.trip; this.me = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.you, name: t.you, z: 2, thick: 5, lane: 1 }); this.nb = sim.add({ from: tr.from, to: tr.to, main: "N", color: PAINT.nb, name: t.nb, policy: E.straightN, z: 1, lane: -1.8, spotX: 1, aside: 30 }); st.spot = phone() ? 1.5 : 1.8; st.sim = sim; this.hist = []; },
   refit() { this.trip && fitTrip(this.trip, true); this.follow(true); this.place && this.place(); },
   follow(snap) { if (!sim || sim.over) return; const a = sim.at(this.me), g = E.pos(this.trip.to); if (!phone()) { const b = { x0: a.x - 30, x1: Math.max(a.x + 210, Math.min(g.x + 24, a.x + 400)), y0: a.y - 30, y1: Math.max(a.y + 170, Math.min(g.y + 24, a.y + 290)) }; return st.look(st.fit(b, { l: 130, r: 70, t: 96, b: 130, max: 2.4 }), snap); } const b = { x0: a.x - 40, x1: Math.max(a.x + 170, Math.min(g.x + 20, a.x + 330)), y0: a.y - 45, y1: Math.max(a.y + 120, Math.min(g.y + 20, a.y + 260)) }; st.look(st.fit(b, { l: 14, r: 14, t: 92, b: 92, max: 2.2 }), snap); },
-  toks() { const n = E.crossings(this.me.p, this.trip.to).E, tot = E.crossings(this.trip.from, this.trip.to).E, box = $("#toks"); box.hidden = false; if (box.dataset.n === n + lang) return; box.dataset.n = n + lang; box.innerHTML = `<span>${t.l3.tok(n)}</span>` + Array.from({ length: tot }, (_, i) => `<svg viewBox="0 0 22 18" class="${i < n ? "" : "off"}"><path d="M2 9h15M11 3l7 6-7 6" stroke="#ffcf1f" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`).join(""); },
+  // one arrow per avenue still to cross, none for the crossed ones (a faint extra arrow read as one more to go)
+  toks() { const n = E.crossings(this.me.p, this.trip.to).E, box = $("#toks"); box.hidden = false; if (box.dataset.n === n + lang) return; box.dataset.n = n + lang; box.innerHTML = `<span>${t.l3.tok(n)}</span>` + Array.from({ length: n }, () => `<svg viewBox="0 0 22 18"><path d="M2 9h15M11 3l7 6-7 6" stroke="#ffcf1f" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`).join(""); },
   begin() { setBody(prog(3), h("h1", {}, t.l3.h), h("div", { class: "rows" }, row(this.me), row(this.nb)), h("p", { class: "dim" }, t.l3.tip)); setAct(); sim.start(); play(() => this.end()); if (sim.asking) { st.rate = 0; this.onAsk(sim.asking); } },
   onFrame() { this.toks(); this.follow(); },
   onAsk(k) {
@@ -230,6 +231,6 @@ setLang(); setTheme(); st.size(); start("walk", { lang });
 const H = decodeURIComponent(location.hash.slice(1)), [pid, ...rest] = H.split("&"), po = Object.fromEntries(rest.map(x => x.split("=")));
 if (pid === "3" && /^[rw]*$/.test(po.c || "x") && +po.seed > 0) { go("3", { seed: Math.floor(+po.seed), auto: 1 }, true); L3.shared = true; L3.rewind2([...po.c].map(x => x === "r")); } else go(PAGES[pid] ? pid : "1", pid === "3" ? {} : po, true); requestAnimationFrame(loop);
 window.__walk = { E, get sim() { return sim; }, get cur() { return cur; }, st, go, L3, TRIPS, get playing() { return playing; }, t: () => t };
-loadCity("city.bin?v=db234601").then(() => { st.detail = null; st.dirty = true; window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
+loadCity("city.bin?v=0ecc89ef").then(() => { st.detail = null; st.dirty = true; window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
 st.loadMap("map.webp").then(() => { window.__ready = (window.__ready || 0) + 1; }).catch(() => { });
 document.fonts && document.fonts.ready.then(() => { st.dirty = true; cur && cur.place && cur.place(); });
