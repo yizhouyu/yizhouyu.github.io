@@ -3,7 +3,7 @@
   "framework": null,
   "buildCommand": "node tools/vercel_preview_build.mjs",
   "outputDirectory": ".",
-  "git": { "deploymentEnabled": { "master": false } },
+  "git": { "deploymentEnabled": false },
   "headers": [
     { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
   ]
