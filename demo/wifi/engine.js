@@ -1,5 +1,5 @@
 // The wave machine: runs the update of physics.js on the graphics chip and turns the field into a picture and numbers.
-import { C0, W, H, SRC_SIGMA, WALLS, SPONGE, bandParams, allFits, coefficients, sourceAmp, dbm1m } from "./physics.js?v=855fc075";
+import { C0, W, H, SRC_SIGMA, WALLS, SPONGE, bandParams, allFits, coefficients, sourceAmp, dbm1m } from "./physics.js?v=fac1c58a";
 
 const VS = `#version 300 es
 in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;

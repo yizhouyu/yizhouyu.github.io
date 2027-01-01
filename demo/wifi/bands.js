@@ -1,8 +1,8 @@
 // 2.4 or 5 GHz? Six small things to do. Both bands are computed at the same time: the 5 GHz one by A.eng, the 2.4 GHz one by A.eng2.
-import * as P from "./physics.js?v=855fc075";
-import { clone, PLANS, raster, rg } from "./plans.js?v=855fc075";
-import { toView, PAPER, INK } from "./ink.js?v=855fc075";
-import { share, in1000 } from "./chapters.js?v=855fc075";
+import * as P from "./physics.js?v=fac1c58a";
+import { clone, PLANS, raster, rg } from "./plans.js?v=fac1c58a";
+import { toView, PAPER, INK } from "./ink.js?v=fac1c58a";
+import { share, in1000 } from "./chapters.js?v=fac1c58a";
 
 export const STEPS_N = 6, BAND_KS = [1, 2, 6], /* 2-1, 2-2, 2-3: the old 2-3, 2-4 and 2-5 links open 2-1 */ WALL_SET = ["drywall", "glass", "brick", "concrete", "door"], WIDTHS = [20, 40, 80, 160];
 export const LANES = { 20: 234, 40: 468, 80: 980, 160: 1960 };                   // Wi-Fi 6 data sub-carriers
@@ -57,11 +57,11 @@ export function createBands(A) {
   }
   const size = (m) => { const t = thick(m); return t < .01 ? Math.round(t * 1000) + b().mm : Math.round(t * 100) + b().cm; };
   function choosePanel(X) {
-    const s = sc(), B = b(), i = s.i; if (i >= 5) { const u = el("ul", "take"); for (const tx of B.end) u.append(el("li", "", tx)); X.append(u); if (B.endFine) X.append(el("p", "fine", B.endFine)); return; }
+    const s = sc(), B = b(), i = s.i, AC = document.getElementById("acts"); AC.querySelector("#nextq")?.remove(); if (i >= 5) { const u = el("ul", "take"); for (const tx of B.end) u.append(el("li", "", tx)); X.append(u); if (B.endFine) X.append(el("p", "fine", B.endFine)); return; }
     const p = PLACES[i], pick = s.picks[i], q = B.places[i]; X.append(el("p", "situ", `${s.j + 1} / ${s.seq.length}  ${q.q}`)); const g = el("div", "seg wide"); for (const bd of ["5", "2.4"]) { const c = A.btn("", bd === "5" ? B.net5 : B.net24, () => choose(bd)); c.append(el("small", "", bd === "5" ? B.b5 : B.b24)); c.dataset.pick = bd; c.setAttribute("aria-pressed", pick === bd); if (pick) c.disabled = true; g.append(c); } X.append(g);
-    if (pick) { const ok = pick === p.right, v = el("p", "verdict" + (ok ? " ok" : "")); v.append(el("b", "", ok ? B.yes : B.no(p.right === "5" ? B.net5 : B.net24)), document.createTextNode(q.why)); X.append(v); X.append(A.btn("solid", A.t.next, () => { s.j++; s.i = s.j < s.seq.length ? s.seq[s.j] : 5; if (s.i < 5) { s.phone = [...PLACES[s.i].at]; S.phone = s.phone; } s.reveal = null; s.m5 = s.m24 = null; if (s.i >= 5) { win({ n: s.seq.filter((j) => s.picks[j] === PLACES[j].right).length }); } A.panel(); A.place(true); A.saveHash(); }, "nextq")); }
+    if (pick) { const ok = pick === p.right, v = el("p", "verdict" + (ok ? " ok" : "")); v.append(el("b", "", ok ? B.yes : B.no(p.right === "5" ? B.net5 : B.net24)), document.createTextNode(q.why)); X.append(v); AC.prepend(A.btn("solid", A.t.next, () => { /* in the row of Next buttons: on a phone it stays at the bottom like the others */ s.j++; s.i = s.j < s.seq.length ? s.seq[s.j] : 5; if (s.i < 5) { s.phone = [...PLACES[s.i].at]; S.phone = s.phone; } s.reveal = null; s.m5 = s.m24 = null; if (s.i >= 5) { win({ n: s.seq.filter((j) => s.picks[j] === PLACES[j].right).length }); } A.panel(); A.place(true); A.saveHash(); }, "nextq")); }
   }
-  function choose(bd) { const s = sc(), p = PLACES[s.i]; if (s.picks[s.i]) return; s.picks[s.i] = bd; s.m5 = P.mbps(S.areaDb ?? -120, "5"); s.m24 = P.mbps(S.area2 ?? -120, "2.4"); s.reveal = performance.now(); A.touched(); A.panel(); A.ink(); }
+  function choose(bd) { const s = sc(), p = PLACES[s.i]; if (s.picks[s.i]) return; s.picks[s.i] = bd; s.m5 = P.mbps(S.areaDb ?? -120, "5"); s.m24 = P.mbps(S.area2 ?? -120, "2.4"); s.reveal = performance.now(); A.touched(); A.panel(); A.ink(); const v = document.querySelector(".verdict"); if (v && matchMedia("(orientation: portrait) and (max-width: 900px)").matches) requestAnimationFrame(() => v.scrollIntoView({ block: "nearest", behavior: A.calm ? "auto" : "smooth" })); /* phone: the two lines of why sit just above the Next bar */ }
   function setWall(m) { // the waves meet the new wall at once; only the drawing shows the old one going and the new one coming
     const s = sc(), w = s.plan.walls[0]; if (w.m === m) return; const from = w.m; w.m = m; if (!s.tried.includes(m)) s.tried.push(m); s.swap = A.calm ? null : { from, to: m, t: performance.now() }; s.held = 0; A.touched(); A.walls(); A.panel(); A.saveHash(); }
   const nextWall = () => setWall(WALL_SET[(WALL_SET.indexOf(sc().plan.walls[0].m) + 1) % WALL_SET.length]);

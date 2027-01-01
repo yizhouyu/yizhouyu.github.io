@@ -1,6 +1,6 @@
 // Where is the best spot? Every room calls out, then the short list is tried for real.
-import * as P from "./physics.js?v=855fc075";
-import { RNX, RNY, rg } from "./plans.js?v=855fc075";
+import * as P from "./physics.js?v=fac1c58a";
+import { RNX, RNY, rg } from "./plans.js?v=fac1c58a";
 
 export const STEPS = 2700;
 export function coarseRooms(S, rx, ry) { // which room each square of the coarse power map belongs to
