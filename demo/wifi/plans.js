@@ -1,6 +1,6 @@
 // Homes. Metres, plan view. Walls are centre lines; features (doors, windows, openings) cut a gap in the wall they sit on.
-import { WALLS, W, H, W0, H0, SIZE, LARGE } from "./physics.js?v=e4f19c6a";
-import { HOMES, SOIL } from "./homes.js?v=e4f19c6a";
+import { WALLS, W, H, W0, H0, SIZE, LARGE } from "./physics.js?v=855fc075";
+import { HOMES, SOIL } from "./homes.js?v=855fc075";
 
 const w = (m, x1, y1, x2, y2) => ({ m, x1, y1, x2, y2 });
 const f = (k, o, x, y, len, extra = {}) => ({ k, o, x, y, w: len, ...extra }); // k: door | win | gap, o: h | v (direction of the wall)
