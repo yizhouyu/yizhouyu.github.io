@@ -1,13 +1,13 @@
 // Step 4: the door. Its metal screen has holes about 1 mm across; the visitor makes them bigger and sees when waves start to leak.
 // How much gets through comes from lab/mesh.c (3-D field through one cell of the hole pattern, in data.js); light always passes.
-import { DATA } from './data.js?v=2050941a';
-import { LAMBDA, LIGHT } from './phys.js?v=2050941a';
+import { DATA } from './data.js?v=221db125';
+import { LAMBDA, LIGHT } from './phys.js?v=221db125';
 // what would come out at the door, in mW/cm²: the share that gets through × the waves hitting the inside of the door (step 1's field)
 export const leakMW = (T) => T * (DATA.door && DATA.door.S_mean ? DATA.door.S_mean : 7000) / 10;
 
 const DMIN = .5, DMAX = 60; // mm (the computed range: lab/mesh.log, lab/mesh16.log)
 let S = null, screen0 = null;
-export function reset() { S = { d: 1, moved: false }; }
+export function reset() { S = { d: 1, moved: false, big: false, nudge: 0 }; }
 reset();
 const toD = (u) => DMIN * Math.pow(DMAX / DMIN, u), toU = (d) => Math.log(d / DMIN) / Math.log(DMAX / DMIN);
 // power transmission for hole d (mm): the computed table (log-log interpolation); before it exists, the small-hole estimate
@@ -16,18 +16,23 @@ export function trans(d) {
   const a = d / 2, s = 1.5 * d, k = 2 * Math.PI / LAMBDA, t = .5; const amp = 8 / 3 * k * a ** 3 / s ** 2, cut = Math.exp(-2 * Math.PI / (1.706 * d) * Math.sqrt(Math.max(0, 1 - (1.706 * d / LAMBDA) ** 2)) * t); return Math.min(1, (amp * cut) ** 2);
 }
 export function init(sc) { screen0 = sc.oven.screen; }
-export function show(sc, on) { const el = document.getElementById('door'); if (el) el.hidden = !on; setHoles(sc, on ? S.d : 1); }
+export function show(sc, on) { const el = document.getElementById('door'); if (el) el.hidden = !on; setHoles(sc, on ? S.d : 1); if (on && !S.moved) S.nudge = -1; /* the slider moves a little by itself once, to show it can be dragged */ }
 function setHoles(sc, d) { if (!sc) return; const m = sc.oven.screen.material.alphaMap, w = sc.oven.win; m.repeat.set((w.x1 - w.x0) / (1.5 * d / 10), (w.y1 - w.y0) / (1.5 * d / 10)); sc.mark(); }
 export function act(a, api) { }
 export function tick() { }
 export function words(t, { len, lang }) {
   const w = t.s4, T_ = trans(S.d);
-  const sig2 = (x) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1)); return Math.round(x / p) * p; }, n = LAMBDA / S.d < 10 ? Math.round(LAMBDA / S.d * 10) / 10 : sig2(LAMBDA / S.d), m = sig2(S.d / .0005), lk = leakMW(T_), big = lk >= 1;
+  const sig2 = (x) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1)); return Math.round(x / p) * p; }, n = LAMBDA / S.d < 10 ? Math.round(LAMBDA / S.d * 10) / 10 : sig2(LAMBDA / S.d), m = sig2(S.d / .0005), lk = leakMW(T_);
+  /* the words turn to "bigger holes let the waves out" by the share that gets through (1 in 100), not at the FDA limit; back below 1 in 200, so dragging to and fro does not flicker */
+  if (!S.big && T_ >= .01) S.big = true; else if (S.big && T_ < .005) S.big = false; const big = S.big;
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (q, k) => o[k] ?? q);
-  const o = { n: n.toLocaleString(), m: m.toLocaleString(), x: (lk < 10 ? Math.round(lk * 10) / 10 : Math.round(lk)).toLocaleString() };
-  let say = S.moved ? fill(big ? w.ratioBig : w.ratio, o) : [w.say, fill(w.ratio, o), w.try].join(lang === 'zh' ? '' : ' '); /* Chinese sentences join without spaces */ /* the question is answered at once; the slider is the experiment */ let note = '';
-  if (big) note = fill(w.leak, o) + (w.big.charCodeAt(0) > 255 ? '' : ' ') + w.big; /* no space between Chinese sentences */ /* over the FDA limit for a new oven (1 mW/cm²): the warning, the words and the rings all start here */
-  return { ask: w.ask, say, acts: S.moved ? `<button class="btn primary" data-a="next">${w.next}</button>` : `<span class="btn primary" style="visibility:hidden" aria-hidden="true">${w.next}</span>`, note }; /* its room is kept from the start, so the slider does not move when it appears */ /* the next step appears once the holes were tried */
+  const num = lk < .01 ? null : (lk < 1 ? Number(lk.toPrecision(2)) : lk < 10 ? Math.round(lk * 10) / 10 : Math.round(lk)).toLocaleString('en-US');
+  const o = { n: n.toLocaleString(), m: m.toLocaleString(), x: num === null ? w.under : w.about.replace('{v}', num) };
+  /* both forms of the question and of the sentence keep their room (the hidden one is laid under the shown one), so nothing below moves when they change */
+  const ratio = fill(w.ratio, o), ratioBig = fill(w.ratioBig, o);
+  const say = S.moved ? (big ? ratioBig : ratio) : [w.say, ratio, w.try].join(lang === 'zh' ? '' : ' '); /* Chinese sentences join without spaces */ /* the question is answered at once; the slider is the experiment */
+  const note = S.moved ? fill(w.leak, o) + (w.big.charCodeAt(0) > 255 ? '' : ' ') + w.big : ''; /* once the holes were tried, whatever their size: the leak as computed here, and the real-door warning */
+  return { ask: big ? w.askBig : w.ask, askAlt: big ? w.ask : w.askBig, say, sayAlt: S.moved ? (big ? ratio : ratioBig) : '', acts: `<button class="btn primary" data-a="next">${w.next}</button>`, note }; /* the way on is there from the start */
 }
 function fmtFrac(x, lang) { if (x < 1e-6) return lang === 'zh' ? '不到百万分之一' : 'less than 1 in a million'; if (x > .2) return Math.round(x * 100) + '%'; const n = Math.round(1 / x); const r = n > 1000 ? Math.round(n / Math.pow(10, Math.floor(Math.log10(n)) - 1)) * Math.pow(10, Math.floor(Math.log10(n)) - 1) : n; return lang === 'zh' ? `${r.toLocaleString()} 分之一` : `1 in ${r.toLocaleString()}`; }
 export function overlay(now, api) {
@@ -35,6 +40,10 @@ export function overlay(now, api) {
   const t = api.L().s4;
   if (!el.dataset.built) { el.dataset.built = 1; el.innerHTML = `<label class="cap" for="hole"><span id="holeL"></span> <b id="holeV"></b></label><input id="hole" type="range" min="0" max="1" step="0.001"><canvas id="ruler" height="86"></canvas><div class="meter"><div class="cap" id="thrL"></div><div class="mbar"><i id="mfill"></i></div><b id="thrV"></b><div class="mticks" id="mticks"></div></div>`;
     const inp = el.querySelector('#hole'); inp.value = toU(S.d); inp.addEventListener('input', () => { S.d = toD(+inp.value); if (!S.moved) { S.moved = true; api.first('door'); } setHoles(api.sc, S.d); api.render(); }); inp.addEventListener('change', () => api.track('set_hole', { mm: Math.round(S.d) }, [String(Math.round(S.d))])); }
+  { const inp = el.querySelector('#hole'); /* the nudge: 0.6 s after the step opens, the holes widen to 1.8 mm and back in 1.4 s (real numbers all the way); not with reduced motion, never once the visitor has moved it */
+    if (S.nudge === -1) S.nudge = api.reduce ? 0 : now + 600;
+    if (S.nudge > 0 && S.moved) S.nudge = 0;
+    if (S.nudge > 0 && now >= S.nudge) { const p = (now - S.nudge) / 1400; S.d = p >= 1 ? 1 : Math.exp(Math.log(1.8) * Math.sin(Math.PI * p)); if (p >= 1) S.nudge = 0; inp.value = toU(S.d); setHoles(api.sc, S.d); api.render(); } }
   const T_ = trans(S.d); el.querySelector('#holeL').textContent = t.hole; el.querySelector('#holeV').textContent = api.len(S.d);
   el.querySelector('#thrL').textContent = t.through; el.querySelector('#mticks').innerHTML = t.scale.map((x) => `<span>${x}</span>`).join(''); el.querySelector('#thrV').textContent = fmtFrac(T_, api.lang);
   el.querySelector('#mfill').style.width = Math.max(0, Math.min(100, (Math.log10(Math.max(T_, 1e-9)) + 9) / 9 * 100)) + '%';
@@ -47,7 +56,7 @@ export function overlay(now, api) {
   for (let e = lo; e <= hi; e++) { const x = X(Math.pow(10, e)); g.beginPath(); g.moveTo(x, yL - 4); g.lineTo(x, yL + 4); g.stroke(); if (TL[e]) { g.textAlign = e === hi ? 'right' : 'center'; g.fillText(TL[e], e === hi ? x + 4 : x, yL + (small ? 15 : 17)); } }
   g.fillStyle = '#d9a52a'; g.fillRect(X(LIGHT[0]), yL - 6, X(LIGHT[1]) - X(LIGHT[0]), 12); g.fillStyle = ink; g.textAlign = 'left'; g.fillText(api.lang === 'zh' ? '可见光' : 'light', X(LIGHT[0]) - 4, yL - (small ? 14 : 20));
   g.fillStyle = mu; g.textAlign = 'center'; g.fillText(t.real, X(1), yL - (small ? 14 : 20)); /* the holes of a real door, over the 1 mm mark */
-  g.fillStyle = ac; g.beginPath(); g.arc(X(LAMBDA), yL, 6, 0, 7); g.fill(); g.fillStyle = ink; g.textAlign = 'right'; g.fillText(api.lang === 'zh' ? '微波 12.2 厘米' : 'microwave 12.2 cm', W - 2, yL + (small ? 15 : 17));
+  g.fillStyle = ac; g.beginPath(); g.arc(X(LAMBDA), yL, 6, 0, 7); g.fill(); g.fillStyle = ink; g.textAlign = 'right'; { const free = W - 2 - (X(1) + g.measureText('1 mm').width / 2 + 10); /* room right of the 1 mm label */ const mwT = api.lang === 'zh' ? '微波 12.2 厘米' : ['microwave 4.8 in (12.2 cm)', 'microwave 4.8 in'].find((x) => g.measureText(x).width <= free) || 'microwave 4.8 in'; g.fillText(mwT, W - 2, yL + (small ? 15 : 17)); }
   g.fillStyle = ink; g.textAlign = 'center'; g.beginPath(); g.moveTo(X(S.d), yL - 5); g.lineTo(X(S.d) - 5, yL - 12); g.lineTo(X(S.d) + 5, yL - 12); g.closePath(); g.fill();
   g.fillStyle = mu; g.textAlign = 'left'; g.fillText(api.lang === 'zh' ? '每一格是前一格的 10 倍' : 'each mark is 10 times the one before', 8, RH - 5);
 }
@@ -75,9 +84,9 @@ export function draw(g, now, api) {
   g.restore(); g.strokeStyle = mu; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
   g.fillStyle = ink; g.font = `${phone ? 12 : 13}px ${font}`; g.textAlign = 'left'; const [m1, m2] = api.L().s4.lens.replace('{w}', api.len(VW)).split(/[：:] ?/); if (side) { g.font = `11px ${font}`; g.textAlign = 'center'; g.fillText(m1 + (api.lang === 'zh' ? '：' : ':'), cx, cy + R + 13); g.fillText(m2 || '', cx, cy + R + 26); } else { g.fillText(m1 + (api.lang === 'zh' ? '：' : ':'), cx + R + 10, cy - 3); g.fillText(m2 || '', cx + R + 10, cy + 14); } }
   // waves getting out, drawn in front of the door; their strength follows the computed share (square root: amplitude)
-  const T_ = trans(S.d), lk = leakMW(T_); if (lk < 1) return; g.save(); if (!phone) { g.beginPath(); g.rect(lay.picX, 0, innerWidth - lay.picX, innerHeight); g.clip(); } /* rings stay in the picture, off the words */ const c = sc.pt([(w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, w.z + 3]), R0 = (w.x1 - w.x0) / 2 * pxPerCm;
+  const T_ = trans(S.d), lk = leakMW(T_), u = Math.max(0, Math.min(1, (Math.log10(Math.max(lk, 1e-9)) + 1.5) / 4)), vis = Math.pow(u, 1.3); if (vis < .01) return; g.save(); if (!phone) { g.beginPath(); g.rect(lay.picX, 0, innerWidth - lay.picX, innerHeight); g.clip(); } /* rings stay in the picture, off the words */ const c = sc.pt([(w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, w.z + 3]), R0 = (w.x1 - w.x0) / 2 * pxPerCm;
   const t = api.reduce ? 0 : now / 1000;
-  const vis = Math.min(1, .45 + .55 * Math.log10(lk) / 2.5); /* from the 1 mW/cm² limit up: clear at once, stronger as more gets out */ // easy to see once anything real gets out; stronger as more does
+  /* vis: from invisible (about 0.03 mW/cm²) up to full at 300 mW/cm², smooth on a log scale: no size where the rings suddenly appear */
   for (let k = 0; k < 4; k++) { const ph = ((t * .5 + k / 4) % 1), r = R0 * (1 + ph * .9); g.globalAlpha = vis * (1 - ph * .85); g.strokeStyle = ac; g.lineWidth = 2; g.beginPath(); g.ellipse(c.x, c.y, r, r * .62, 0, 0, Math.PI * 2); g.stroke(); }
   g.globalAlpha = 1; g.restore();
 }

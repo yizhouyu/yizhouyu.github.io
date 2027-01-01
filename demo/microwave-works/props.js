@@ -1,7 +1,7 @@
 // The things in the picture, in centimeters: a countertop microwave oven (left side cut away so we can see in), its glass tray,
 // a bowl of rice, a mug of water, an empty plate. Procedural textures only (no downloads).
-import * as T from './three.module.min.js?v=2050941a';
-import { RoundedBoxGeometry } from './rbox.js?v=2050941a';
+import * as T from './three.module.min.js?v=221db125';
+import { RoundedBoxGeometry } from './rbox.js?v=221db125';
 
 const TAU = Math.PI * 2;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

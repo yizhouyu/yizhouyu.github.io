@@ -1,13 +1,13 @@
 // How does a microwave oven work? Four small experiments in one oven. Steps: 1 heat, 2 turn, 3 inside, 4 door, 5 keep.
-import { TXT } from './i18n.js?v=2050941a';
-import * as P from './phys.js?v=2050941a';
-import * as snd from './sound.js?v=2050941a';
-import { drawMol } from './mol.js?v=2050941a';
-import { start, track, once, first, reached } from './track.js?v=2050941a';
-import { DATA } from './data.js?v=2050941a';
-import * as step2 from './step2.js?v=2050941a';
-import * as step3 from './step3.js?v=2050941a';
-import * as step4 from './step4.js?v=2050941a';
+import { TXT } from './i18n.js?v=221db125';
+import * as P from './phys.js?v=221db125';
+import * as snd from './sound.js?v=221db125';
+import { drawMol } from './mol.js?v=221db125';
+import { start, track, once, first, reached } from './track.js?v=221db125';
+import { DATA } from './data.js?v=221db125';
+import * as step2 from './step2.js?v=221db125';
+import * as step3 from './step3.js?v=221db125';
+import * as step4 from './step4.js?v=221db125';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -55,7 +55,8 @@ document.addEventListener('change', (e) => { if (e.target.id === 'secs') track('
 function setHTML(el, h) { if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } }
 function fill(s, o) { return s.replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] : m)); }
 function words(keepActs) {
-  const t = L(), st = S.step; let ask = '', say = '', acts = '', note = '';
+  const t = L(), st = S.step; let ask = '', askAlt = '', say = '', acts = '', note = '';
+  const stk = (a, b) => `<span class="stk"><span>${a}</span><span class="gh" aria-hidden="true">${b}</span></span>`; /* two forms in one place: the hidden one only keeps its room */
   if (st === 1) {
     const p = S.s1.phase;
     ask = p === 'done' ? t.s1.done : t.s1.ask;
@@ -65,9 +66,9 @@ function words(keepActs) {
     if (p === 'done' && !glOK) say += (lang === 'zh' ? '' : ' ') + ['bowl', 'mug', 'plate'].map((k) => `${t.s1.tags[k]} {T:${S.heat[k].toFixed(1)}}`).join(lang === 'zh' ? '，' : ', ') + (lang === 'zh' ? '。' : '.');
   } else if (st === 2) { const r = step2.words(t, { tu, deg, len }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
   else if (st === 3) { const r = step3.words(t, { tu, deg, len, lang }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
-  else if (st === 4) { const r = step4.words(t, { tu, deg, len, lang }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
+  else if (st === 4) { const r = step4.words(t, { tu, deg, len, lang }); ask = r.ask; askAlt = r.askAlt; say = r.sayAlt ? stk(esc(r.say), esc(r.sayAlt)) : r.say; acts = r.acts; note = r.note; }
   else { ask = t.end.ask; say = '<ol class="keep">' + t.end.k.map((x) => `<li>${esc(x)}</li>`).join('') + '</ol>'; acts = `<a class="btn primary" href="/demo/microwave/${lang === 'zh' ? '?lang=zh' : ''}" data-a="link">${t.end.link}</a><button class="btn" data-a="restart">${t.end.again}</button><button class="btn" data-a="copy">${t.end.copy}</button>`; }
-  setHTML($('ask'), esc(ask).replace(/\|/g, '<wbr>')); setHTML($('say'), say.startsWith('<') ? say : esc(say).replace(/\{T:([\d.-]+)\}/g, (m, c) => tu(+c)).replace(/\{D:([\d.-]+)\}/g, (m, c) => tu(+c, true))); if (!keepActs) setHTML($('acts'), acts); setHTML($('note'), esc(note));
+  setHTML($('ask'), askAlt ? stk(esc(ask).replace(/\|/g, '<wbr>'), esc(askAlt).replace(/\|/g, '<wbr>')) : esc(ask).replace(/\|/g, '<wbr>')); setHTML($('say'), say.startsWith('<') ? say : esc(say).replace(/\{T:([\d.-]+)\}/g, (m, c) => tu(+c)).replace(/\{D:([\d.-]+)\}/g, (m, c) => tu(+c, true))); if (!keepActs) setHTML($('acts'), acts); setHTML($('note'), esc(note));
   // step chips
   setHTML($('steps'), t.steps.map((n, i) => `<button type="button" data-s="${i + 1}" class="${i + 1 === st ? 'on' : ''}" aria-current="${i + 1 === st ? 'step' : 'false'}"><b>${i + 1}</b><span>${n}</span></button>`).join(''));
   document.title = t.title; document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
@@ -201,7 +202,7 @@ const api = { render: () => render(true), go, track, first, reached, snd, get sc
 $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); { const q = new URLSearchParams(location.search); if (q.has('lang')) { q.set('lang', lang); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } /* a lang= in the address follows the switch, so a reload keeps it */ if (!chosen) unit = lang === 'zh' ? 'C' : 'F'; track('switch_lang', { to: lang }, [lang]); if ($('about').open) about(); render(true); layout(); };
 $('theme').onclick = () => { const d = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = d; store.set('theme', d); { const q = new URLSearchParams(location.search); if (q.has('theme')) { q.set('theme', d); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } palette(); render(true); };
 $('mute').onclick = () => { snd.setMuted(!snd.isMuted()); track('switch_sound', { to: snd.isMuted() ? 'off' : 'on' }, [snd.isMuted() ? 'off' : 'on']); render(true); };
-function about() { import('./about.js?v=2050941a').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
+function about() { import('./about.js?v=221db125').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
 $('aboutB').onclick = () => { track('open_about', { step: STEP_IDS[S.step] }, [STEP_IDS[S.step]]); about(); $('about').showModal(); };
 $('aboutX').onclick = () => $('about').close(); $('about').addEventListener('click', (e) => { if (e.target === $('about')) $('about').close(); });
 function palette() { const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); $('tc').setAttribute('content', bg); if (sc) { sc.setDark(isDark()); sc.mark(); } }
@@ -226,7 +227,7 @@ async function boot() {
   const h = location.hash.slice(1), k = STEP_IDS.indexOf(h); if (k > 0) S.step = k;
   start('microwave-works', { lang }); /* before go() writes the #step into the address, so a plain visit counts as plain */
   words();
-  try { const M = await import('./scene.js?v=2050941a'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
+  try { const M = await import('./scene.js?v=221db125'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
   catch (e) { if (e.message !== 'no webgl') console.error(e); glOK = false; $('nogl').hidden = false; $('nogl').textContent = L().noGL; }
   if (sc) { let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (!sc) return; sc.view(camFor(S.step), reduce ? 0 : 450); maskGL(S.step); }, 60); }); ro.observe($('dock')); ro.observe($('words'));
     step2.init(sc, api); step3.init(sc, api); step4.init(sc, api); palette(); layout(); sc.oven.drawDisplay(clock(S.secs), false); }
