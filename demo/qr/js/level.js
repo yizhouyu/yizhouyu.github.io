@@ -1,4 +1,4 @@
-import { el } from "./util.js?v=1166d0f3";
+import { el } from "./util.js?v=5132d33b";
 // One screen of the story: one verb, one goal you can see, a moment of success, one sentence of why. Next only after that.
 export class Level {
   constructor(S, id) { this.S = S; this.id = id; this.won = false; }

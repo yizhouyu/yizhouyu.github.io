@@ -1,8 +1,8 @@
-import { Chapter } from "./chapter.js?v=1166d0f3";
-import { el, clamp, still } from "./util.js?v=1166d0f3";
-import { encode, mapOf, maskBit } from "./core.js?v=1166d0f3";
-import { squares, text, trail, GREEN, cellAt } from "./draw.js?v=1166d0f3";
-import { play } from "./sound.js?v=1166d0f3";
+import { Chapter } from "./chapter.js?v=5132d33b";
+import { el, clamp, still } from "./util.js?v=5132d33b";
+import { encode, mapOf, maskBit } from "./core.js?v=5132d33b";
+import { squares, text, trail, GREEN, cellAt } from "./draw.js?v=5132d33b";
+import { play } from "./sound.js?v=5132d33b";
 export class Path extends Chapter {
   constructor(S) { super(S, "path", ["drag"], 0); this.word = "HELLO"; }
   read(q) { const w = q?.get?.("w"); if (w) try { const d = decodeURIComponent(w); if (encode(d, "M", { byte: true, version: 1 })) this.word = d; } catch { } }
@@ -18,7 +18,7 @@ export class Path extends Chapter {
   read2() { if (!this.out) return; const t = this.T, h = Math.floor(this.h); let k = 0, b = 12; const got = this.map.letters.filter(l => { b += l.cells.length; return b <= h; }); this.out.replaceChildren(...this.map.letters.map((l, i) => el("span", { class: i < got.length ? "fix" : "gone" }, l.ch))); this.note.textContent = h < 1 ? "" : h < 12 ? t.note : h < this.end ? t.letters : h < this.data ? t.filler : h < this.total ? t.spare : t.allDone; }
   advance(h) { const a = Math.floor(this.h); this.h = Math.max(this.h, Math.min(h, this.path.length)); const b = Math.floor(this.h); if (b > a) { if (b >> 3 !== a >> 3 && !this.auto) play.patch(1 - this.h / this.total); this.S.paint(); this.S.mark(); this.read2(); if (b >= this.end && !this.ok.has(0)) { play.alive(); this.auto = true; } if (b >= this.total) { this.auto = false; this.pass(); if (this.rowEl) this.rowEl.hidden = false; } } }
   tick(dt) { if (!this.auto) return false; this.advance(this.h + dt * (this.h < this.end ? .022 : .06)); return true; }
-  draw(c) { const h = this.h; squares(c, this.n, (i, j, k) => { if (!this.bits[k]) return null; const o = this.order[k]; if (o < 0) return { alpha: .16 }; return o < h ? { color: o >= this.data ? "#1c6b4e" : undefined } : { alpha: .45 }; }); }
+  draw(c) { const h = this.h; squares(c, this.n, (i, j, k) => { if (!this.bits[k]) return null; const o = this.order[k]; if (o < 0) return { alpha: .16 }; return o < h ? { color: o >= this.data ? "#009E73" : undefined } : { alpha: .45 }; }); }
   marks(c) {
     const n = this.n, u = 1 / (n + 8), w = 1 / this.S.size, P = i => [(this.path[i] % n + 4.5) * u, (Math.floor(this.path[i] / n) + 4.5) * u], h = Math.floor(this.h);
     if (h > 0) { c.globalAlpha = h >= this.total ? .5 : .85; trail(c, Array.from({ length: h }, (_, i) => P(i)), u, GREEN, u * .085); c.globalAlpha = 1; }
