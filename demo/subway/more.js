@@ -1,4 +1,4 @@
-import { track } from "./track.js?v=49c9ac6b";
+import { track } from "./track.js?v=559ef5a6";
 // The ending, the challenge, the print.
 export function initMore(A, core, ui) {
   const { $, S, E, D, net } = A, z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
