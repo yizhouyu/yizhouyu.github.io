@@ -1,15 +1,16 @@
 // Step 2: a plate of rice spread 1.2 cm thick, heated 45 s with the turntable stopped, then turning.
 // The power per area of the layer comes from the 3-D field of the oven box (lab/cavity.c scene 2, in data.js). The load is a
 // round plate in the middle of the tray, so turning it does not change the field: the food simply moves through it.
-import * as T from './three.module.min.js?v=221db125';
-import { makePlate, OV } from './props.js?v=221db125';
-import { DATA } from './data.js?v=221db125';
-import { THERM } from './phys.js?v=221db125';
+import * as T from './three.module.min.js?v=0990cc6c';
+import { makePlate, OV } from './props.js?v=0990cc6c';
+import { DATA } from './data.js?v=0990cc6c';
+import { THERM } from './phys.js?v=0990cc6c';
 
 const N = DATA.step2.n, SPAN = DATA.step2.span, COL = DATA.step2.col; // W/m2 on an N x N grid over 260 mm, x left->right, y door->back
 const SECS = 45, RHO_C = THERM.rice.rho * THERM.rice.cp, H = .012, R_FOOD = 110; // mm
 const G = 96; // food-frame grid
 let plate, layer, ghost, tex, cv, ghostTex, riceTop, heatTop, S = null;
+const clk = (x) => { const n = Math.max(0, Math.ceil(x - 1e-6)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
 export function reset() { S = { phase: 'ready', t: 0, spin: 0, T: new Float32Array(G * G).fill(20), res: {}, img: {} }; if (cv) paint(); }
 reset();
 function Qat(x, y) { // mm from the tray center, oven frame (x right, y towards the back) -> W/m2, bilinear
@@ -65,15 +66,15 @@ export function tick(now, dt, api) {
   const sp = api.reduce ? 10 : 10; let left = dt * sp; // 10x faster than real time
   while (left > 0) { const h = Math.min(.25, left); left -= h; if (S.spinning) S.spin += h * 2 * Math.PI / 10; step(h, S.spinning); S.t += h; if (S.t >= SECS) break; }
   api.sc.S.spin = S.spin; api.sc.tray.tray.rotation.y = S.spin; if (ghost) ghost.material.opacity = Math.min(.7, S.t / 6);
-  const secs = Math.max(0, Math.ceil(SECS - S.t)); api.sc.oven.drawDisplay(`0:${String(secs).padStart(2, '0')}`, true);
+  const secs = Math.max(0, Math.ceil(SECS - S.t - 1e-6)); api.sc.oven.drawDisplay(clk(secs), true); { const cd = document.getElementById('cdT'); if (cd && cd.textContent !== clk(secs)) cd.textContent = clk(secs); }
   paint(); api.sc.mark();
   if (S.t >= SECS) { const st = stats(); S.res[S.spinning ? 'on' : 'off'] = st; try { S.img[S.spinning ? 'on' : 'off'] = cv.toDataURL('image/png'); } catch (e) { } S.phase = S.spinning ? 'on-done' : 'off-done'; api.sc.S.running = false; api.snd.humOff(); api.snd.bell(); api.sc.oven.drawDisplay('End', true); api.track('finish_step', { step: 'turn', spin: S.spinning ? 'on' : 'off' }, ['turn', S.spinning ? 'on' : 'off']); api.render(); }
 }
-export function words(t, { tu }) {
+export function words(t, { tu, countdown }) {
   const p = S.phase, w = t.s2; let ask = w.ask, say = w.say, acts = '', note = '';
   if (p === 'ready') acts = `<button class="btn primary" data-a="s2off">${w.off}</button>`;
-  else if (p === 'off-running') say = w.runOff;
-  else if (p === 'on-running') say = w.runOn;
+  else if (p === 'off-running') { say = w.runOff; acts = countdown(clk(SECS - S.t), `<span class="btn primary">${w.on}</span>`); }
+  else if (p === 'on-running') { say = w.runOn; acts = countdown(clk(SECS - S.t), `<span class="btn primary">${w.on}</span>`); } /* the big countdown, played 10 times faster, where the button was */
   else if (p === 'off-done') { ask = w.spotsT; say = w.spots; acts = `<button class="btn primary" data-a="s2on">${w.on}</button>` + (S.res.on ? `<button class="btn" data-a="next">${w.next}</button>` : ''); note = w.sim; } /* seen turning already: the way on stays */
   else { ask = w.turnT; say = w.turn; acts = `<button class="btn primary" data-a="next">${w.next}</button><button class="btn" data-a="s2off">${w.again}</button>`; note = w.sim; }
   return { ask, say, acts, note };

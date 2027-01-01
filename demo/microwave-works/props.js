@@ -1,7 +1,7 @@
 // The things in the picture, in centimeters: a countertop microwave oven (left side cut away so we can see in), its glass tray,
 // a bowl of rice, a mug of water, an empty plate. Procedural textures only (no downloads).
-import * as T from './three.module.min.js?v=221db125';
-import { RoundedBoxGeometry } from './rbox.js?v=221db125';
+import * as T from './three.module.min.js?v=0990cc6c';
+import { RoundedBoxGeometry } from './rbox.js?v=0990cc6c';
 
 const TAU = Math.PI * 2;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -82,8 +82,9 @@ export function makeOven(M) {
   const { W, H, D, cx0, cx1, cy0, cy1, cz0, cz1 } = OV, th = .5;
   // outer shell: top, right, back, bottom (left side cut away); cut edges in a darker steel
   add(new RoundedBoxGeometry(W, th, D - 3, 2, .25), M.steel, 0, H - th / 2, -D / 2 - 1.5 + 1.5, 'top').position.z = -(D - 3) / 2 - 3;
-  add(new RoundedBoxGeometry(th, H, D - 3, 2, .25), M.steel, W / 2 - th / 2, H / 2, -(D - 3) / 2 - 3, 'right');
-  add(new T.BoxGeometry(W, H, th), M.steel, 0, H / 2, -D + th / 2, 'back');
+  const B0 = 1.8; /* the shell stands on the base plate (0.8 to 1.8 cm, the feet below it): no panel reaches past it */
+  add(new RoundedBoxGeometry(th, H - B0, D - 3, 2, .25), M.steel, W / 2 - th / 2, (H + B0) / 2, -(D - 3) / 2 - 3, 'right');
+  add(new T.BoxGeometry(W, H - B0, th), M.steel, 0, (H + B0) / 2, -D + th / 2, 'back');
   add(new T.BoxGeometry(W, th * 2, D - 3), M.plastic, 0, 1.3, -(D - 3) / 2 - 3, 'base');
   for (const [x, z] of [[-W / 2 + 4, -5], [W / 2 - 4, -5], [-W / 2 + 4, -D + 4], [W / 2 - 4, -D + 4]]) add(new T.CylinderGeometry(1.3, 1.5, 1, 24), M.rubber, x, .5, z, 'foot');
   // cavity: floor, ceiling, right wall, back wall (left wall cut away); enamel; a cut strip shows each wall's thickness
