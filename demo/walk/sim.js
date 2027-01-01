@@ -1,5 +1,5 @@
 // A walk in simulated time. Actors follow a habit, or ask the visitor what to do when the light ahead is red and the other way is open.
-import * as E from "./engine.js?v=28793e4b";
+import * as E from "./engine.js?v=decec816";
 export class Sim {
   constructor(w) { this.w = w; this.t = 0; this.actors = []; this.asking = null; this.onAsk = this.onDone = null; }
   add(o) { const a = { ...o, p: o.from, mode: "node", since: 0, wait: 0, stops: [], path: [E.pos(o.from)], done: 0, log: [], asks: [] }; E.aim(this.w, o.from, o.to); this.actors.push(a); return a; }
