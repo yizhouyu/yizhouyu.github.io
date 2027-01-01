@@ -46,8 +46,8 @@ export function makeLabels(A) {
         if (!b) { const keep = occ; occ = new Uint8Array(W * H); mark(0, 0, X0, Y1 + 9); mark(0, 0, X1 + 9, Y0); for (const q of boxes) mark(...q); ink(lines(view, true)); mark(start[0] - 11, start[1] - 11, start[0] + 11, start[1] + 11); w = w2; short = true; b = find(start, w2, h, true, null); occ = keep; }
         if (b) { plateAt = { ...out(cx, "", start, b, w, h, true), short }; dirs.set(short ? "start2" : "start", b); take(start, b, w, h); }
       }
-      const put = (k, must) => { const p = P(k); if (!(must && o.hard?.has(k) ? p && p[0] >= view[0] && p[0] <= view[2] && p[1] >= view[1] && p[1] <= view[3] : inV(p, view)) || k === cx && !o.names || spots.has(k)) return false; if (k === cx) return false; const t = o.names?.get(k) ?? text(k), w = g.measureText(t).width, b = find(p, w, lh, false, dirs.get(k), must); if (!b) return false; mark(p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5); take(p, b, w, lh); dirs.set(k, b); spots.set(k, { ...out(k, t, p, b, w, lh, false), must }); return true; };
-      for (const k of o.must) put(k, !o.soft || !!o.hard?.has(k));   // hard: musts that keep their name even when soft (the places reached, on a phone)
+      const put = (k, must) => { const p = P(k); if (!inV(p, view) || k === cx && !o.names || spots.has(k)) return false; if (k === cx) return false; const t = o.names?.get(k) ?? text(k), w = g.measureText(t).width, b = find(p, w, lh, false, dirs.get(k), must); if (!b) return false; mark(p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5); take(p, b, w, lh); dirs.set(k, b); spots.set(k, { ...out(k, t, p, b, w, lh, false), must }); return true; };
+      for (const k of o.must) put(k, !o.soft);
       if (!o.only) { const cap = o.all ? n : n + 5, apart = k => { const p = P(k); return inV(p, view) && Math.hypot(p[0] - start[0], p[1] - start[1]) > space * .5 && [...spots.keys()].every(q => { const r = P(q); return Math.hypot(p[0] - r[0], p[1] - r[1]) > space; }) && !covered(p); }; const covered = p => [plateAt, ...spots.values()].some(r => r && p[0] > r.box[0] - 7 && p[0] < r.box[2] + 7 && p[1] > r.box[1] - 7 && p[1] < r.box[3] + 7);
         const order = [...Array(net.nC).keys()].sort((a, b) => (rank.get(a) ?? 99) - (rank.get(b) ?? 99) || A.weight[b] - A.weight[a]); let c = 0; for (const k of order) { if (c >= cap) break; if (apart(k) && put(k, false)) c++; } }
       base = occ.slice();
@@ -63,5 +63,42 @@ export function makeLabels(A) {
     const fr = front.filter(r => reached(r.k) && !main.some(q => q.k === r.k)), rest = anchors.slice(main.length, Math.max(main.length, n - musts.length - fr.length)); res.push(...main, ...rest, ...fr);
     occ.set(base); return res.slice(0, n + 1);
   }
-  return { place, lines, free: (...b) => !!occ && free(...b), mark: (...b) => occ && mark(...b), segs };
+  // the twelve places of the lesson on a phone (Yizhou, 2027-01-01): every name beside its dot, short leaders that never cross. The Manhattan
+  // ones in one column on the river to their left, top to bottom in the order of their dots; the others next to their dot; the start plate
+  // close to the start. Tracks and station dots only cost (the names have a halo); names, the plate, the twelve dots and the screen edge may not be crossed.
+  // o: view, font, lh, items [{k, text, m (Manhattan), need (reached: always named)}], plate [w, h, w2], shortPlate (only the short word), boxes, dots, key
+  let pKey2 = "", pRes = [];
+  function placesPhone(g, o) {
+    const { view, font, lh, items, plate, boxes } = o, [X0, Y0, X1, Y1] = view, cx = A.S.cx; if (o.key === pKey2) return pRes; pKey2 = o.key; g.font = font;
+    const nw = Math.ceil((X1 + 4) / C), nh = Math.ceil((Y1 + 4) / C); if (nw !== W || nh !== H || !occ) { W = nw; H = nh; occ = new Uint8Array(W * H); } else occ.fill(0); key = "";   // the general placer starts again after this
+    const pad = (A.G.cam.lw || 3) / 2 + 1.5; { const s = lines(view); for (let i = 0; i < s.length; i += 4) { const dx = s[i + 2] - s[i], dy = s[i + 3] - s[i + 1], m = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2)); for (let q = 0; q <= m; q++) { const x = s[i] + dx * q / m, y = s[i + 1] + dy * q / m; mark(x - pad, y - pad, x + pad, y + pad); } } }
+    if (o.dots) for (const d of o.dots()) mark(d[0] - d[2], d[1] - d[2], d[0] + d[2], d[1] + d[2]);
+    const ink = (x0, y0, x1, y1) => { let n = 0, t = 0; for (let y = Math.max(0, Math.floor(y0 / C)); y <= Math.min(H - 1, Math.floor(y1 / C)); y++) for (let x = Math.max(0, Math.floor(x0 / C)); x <= Math.min(W - 1, Math.floor(x1 / C)); x++) { t++; n += occ[y * W + x]; } return t ? n / t : 0; };
+    const hard = [...boxes.map(b => [...b])], leads = [], res = [], start = P(cx), dots = items.map(it => [it.k, P(it.k)]).filter(d => d[1]);
+    if (start) hard.push([start[0] - 9, start[1] - 9, start[0] + 9, start[1] + 9]);
+    for (const [k, p] of dots) if (k !== cx) hard.push([p[0] - 6, p[1] - 6, p[0] + 6, p[1] + 6]);
+    const cross = (a, b) => { const d = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]), p1 = [a[0], a[1]], p2 = [a[2], a[3]], p3 = [b[0], b[1]], p4 = [b[2], b[3]]; return d(p1, p2, p3) * d(p1, p2, p4) < 0 && d(p3, p4, p1) * d(p3, p4, p2) < 0; };
+    const segBox = (l, b) => { for (let i = 1; i < 12; i++) { const x = l[0] + (l[2] - l[0]) * i / 12, y = l[1] + (l[3] - l[1]) * i / 12; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; } return false; };
+    const leadOk = l => !l || (!leads.some(q => cross(l, q)) && !hard.some(b => segBox(l, b)));
+    // a label of w x h whose nearest edge is d pixels from p in direction a; its leader from the dot to that edge (none when it touches the dot)
+    const cand = (p, w, h, d, a, r0) => { const c = Math.cos(a), s = Math.sin(a), px = p[0] + c * d, py = p[1] + s * d, x = c > .35 ? px : c < -.35 ? px - w : px - w / 2, y = s > .35 ? py : s < -.35 ? py - h : py - h / 2, b = [x, y, x + w, y + h], qx = Math.max(b[0], Math.min(b[2], p[0])), qy = Math.max(b[1], Math.min(b[3], p[1])), L = Math.hypot(qx - p[0], qy - p[1]); return { b, lead: L > 13 ? [p[0] + (qx - p[0]) / L * r0, p[1] + (qy - p[1]) / L * r0, qx - (qx - p[0]) / L * 2, qy - (qy - p[1]) / L * 2] : null, L }; };
+    const best = (p, w, h, ds, r0, must, extra = 0) => { let bb = null, bc = 1e9; for (const d of ds) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, q = cand(p, w, h, d, a, r0); const b = q.b, out = b[0] < X0 || b[1] < Y0 || b[2] > X1 || b[3] > Y1, over = hard.reduce((n, r) => n + Math.max(0, Math.min(b[2], r[2]) - Math.max(b[0], r[0])) * Math.max(0, Math.min(b[3], r[3]) - Math.max(b[1], r[1])), 0), cost = q.L + ink(...b) * 40 + (Math.abs(Math.cos(a)) < .35 ? 3 : 0) + (out ? 1e6 : 0) + (leadOk(q.lead) ? 0 : 1e5) + (over ? 1e4 + over : 0) + extra; if (cost < bc) { bc = cost; bb = q; } } return bb && (bc < 1e4 || must) ? { ...bb, cost: bc } : null; };
+    const keep = (k, text, w, q, p, isPlate) => { hard.push(q.b); if (q.lead) leads.push(q.lead); res.push({ k, text, w, plate: isPlate, box: q.b, dot: p, lead: q.lead, must: true }); };
+    // 1. Manhattan: one column, right-aligned to the left of the leftmost dot, in the order of the dots
+    const man = items.filter(it => it.m && it.k !== cx).map(it => ({ ...it, p: P(it.k), w: g.measureText(it.text).width })).filter(it => it.p && it.p[0] >= X0 && it.p[0] <= X1 && it.p[1] >= Y0 && it.p[1] <= Y1).sort((a, b) => a.p[1] - b.p[1]);
+    if (man.length) {
+      const right = Math.max(X0 + Math.max(...man.map(it => it.w)), Math.min(...man.map(it => it.p[0])) - 12), gap = lh + 3, ys = man.map(it => it.p[1] - lh / 2);
+      for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + gap);
+      ys[ys.length - 1] = Math.min(ys[ys.length - 1], Y1 - lh); for (let i = ys.length - 2; i >= 0; i--) ys[i] = Math.min(ys[i], ys[i + 1] - gap); ys[0] = Math.max(ys[0], Y0);
+      for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + gap);
+      man.forEach((it, i) => { const b = [right - it.w, ys[i], right, ys[i] + lh], ey = Math.max(b[1] + 3, Math.min(b[3] - 3, it.p[1])), L = Math.hypot(it.p[0] - right, it.p[1] - ey), lead = L > 13 ? [it.p[0] - (it.p[0] - right) / L * 6.5, it.p[1] - (it.p[1] - ey) / L * 6.5, right + 2, ey] : null; keep(it.k, it.text, it.w, { b, lead }, it.p, false); });
+    }
+    // 2. the start plate: the full name close by, else the short word
+    if (plate && start) { const [w, h, w2] = plate, a = o.shortPlate ? null : best(start, w, h, [12, 18, 26, 36, 50, 68], 10, false), b = best(start, w2, h, [12, 18, 26, 36, 50, 68], 10, true, 14), q = a && (!b || a.cost <= b.cost) ? a : b; if (q) { keep(cx, "", q === a ? w : w2, q, start, true); res[res.length - 1].short = q !== a; } }
+    // 3. the others beside their dots: the ones reached first (always named), then the others where there is room
+    const rest = items.filter(it => !it.m && it.k !== cx).map(it => ({ ...it, p: P(it.k) })).filter(it => it.p && it.p[0] >= X0 && it.p[0] <= X1 && it.p[1] >= Y0 && it.p[1] <= Y1).sort((a, b) => (b.need - a.need) || (a.p[1] - b.p[1]));
+    for (const it of rest) { const w = g.measureText(it.text).width, own = hard.find(q => q[0] === it.p[0] - 6 && q[1] === it.p[1] - 6); if (own) hard.splice(hard.indexOf(own), 1); const q = best(it.p, w, lh, [6, 10, 16, 24, 34, 46], 6.5, it.need); if (own) hard.push(own); if (q) keep(it.k, it.text, w, q, it.p, false); }
+    pRes = res; return res;
+  }
+  return { place, placesPhone, lines, free: (...b) => !!occ && free(...b), mark: (...b) => occ && mark(...b), segs };
 }

@@ -201,3 +201,7 @@ body.busy #days{visibility:hidden}
 @media (max-width:999px){#layers:has([aria-expanded="true"]) #cap{display:none}}
 /* the ending on a phone: the three rules a size smaller so its buttons fit the first screen (390x664 and 360x640) */
 @media (max-width:999px){body.ending .rules b{font-size:20px;line-height:1.18}body.ending .rules span{font-size:14.5px;line-height:1.35}body.ending .rules li{padding:7px 0}}
+/* the phone's layers bar on a strip of the page's colour, the map ends above it (over the trains its words could not be read) */
+@media (max-width:999px) and (min-height:520px){#layers{left:0;right:0;bottom:var(--dock,180px);margin-right:0;padding:0 calc(var(--pad) - 8px);background:var(--bg);border-top:1px solid var(--soft)}#recentre{bottom:calc(var(--dock,180px) + 54px)}}
+/* the ending on a phone: the panel as tall as its rules and buttons (60vh cut the buttons under the clock at 360x640); the map above it keeps the start */
+@media (max-width:999px) and (min-height:520px){body.ending .slip{max-height:calc(100vh - var(--dock,180px) - 110px)}}

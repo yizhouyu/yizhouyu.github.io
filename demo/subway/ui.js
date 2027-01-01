@@ -1,6 +1,6 @@
-import { track, once, first, reached } from "./track.js?v=50700315";
+import { track, once, first, reached } from "./track.js?v=49c9ac6b";
 // Words and controls: the question, the five chapters, the panels.
-import { initMore } from "./more.js?v=50700315";
+import { initMore } from "./more.js?v=49c9ac6b";
 export function initUI(A, core) {
   const { $, S, E, D, net } = A, side = $("#side"), z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ui = A.ui = {}; const L = {}; ui.L = L; const SHORT = matchMedia("(max-height:519px)");                   // L = what has been done in the lesson
@@ -96,9 +96,10 @@ export function initUI(A, core) {
   ui.animTime = animTime;
   const tick0 = A.tick; A.tick = (dt, now) => { let r = false; if (L.anim) r = L.anim(now) || r; if (S.follow?.tick) r = S.follow.tick(dt, now) || r; return r || tick0?.(dt, now); };
   // ---------- five chapters
-  const PLACES = [["127", "times"], ["125", "park"], ["631", "grand"], ["419", "wall"], ["Q01", "china"], ["L08", "will"], ["D24", "barc"], ["414", "yank"], ["117", "colu"], ["701", "flus"], ["D43", "coney"], ["G06", "jfk"]].map(([id, k]) => [A.byId(id), k]).filter(x => x[0] >= 0);
+  const MAN = ["times", "park", "grand", "wall", "china", "colu"];   // the six in Manhattan: on a phone their names stand in one column on the river
+  const PLACES = [["127", "times"], ["125", "park"], ["631", "grand"], ["419", "wall"], ["Q01", "china"], ["L08", "will"], ["D24", "barc"], ["414", "yank"], ["117", "colu"], ["701", "flus"], ["D43", "coney"], ["G06", "jfk"]].map(([id, k]) => [A.byId(id), k, MAN.includes(k)]).filter(x => x[0] >= 0);
   // of twelve places everyone knows: how many within the limit, and the nearest that is not
-  ui.PLACES = PLACES; ui.places = () => { const far = E.INF, r = PLACES.map(([k, w]) => ({ k, name: z().places[w], a: A.arrCx(k) })), yes = r.filter(x => x.a <= S.lim * 60), no = r.filter(x => x.a > S.lim * 60).sort((p, q) => p.a - q.a); return { n: yes.length, of: r.length, yes, no, all: r }; };
+  ui.PLACES = PLACES; ui.places = () => { const far = E.INF, r = PLACES.map(([k, w, m]) => ({ k, name: z().places[w], a: A.arrCx(k), m })), yes = r.filter(x => x.a <= S.lim * 60), no = r.filter(x => x.a > S.lim * 60).sort((p, q) => p.a - q.a); return { n: yes.length, of: r.length, yes, no, all: r }; };
   // type a name: a real box on the desktop, a full page on the phone
   const box = () => A.phone() ? `<button type="button" class="fbox" data-a="find">${z().typeName}</button>` : `<input class="fbox" type="search" autocomplete="off" spellcheck="false" aria-label="${z().typeName}" placeholder="${z().typeName}"><ul class="list flist"></ul>`;
   side.addEventListener("input", e => { if (!e.target.classList.contains("fbox")) return; const q = e.target.value.trim(), l = side.querySelector(".flist"); l.innerHTML = q ? items(q, 4) : ""; A.fitLeft(); A.poke(); });

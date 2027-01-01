@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=50700315";
-import { makeGL } from "./gl.js?v=50700315";
-import { makeFlat } from "./flat.js?v=50700315";
-import { T } from "./i18n.js?v=50700315";
-import * as sky from "./sky.js?v=50700315";
-import { initUI } from "./ui.js?v=50700315";
-import { makeLabels } from "./labels.js?v=50700315";
-import { start, first } from "./track.js?v=50700315";
-import { stations, makeMap, YAW } from "./map.js?v=50700315";
-import { buildRace, drawRace } from "./race.js?v=50700315";
+import * as E from "./engine.js?v=49c9ac6b";
+import { makeGL } from "./gl.js?v=49c9ac6b";
+import { makeFlat } from "./flat.js?v=49c9ac6b";
+import { T } from "./i18n.js?v=49c9ac6b";
+import * as sky from "./sky.js?v=49c9ac6b";
+import { initUI } from "./ui.js?v=49c9ac6b";
+import { makeLabels } from "./labels.js?v=49c9ac6b";
+import { start, first } from "./track.js?v=49c9ac6b";
+import { stations, makeMap, YAW } from "./map.js?v=49c9ac6b";
+import { buildRace, drawRace } from "./race.js?v=49c9ac6b";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -151,7 +151,7 @@ let W = innerWidth, H = innerHeight, dpr = 1; A.warp = 0; let warpGoal = 0, F = 
 A.poke = () => { dirty = true; }; A.pokeStrip = () => { stripDirty = dirty = true; };
 export const free = A.free = () => {                              // the part of the window the map may use
   const r = e => e.getBoundingClientRect(); const dock = r($("#dock")); const side = $("#side"), sr = r(side), has = side.childElementCount && sr.height > 4;
-  if (A.phone()) return [0, Math.max(54, r($("header")).bottom), W, has ? Math.min(sr.top, dock.top) : dock.top];
+  if (A.phone()) { const ly = $("#layers"), lr = ly && !ly.hidden && ly.offsetParent ? r(ly) : null, bot = lr && lr.height ? Math.min(dock.top, lr.top) : dock.top; return [0, Math.max(54, r($("header")).bottom), W, has ? Math.min(sr.top, bot) : bot]; }
   return [S.step === 6 && W > 1150 ? 600 : Math.min(460, W * .4), 0, W, dock.top + 26];
 };
 function reachBox(yaw) {                                          // what can be reached now (and by day too, in the chapter that compares): centre and half sizes in camera axes, the walk included
@@ -164,8 +164,18 @@ A.reachBox = yaw => reachBox(yaw);
 function frameFor() {                                             // where the camera wants to be for the current view
   const [x0, y0, x1, y1] = free(), w = Math.max(120, x1 - x0), h = Math.max(120, y1 - y0), o = { ox: (x0 + x1) / 2 - W / 2, oy: (y0 + y1) / 2 - H / 2 };
   if (S.view === "min") { const r = Math.max(60, S.lim) * MIN; return { ...o, x: cxXY[2 * S.cx], y: cxXY[2 * S.cx + 1], mpp: r / (Math.min(w, h) * .5 * (A.phone() ? 1.6 : 1.12)), yaw: 0, pitch: 0 }; }
+  if (A.phone() && A.ui?.showPlaces?.()) return placesFrame(o);
   const b = S.route && S.focus?.length ? routeBox(YAW) : S.hide || S.pick ? [cxXY[2 * S.cx] * .75, cxXY[2 * S.cx + 1] * .75, 10500, 10500] : reachBox(YAW), pitch = S.homes ? .62 : 0, ph = A.phone(), mx = ph ? 26 : 64, my = ph ? 30 : 46, need = Math.max((b[2] * 2) / Math.max(80, w - 2 * mx), (b[3] * 2) * Math.cos(pitch * .9) / Math.max(80, h - 2 * my));
-  return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(S.lim > 60 ? 120 : 85, need)), yaw: YAW, pitch };
+  return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(ph && S.step === 6 ? 400 : S.lim > 60 ? 120 : 85, need)), yaw: YAW, pitch };   // the phone's ending: the start and its reach in a small map
+}
+// step 1 on a phone: the twelve places and the start in the map, the Manhattan names' column on the river to their left (labels.js placesPhone)
+const mctx = document.createElement("canvas").getContext("2d");
+function placesFrame(o) {
+  const [x0, y0, x1, y1] = A.mapRect(), c = Math.cos(YAW), s = Math.sin(YAW), pl = A.ui.places(); let a = 1e9, b = -1e9, d = 1e9, e = -1e9;
+  for (const k of [S.cx, ...pl.all.map(x => x.k)]) { const X = cxXY[2 * k] * c + cxXY[2 * k + 1] * s, Y = -cxXY[2 * k] * s + cxXY[2 * k + 1] * c; a = Math.min(a, X); b = Math.max(b, X); d = Math.min(d, Y); e = Math.max(e, Y); }
+  mctx.font = `14px ${FONT()}`; const L = Math.max(0, ...pl.all.filter(x => x.m && x.k !== S.cx).map(x => mctx.measureText(x.name).width)) + 24, R = 14, T = 16, B = 16, w = Math.max(80, x1 - x0 - L - R), h = Math.max(80, y1 - y0 - T - B);
+  const mpp = Math.max(9, (b - a) / w, (e - d) / h), mx = (a + b) / 2, my = (d + e) / 2;
+  return { ox: (x0 + L + x1 - R) / 2 - W / 2, oy: (y0 + T + y1 - B) / 2 - H / 2, x: mx * c - my * s, y: mx * s + my * c, mpp, yaw: YAW, pitch: 0 };
 }
 A.recentre = (instant) => { Object.assign(goal, frameFor()); A.moved = false; if (instant) Object.assign(cam, goal); dirty = true; A.ui?.tools(); };
 A.refit = () => { if (A.moved || S.follow || S.game || S.view === 'min' || drag.strip || S.playing) return; solve(); const f = frameFor(); Object.assign(goal, f); dirty = true; };
@@ -274,8 +284,8 @@ function drawOver() {
   const fs = phone ? 14 : 15; g.save(); g.lineJoin = "round";
   const halo = (tx, x, yy, col, lw = 4) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeText(tx, x, yy); g.fillStyle = ink; g.fillText(tx, x, yy); };
   if (still) {
-    const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? [...pl.all].sort((p, q) => (q.a <= S.lim * 60) - (p.a <= S.lim * 60)).map(x => x.k) : S.focus || [], hard = pl && phone ? new Set(pl.all.filter(x => x.a <= S.lim * 60).map(x => x.k)) : null; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
-    placed = LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, hard, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
+    const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? [...pl.all].sort((p, q) => (q.a <= S.lim * 60) - (p.a <= S.lim * 60)).map(x => x.k) : S.focus || []; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
+    placed = pl && phone ? LB.placesPhone(g, { view, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, dots: dotBoxes, shortPlate: true, items: pl.all.map(x => ({ k: x.k, text: x.name.replace(/^the /, ""), m: x.m, need: x.a <= S.lim * 60 })), key: [view.map(v => v | 0), cam.x | 0, cam.y | 0, cam.mpp.toFixed(2), cam.yaw.toFixed(3), cam.pitch.toFixed(2), cam.ox | 0, cam.oy | 0, S.cx, A.lang, S.lim, A.count, Math.floor(S.m), plateSize(), rings.map(b => b.map(v => v | 0)).join(";")].join() }) : LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
     A.placed = placed; A.named = pl ? EMPTY : new Set(placed.filter(p => !p.plate).map(p => p.k)); if (pl) for (const x of pl.all) { if (x.k === S.cx) continue; const q = G.project(...cxPos(x.k)); if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) continue; const ok = x.a <= lim; g.globalAlpha = 1; g.beginPath(); g.arc(q[0], q[1], ok ? 5.2 : 4.6, 0, 7); g.fillStyle = ok ? ink : sky.css(pal.land); g.fill(); g.lineWidth = 1.5; g.strokeStyle = ok ? sky.css(pal.bg) : ink; g.stroke(); } const bgc = sky.css(w > .5 ? pal.bg : pal.land);
     g.font = `${fs}px ${FONT()}`; g.textAlign = "left";
     for (const p of placed) { if (p.lead) { g.globalAlpha = p.plate ? 1 : .6; g.strokeStyle = ink; g.lineWidth = p.plate ? 1.3 : .9; g.beginPath(); g.moveTo(p.lead[0], p.lead[1]); g.lineTo(p.lead[2], p.lead[3]); g.stroke(); g.globalAlpha = 1; } if (p.plate) { if (y.dataset.s !== (p.short ? shortTag() : "0")) { y.dataset.s = p.short ? shortTag() : "0"; y.innerHTML = p.short ? shortTag() : A.tag(S.cx); } y.style.transform = `translate(${p.box[0].toFixed(1)}px,${p.box[1].toFixed(1)}px)`; A.plateBox = p.box; } else { g.font = `${p.k === S.dest ? "bold " : ""}${fs}px ${FONT()}`; if (pl) g.globalAlpha = A.arrCx(p.k) <= lim ? 1 : .68; halo(p.text, p.box[0], p.box[1] + fs - 1, bgc, 3); } }
@@ -337,10 +347,12 @@ function typLine(z, m, pl) {
 }
 // ---------- loop
 let lastT = performance.now(); A.fps = [];
+let placesK = "";
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(80, now - lastT); lastT = now; if (document.hidden) return;
   if (S.playing) { S.m = (S.m + dt / 1000 * 24) % 1440; dirty = stripDirty = true; A.saveURL(); }
   if (A.tick?.(dt, now)) dirty = true;
+  if (A.phone() && A.ui?.showPlaces?.() && !A.moved && !S.follow && !S.game && S.view === "map") { const k = [...A.mapRect().map(v => v | 0), S.cx, A.lang].join(); if (k !== placesK) { placesK = k; Object.assign(goal, frameFor()); dirty = true; } } else placesK = "";   // step 1 on a phone: framed again when the map's room changes (the panel below grows once its text is in)
   const dk = A.palette()[2]; A.isDark = dk; const Ft = dk ? 1 : 0; if (F !== Ft) { F = A.calm ? Ft : F + Math.sign(Ft - F) * Math.min(Math.abs(Ft - F), dt / 420); dirty = stripDirty = true; }
   if (reveal < 1e8) { const u = (now - revealT) / 1000; reveal = u > 1.25 ? 1e9 : S.lim * 60 * 1.06 * (1 - (1 - Math.min(1, u / 1.2)) ** 2.2); dirty = true; }
   const ra = S.hide || S.pick || S.route || (S.follow && !S.follow.keepReach) ? 0 : 1; if (reachA !== ra) { reachA = A.calm ? ra : reachA + Math.sign(ra - reachA) * Math.min(Math.abs(ra - reachA), dt / 300); dirty = true; }
