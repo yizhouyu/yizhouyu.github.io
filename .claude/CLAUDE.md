@@ -154,6 +154,13 @@ Every video of the channel the site shows (/vlogs/, the home Vlogs section and i
 - /trip/ links are written into the rows of his trips in scratch-map's `visited.js` (the template's code knows nothing of the catalog), then published with `tools/sync_trip.py`.
 - The daily Orca automation 「YouTube 发布后跟进」 runs `--plan` and asks him about new episodes; its step is in `tools/VLOGS.md`.
 
+## Demos list (`/demo/`)
+
+The list of works, in the soft look (no boxes, round pictures, a faint blue-grey page, three aligned columns; two on phones with picture and title only), one language at a time: EN / 中文 in the nav; first visit follows the browser, the choice is kept in localStorage `demo.lang`, `?lang=en|zh` also works, and a click on a work adds `?lang=` so it opens in the same language (every work reads it first). Without JS the page is English only. Each card carries both languages (`lang="en"` / `lang="zh-Hans"` spans, CSS shows one).
+
+- New works are added by `_tasks/deploy.py` in the demos folder (English and Chinese title, line and tags, plus `--card`); it refreshes the counts and the font subset. Never hand-edit a card's number or the counts.
+- The card picture has no words of the page on it (titles, buttons, step names). Where a work's `cover.jpg` (its share picture, left as it is) has words, the list uses `/demo/cards/<slug>.jpg` instead (microwave-works, units, fit, bag, acre since 2027-01-02).
+
 ## Chinese fonts (CJK subsets)
 
 Each page loads Noto Sans SC with `&text=<only the glyphs that page uses>` so it stays small and fully static. After editing any page or adding a post, run:
@@ -163,7 +170,7 @@ python3 tools/cjk_subset.py          # rewrites the text= parameter in every pag
 python3 tools/cjk_subset.py --check  # CI-style check, exit 1 if stale
 ```
 
-A new page must contain `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=" rel="stylesheet">`; the script fills in `text=`. It scans `index.html` and every `blog/**/index.html`.
+A new page must contain `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=" rel="stylesheet">`; the script fills in `text=`. It scans `index.html`, `demo/index.html` and every `blog/**/index.html`.
 
 ## Publishing a blog post
 
