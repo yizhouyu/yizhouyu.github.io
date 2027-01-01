@@ -1,8 +1,8 @@
-import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=a2e65673';
-import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=a2e65673';
-import { CONFIG } from './passports.js?v=a2e65673';
-import { createMap, project, W as MW, H as MH } from './map.js?v=a2e65673';
-import { track, visit } from './track.js?v=a2e65673';
+import { T, LANGS, tr, placeName, stayText, guessLang } from './i18n.js?v=6179778f';
+import { RANK, IDS, ID, PASS, DOCS, idOf, st as rule, byYears, firstIdentity, langFor, catOf, kindOf, maybeKind } from './model.js?v=6179778f';
+import { CONFIG } from './passports.js?v=6179778f';
+import { createMap, project, W as MW, H as MH } from './map.js?v=6179778f';
+import { track, visit } from './track.js?v=6179778f';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -208,7 +208,8 @@ function setCompare(id) { // from the 'compare with' list
 // one plain sentence for "visa on arrival", "eVisa" and "e-authorisation" (t.gloss) where the word first appears; shown = the ones this panel already explained.
 // terms(s) = the words one result uses: an 'eta' result of known kind needs only its own (ev or ea), the category needs both
 const terms = s => s.chip ? [] : s.s === 'voa' ? ['voa'] : s.s === 'eta' ? (kindOf(s) ? [kindOf(s)] : ['ev', 'ea']) : [];
-const glossInBar = () => !narrow820() && !matchMedia('(max-height: 520px)').matches;
+let oldCss = false; // a page cached from before the bar held the sentences: they go under the summary
+const glossInBar = () => !oldCss && !narrow820() && !matchMedia('(max-height: 520px)').matches;
 function gloss(keys, shown, inline) { // inline: spans, for the bar under the map (a <p>)
   const G = t.gloss(), box = el(inline ? 'span' : 'div', 'gloss');
   for (const c of ['voa', 'ev', 'ea']) if (keys.includes(c) && !(shown && shown.has(c))) {
@@ -705,12 +706,15 @@ function fillAbout() { // the two tables follow the passport on show (the defaul
 
 /* ---------- boot ---------- */
 async function boot() {
+  // a browser may still hold an older index.html (cached a few minutes) with this script: add what it lacks
+  if (!$('#warng')) { const w = $('#warn'), l = el('span'), g = el('span'); l.id = 'warnl'; g.id = 'warng'; l.append(...w.childNodes); w.append(g, l); oldCss = getComputedStyle(l).display !== 'block'; }
+  if (!$('#glossp')) { const g = el('div'); g.id = 'glossp'; $('#sumrow').after(g); }
   if (SHARE_X) { const a = el('a', 'actx'); a.id = 'sharex'; a.target = '_blank'; a.rel = 'noopener noreferrer'; $('#acts').append(a); }
   setText();
   $('#cnt').textContent = t.loading;
   let world;
   try {
-    [DATA, world] = await Promise.all([fetch('data/visa.json?v=a2e65673').then(r => r.json()), fetch('data/world.json?v=a2e65673').then(r => r.json())]);
+    [DATA, world] = await Promise.all([fetch('data/visa.json?v=6179778f').then(r => r.json()), fetch('data/world.json?v=6179778f').then(r => r.json())]);
   } catch (e) { $('#cnt').textContent = t.loadErr; return; }
   for (const p of DATA.places) { byId.set(p.id, p); for (const k of IDS.filter(id => ID[id].doc).map(id => ID[id].note)) if (p[k] && p[k].ref) p[k] = Object.assign({}, DATA.meta.groups[p[k].ref], { k: p[k].k }); }
   map = createMap($('#map'), world, {
