@@ -34,6 +34,7 @@ html[lang^="zh"] h1 { font-size: 40px; line-height: 1.25; letter-spacing: 0; }
 .tag { position: absolute; left: 0; top: 0; color: #fff; font: 15px/1.2 var(--f); white-space: nowrap; text-align: center; will-change: transform; transition: opacity .2s; display: grid; justify-items: center; gap: 2px; }
 .tag b em { font-style: normal; display: flex; gap: 6px; align-items: baseline; } .tag b em i { font-style: normal; min-width: 20px; text-align: right; opacity: .85; } .tag b { font-weight: 400; display: grid; justify-items: start; gap: 1px; align-items: baseline; font-size: 13px; font-variant-numeric: tabular-nums; color: #dfeaf2; } .tag.weak > span { box-shadow: 0 2px 0 -0.2px #ff5f52; } .tag.dim b { display: none; } .tag.hush { opacity: .16; } .tag.call > span { box-shadow: 0 2px 0 #ff5f52; }
 .tag.small { font-size: 11px; }
+#home .sm { display: none; }
 svg.b { height: .82em; width: auto; display: inline-block; overflow: visible; } svg.b rect { fill: currentColor; opacity: .26; } svg.b rect.on { opacity: 1; }
 .mark { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; } .mark svg { display: block; }
 #router2, #router2 svg { width: 46px; height: 46px; } #router { width: 46px; height: 46px; } #router svg { width: 46px; height: 46px; position: relative; transition: transform .18s; } .grabbing.r #router svg { transform: scale(1.12); }
@@ -97,7 +98,7 @@ dialog { border: 0; padding: 0; background: none; max-width: 96vw; max-height: 9
 @media (orientation: portrait) and (max-width: 900px) {
   .top { height: 46px; padding: 0 max(16px, env(safe-area-inset-left)); gap: 10px; } .top .right { gap: 14px; }
   #index { gap: 6px; } .dots button { width: 15px; } .dots .sub { width: 12px; } .where em { display: none; }
-  #home span { display: none; }
+  #home .lg { display: none; } #home .sm { display: inline; } #home { min-width: 0; overflow: hidden; } #index, .top .right { flex: none; } /* the bar never grows past the screen: the link home gives way first */
   .sheet { display: flex; flex-direction: column; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); flex: none; }
   .head { padding: 4px 0 10px; min-height: 116px; display: flex; flex-direction: column; justify-content: flex-end; } h1, html[lang^="zh"] h1 { font-size: 27px; line-height: 1.18; } #say { margin-top: 5px; font-size: 14.5px; line-height: 1.42; }
   .print { align-self: center; aspect-ratio: 7.68 / 11.2; width: clamp(min(100%, 300px), calc((100svh - 358px) / 1.4583), 100%); }

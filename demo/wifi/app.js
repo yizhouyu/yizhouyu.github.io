@@ -1,16 +1,16 @@
-import * as P from "./physics.js?v=fac1c58a";
-import { PLANS, clone, raster, findRooms, encodePlan, decodePlan, wallRect, gapRect, fill, fillMirror, crossings, mirrorEnds, rg } from "./plans.js?v=fac1c58a";
-import { Engine } from "./engine.js?v=fac1c58a";
-import { drawInk, toView, toPlan, circlePath, arrowPath, PAPER, INK } from "./ink.js?v=fac1c58a";
-import { SCENES, MATS, HAND, share, in1000, farther } from "./chapters.js?v=fac1c58a";
-import { findBest, findPair, quickBest, roomLevels, coarseRooms, weakestOf, standable, nearest, reached } from "./search.js?v=fac1c58a";
-import { picture, waves, whyPrint } from "./picture.js?v=fac1c58a";
-import { createEditor } from "./editor.js?v=fac1c58a";
-import { createBands, STEPS_N, BAND_KS } from "./bands.js?v=fac1c58a";
-import { ORDER, OPENERS } from "./homes.js?v=fac1c58a";
-import { GOALS } from "./goals.js?v=fac1c58a";
-import { T } from "./i18n.js?v=fac1c58a";
-import { start, track, once, first, reached as reachedEnd } from "./track.js?v=fac1c58a";
+import * as P from "./physics.js?v=563b8442";
+import { PLANS, clone, raster, findRooms, encodePlan, decodePlan, wallRect, gapRect, fill, fillMirror, crossings, mirrorEnds, rg } from "./plans.js?v=563b8442";
+import { Engine } from "./engine.js?v=563b8442";
+import { drawInk, toView, toPlan, circlePath, arrowPath, PAPER, INK } from "./ink.js?v=563b8442";
+import { SCENES, MATS, HAND, share, in1000, farther } from "./chapters.js?v=563b8442";
+import { findBest, findPair, quickBest, roomLevels, coarseRooms, weakestOf, standable, nearest, reached } from "./search.js?v=563b8442";
+import { picture, waves, whyPrint } from "./picture.js?v=563b8442";
+import { createEditor } from "./editor.js?v=563b8442";
+import { createBands, STEPS_N, BAND_KS } from "./bands.js?v=563b8442";
+import { ORDER, OPENERS } from "./homes.js?v=563b8442";
+import { GOALS } from "./goals.js?v=563b8442";
+import { T } from "./i18n.js?v=563b8442";
+import { start, track, once, first, reached as reachedEnd } from "./track.js?v=563b8442";
 
 const $ = (id) => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const store = { get: (k) => { try { return localStorage.getItem("wifi-" + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("wifi-" + k, v); } catch { /* private mode */ } } };
@@ -118,7 +118,7 @@ function roomsNow() { const f = S.sc && !S.sc.rooms ? { rooms: [], map: new Int1
 
 // ---------- words and panels
 function words() {
-  t = T[lang]; root.lang = lang === "zh" ? "zh-CN" : "en"; document.title = root.dataset.start ? t.docBands : t.doc; { const sh = !!root.dataset.start; $("home").textContent = sh ? t.homeBands : t.home; $("home").setAttribute("aria-label", sh ? t.homeBands : t.home); if (sh) $("home").setAttribute("href", "/demo/wifi/"); } $("lang").textContent = t.lang; $("theme").setAttribute("aria-label", t.themeL); $("theme").title = t.themeL; $("hint").textContent = S.stage === 1 || (whole5() && (S.sc.k === 5 || S.sc.k === 2)) ? t.tap : t.drag; $("unzoom").textContent = t.zoomOut;
+  t = T[lang]; root.lang = lang === "zh" ? "zh-CN" : "en"; document.title = root.dataset.start ? t.docBands : t.doc; { const sh = !!root.dataset.start; { const h = $("home"), sp = (c, x) => Object.assign(document.createElement("span"), { className: c, textContent: x }); if (sh) h.replaceChildren(sp("lg", t.homeBands), sp("sm", t.homeBandsS)); else h.textContent = t.home; } /* the short page: its long link home has a short form for phones */ $("home").setAttribute("aria-label", sh ? t.homeBands : t.home); if (sh) $("home").setAttribute("href", "/demo/wifi/"); } $("lang").textContent = t.lang; $("theme").setAttribute("aria-label", t.themeL); $("theme").title = t.themeL; $("hint").textContent = S.stage === 1 || (whole5() && (S.sc.k === 5 || S.sc.k === 2)) ? t.tap : t.drag; $("unzoom").textContent = t.zoomOut;
   $("gl").setAttribute("aria-label", t.canvas); $("router").setAttribute("aria-label", t.router); $("phone").setAttribute("aria-label", t.phone);
   { const pos = FLOW.indexOf(S.stage); $("index").innerHTML = `<span class="dots">${FLOW.map((i, n) => `<button type="button" data-i="${i}" ${i === S.stage && i !== 5 ? 'aria-current="step"' : ""} class="${i === 5 && S.stage === 5 ? "open " : ""}${S.done.has(i) ? "done" : ""}" aria-label="${n + 1}. ${t.index[i]}" title="${t.index[i]}"><i></i></button>${i === 5 && S.stage === 5 ? BAND_KS.map((k, n) => `<button type="button" class="sub${bandSet.has(k) ? " done" : ""}" data-k="${k}" ${S.sc.k === k ? "aria-current=step" : ""} aria-label="2-${n + 1} ${t.bands.steps[k - 1].name}" title="${t.bands.steps[k - 1].name}"><i></i></button>`).join("") : ""}`).join("")}</span><span class="where">${S.stage === 5 ? `2-${BAND_KS.indexOf(S.sc.k) + 1}` : pos < 0 ? "+" : pos + 1}${S.stage === 5 || pos < 0 ? "" : ` / ${FLOW.length}`}<em>${S.stage === 5 ? t.bands.steps[S.sc.k - 1].name : t.index[S.stage]}</em></span>`; }
   editor && editor.words(); panel(); picker(); strip(); makeTags(); ink(); things(); facts();
