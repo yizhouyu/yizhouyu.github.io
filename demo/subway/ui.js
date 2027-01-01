@@ -1,6 +1,6 @@
-import { track, once, first, reached } from "./track.js?v=77abcffe";
+import { track, once, first, reached } from "./track.js?v=7d225b47";
 // Words and controls: the question, the five chapters, the panels.
-import { initMore } from "./more.js?v=77abcffe";
+import { initMore } from "./more.js?v=7d225b47";
 export function initUI(A, core) {
   const { $, S, E, D, net } = A, side = $("#side"), z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ui = A.ui = {}; const L = {}; ui.L = L;                   // L = what has been done in the lesson
@@ -163,18 +163,30 @@ export function initUI(A, core) {
   ui.raceSetup = m => {
     const all = raceData(m), loc = all.find(t => t.stops > 6), exp = all.find(t => t.dep >= loc.dep && t.stops < 6); L.rc = { m, loc, exp, pick: 0, done: false }; S.m = m; A.moved = false;
     const names = E.tripStops(net, loc.trip).map(s => s.stop); const i = names.indexOf(loc.from), j = names.indexOf(loc.to);
-    S.follow = { race: { trips: [loc, exp].map((t, i) => ({ trip: t.trip, x0: t.x, clock0: t.dep, x1: t.x + t.ride, side: i ? -1.15 : 1.15 })), legs: [{ ...loc, w: .8, side: 1.15 }, { ...exp, w: .8, side: -1.15 }] }, names: names.slice(i, j + 1).map(s => [net.cof[s], D.stops[s][1]]), panel: null, tick: null };
-    S.follow.panel = () => steps[4](); raceCam(); A.pokeStrip();
+    S.follow = { race: { trips: [loc, exp].map((t, i) => ({ trip: t.trip, x0: t.x, clock0: t.dep, x1: t.x + t.ride, side: i ? -1.15 : 1.15 })), legs: [{ ...loc, w: .8, side: 1.15, bare: true }, { ...exp, w: .8, side: -1.15, bare: true }] }, names: names.slice(i, j + 1).map(s => [net.cof[s], D.stops[s][1], D.stops[s][0]]), panel: null, tick: null };
+    S.follow.race.cars = A.raceLanes?.([exp, loc]); viaLocal(S.follow.race); S.follow.panel = () => steps[4](); raceCam(); A.pokeStrip();
   };
-  const raceCam = () => { const f = A.free(), w = f[2] - f[0], h = f[3] - f[1], XY = D.stopXY, r = L.rc, x = (XY[2 * r.loc.from] + XY[2 * r.loc.to]) / 2, y = (XY[2 * r.loc.from + 1] + XY[2 * r.loc.to + 1]) / 2; A.look({ x, y, mpp: Math.max(8, 6700 / Math.min(h * .9, w * 1.6)), yaw: -.506, pitch: 0, ox: (f[0] + f[2]) / 2 - innerWidth / 2, oy: (f[1] + f[3]) / 2 - innerHeight / 2 }); };
+  // both lines of the race on the map follow the local's track (one tunnel): no kink, both start at the same station
+  const viaLocal = r => { const c = r.cars, v = c && (c.find(l => l.local) || c[0]).path; if (v) for (const l of r.legs) l.via = v; };
+  const raceCam = () => { const f = A.raceFree?.() || A.free(), w = f[2] - f[0], h = f[3] - f[1], XY = D.stopXY, r = L.rc, x = (XY[2 * r.loc.from] + XY[2 * r.loc.to]) / 2, y = (XY[2 * r.loc.from + 1] + XY[2 * r.loc.to + 1]) / 2; A.look({ x, y, mpp: Math.max(8, 6700 / Math.min(h * .9, w * (A.carsBox?.() ? 5 : 1.6))), yaw: -.506, pitch: 0, ox: (A.carsBox?.() && A.phone() ? f[0] + (f[2] - f[0]) * .3 : (f[0] + f[2]) / 2) - innerWidth / 2, oy: (f[1] + f[3]) / 2 - innerHeight / 2 }); };
   ui.racePanel = () => {
     const r = L.rc, n = t => A.routeName(t.r); if (!r) return ""; const btn = (t, k) => `<button type="button" data-a="race" data-v="${k}" class="${r.pick === k ? "on" : ""}" ${r.pick ? "disabled" : ""}>${A.letters([t.r])} ${k === 1 ? z().s4local : z().s4exp}</button>`;
     let h = `<p class="sm">${z().s4(z().time(L.night ? 210 : r.m))}</p>`;
     if (L.night) { const four = ui.raceNightData().four; return h + `<p class="bd">${z().s4nresB({ n: four.stops, ride: four.ride, day: r.exp.ride })}</p><div class="row"><button type="button" data-a="raceAgain">${z().again}</button></div>`; }
     if (r.done) { const a = r.loc, b = r.exp, win = (a.dep + a.ride) - (b.dep + b.ride), o = { loc: n(a), exp: n(b), wait: b.dep - a.dep, win, ne: b.stops, nl: a.stops, per: Math.round((a.ride - b.ride) / (a.stops - b.stops) / 5) * 5 }; return h + `<p class="bd">${z().s4you(r.pick === 2)}${z().s4res(o)}</p><div class="row"><button type="button" data-a="raceNight">${z().s4night}</button><button type="button" data-a="raceAgain">${z().again}</button></div>`; }
-    return h + (r.pick ? `<p class="big s">${z().s4go}</p>` : `<p class="big s">${z().s4q(n(r.loc), n(r.exp), r.exp.dep - r.loc.dep)}</p>`) + `<div class="choice">${btn(r.loc, 1)}${btn(r.exp, 2)}</div>`;
+    return h + (r.pick ? `<p class="big s">${z().s4now(r.now || 0, n(r.pick === 1 ? r.loc : r.exp), n(r.exp), n(r.loc), D.stops[r.exp.to][1])}</p>` : `<p class="big s">${z().s4q(n(r.loc), n(r.exp), r.exp.dep - r.loc.dep)}</p>`) + `<div class="choice">${btn(r.loc, 1)}${btn(r.exp, 2)}</div>` + (r.pick ? `<div class="row"><button type="button" data-a="raceSkip">${z().s4skip}</button></div>` : "");
   };
-  const raceGo = k => { const r = L.rc; r.pick = k; S.m = r.loc.dep / 60; const end = Math.max(r.loc.dep + r.loc.ride, r.exp.dep + r.exp.ride) / 60; S.follow.tick = dt => { S.m += dt / 1000 * 1.55; if (S.m >= end || A.calm) { S.m = end; S.follow.tick = null; r.done = true; L.s4 = true; ui.render(); } A.pokeStrip(); return true; }; ui.render(); };
+  // while the race runs: 0 the express has not left, 1 it is behind the local, 2 it has passed it, 3 it is in (only ever forward:
+  // at Grand Central both stand at one platform and the fronts swap back and forth)
+  const raceNow = () => { const r = L.rc, sec = S.m * 60, c = S.follow?.race?.cars; if (sec < r.exp.dep) return 0; if (sec >= r.exp.dep + r.exp.ride) return 3; if (!c) return 1;
+    const go = l => { const d = l.stops.find(q => q.mode === "dep"); return l.mot.at(sec - l.t.dep + l.t.x).s - d.c; }, e = c.find(l => l.express), o = c.find(l => l.local); return e && o && go(e) > go(o) ? 2 : 1;
+  };
+  // the clock in the race: a minute in 0.63 s, slowed to a minute in 6 s where it matters (the express pulling out, both trains at
+  // Grand Central, the end: lane.weigh) and a little at the local's other stops; about 12.5 s in all (tests/race.mjs)
+  let rate = 95; const raceRate = dt => { const c = S.follow?.race?.cars, sec = S.m * 60, busy = c ? Math.max(0, ...c.map(l => l.mot.busy(sec - l.t.dep + l.t.x, l.weigh))) : 0; rate += ((95 - 85 * busy) - rate) * Math.min(1, dt / 220); A.raceRate = rate; return rate / 60; };
+  const raceGo = k => { const r = L.rc; r.pick = k; r.now = 0; L.skip = false; S.m = r.loc.dep / 60; const end = Math.max(r.loc.dep + r.loc.ride, r.exp.dep + r.exp.ride) / 60; S.follow.tick = dt => { S.m += dt / 1000 * raceRate(dt); const q = Math.max(r.now, raceNow()); if (q !== r.now && S.m < end) { r.now = q; ui.render(); } if (S.m >= end || A.calm || L.skip) { S.m = end; S.follow.tick = null; r.done = true; L.s4 = true; ui.render(); } A.pokeStrip(); return true; }; ui.render(); };
+  // a tap on the trains (or the button) during a race: straight to the end
+  ui.raceSkip = () => { if (S.follow?.tick) { L.skip = true; A.poke(); } };
   ui.raceNightData = () => { const all = raceData(210), four = all.find(t => A.routeName(t.r) === "4"), six = all.find(t => A.routeName(t.r) === "6"); return { four, six }; };
   // ---------- go to
   ui.route = () => { if (S.dest < 0) { A.legs = null; return; } const m = Math.floor(S.m); E.reachRounds(net, A.Q, S.cx, m * 60, 3 * 3600); const cap = S.ch > 4 ? A.Q.K - 1 : S.ch; A.legs = E.pathTo(net, A.Q, S.dest, cap); if (A.legs) for (const l of A.legs) l.m0 = m; };
@@ -228,7 +240,7 @@ export function initUI(A, core) {
     min: () => { S.view = S.view === "min" ? "map" : "min"; A.moved = false; A.recentre(); ui.render(); A.recentre(); A.saveURL(); },
     chg: () => { S.tool = S.tool === "chg" ? "" : "chg"; if (!S.tool && S.ch < 9) { S.ch = 9; A.pokeStrip(); } S.dest = -1; A.legs = null; ui.render(); A.saveURL(); }, sta: () => { S.tool = S.tool === "sta" ? "" : "sta"; S.dest = -1; A.legs = null; ui.render(); },
     to: () => { S.tool = S.tool === "to" ? "" : "to"; if (!S.tool) { S.dest = -1; A.legs = null; } ui.render(); A.saveURL(); }, play: () => { S.playing = !S.playing; ui.tools(); A.poke(); }, game: () => ui.gameOpen(), keep: () => ui.keep(),
-    race: v => raceGo(+v), raceAgain: () => { L.night = false; ui.raceSetup(511); ui.render(); raceCam(); }, raceNight: () => { const { four, six } = ui.raceNightData(); L.night = true; const trips = [four, six].filter(Boolean).sort((a, b) => a.dep - b.dep); const f = S.follow; const sd = t => t === four ? -1.15 : 1.15; f.race.trips = trips.map(t => ({ trip: t.trip, x0: t.x, clock0: t.dep, x1: t.x + t.ride, side: sd(t) })); f.race.legs = trips.map(t => ({ ...t, w: .8, side: sd(t) })); S.m = trips[0].dep / 60; const end = trips[0].dep / 60 + trips[0].ride / 60 + .5; f.tick = dt => { S.m += dt / 1000 * 1.55; if (S.m >= end || A.calm) { S.m = end; f.tick = null; } A.pokeStrip(); return true; }; ui.render(); },
+    race: v => raceGo(+v), raceSkip: () => ui.raceSkip(), raceAgain: () => { L.night = false; ui.raceSetup(511); ui.render(); raceCam(); }, raceNight: () => { const { four, six } = ui.raceNightData(); L.night = true; const trips = [four, six].filter(Boolean).sort((a, b) => a.dep - b.dep); const f = S.follow; const sd = t => t === four ? -1.15 : 1.15; f.race.trips = trips.map(t => ({ trip: t.trip, x0: t.x, clock0: t.dep, x1: t.x + t.ride, side: sd(t) })); f.race.legs = trips.map(t => ({ ...t, w: .8, side: sd(t), bare: true })); f.race.cars = A.raceLanes?.([four, six].filter(Boolean)); viaLocal(f.race); S.m = trips[0].dep / 60; L.skip = false; const end = trips[0].dep / 60 + trips[0].ride / 60 + .5; f.tick = dt => { S.m += dt / 1000 * raceRate(dt); if (S.m >= end || A.calm || L.skip) { S.m = end; f.tick = null; } A.pokeStrip(); return true; }; ui.render(); },
     ridealong: () => { ui.ride(A.legs.map(l => ({ ...l })), Math.floor(S.m)); }, swap: () => { const a = S.cx; const d = S.dest; S.cx = d; S.dest = a; core.solve(); ui.route(); ui.ask(); A.moved = false; A.recentre(); ui.render(); A.saveURL(); A.pokeStrip(); },
     dep: v => { const d = E.nextDepartures(net, S.cx, Math.floor(S.m) * 60, 6)[+v]; const p = D.tripPat[d.trip], last = D.patStops[D.patOff[p + 1] - 1]; const st = E.tripStops(net, d.trip), i = d.pos; ui.ride([{ trip: d.trip, from: d.stop, to: last, dep: d.in, arr: d.in + st[st.length - 1].arr - st[i].dep, route: d.route }], Math.floor(S.m)); },
     off: () => { const f = S.follow, s = f.state, st = s.mode === "run" ? s.next : null, m = f.m0 + (f.tau + (st ? s.in : 0)) / 60; S.follow = null; S.tool = ""; S.dest = -1; A.legs = null; S.m = Math.ceil(m) % 1440; A.moved = false; A.setStart(net.cof[s.stop], false, true); A.recentre(); ui.render(); },
