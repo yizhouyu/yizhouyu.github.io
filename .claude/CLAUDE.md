@@ -102,6 +102,10 @@ US mattress sizes in 3D with people, children, cats and dogs to scale: inches fo
 
 Any area to scale on a real map (OpenFreeMap tiles, MapLibre), against a football field, Central Park or Texas; below 3,000 sq ft a furnished room instead. Home in English and Chinese, 18 English search pages, own `sitemap.xml` (in robots.txt). Everything in `demo/acre/` is generated: source, tests and notes are in `~/Desktop/main/demos/acre` (read its CHECKPOINT.md), shipped by `deploy.py acre`; never edit it here. The visitor's position never goes into an address, a link (unless they choose it) or the counts.
 
+## See the other side's units (`/demo/units/`)
+
+看懂对方的单位, area only for now: guess how big an acre (or a square kilometer) is, then six units two at a time on one map, the smaller laid over the bigger, a zoom through familiar things when they are far apart. English and Chinese, light and dark. Everything in `demo/units/` is generated: source, tests, the number table (NUMBERS.md) are in `~/Desktop/main/demos/units` (read its CHECKPOINT.md), shipped by `deploy.py units`; never edit it here. It shares acre's map, geometry and place search (one copy, in the acre source) and loads MapLibre and the font from `/demo/acre/`, so after a change to acre's shared code deploy both. Place and searches never enter the address or the counts.
+
 ## IndexNow (every page in a sitemap)
 
 After a push to `master` that changes a page, a sitemap or `robots.txt`, `.github/workflows/indexnow.yml` runs `tools/indexnow.py`, which sends the changed and newly listed addresses to IndexNow (Bing and others; Google does not take part).
