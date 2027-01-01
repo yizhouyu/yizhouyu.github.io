@@ -1,11 +1,11 @@
-import { Chapter } from "./chapter.js?v=d8164753";
-import { el, ease, clamp, still } from "./util.js?v=d8164753";
-import { encode, mapOf, maskBit, penalty, formatCells } from "./core.js?v=d8164753";
-import { squares, text, GREEN } from "./draw.js?v=d8164753";
-import { INK } from "./damage.js?v=d8164753";
-import { play } from "./sound.js?v=d8164753";
+import { Chapter } from "./chapter.js?v=4d0ffa68";
+import { el, ease, clamp, still } from "./util.js?v=4d0ffa68";
+import { encode, mapOf, maskBit, penalty, formatCells } from "./core.js?v=4d0ffa68";
+import { squares, text, GREEN } from "./draw.js?v=4d0ffa68";
+import { INK } from "./damage.js?v=4d0ffa68";
+import { play } from "./sound.js?v=4d0ffa68";
 export class Flip extends Chapter {
-  constructor(S, id = "flip", steps = ["try"]) { super(S, id, steps, 0); }
+  constructor(S, id = "flip", steps = ["try"]) { super(S, id, steps, 0); this.fit = 200; } // fit: on a short phone the sheet shrinks so the 8 patterns stay on screen
   get T() { return this.S.T.flip; }
   blank() { const n = this.n, m = this.to, h = new Int32Array(n); let best = 0; for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) h[i] = m[j * n + i] || this.map.roles[j * n + i] === 1 ? 0 : h[i] + 1; for (let i = 0; i < n; i++) { let lo = 99; for (let k = i; k < n && h[k]; k++) { lo = Math.min(lo, h[k]); best = Math.max(best, lo * (k - i + 1)); } } } return best; }
   ghost() { return null; }

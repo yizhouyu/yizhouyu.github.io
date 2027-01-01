@@ -1,11 +1,11 @@
-import { el, clamp } from "./util.js?v=d8164753";
-import { encode } from "./core.js?v=d8164753";
-import { decodeImage, threshold } from "./decode.js?v=d8164753";
-import { squares, text, bracket, GREEN } from "./draw.js?v=d8164753";
-import { INK, strPack, strUnpack } from "./damage.js?v=d8164753";
-import { Level } from "./level.js?v=d8164753";
-import { poster } from "./poster.js?v=d8164753";
-import { play } from "./sound.js?v=d8164753";
+import { el, clamp } from "./util.js?v=4d0ffa68";
+import { encode } from "./core.js?v=4d0ffa68";
+import { decodeImage, threshold } from "./decode.js?v=4d0ffa68";
+import { squares, text, bracket, GREEN } from "./draw.js?v=4d0ffa68";
+import { INK, strPack, strUnpack } from "./damage.js?v=4d0ffa68";
+import { Level } from "./level.js?v=4d0ffa68";
+import { poster } from "./poster.js?v=4d0ffa68";
+import { play } from "./sound.js?v=4d0ffa68";
 // Type, see the code at once, put something in the middle, push it until it dies.
 export class Own extends Level {
   constructor(S) { super(S, "own"); this.text = null; this.size = .14; this.logo = null; this.img = null; }

@@ -1,23 +1,23 @@
-import { $, el, clamp, lerp, store, still } from "./util.js?v=d8164753";
-import { T, pickLang, ABOUT } from "./i18n.js?v=d8164753";
-import { Paper } from "./paper.js?v=d8164753";
-import { PAPER, INK } from "./damage.js?v=d8164753";
-import { encode, mapOf } from "./core.js?v=d8164753";
-import { play } from "./sound.js?v=d8164753";
-import * as sound from "./sound.js?v=d8164753";
-import { Ruin } from "./ruin.js?v=d8164753";
-import { Find } from "./find.js?v=d8164753";
-import { Duel } from "./duel.js?v=d8164753";
-import { Quiz } from "./quiz.js?v=d8164753";
-import { Mend } from "./mend.js?v=d8164753";
-import { Own } from "./own.js?v=d8164753";
-import { End } from "./end.js?v=d8164753";
-import { Letter } from "./letter.js?v=d8164753";
-import { Flip } from "./flip.js?v=d8164753";
-import { Path } from "./path.js?v=d8164753";
-import { Spare } from "./spare.js?v=d8164753";
-import { Make } from "./make.js?v=d8164753";
-import { start, track, once, first, reached as reachedEnd } from "./track.js?v=d8164753";
+import { $, el, clamp, lerp, store, still } from "./util.js?v=4d0ffa68";
+import { T, pickLang, ABOUT } from "./i18n.js?v=4d0ffa68";
+import { Paper } from "./paper.js?v=4d0ffa68";
+import { PAPER, INK } from "./damage.js?v=4d0ffa68";
+import { encode, mapOf } from "./core.js?v=4d0ffa68";
+import { play } from "./sound.js?v=4d0ffa68";
+import * as sound from "./sound.js?v=4d0ffa68";
+import { Ruin } from "./ruin.js?v=4d0ffa68";
+import { Find } from "./find.js?v=4d0ffa68";
+import { Duel } from "./duel.js?v=4d0ffa68";
+import { Quiz } from "./quiz.js?v=4d0ffa68";
+import { Mend } from "./mend.js?v=4d0ffa68";
+import { Own } from "./own.js?v=4d0ffa68";
+import { End } from "./end.js?v=4d0ffa68";
+import { Letter } from "./letter.js?v=4d0ffa68";
+import { Flip } from "./flip.js?v=4d0ffa68";
+import { Path } from "./path.js?v=4d0ffa68";
+import { Spare } from "./spare.js?v=4d0ffa68";
+import { Make } from "./make.js?v=4d0ffa68";
+import { start, track, once, first, reached as reachedEnd } from "./track.js?v=4d0ffa68";
 
 const glc = $("#gl"), over = $("#over"), sheet = $("#sheet"), plane = $("#plane");
 export const S = {
@@ -62,7 +62,7 @@ S.setLook = side => { if (S.look.width !== side) { S.look.width = S.look.height 
 function sizeFor() {
   const W = innerWidth, H = innerHeight, phone = matchMedia("(max-width:860px) and (max-aspect-ratio:1/1)").matches, low = !phone && H <= 560, fit = phone && S.mode?.fit; let s;
   if (phone) s = Math.min(W - 64, Math.max(240, H * .43)); else if (low) s = Math.min((H - 84) * .88, W * .5 - 60); else s = Math.min((H - 52 - 64) * .86, (W - 372 - 112) * .86);
-  if (fit) { const lab = $("#label"), nx = $("#next"), off = nx.hidden; nx.hidden = false; lab.style.minHeight = "0px"; const need = lab.offsetHeight + 4; lab.style.minHeight = ""; nx.hidden = off; /* the button counts even before it shows */ s = Math.min(s, Math.max(fit, (H - 44 - 6 - need) / 1.09)); } // these chapters have no hint line under the sheet: 6 px instead of 28
+  if (fit) { const lab = $("#label"), nx = $("#next"), off = nx.hidden; nx.hidden = false; lab.style.minHeight = "0px"; const need = lab.offsetHeight + 4; lab.style.minHeight = ""; nx.hidden = off; /* the button counts even before it shows */ const hint = $("#touch")?.textContent ? 22 : 0; /* a chapter with a hint line under the sheet */ s = Math.min(s, Math.max(fit, (H - 44 - 6 - hint - need) / 1.09)); } // these chapters have no hint line under the sheet: 6 px instead of 28
   return { s: Math.max(fit || 220, Math.floor(s)), phone };
 }
 S.fit = () => { if (sizeFor().s !== S.size) layout(); };

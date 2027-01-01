@@ -28,5 +28,5 @@
   var path = location.pathname; gc({ path: path });
   if (test) { ready = true; q.splice(0).forEach(send); return; }
   var me = document.currentScript && document.currentScript.src;
-  import(new URL('send.js?v=31df9402', me || location.href).href).then(function (m) { S = m; m.load({ page: path }); ready = true; q.splice(0).forEach(send); gq.splice(0).forEach(function (x) { window.gtag('event', x[0], x[1]); }); }).catch(function () { });
+  import(new URL('send.js?v=13d5991b', me || location.href).href).then(function (m) { S = m; m.load({ page: path }); ready = true; q.splice(0).forEach(send); gq.splice(0).forEach(function (x) { window.gtag('event', x[0], x[1]); }); }).catch(function () { });
 })();
