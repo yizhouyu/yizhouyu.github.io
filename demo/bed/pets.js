@@ -1,10 +1,10 @@
 // Cats and dogs as one carved, skinned mesh each (build/bodies/pets.py), posed by the joints of rig.js through bones.js.
 // Only the drawing: the count still uses the capsules of rig.js.
-import * as T from './vendor/three.module.min.js?v=6473fdc5';
-import { pet } from './rig.js?v=6473fdc5';
-import { petBones } from './bones.js?v=6473fdc5';
-import { fetchBody, skinned, pose } from './skin.js?v=6473fdc5';
-import { surface, packInk } from './coat.js?v=6473fdc5';
+import * as T from './vendor/three.module.min.js?v=fcefc3c3';
+import { pet } from './rig.js?v=fcefc3c3';
+import { petBones } from './bones.js?v=fcefc3c3';
+import { fetchBody, skinned, pose } from './skin.js?v=fcefc3c3';
+import { surface, packInk } from './coat.js?v=fcefc3c3';
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const BASE = new URL('./bodies/', import.meta.url), VER = new URL(import.meta.url).searchParams.get('v') || '';
@@ -13,8 +13,8 @@ export const petKind = w => w.kind === 'cat' ? 'cat' : w.size;
 
 // c0 main, c1 light (belly, chest, muzzle), c2 marks (stripes, saddle, mask), nose, lid line
 const COAT = {
-  cat:  { c0: '#C8772F', c1: '#F1DFC2', c2: '#8E4A1C', nose: '#C77E78', ink: '#4A2614', stripe: 1, fur: 0.45 },
-  cat2: { c0: '#8F959C', c1: '#EEEDEA', c2: '#4A4F57', nose: '#B88A88', ink: '#2E3036', stripe: 1, fur: 0.45 },
+  cat:  { c0: '#C8772F', c1: '#F1DFC2', c2: '#8E4A1C', nose: '#C77E78', ink: '#4A2614', stripe: 1, fur: 0.25 },
+  cat2: { c0: '#8F959C', c1: '#EEEDEA', c2: '#4A4F57', nose: '#B88A88', ink: '#2E3036', stripe: 1, fur: 0.25 },
   s:    { c0: '#CFA673', c1: '#EBD9BC', c2: '#3A302A', nose: '#2A2220', ink: '#2A2220', mask: 1, fur: 0.2 },
   s2:   { c0: '#5C4C42', c1: '#E6DDD2', c2: '#2A2320', nose: '#221C1A', ink: '#1E1816', fur: 0.2 },
   m:    { c0: '#B9733A', c1: '#F4EEE4', c2: '#2C2522', nose: '#2A2220', ink: '#2A1E18', beagle: 1, fur: 0.3 },
@@ -71,7 +71,8 @@ export class Pet {
     this.w = w; this.g = new T.Group(); const C = COAT[coatOf(w)], cat = w.kind === 'cat';
     const b = { head: body.head, region: body.region, region2: body.region2, geo: body.geo.clone() }; paint(b, w, C);
     const ink = packInk((body.head.ink || []).map(s => ({ ...s, k: s.k || 0 })));
-    const m = surface({ fur: { scale: cat ? 3.2 : 2.2, streak: C.fur, bump: cat ? 0.028 : 0.03, along: 0.15 }, stripes: C.stripe ? { color: C.c2, freq: 2.6, warp: 0.4, amount: 0.7, width: 0.35 } : null,
+    // (a cat's fur no coarser than a dog's up close: the same grain, a little less bump on its smaller head)
+    const m = surface({ fur: { scale: cat ? 2.4 : 2.2, streak: C.fur, bump: cat ? 0.02 : 0.03, along: 0.15 }, stripes: C.stripe ? { color: C.c2, freq: 2.6, warp: 0.4, amount: 0.7, width: 0.35 } : null,
       ink, inkColors: [new T.Color(C.ink), new T.Color(C.nose)], inkCenter: body.head.inkC, inkAxes: body.head.inkAxes, roughness: 0.9, sheen: 0.35, sheenColor: new T.Color(C.c1), sheenRoughness: 0.7, env: 0.5 });
     this.mesh = skinned(b, m); this.g.add(this.mesh); this.kind = petKind(w);
   }
@@ -80,6 +81,10 @@ export class Pet {
     if (up > 0) { j.head = [j.head[0], j.head[1] + up, j.head[2]]; j.neck = [j.neck[0], j.neck[1] + up * 0.45, j.neck[2]]; }
     const k = 1 + br * 0.04; pose(this.mesh, petBones(j, d), n => n === 'sp3' || n === 'sp4' ? k : 1);
   }
+  // breathing: the chest bones a little thicker
+  thick(br) { const k = 1 + br * 0.04; return n => n === 'sp3' || n === 'sp4' ? k : 1; }
+  // joints already put on the ground by settle.js
+  place(j, br) { this.j = j; this.g.position.y = 0; pose(this.mesh, petBones(j, this.w.d), this.thick(br)); }
 }
 export const loadPet = w => fetchBody(petUrl(petKind(w)));
 

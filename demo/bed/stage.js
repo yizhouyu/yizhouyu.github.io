@@ -1,12 +1,13 @@
 // The 3D picture: a bed, the people and animals in it, a blanket whose colours show who has which part, a ruler at the foot.
 // All positions come from model.js / rig.js; nothing here changes a number.
-import * as T from './vendor/three.module.min.js?v=6473fdc5';
-import * as M from './model.js?v=6473fdc5';
-import { person, pet, petCaps } from './rig.js?v=6473fdc5';
-import { Human, Animal, ball } from './figures.js?v=6473fdc5';
-import { Pet, Folk, carved, onCarved, isCarved, pending } from './bodies.js?v=6473fdc5';
-import * as L from './look.js?v=6473fdc5';
-import { toes } from './bones.js?v=6473fdc5';
+import * as T from './vendor/three.module.min.js?v=fcefc3c3';
+import * as M from './model.js?v=fcefc3c3';
+import { person, pet, petCaps } from './rig.js?v=fcefc3c3';
+import { Human, Animal, ball } from './figures.js?v=fcefc3c3';
+import { Pet, Folk, carved, onCarved, isCarved, pending } from './bodies.js?v=fcefc3c3';
+import * as L from './look.js?v=fcefc3c3';
+import { toes, petBones } from './bones.js?v=fcefc3c3';
+import { Ground, Surface, settle, same, skinAll, skinNow, apart } from './settle.js?v=fcefc3c3';
 
 export const COLORS = { p0: '#7DB4E6', p1: '#F2978A', p2: '#8CC9A1', k0: '#F7D26A', k1: '#9ADBD3', c0: '#F0A04B', c1: '#8D99A6', d0: '#C99A62', d1: '#6E8B74' };
 const LAND = { p0: '#A9D0F2', p1: '#F8BDB3', p2: '#B5DFC3', k0: '#FBE39B', k1: '#BDEAE4', c0: '#F9C78C', c1: '#C3CBD3', d0: '#E4C79F', d1: '#B2C6B4' };
@@ -20,20 +21,47 @@ class Blanket {
   constructor(m) { this.pos = new Float32Array(NX * NZ * 3); this.uv = new Float32Array(NX * NZ * 2); const idx = []; for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i; idx.push(a, a + NX, a + 1, a + 1, a + NX, a + NX + 1); }
     this.g = new T.BufferGeometry(); this.g.setAttribute('position', new T.BufferAttribute(this.pos, 3)); this.g.setAttribute('normal', new T.BufferAttribute(new Float32Array(NX * NZ * 3), 3)); this.g.setAttribute('uv', new T.BufferAttribute(this.uv, 2)); this.uv1 = new Float32Array(NX * NZ * 2); this.g.setAttribute('uv1', new T.BufferAttribute(this.uv1, 2)); this.col = new Float32Array(NX * NZ * 3).fill(1); this.g.setAttribute('color', new T.BufferAttribute(this.col, 3)); this.g.setIndex(idx); this.mesh = mesh(this.g, m); this.mesh.frustumCulled = false;
     this.hem = new T.Mesh(new T.BufferGeometry(), m); this.hem.castShadow = true; this.hem.receiveShadow = true; this.hem.frustumCulled = false; this.hp = new Float32Array(NX * 3); }
-  static height(caps, x, z) { // the cloth rests on the bodies and falls away softly around them
-    let s = 0.0001; for (const c of caps) { const dx = c[3] - c[0], dz = c[5] - c[2], dd = dx * dx + dz * dz || 1e-9; let t = ((x - c[0]) * dx + (z - c[2]) * dz) / dd; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - c[0] - t * dx, ez = z - c[2] - t * dz, d2 = ex * ex + ez * ez, r = c[6], th = c.top || r, top = c[1] + t * (c[4] - c[1]) + th + 0.9; if (d2 > (r + 14) * (r + 14)) continue; const q = Math.max(0, Math.sqrt(d2) - r * 0.55) / (r * 0.45 + 4.2), h = top * Math.exp(-q * q * 1.1), h2 = h * h; s += h2 * h2 * h2; } return 0.7 + Math.pow(s, 1 / 6); }
-  set(caps, W, L, bl, top, pair, pets = []) {
-    const P = this.pos, U = this.uv, U1 = this.uv1, Cc = this.col, hang = 9; let o = 0, u = 0, u1 = 0, cc = 0;
+  // the cloth rests on the bodies and falls away softly around them; where a cat or dog lies on it (press 1) it is pressed down and
+  // hugs the body under it instead (drawing only)
+  static height(caps, x, z, press = 0) {
+    let s = 0.0001; for (const c of caps) { const dx = c[3] - c[0], dz = c[5] - c[2], dd = dx * dx + dz * dz || 1e-9; let t = ((x - c[0]) * dx + (z - c[2]) * dz) / dd; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - c[0] - t * dx, ez = z - c[2] - t * dz, d2 = ex * ex + ez * ez, r = c[6], th = c.top || r, top = c[1] + t * (c[4] - c[1]) + th + 0.9; if (d2 > (r + 14) * (r + 14)) continue; const q = Math.max(0, Math.sqrt(d2) - r * (0.55 + 0.45 * press) - 0.6 * press) / ((r * 0.45 + 4.2) * (1 - press) + 1.0 * press), h = top * Math.exp(-q * q * 1.1), h2 = h * h; s += h2 * h2 * h2; } return 0.7 + Math.pow(s, 1 / 6); }
+  // how far past each long side the bodies reach, along the bed (the hanging part of the blanket falls outside them)
+  reach(caps, W, L, skin) {
+    const n = Math.ceil(L + 12), R = this.rr && this.rr.length === n ? this.rr : (this.rr = new Float32Array(n)), Lf = this.rl && this.rl.length === n ? this.rl : (this.rl = new Float32Array(n)); R.fill(W / 2 + 0.6); Lf.fill(W / 2 + 0.6);
+    // the drawn skin, where it is known: the outermost cells with a body in them, per inch along the bed
+    if (skin) { const { nx, nz, x0, z0, C, h } = skin; for (let jz = 0; jz < nz; jz++) { const zi = Math.round(z0 + jz * C); if (zi < 0 || zi >= n) continue; for (let ix = 0; ix < nx; ix++) { if (h[jz * nx + ix] <= 0.05) continue; const x = x0 + ix * C; if (x > R[zi] - 1.4) R[zi] = x + 1.4; if (-x > Lf[zi] - 1.4) Lf[zi] = -x + 1.4; } } }
+    for (const c of caps) { const r = c[6] + 0.9; for (let k = 0; k <= 6; k++) { const t = k / 6, x = c[0] + (c[3] - c[0]) * t, z = c[2] + (c[5] - c[2]) * t; if (Math.abs(x) + r < W / 2 + 0.6) continue;
+      for (let i = Math.max(0, Math.floor(z - r)); i <= Math.min(n - 1, Math.ceil(z + r)); i++) { const e = r * r - (i - z) * (i - z); if (e <= 0) continue; const w = Math.sqrt(e); if (x + w > R[i]) R[i] = x + w; if (-x + w > Lf[i]) Lf[i] = -x + w; } } }
+    for (const A of [R, Lf]) for (let p = 0; p < 2; p++) for (let i = 1; i < n - 1; i++) A[i] = Math.max(A[i], (A[i - 1] + A[i + 1]) / 2 - 0.15);
+    // and past the foot end, per inch across (a sleeper's toes over the end: the blanket falls past them)
+    const m = Math.ceil(W + 2), Fz = this.rf && this.rf.length === m ? this.rf : (this.rf = new Float32Array(m)); Fz.fill(L + 0.6);
+    if (skin) { const { nx, nz, x0, z0, C, h } = skin; for (let ix = 0; ix < nx; ix++) { const xi = Math.round(x0 + ix * C + W / 2 + 1); if (xi < 0 || xi >= m) continue; for (let jz = nz - 1; jz >= 0; jz--) { if (h[jz * nx + ix] <= 0.05) continue; const zz = z0 + jz * C + 1.4; if (zz > Fz[xi]) Fz[xi] = zz; break; } } }
+    for (let p = 0; p < 2; p++) for (let i = 1; i < m - 1; i++) Fz[i] = Math.max(Fz[i], (Fz[i - 1] + Fz[i + 1]) / 2 - 0.15);
+    this.foot = x => { const i = clamp(x + W / 2 + 1, 0, m - 1.001), k = i | 0, f = i - k; return Fz[k] * (1 - f) + Fz[k + 1] * f; };
+    return (z, sg) => { const A = sg > 0 ? R : Lf, i = clamp(z, 0, n - 1.001), k = i | 0, f = i - k; return A[k] * (1 - f) + A[k + 1] * f; };
+  }
+  set(caps, W, L, bl, top, pair, pets = [], skin = null, raw = null, over = null) {
+    // what the cloth must clear: the skin grown by its cell size; beside a body, under a cat or dog (pressed), tighter, so it does
+    // not hold the animal off (over a body it stays, so toes and knees stay covered)
+    const sk = (x, z, p) => raw && p > 0 && !(over && over.at(x, z) > 0.5) ? lerp(skin.at(x, z), raw.at(x, z), p) : skin.at(x, z);
+    const P = this.pos, U = this.uv, U1 = this.uv1, Cc = this.col, hang = 9, reach = this.reach(caps, W, L, skin); if (!this.pr) this.pr = new Float32Array(NX * NZ); let o = 0, u = 0, u1 = 0, cc = 0;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
       const fx = i / (NX - 1), fz = j / (NZ - 1), x = lerp(-W / 2 - hang, W / 2 + hang, fx) + bl.dx * (1 - fz * 0.4), edge = top + lerp(bl.tl, bl.tr, smooth((x + W / 2) / W)) + Math.sin(fx * 9 + 1) * 0.8, z = lerp(edge, L + hang, fz);
-      const cx = clamp(x, -W / 2 - 0.6, W / 2 + 0.6), cz = Math.min(z, L + 0.6), ox = Math.abs(x) - W / 2 - 0.6, oz = z - L - 0.6; let y = Blanket.height(caps, cx, cz) + Math.sin(cx * 0.33 + cz * 0.12) * Math.sin(cz * 0.21 - cx * 0.05) * 0.35; if (pair) y = Math.max(0.5, y - 5 * Math.exp(-cx * cx / 4));
+      const fe = this.foot(clamp(x, -W / 2, W / 2)), cz = Math.min(z, fe), side = reach(cz, Math.sign(x) || 1), cx = clamp(x, -side, side), ox = Math.abs(x) - side, oz = z - fe;
+      // a cat or dog on the cloth: how close (shade under it, and the cloth pressed down under it)
+      let e = 99; for (const c of pets) { const dx = c[3] - c[0], dz = c[5] - c[2], dd = dx * dx + dz * dz || 1e-9; let t = ((cx - c[0]) * dx + (cz - c[2]) * dz) / dd; t = t < 0 ? 0 : t > 1 ? 1 : t; e = Math.min(e, Math.hypot(cx - c[0] - t * dx, cz - c[2] - t * dz) - c[6]); }
+      const pr = 1 - smooth((e - 1.5) / 5), pt = 1 - smooth((e + 0.5) / 2.5); this.pr[j * NX + i] = pr;
+      let y = skin && pr > 0 ? lerp(Blanket.height(caps, cx, cz), Math.max(0.9, sk(cx, cz, pt) + 0.7), pr) : Blanket.height(caps, cx, cz, pr) + Math.sin(cx * 0.33 + cz * 0.12) * Math.sin(cz * 0.21 - cx * 0.05) * 0.35; if (pair) y = Math.max(0.5, y - 5 * Math.exp(-cx * cx / 4));
+      if (skin && Math.abs(cx) < W / 2 + 1 && cz < fe + 0.01) y = Math.max(y, sk(cx, cz, pt) + 0.7);
       let X = cx, Z = cz; if (ox > 0) { y -= ox; X += Math.sign(x) * (0.5 + ox * 0.1 + Math.sin(z * 0.4) * 0.35); } if (oz > 0) { y -= oz; Z += 0.5 + oz * 0.1 + Math.sin(x * 0.4) * 0.35; } if (j === 0) y -= 0.5; else if (j === 1) y += 0.35;
       y = Math.max(y, -9); P[o++] = X; P[o++] = y; P[o++] = Z; U[u++] = (cx + W / 2) / W; U[u++] = cz / L; U1[u1++] = x; U1[u1++] = z;
-      let sh = 1; for (const c of pets) { const dx = c[3] - c[0], dz = c[5] - c[2], dd = dx * dx + dz * dz || 1e-9; let t = ((cx - c[0]) * dx + (cz - c[2]) * dz) / dd; t = t < 0 ? 0 : t > 1 ? 1 : t; const e = Math.hypot(cx - c[0] - t * dx, cz - c[2] - t * dz) - c[6]; if (e < 3.5) sh = Math.min(sh, 0.62 + 0.38 * smooth((e + 0.5) / 4)); } const ao = j === 0 ? 0.86 : 1; Cc[cc++] = sh * ao; Cc[cc++] = sh * ao; Cc[cc++] = sh * ao;
+      const sh = e < 3.5 ? 0.62 + 0.38 * smooth((e + 0.5) / 4) : 1, ao = j === 0 ? 0.86 : 1; Cc[cc++] = sh * ao; Cc[cc++] = sh * ao; Cc[cc++] = sh * ao;
     }
     this.g.attributes.position.needsUpdate = true; this.g.attributes.uv.needsUpdate = true; this.g.attributes.uv1.needsUpdate = true; this.g.attributes.color.needsUpdate = true; this.g.computeVertexNormals();
     // the top hem: a rolled edge, so the duvet has a thickness
-    const pts = []; for (let i = 0; i < NX; i++) { const k = i * 3, n = (NX + i) * 3; pts.push(new T.Vector3((P[k] + P[n]) / 2, (P[k + 1] + P[n + 1]) / 2 - 0.1, (P[k + 2] + P[n + 2]) / 2)); }
+    const pts = []; for (let i = 0; i < NX; i++) { const k = i * 3, n = (NX + i) * 3; const hx = (P[k] + P[n]) / 2, hz = (P[k + 2] + P[n + 2]) / 2; const hp = Math.max(this.pr[i], this.pr[NX + i]); let hy = (P[k + 1] + P[n + 1]) / 2 + 0.25 - 0.85 * hp;
+      const sh = (x, z) => sk(x, z, hp);
+      if (skin && Math.abs(hx) < W / 2 + 6) hy = Math.max(hy, sh(hx, hz - 1.15) + 0.9, sh(hx, hz) + 1.3, sh(hx, hz + 1.15) + 0.9, sh(hx - 1.2, hz) + 0.9, sh(hx + 1.2, hz) + 0.9, sh(hx, hz - 0.65) + 1.2, sh(hx, hz + 0.65) + 1.2, sh(hx - 0.65, hz) + 1.2, sh(hx + 0.65, hz) + 1.2); pts.push(new T.Vector3(hx, hy, hz)); }
     this.hem.geometry.dispose(); const hg = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 90, 1.15, 8, false), hu = hg.attributes.uv; for (let i = 0; i < hu.count; i++) hu.setXY(i, clamp((hg.attributes.position.getX(i) + W / 2) / W, 0, 1), 0.02); hg.setAttribute('uv1', hu.clone()); hg.setAttribute('color', new T.BufferAttribute(new Float32Array(hu.count * 3).fill(0.97), 3)); this.hem.geometry = hg;
   }
 }
@@ -99,6 +127,8 @@ const HEMI = 0.55, SUN = 3.0;
 // the blanket also covers the drawn hands, which reach past the wrist (only the drawing: the count uses rig.js)
 // carved feet point their toes up (on the back) or forward: a capsule from the ankle along the foot keeps them under the blanket
 function footCap(a, f, h, up) { const k = a[2], e = a[1], l = Math.hypot(k[0] - e[0], k[1] - e[1], k[2] - e[2]) || 1, s = h * 0.02 / l, t = h * 0.075; return [k[0], k[1] + up, k[2], k[0] + f[0] * t + (k[0] - e[0]) * s, k[1] + up + f[1] * t + (k[1] - e[1]) * s, k[2] + f[2] * t + (k[2] - e[2]) * s, h * 0.026]; }
+// a bent knee of the carved legs is a little rounder than the counting capsules: a ball there keeps it under the cloth
+function kneeCap(a, h, up) { const k = a[1]; return [k[0], k[1] + up, k[2], k[0], k[1] + up, k[2], h * 0.05]; }
 function handCap(a, h, up) { const w = a[2], e = a[1], l = Math.hypot(w[0] - e[0], w[1] - e[1], w[2] - e[2]) || 1, k = h * 0.1 / l; return [w[0], w[1] + up, w[2], w[0] + (w[0] - e[0]) * k, w[1] + up + (w[1] - e[1]) * k, w[2] + (w[2] - e[2]) * k, h * 0.032]; }
 export class Stage {
   constructor(box, opt = {}) {
@@ -147,7 +177,7 @@ export class Stage {
     return Promise.race([this.r.compileAsync(this.scene, this.cam).catch(() => { }), new Promise(r => setTimeout(r, 2500))]).then(done); }
   tick(ts) {
     this.raf = 0; if (!this.vis || document.hidden || this.dead || this.paused) return; const dt = Math.max(0, Math.min(60, ts - this.last)); const idle = !this.night && !this.moving && !this.toV && !this.dirty;
-    if (idle && ts - this.last < 38) { this.raf = requestAnimationFrame(t => this.tick(t)); return; } this.last = ts; this.now += dt; this.busy = true; this.opt.onFrame && this.opt.onFrame(dt); this.frame(dt); this.busy = false;
+    if (idle && ts - this.last < 38) { this.raf = requestAnimationFrame(t => this.tick(t)); return; } this.last = ts; this.now += dt; this.busy = true; this.opt.onFrame && this.opt.onFrame(dt); const w0 = performance.now(); this.inTick = true; this.frame(dt); this.inTick = false; this.workMs = performance.now() - w0; this.busy = false;
     if (!idle && !this.slowPR && this.now > 3000 && dt > 0) { this.fn = (this.fn || 0) + 1; this.fs = (this.fs || 0) + dt; if (this.fn === 45 && this.fs / 45 > 45 && (devicePixelRatio || 1) > 1) { this.slowPR = 1; this.resize(); } }   /* still under ~22 fps while moving: one pixel per point */
     this.raf = this.still && idle ? 0 : requestAnimationFrame(t => this.tick(t));
   }
@@ -166,11 +196,73 @@ export class Stage {
     const caps = [], all = [], petc = []; let k = 0; const heads = [];
     for (const w of b.who) { const key = w.id + (w.size || ''), F = b.fig[key]; let p;
       if (n) p = M.sample(n, w, this.nt, this.nd || 0.2); else { const m = b.mv[w.id]; const q = m ? clamp((now - m.t) / m.ms, 0, 1) : 1; p = m ? M.tween(m.a, m.b, q, w) : b.cur[w.id]; if (q < 1) this.moving = true; p.pose = m ? m.b.pose : p.pose; }
-      b.cur[w.id] = p; F.p = p; if (w.kind === 'person' || w.kind === 'kid') { F.set(p, Math.sin(now * 0.0021 + (k += 2))); const c = M.capsOf(w, p); const up = p.lift ? p.lift * 2.5 : 0; c.forEach(q => q.tag !== 'head' && caps.push(up ? Object.assign(q.slice(), { 1: q[1] + up, 4: q[4] + up, top: q.top }) : q)); if (isCarved(F)) { for (const a of [F.j.armL, F.j.armR]) caps.push(handCap(a, w.d.h, up)); for (const a of [F.j.legL, F.j.legR]) caps.push(footCap(a, toes(F.j, a), w.d.h, up)); } all.push(c); heads.push([F.j.head, w, p]); } else { const c = M.capsOf(w, p); all.push(c); for (const q of c) if (!q.tail) petc.push(q); } }
+      b.cur[w.id] = p; F.p = p; if (w.kind === 'person' || w.kind === 'kid') { F.set(p, Math.sin(now * 0.0021 + (k += 2))); const c = M.capsOf(w, p); const up = p.lift ? p.lift * 2.5 : 0; c.forEach(q => q.tag !== 'head' && caps.push(up ? Object.assign(q.slice(), { 1: q[1] + up, 4: q[4] + up, top: q.top }) : q)); if (isCarved(F)) { for (const a of [F.j.armL, F.j.armR]) caps.push(handCap(a, w.d.h, up)); for (const a of [F.j.legL, F.j.legR]) caps.push(footCap(a, toes(F.j, a), w.d.h, up), kneeCap(a, w.d.h, up)); } all.push(c); heads.push([F.j.head, w, p]); } else { const c = M.capsOf(w, p); all.push(c); const o = F.off || [0, 0]; for (const q of c) if (!q.tail) petc.push(o[0] || o[1] ? Object.assign(q.slice(), { 0: q[0] + o[0], 2: q[2] + o[1], 3: q[3] + o[0], 5: q[5] + o[1] }) : q); } }   // (the cloth is pressed where the animal is drawn: its capsules moved by the offset it is drawn at, settle.js)
     b.pil.forEach((p, i) => { const [h, w] = heads[i], wd = w.kind === 'kid' ? 7 : 11; p.position.x += (h[0] - p.position.x) * (this.quick ? 1 : 0.12); p.position.y = 2; p.position.z = 9.5; p.scale.set(Math.min(wd, W / 2 / Math.max(1, heads.length) * 0.98), 2.9, w.kind === 'kid' ? 5.5 : 8); });
     const bl = n ? M.blanketAt(n, this.nt) : { tl: 0, tr: 0, dx: 0 }, e = this.quick ? 1 : 1 - Math.exp(-dt / 160); for (const q in b.bl) b.bl[q] += ((bl[q] || 0) - b.bl[q]) * (n ? 1 : e);
-    b.blanket.set(caps, W, L, b.bl, Math.min(...b.who.filter(w => w.kind === 'person').map(w => w.h * 0.36)) + 2, b.pair, petc);
-    for (const w of b.who) if (w.kind === 'cat' || w.kind === 'dog') { const F = b.fig[w.id + (w.size || '')], p = F.p, j = pet(p, w.d); let y = 0; for (const q of [j.spine[0], j.spine[3], j.spine[5]]) { const top = 25 + lerp(b.bl.tl, b.bl.tr, clamp((q[0] + W / 2) / W, 0, 1)), on = q[2] > top - 3; const h = Math.abs(q[0]) < W / 2 ? Blanket.height(on ? caps : [], q[0], q[2]) : 0; y += h; } y = y / 3 - 0.4; F.y = F.y === undefined || this.quick ? y : F.y + (y - F.y) * 0.25;
+    // the drawn skin of the sleepers, seen from above: the blanket never dips below it (drawing only)
+    // (on a slow device, see below: a frame between two fits keeps the animals' fits of the last one, unless one walks)
+    const pk = b.pk || (b.pk = { k: 1, n: 0, pet: 0, work: 0, avg: 0 }), pets0 = b.who.filter(w => w.kind === 'cat' || w.kind === 'dog'), kk = this.forceK || pk.k; let skipPets = !this.quick && (this.inTick || this.forceK) && kk > 1 && pets0.length && (++pk.n % kk) !== 0 && pets0.every(w => { const F = b.fig[w.id + (w.size || '')], C = F.cache; return C && C.jr && !(Math.abs(F.p.sw || 0) > 0.02) && !(F.wkHold > 0); });   // (a walking one is fitted every frame: its steps change what is under its paws)
+    const HB = b.hb || (b.hb = new Ground()), HG = b.hg || (b.hg = new Ground()), HF = b.hf || (b.hf = Object.assign(new Ground(), { C: 0.25 })); let skins = 0; HB.reset(W, L); HF.reset(W, L);
+    for (const w of b.who) { if (w.kind !== 'person' && w.kind !== 'kid') continue; const F = b.fig[w.id + (w.size || '')]; if (!isCarved(F)) continue; for (const m of F.P.hair ? [F.mesh, F.P.hair] : [F.mesh]) { const q = skinNow(m, F.g.position.y).pos; HB.splat(q); HF.splat(q); } skins++; }
+    // (the skin grown by 1, 3 and 5 cells: each from the one before, the same maps)
+    const G1 = skins ? HB.grow(1, b.hg1 || (b.hg1 = new Ground())) : null, G3 = skins ? G1.grow(2, b.hg2 || (b.hg2 = new Ground())) : null, G5 = skins ? G3.grow(2, HG) : null;
+    b.blanket.set(caps, W, L, b.bl, Math.min(...b.who.filter(w => w.kind === 'person').map(w => w.h * 0.36)) + 2, b.pair, petc, G5, G3, G1);
+    // the carved cats and dogs onto what is under them: bed, blanket, pillows, and one another (settle.js; drawing only)
+    const G = b.ground || (b.ground = Object.assign(new Ground(), { C: 0.25 })), beasts = b.who.filter(w => (w.kind === 'cat' || w.kind === 'dog') && isCarved(b.fig[w.id + (w.size || '')]));
+    // the last fit of an animal, moved with its pose since (far: how far its joints went, inches)
+    const moved = (F, w) => { const C = F.cache, j1 = pet(F.cu ? { ...F.p, cu: F.p.cu + F.cu } : F.p, w.d), o1 = F.off || [0, 0], A = [...j1.spine, j1.neck, j1.head, ...j1.legs.flat(), ...j1.tail], R = C.jr; let far = 0;
+      for (let q = 0; q < 26; q++) far = Math.max(far, Math.abs(A[q][0] + o1[0] - R[q][0]), Math.abs(A[q][1] - R[q][1]), Math.abs(A[q][2] + o1[1] - R[q][2]));
+      return { far, J: () => { const K = C.K || (C.K = [...C.J.spine, C.J.neck, C.J.head, ...C.J.legs.flat(), ...C.J.tail]), put = q => [K[q][0] + A[q][0] + o1[0] - R[q][0], K[q][1] + A[q][1] - R[q][1], K[q][2] + A[q][2] + o1[1] - R[q][2]];
+        return { ...j1, spine: [0, 1, 2, 3, 4, 5].map(put), neck: put(6), head: put(7), legs: [0, 1, 2, 3].map(l => [0, 1, 2].map(m => put(8 + l * 3 + m))), tail: [20, 21, 22, 23, 24, 25].map(put) }; } }; };
+    // on a slow device (frames that would take over 20 ms with every animal fitted each frame) the animals are fitted every k-th
+    // frame, all together, and in between keep their last fit, moved with their pose; a fast one fits every frame
+    // (and only while nothing under it moved since: the blanket and its edge round it, the sleepers' skin under its joints)
+    const bpos = b.blanket.mesh.geometry.attributes.position.array, hpos = b.blanket.hem.geometry.attributes.position.array, joints = J => [...J.spine, J.neck, J.head, ...J.legs.flat(), ...J.tail];
+    const calm = F => { const K = joints(F.cache.J); if (!F.hfRef || !b.blRef || b.blRef.length !== bpos.length || b.hmRef.length !== hpos.length) return false; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let q = 0; q < 26; q++) { const v = K[q]; x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); z0 = Math.min(z0, v[2]); z1 = Math.max(z1, v[2]); if (Math.abs((skins ? HF.at(v[0], v[2]) : 0) - F.hfRef[q]) > 0.1) return false; }
+      x0 -= 6; x1 += 6; z0 -= 6; z1 += 6; for (const [P, R] of [[bpos, b.blRef], [hpos, b.hmRef]]) for (let i = 0; i < P.length; i += 3) if (P[i] > x0 && P[i] < x1 && P[i + 2] > z0 && P[i + 2] < z1 && Math.abs(P[i + 1] - R[i + 1]) > 0.1) return false; return true; };
+    if (skipPets && !beasts.every(w => calm(b.fig[w.id + (w.size || '')]))) skipPets = false;
+    if (skipPets) for (const w of beasts) { const F = b.fig[w.id + (w.size || '')]; k += 2; F.place(moved(F, w).J(), Math.sin(now * 0.0032 + (F.kb || k))); }
+    const tp0 = performance.now();
+    if (beasts.length && !skipPets) { G.reset(W, L); const bm = b.blanket.mesh.geometry, hm = b.blanket.hem.geometry; G.add(bm.attributes.position.array, bm.index.array);
+      // (the rolled edge apart: where it lies on a sleeper and hangs over an animal, the animal is under it, not in it)
+      const SX = b.sx || (b.sx = new Surface()), SH = b.sh || (b.sh = new Surface()); SX.reset(W, L, (bm.index.count + b.pil.reduce((a, pl) => a + pl.geometry.index.count, 0)) / 3); SX.add(bm.attributes.position.array, bm.index.array); SH.reset(W, L, hm.index.count / 3); SH.add(hm.attributes.position.array, hm.index.array);
+      for (const pl of b.pil) { const gp = pl.geometry.attributes.position.array, q = b.pp && b.pp.length === gp.length ? b.pp : (b.pp = new Float32Array(gp.length)); for (let i = 0; i < gp.length; i += 3) { q[i] = gp[i] * pl.scale.x + pl.position.x; q[i + 1] = gp[i + 1] * pl.scale.y + pl.position.y; q[i + 2] = gp[i + 2] * pl.scale.z + pl.position.z; } G.add(q, pl.geometry.index.array); SX.add(q, pl.geometry.index.array); }
+      // the sleepers' drawn skin: where the blanket does not cover them, an animal lies on them, not in them
+      const HF1 = skins ? HF.grow(1, b.hf1 || (b.hf1 = new Ground())) : null; if (skins) { const H = G.h, S2 = HF1.h; for (let i = 0; i < H.length; i++) if (S2[i] > H[i]) H[i] = S2[i]; }
+      // the smaller animal lies first and the bigger one against it (its paws may rest on it); one that is walking steps over the others
+      // (walking: its step swings; the swing passes through nothing mid-stride, so a step a few frames ago still counts)
+      const wkOn = new Map(beasts.map(w => { const F = b.fig[w.id + (w.size || '')], on = Math.abs(F.p.sw || 0) > 0.02; F.wkHold = on ? 2 : this.quick ? 0 : Math.max(0, (F.wkHold || 0) - 1); return [w, on || F.wkHold > 0]; }));
+      const walk = w => wkOn.get(w), box = w => { const j = pet(b.fig[w.id + (w.size || '')].p, w.d); let a = 1e9, c = -1e9, e = 1e9, f = -1e9; for (const q of [...j.spine, j.head, ...j.legs.flat(), ...j.tail]) { a = Math.min(a, q[0]); c = Math.max(c, q[0]); e = Math.min(e, q[2]); f = Math.max(f, q[2]); } const m = w.d.H * 0.4 + 9; return [a - m, c + m, e - m, f + m]; };
+      // the animals already placed, in a map of their own (G is the rest): what one lies on is the higher of the two
+      const PG = b.pg || (b.pg = Object.assign(new Ground(), { C: 0.25 })), PW = b.pw || (b.pw = new Ground()), PS = b.ps || (b.ps = Object.assign(new Ground(), { C: 0.25 })); PG.reset(W, L); PW.reset(W, L); PS.reset(W, L); const PW2 = b.pw2 || (b.pw2 = new Ground()); PW2.reset(W, L); const PX = b.px || (b.px = Object.assign(new Surface(), { C: 0.5 })); PX.reset(W, L, beasts.reduce((n, w) => n + b.fig[w.id + (w.size || '')].mesh.geometry.index.count / 3, 0)); const HW = skins ? b.hg : null, GA = { at: (x, z) => Math.max(G.at(x, z), HW ? HW.at(x, z) : 0, PW.bil(x, z)) },   // (apart: a sleeper counts with the margin the cloth keeps round them, so an animal is drawn clear of the rolled edge down their side)
+       px = (x, z, m) => m > 0 ? Math.max(m, PX.at(x, z)) : m, rAt = (x, z) => Math.max(HF1 ? HF1.at(x, z) : 0, px(x, z, Math.max(PW.bil(x, z), PS.at(x, z)))), rPaw = (x, z) => Math.max(HF1 ? HF1.at(x, z) : 0, px(x, z, Math.max(PG.bil(x, z), PS.bil(x, z)))),   // (px: near another animal, also its triangles exactly: a thin tail falls between the cells)
+       rLying = (x, z) => Math.max(HF1 ? HF1.at(x, z) : 0, PX.nt ? PX.at(x, z) : 0), GX = { sx: SX, sh: SH, rAt, rPaw, rLying, at: (x, z, y) => Math.max(SX.at(x, z), SH.hem(x, z, y), rAt(x, z)), paw: (x, z, y) => Math.max(SX.at(x, z), SH.hem(x, z, y), rPaw(x, z)), lying: (x, z, y) => Math.max(SX.at(x, z), SH.hem(x, z, y), rLying(x, z)) };
+      // (a walking one's legs keep the margin round the others too: they step past or over them, they do not rest on them)
+      // (and its body half an inch: a walking or turning body's skin between its points must not cut a thin tail lying there)
+      const rPawW = (x, z) => Math.max(rPaw(x, z), PW.bil(x, z)), rAtW = (x, z) => Math.max(rAt(x, z), PW2.bil(x, z)), GW = { ...GX, rAt: rAtW, rPaw: rPawW, at: (x, z, y) => Math.max(SX.at(x, z), SH.hem(x, z, y), rAtW(x, z)), paw: (x, z, y) => Math.max(SX.at(x, z), SH.hem(x, z, y), rPawW(x, z)) };   // (sx and the r* maps apart: settle skips the exact cloth where a point is clearly above it)   // (shins and paws: the other animal's own skin, not a margin round it; lying down, its triangles themselves)
+      const order = [...beasts].sort((u, v) => walk(u) - walk(v) || u.d.H - v.d.H), boxes = order.map(box), meet = (u, v) => !(u[1] < v[0] || u[0] > v[1] || u[3] < v[2] || u[2] > v[3]);
+      order.forEach((w, i) => { const F = b.fig[w.id + (w.size || '')], br = Math.sin(now * 0.0032 + (F.kb = k += 2)), th = F.thick(br), mx = Math.min(7, w.d.H * 0.6), wk = walk(w);
+        // drawn a little to the side rather than climbing a sleeper's side or another animal's flank (a walking one steps over animals),
+        // and where that is not enough, a little more curled up (drawing only: the count keeps its pose)
+        // nothing moved since the last frame (its pose, the offset and curl it was easing into, what is under it): the same result
+        const P0 = F.p, sig = [P0.x, P0.z, P0.th, P0.ro, P0.cu, P0.lg, P0.sw, P0.up, P0.nk, P0.tl, wk ? 1 : 0].map(v => Math.round((v || 0) * 1e4)).join();
+        const C = F.cache; if (!this.quick && C && C.sig === sig && C.done && Math.abs(br - C.br) < 0.25 && same(F.mesh, wk ? GW : GX)) { F.place(C.J, br); if (C.pos && boxes.slice(i + 1).some(q => meet(q, boxes[i]))) { PG.add(C.pos, C.idx, C.bx); PX.add(C.pos, C.idx); PS.splat(C.pos); PG.grow(1, PW); if (order.some(walk)) PG.grow(2, PW2); } return; }
+        let pick = null; for (const ex of wk ? [0] : [0, 15, 30]) { const r = apart(F.mesh, w.d, pet(ex ? { ...F.p, cu: F.p.cu + ex } : F.p, w.d), GA, G, th, mx, !wk), c = r[2] + ex * 0.002; if (!pick || c < pick.c) pick = { ex, c, r }; if (r[2] < 0.01) break; }
+        const fresh = this.quick || !F.offSeen; F.cu = fresh ? pick.ex : (F.cu || 0) + clamp(pick.ex - (F.cu || 0), -0.5, 0.5);
+        const p = F.cu ? { ...F.p, cu: F.p.cu + F.cu } : F.p, j = pet(p, w.d); let base = 0;
+        const off = pick.r, o = F.off || (F.off = [0, 0]), dx = off[0] - o[0], dz = off[1] - o[1], dd = Math.hypot(dx, dz), lim = fresh ? 1e9 : Math.hypot(off[0], off[1]) > Math.hypot(o[0], o[1]) ? 0.8 : 0.04, ke = dd > lim ? lim / dd : 1; F.offSeen = 1; o[0] += dx * ke; o[1] += dz * ke;
+        for (const q of new Set([...j.spine, j.neck, j.head, ...j.legs.flat(), ...j.tail])) { q[0] += o[0]; q[2] += o[1]; } for (const q of [j.spine[0], j.spine[3], j.spine[5]]) base += GA.at(q[0], q[2]); base /= 3;
+        const J = settle(F.mesh, w.d, p, j, wk ? GW : GX, th, base, !!C && C.sig === sig); F.place(J, br); F.cache = { sig, br, J, jr: [...j.spine, j.neck, j.head, ...j.legs.flat(), ...j.tail].map(q => q.slice()), done: dd <= lim && F.cu === pick.ex, pos: null };
+        const near = boxes.slice(i + 1).filter(q => meet(q, boxes[i])); if (near.length) { const s = skinAll(F.mesh, petBones(J, w.d), th), bx = near.reduce((a, q) => [Math.min(a[0], q[0]), Math.max(a[1], q[1]), Math.min(a[2], q[2]), Math.max(a[3], q[3])]); PG.add(s.pos, s.idx, bx); PX.add(s.pos, s.idx); PS.splat(s.pos); PG.grow(1, PW); if (order.some(walk)) PG.grow(2, PW2); Object.assign(F.cache, { pos: s.pos.slice(), idx: s.idx, bx }); } });   // (PS: each vertex itself too, an ear's tip falls between the cells)
+    }
+    // (how long fitting the animals takes, and how long a whole frame's work: they choose k; a frame of the tests or of a
+    // screenshot is never slow: it is not timed)
+    // (what was under them at this fit, for calm() above)
+    if (beasts.length && !skipPets && kk > 1) { b.blRef = Float32Array.from(bpos); b.hmRef = Float32Array.from(hpos); for (const w of beasts) { const F = b.fig[w.id + (w.size || '')]; if (F.cache && F.cache.J) F.hfRef = joints(F.cache.J).map(v => skins ? HF.at(v[0], v[2]) : 0); } }
+    if (beasts.length && !this.quick && this.inTick && this.workMs) { const e = 0.1, t = skipPets ? 0 : performance.now() - tp0; if (!skipPets) pk.pet += (t - pk.pet) * (pk.pet ? e : 1); pk.avg += (t - pk.avg) * e; pk.work += (this.workMs - pk.work) * e;
+      const full = pk.work - pk.avg + pk.pet; pk.k = full < 20 ? 1 : clamp(Math.ceil(pk.pet / Math.max(3, 0.25 * (pk.work - pk.avg))), 2, 10); }
+    for (const w of b.who) if ((w.kind === 'cat' || w.kind === 'dog') && !isCarved(b.fig[w.id + (w.size || '')])) { const F = b.fig[w.id + (w.size || '')], p = F.p, j = pet(p, w.d); let y = 0; for (const q of [j.spine[0], j.spine[3], j.spine[5]]) { const top = 25 + lerp(b.bl.tl, b.bl.tr, clamp((q[0] + W / 2) / W, 0, 1)), on = q[2] > top - 3; const h = Math.abs(q[0]) < W / 2 ? Blanket.height(on ? caps : [], q[0], q[2]) : 0; y += h; } y = y / 3 - 0.4; F.y = F.y === undefined || this.quick ? y : F.y + (y - F.y) * 0.25;
       // where the blanket rises over a foot or a knee next to the head, the head rests on it instead of under it
       let hu = 0; if (isCarved(F)) { const q = j.head, top = 25 + lerp(b.bl.tl, b.bl.tr, clamp((q[0] + W / 2) / W, 0, 1)); if (q[2] > top - 3 && Math.abs(q[0]) < W / 2) hu = clamp(Blanket.height(caps, q[0], q[2]) + w.d.head * 0.5 - (q[1] + F.y), 0, w.d.head * 1.4); }
       F.hu = F.hu === undefined || this.quick ? hu : F.hu + (hu - F.hu) * 0.25; F.set(p, Math.sin(now * 0.0032 + (k += 2)), F.y, F.hu); }
