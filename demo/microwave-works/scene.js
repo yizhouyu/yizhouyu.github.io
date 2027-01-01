@@ -1,7 +1,7 @@
 // The 3-D picture: renderer, light, camera moves, the oven and what is inside it for each step.
-import * as T from './three.module.min.js?v=1e6d6d51';
-import { RoomEnvironment } from './room.js?v=1e6d6d51';
-import { makeMaterials, makeOven, makeTray, makeBowl, makeMug, makePlate, OV } from './props.js?v=1e6d6d51';
+import * as T from './three.module.min.js?v=ffcbc0a4';
+import { RoomEnvironment } from './room.js?v=ffcbc0a4';
+import { makeMaterials, makeOven, makeTray, makeBowl, makeMug, makePlate, OV } from './props.js?v=ffcbc0a4';
 
 const TAU = Math.PI * 2;
 export const ITEMS = { bowl: { a: 300 }, mug: { a: 60 }, plate: { a: 180 } }; // angle on the tray (deg), radius 7.8 cm: lab/cavity.c's layout (90/210/330) turned by 210 degrees, so the flat plate is nearest the cut side and hides nothing
@@ -22,8 +22,8 @@ export function makeScene(canvas) {
   const fill = new T.HemisphereLight(0xf4f1ea, 0x9a958c, .55); scene.add(fill);
   const lamp = new T.PointLight(0xffe2b0, 0, 60, 1.6); lamp.position.set(OV.cx1 - 7, OV.cy1 - 1.2, OV.cz0 + 7); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.002; lamp.shadow.radius = 6; scene.add(lamp);
   const inside = new T.PointLight(0xfff4e6, .0, 60, 1.3); inside.position.set(-15, 22, -16); scene.add(inside); // a soft fill for the cut-away view
-  // ground: only its shadow (the page colour shows through), plus a very soft contact shade under the oven
-  const ground = new T.Mesh(new T.PlaneGeometry(600, 600), new T.ShadowMaterial({ opacity: .16 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; // not added: beyond the counter it caught the counter's shadow as big grey shapes
+  // ground: only its shadow (the page color shows through), plus a very soft contact shade under the oven
+  const ground = new T.Mesh(new T.PlaneGeometry(600, 600), new T.ShadowMaterial({ opacity: .16 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; // not added: beyond the counter it caught the counter's shadow as big gray shapes
   const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new T.CanvasTexture(c); return new T.Mesh(new T.PlaneGeometry(70, 52), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .45 })); })();
   blob.rotation.x = -Math.PI / 2; blob.position.set(0, .02, -20); scene.add(blob);
   // a kitchen counter: pale quartz with fine speckles, its front edge just visible
@@ -68,7 +68,7 @@ export function makeScene(canvas) {
     if (!S.dirty) return false;
     applyCam(); renderer.render(scene, camera); S.dirty = false; return true;
   }
-  // screen position (CSS px) of a point on an item (its top centre by default)
+  // screen position (CSS px) of a point on an item (its top center by default)
   function at(k, up = 0) { const it = items[k]; it.getWorldPosition(tmp); tmp.y = OV.trayY + it.userData.foodTop + up; if (!S.cam) return null; applyCam(); tmp.project(camera); return { x: (tmp.x + 1) / 2 * S.w, y: (1 - tmp.y) / 2 * S.h, z: tmp.z }; }
   function pt(v) { tmp.set(...v); applyCam(); tmp.project(camera); return { x: (tmp.x + 1) / 2 * S.w, y: (1 - tmp.y) / 2 * S.h }; }
   function setDark(d) { counterDark(d); ground.material.opacity = d ? .35 : .16; blob.material.opacity = d ? .7 : .45; scene.environmentIntensity = d ? .5 : .75; fill.intensity = d ? .35 : .55; key.intensity = d ? 1.2 : 1.5; S.dirty = true; }

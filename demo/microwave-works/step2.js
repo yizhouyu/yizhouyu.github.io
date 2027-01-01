@@ -1,10 +1,10 @@
 // Step 2: a plate of rice spread 1.2 cm thick, heated 45 s with the turntable stopped, then turning.
 // The power per area of the layer comes from the 3-D field of the oven box (lab/cavity.c scene 2, in data.js). The load is a
 // round plate in the middle of the tray, so turning it does not change the field: the food simply moves through it.
-import * as T from './three.module.min.js?v=1e6d6d51';
-import { makePlate, OV } from './props.js?v=1e6d6d51';
-import { DATA } from './data.js?v=1e6d6d51';
-import { THERM } from './phys.js?v=1e6d6d51';
+import * as T from './three.module.min.js?v=ffcbc0a4';
+import { makePlate, OV } from './props.js?v=ffcbc0a4';
+import { DATA } from './data.js?v=ffcbc0a4';
+import { THERM } from './phys.js?v=ffcbc0a4';
 
 const N = DATA.step2.n, SPAN = DATA.step2.span, COL = DATA.step2.col; // W/m2 on an N x N grid over 260 mm, x left->right, y door->back
 const SECS = 45, RHO_C = THERM.rice.rho * THERM.rice.cp, H = .012, R_FOOD = 110; // mm
@@ -12,7 +12,7 @@ const G = 96; // food-frame grid
 let plate, layer, ghost, tex, cv, ghostTex, riceTop, heatTop, S = null;
 export function reset() { S = { phase: 'ready', t: 0, spin: 0, T: new Float32Array(G * G).fill(20), res: {}, img: {} }; if (cv) paint(); }
 reset();
-function Qat(x, y) { // mm from the tray centre, oven frame (x right, y towards the back) -> W/m2, bilinear
+function Qat(x, y) { // mm from the tray center, oven frame (x right, y towards the back) -> W/m2, bilinear
   const u = (x + SPAN / 2) / SPAN * (N - 1), v = (y + SPAN / 2) / SPAN * (N - 1); if (u < 0 || v < 0 || u > N - 1 || v > N - 1) return 0;
   const i = Math.min(N - 2, u | 0), j = Math.min(N - 2, v | 0), fx = u - i, fy = v - j;
   return COL[j * N + i] * (1 - fx) * (1 - fy) + COL[j * N + i + 1] * fx * (1 - fy) + COL[(j + 1) * N + i] * (1 - fx) * fy + COL[(j + 1) * N + i + 1] * fx * fy;
@@ -27,7 +27,7 @@ function step(dt, spinning) {
   for (let j = 1; j < G - 1; j++) for (let i = 1; i < G - 1; i++) { const p = j * G + i; const x = (i + .5) * cell - R_FOOD, y = (j + .5) * cell - R_FOOD; if (!inFood(x, y)) continue; let sum = 0, n = 0; for (const q of [p - 1, p + 1, p - G, p + G]) { const qi = q % G, qj = q / G | 0, qx = (qi + .5) * cell - R_FOOD, qy = (qj + .5) * cell - R_FOOD; if (inFood(qx, qy)) { sum += o[q]; n++; } } if (n) T_[p] = o[p] + f * (sum - n * o[p]); }
 }
 export function stats() { let lo = 1e9, hi = -1e9; const cell = 2 * R_FOOD / G; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = (i + .5) * cell - R_FOOD, y = (j + .5) * cell - R_FOOD; if (x * x + y * y > (R_FOOD - 6) ** 2) continue; const v = S.T[j * G + i]; if (v < lo) lo = v; if (v > hi) hi = v; } return { lo, hi }; }
-// temperature colours: cool slate -> pale -> amber -> deep red (legend on the page)
+// temperature colors: cool slate -> pale -> amber -> deep red (legend on the page)
 // one scale for the whole page (steps 2 and 3): 0 C deep slate ... 100 C deep red
 export const STOPS = [[0, [46, 64, 112]], [20, [76, 104, 150]], [40, [150, 178, 196]], [60, [236, 226, 200]], [80, [232, 150, 72]], [100, [170, 48, 30]]];
 export const barCSS = () => STOPS.map(([c, rgb], i) => `rgb(${rgb.join(',')}) ${i / (STOPS.length - 1) * 100}%`).join(',');
@@ -41,12 +41,12 @@ function paint() {
 export function init(sc) {
   plate = makePlate(sc.M, 13); plate.position.y = .25; plate.visible = false; sc.tray.tray.add(plate);
   cv = document.createElement('canvas'); cv.width = cv.height = 256; tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
-  const top = new T.MeshBasicMaterial({ map: tex, toneMapped: false }); // unlit and not tone-mapped: a temperature has exactly the colour it has on the scale and in the small maps
+  const top = new T.MeshBasicMaterial({ map: tex, toneMapped: false }); // unlit and not tone-mapped: a temperature has exactly the color it has on the scale and in the small maps
   const geo = new T.CylinderGeometry(R_FOOD / 10, R_FOOD / 10 + .15, 1.2, 96, 1); // uv of the top cap: the food frame, pulled in 4 mm so the edge never samples outside the food
   const uv = geo.attributes.uv, pos = geo.attributes.position, kk = (R_FOOD - 4) / R_FOOD; for (let i = 97 * 2; i < uv.count; i++) { const x = pos.getX(i), z = pos.getZ(i); uv.setXY(i, .5 + x * 10 * kk / (2 * R_FOOD), .5 + z * 10 * kk / (2 * R_FOOD)); } // caps only (the side keeps its own uv)
   const rt = sc.M.rice.map.clone(), rb = sc.M.rice.bumpMap.clone(); for (const x of [rt, rb]) { x.repeat.set(2 * R_FOOD / 60, 2 * R_FOOD / 60); x.needsUpdate = true; }
   riceTop = new T.MeshStandardMaterial({ map: rt, bumpMap: rb, bumpScale: 1.6, roughness: .5 }); heatTop = top; // before heating: plain rice; after: the temperatures
-  const side = new T.MeshStandardMaterial({ color: 0xe6dfcf, roughness: .7 }); layer = new T.Mesh(geo, [side, riceTop, side]); /* side and bottom: plain rice colour */ layer.position.y = .6 + .6; layer.castShadow = layer.receiveShadow = true; plate.add(layer);
+  const side = new T.MeshStandardMaterial({ color: 0xe6dfcf, roughness: .7 }); layer = new T.Mesh(geo, [side, riceTop, side]); /* side and bottom: plain rice color */ layer.position.y = .6 + .6; layer.castShadow = layer.receiveShadow = true; plate.add(layer);
   // the field above the food: soft rings where the waves are strongest; fixed to the oven, it does not turn
   const gc = document.createElement('canvas'); gc.width = gc.height = 256; const gg = gc.getContext('2d'), img = gg.createImageData(256, 256); let mx = 0; for (const v of COL) mx = Math.max(mx, v);
   for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { const x = (i / 255 - .5) * SPAN, y = (.5 - j / 255) * SPAN; const q = Qat(x, y) / mx, r = Math.hypot(x, y); const a = r < 125 ? Math.pow(Math.max(0, q - .35) / .65, 1.5) : 0; const p = (j * 256 + i) * 4; img.data[p] = 255; img.data[p + 1] = 244; img.data[p + 2] = 214; img.data[p + 3] = a * 150; }
@@ -74,11 +74,11 @@ export function words(t, { tu }) {
   if (p === 'ready') acts = `<button class="btn primary" data-a="s2off">${w.off}</button>`;
   else if (p === 'off-running') say = w.runOff;
   else if (p === 'on-running') say = w.runOn;
-  else if (p === 'off-done') { ask = w.spotsT; say = w.spots; acts = `<button class="btn primary" data-a="s2on">${w.on}</button>`; note = w.sim; }
-  else { ask = w.turnT; say = w.turn; acts = `<button class="btn primary" data-a="next">${w.next}</button><button class="btn" data-a="s2off">${w.off}</button>`; note = w.sim; }
+  else if (p === 'off-done') { ask = w.spotsT; say = w.spots; acts = `<button class="btn primary" data-a="s2on">${w.on}</button>` + (S.res.on ? `<button class="btn" data-a="next">${w.next}</button>` : ''); note = w.sim; } /* seen turning already: the way on stays */
+  else { ask = w.turnT; say = w.turn; acts = `<button class="btn primary" data-a="next">${w.next}</button><button class="btn" data-a="s2off">${w.again}</button>`; note = w.sim; }
   return { ask, say, acts, note };
 }
-// the legend: the colour scale, then the two runs side by side (each as seen from above, coldest and hottest bite)
+// the legend: the color scale, then the two runs side by side (each as seen from above, coldest and hottest bite)
 export function overlay(now, api) {
   const el = document.getElementById('legend'); if (S.phase === 'ready') { el.hidden = true; return; } el.hidden = false;
   const t = api.L().s2, run = S.phase.endsWith('running') ? (S.spinning ? 'on' : 'off') : null, st = run ? stats() : null;

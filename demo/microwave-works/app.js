@@ -1,13 +1,13 @@
 // How does a microwave oven work? Four small experiments in one oven. Steps: 1 heat, 2 turn, 3 inside, 4 door, 5 keep.
-import { TXT } from './i18n.js?v=1e6d6d51';
-import * as P from './phys.js?v=1e6d6d51';
-import * as snd from './sound.js?v=1e6d6d51';
-import { drawMol } from './mol.js?v=1e6d6d51';
-import { start, track, once, first, reached } from './track.js?v=1e6d6d51';
-import { DATA } from './data.js?v=1e6d6d51';
-import * as step2 from './step2.js?v=1e6d6d51';
-import * as step3 from './step3.js?v=1e6d6d51';
-import * as step4 from './step4.js?v=1e6d6d51';
+import { TXT } from './i18n.js?v=ffcbc0a4';
+import * as P from './phys.js?v=ffcbc0a4';
+import * as snd from './sound.js?v=ffcbc0a4';
+import { drawMol } from './mol.js?v=ffcbc0a4';
+import { start, track, once, first, reached } from './track.js?v=ffcbc0a4';
+import { DATA } from './data.js?v=ffcbc0a4';
+import * as step2 from './step2.js?v=ffcbc0a4';
+import * as step3 from './step3.js?v=ffcbc0a4';
+import * as step4 from './step4.js?v=ffcbc0a4';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -49,7 +49,7 @@ function dur(t) { const m = Math.floor(t / 60), s = Math.round(t % 60), T = L().
   const w = (n, a) => `${n} ${a[n === 1 ? 0 : 1]}`; return m && s ? `${w(m, T.mins)} ${w(s, T.secs)}` : m ? w(m, T.mins) : w(s, T.secs); }
 const cap1 = (x) => (lang === 'zh' ? x : x.replace(/^1 minute$/, 'One minute').replace(/^./, (c) => c.toUpperCase()));
 function timeCtl() { return `<label class="time"><span>${L().s1.time}</span><input id="secs" type="range" min="30" max="180" step="10" value="${S.secs}" aria-label="${L().s1.time}"><b>${esc(dur(S.secs))}</b></label>`; }
-document.addEventListener('input', (e) => { if (e.target.id !== 'secs') return; S.secs = +e.target.value; if (sc) sc.oven.drawDisplay(clock(S.secs), false); const b = e.target.parentNode.querySelector('b'); if (b) b.textContent = dur(S.secs); const g = document.querySelector('[data-a=s1go]'); if (g) g.textContent = S.s1.phase === 'done' ? `${L().s1.again} · ${dur(S.secs)}` : L().s1.go.replace('{time}', dur(S.secs)); words(true); });
+document.addEventListener('input', (e) => { if (e.target.id !== 'secs') return; S.secs = +e.target.value; if (sc) sc.oven.drawDisplay(clock(S.secs), false); const b = e.target.parentNode.querySelector('b'); if (b) b.textContent = dur(S.secs); const g = document.querySelector('[data-a=s1go]'); if (g) g.textContent = S.s1.phase === 'done' ? L().s1.again : L().s1.go.replace('{time}', dur(S.secs)); /* the again label has no time in it: it never changes width (the slider shows the time) */ words(true); });
 document.addEventListener('change', (e) => { if (e.target.id === 'secs') track('set_time', { step: 'heat', secs: S.secs }, [String(S.secs)]); });
 // ---- words ----
 function setHTML(el, h) { if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } }
@@ -60,14 +60,14 @@ function words(keepActs) {
     const p = S.s1.phase;
     ask = p === 'done' ? t.s1.done : t.s1.ask;
     say = p === 'done' ? t.s1.why.replace('{D:2.2}', `{D:${(temps1(S.s1.secs || S.secs).plate - P.STEP1.t0).toFixed(1)}}`) : t.s1.say.replace('{time}', cap1(dur(S.secs)));
-    acts = p === 'running' ? '' : p === 'done' ? timeCtl() + `<button class="btn primary" data-a="next">${t.s1.next}</button><button class="btn" data-a="s1go">${t.s1.again} · ${esc(dur(S.secs))}</button>` : timeCtl() + `<button class="btn primary" data-a="s1go">${t.s1.go.replace('{time}', esc(dur(S.secs)))}</button>`;
+    acts = p === 'running' ? '' : p === 'done' ? timeCtl() + `<button class="btn primary" data-a="next">${t.s1.next}</button><button class="btn" data-a="s1go">${t.s1.again}</button>` : timeCtl() + `<button class="btn primary" data-a="s1go">${t.s1.go.replace('{time}', esc(dur(S.secs)))}</button>`;
     note = p === 'done' ? t.s1.safe : '';
     if (p === 'done' && !glOK) say += ' ' + ['bowl', 'mug', 'plate'].map((k) => `${t.s1.tags[k]} {T:${S.heat[k].toFixed(1)}}`).join(lang === 'zh' ? '，' : ', ') + (lang === 'zh' ? '。' : '.');
   } else if (st === 2) { const r = step2.words(t, { tu, deg, len }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
   else if (st === 3) { const r = step3.words(t, { tu, deg, len, lang }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
   else if (st === 4) { const r = step4.words(t, { tu, deg, len, lang }); ask = r.ask; say = r.say; acts = r.acts; note = r.note; }
   else { ask = t.end.ask; say = '<ol class="keep">' + t.end.k.map((x) => `<li>${esc(x)}</li>`).join('') + '</ol>'; acts = `<a class="btn primary" href="/demo/microwave/${lang === 'zh' ? '?lang=zh' : ''}" data-a="link">${t.end.link}</a><button class="btn" data-a="restart">${t.end.again}</button><button class="btn" data-a="copy">${t.end.copy}</button>`; }
-  setHTML($('ask'), esc(ask)); setHTML($('say'), say.startsWith('<') ? say : esc(say).replace(/\{T:([\d.-]+)\}/g, (m, c) => tu(+c)).replace(/\{D:([\d.-]+)\}/g, (m, c) => tu(+c, true))); if (!keepActs) setHTML($('acts'), acts); setHTML($('note'), esc(note));
+  setHTML($('ask'), esc(ask).replace(/\|/g, '<wbr>')); setHTML($('say'), say.startsWith('<') ? say : esc(say).replace(/\{T:([\d.-]+)\}/g, (m, c) => tu(+c)).replace(/\{D:([\d.-]+)\}/g, (m, c) => tu(+c, true))); if (!keepActs) setHTML($('acts'), acts); setHTML($('note'), esc(note));
   // step chips
   setHTML($('steps'), t.steps.map((n, i) => `<button type="button" data-s="${i + 1}" class="${i + 1 === st ? 'on' : ''}" aria-current="${i + 1 === st ? 'step' : 'false'}"><b>${i + 1}</b><span>${n}</span></button>`).join(''));
   document.title = t.title; document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
@@ -121,15 +121,16 @@ function ov(now) { const cv = $('ov'), dpr = Math.min(2, devicePixelRatio || 1),
 function layoutBox() {
   const W = innerWidth, H = innerHeight, phone = W < 900;
   if (!phone) { const x = Math.max(Math.min(460, W * .34), 64 + Math.min(380, W * .3) + 48); /* the fade under the words ends past the words' right edge */ return { phone, picX: x, picW: W - x - 24, picTop: 64, picH: H - 64 - 28, side: 0 }; }
-  const top = ($('words').getBoundingClientRect().bottom | 0) + 6, bot = $('dock').getBoundingClientRect().top | 0; return { phone, picX: 0, picW: W, picTop: top, picH: Math.max(150, bot - top - 6), side: 0 };
+  const top = ($('words').getBoundingClientRect().bottom | 0) + 6, bot = $('dock').getBoundingClientRect().top | 0; return { phone, picX: 0, picW: W, picTop: top, picH: Math.max(60, bot - top - 6), side: 0 }; /* never reaches under the words or the controls, however short the screen */
 }
 // the part of the picture the oven is fitted into: step 1 keeps a row above (names) and a column (desktop) or a row (phone) for the magnifiers;
 // step 4 keeps room for the magnifier of the door holes
 function picArea(step) {
   const lay = layoutBox();
-  if (step === 1) { const band = lay.phone ? 136 : 150; return { ...lay, band, picTop: lay.picTop + band, picH: Math.max(120, lay.picH - band) }; }
+  if (step === 1) { const band = lay.phone ? 136 : 150; return { ...lay, band, picTop: lay.picTop + band, picH: Math.max(50, lay.picH - band) }; }
   if (step === 4) { if (!lay.phone) return { ...lay, picTop: lay.picTop + 30, picH: lay.picH - 30 - 160 };
-    const top = 118; return { ...lay, picTop: lay.picTop + top, picH: Math.max(120, lay.picH - top) }; }
+    if (lay.picH >= 118 + 150) { const top = 118; return { ...lay, picTop: lay.picTop + top, picH: lay.picH - top }; }
+    const side = 2 * 30 + 24; return { ...lay, short: true, picX: side, picW: lay.picW - side - 8, picTop: lay.picTop + 20, picH: Math.max(60, lay.picH - 20) }; } /* short phone: the close-up beside the oven, one line for the wave above it */
   return lay;
 }
 // a view from direction dir at c that fits the given points into the area (a few rounds: perspective is not linear)
@@ -146,8 +147,9 @@ function fitPts(c, dir, fov, lay, pts, fill = .94) {
 const boxPts = (x0, x1, y0, y1, z0, z1) => { const o = []; for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) o.push([x, y, z]); return o; };
 const ring = (cx, cz, R, ys) => { const o = []; for (const y of ys) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; o.push([cx + R * Math.cos(a), y, cz + R * Math.sin(a)]); } return o; };
 const OVEN = boxPts(-26, 26, 0, 30.5, -41, 0), TC = [-6, -19.5];
+const SPIN1 = .75; // step 1: the tray turned so the water (left), the plate (front) and the rice (back) are all seen past the door
 export const VIEW = {
-  1: { c: [-4, 11, -20.5], dir: [-1, .95, -.1], pts: OVEN, ptsP: ring(...TC, 15.2, [5.4, 15.5]) },                 // from the cut side and above (top cut away too): the door is only a thin edge
+  1: { c: [-2, 11, -20], dir: [-1, 1.1, .7], pts: OVEN, ptsP: [...ring(...TC, 15, [5]), [-6, 16, -19.5], [20, 3, 0], [20, 22, 0], [-26, 0, -6], [-26, 20, -36]] }, // from the front left and above (side and top cut away): door, handle and keys in view; phone: the tray, the door and the keys
   2: { c: [-6, 6, -19.5], dir: [-.38, 1, .22], pts: ring(...TC, 14, [5.4, 7.4]), ptsP: ring(...TC, 13.4, [5.4, 7.4]) }, // from above (top and door cut away): the whole plate, with the oven walls around it
   3: { c: [-6, 9, -19.5], dir: [-.75, .42, .55], pts: boxPts(-12, 0, 5.4, 12.4, -25.5, -13.5) },                      // close on the cut food (top, door and frame cut away)
   4: { c: [-6, 15, -1], dir: [-.1, .05, 1], pts: boxPts(-26, 26, 0, 34.5, -3, 3) },                                   // the door from the front
@@ -167,7 +169,7 @@ function maskGL(step) {
 // ---- actions ----
 function go(step, how = 'nav') {
   const prev = S.step; S.step = step; if (prev !== step || how === 'open') { track('open_step', { step: STEP_IDS[step], how }, [STEP_IDS[step], how]); }
-  if (sc) { step2.show(sc, step === 2); step3.show(sc, step === 3); step4.show(sc, step === 4); setItems(step === 1 || step === 4); sc.S.lampOn = step === 4; sc.S.fill = step === 4 ? .5 : .1; sc.cut(step === 2 || step === 3 ? 'top' : step === 1 ? 'lid' : 'side'); sc.rollers(step !== 3); if (step === 4) sc.oven.drawDisplay('0:45', true); else if (prev === 4) sc.oven.drawDisplay(clock(S.secs), false); if (step !== 1 && S.s1.phase !== 'running') sc.S.spin = step === 4 ? -Math.PI / 2 : 0; /* step 4: the bowl and the glass side by side behind the door */ sc.view(camFor(step), reduce || prev === step ? 0 : 1100); maskGL(step); }
+  if (sc) { step2.show(sc, step === 2); step3.show(sc, step === 3); step4.show(sc, step === 4); setItems(step === 1 || step === 4); sc.S.lampOn = step === 4; sc.S.fill = step === 4 ? .5 : .1; sc.cut(step === 2 || step === 3 ? 'top' : step === 1 ? 'lid' : 'side'); sc.rollers(step !== 3); if (step === 4) sc.oven.drawDisplay('0:45', true); else if (prev === 4) sc.oven.drawDisplay(clock(S.secs), false); if (S.s1.phase !== 'running') sc.S.spin = step === 4 ? -Math.PI / 2 : step === 1 ? SPIN1 : 0; /* step 4: the bowl and the glass side by side behind the door */ sc.view(camFor(step), reduce || prev === step ? 0 : 1100); maskGL(step); }
   document.body.dataset.step = step;
   if (step === 5) reached('keep');
   hash(); render(true);
@@ -175,13 +177,13 @@ function go(step, how = 'nav') {
 function setItems(on) { if (!sc) return; for (const k in sc.items) sc.items[k].visible = on; if (!on) sc.S.heat = {}; }
 function run1() {
   if (S.s1.phase === 'running') return; first('heat'); track('start_heat', { step: 'heat' }, ['heat']);
-  S.s1 = { phase: 'running', t: 0, t0: performance.now(), secs: S.secs }; S.heat = temps1(0); snd.tick(1200); snd.humOn(); if (sc) { sc.S.running = true; sc.S.spinOn = false; sc.S.spin = 0; sc.mark(); }
+  S.s1 = { phase: 'running', t: 0, t0: performance.now(), secs: S.secs }; S.heat = temps1(0); snd.tick(1200); snd.humOn(); if (sc) { sc.S.running = true; sc.S.spinOn = false; sc.S.spin = SPIN1; sc.mark(); }
   render(true);
 }
 function tick1(now) {
   if (S.s1.phase !== 'running') return; const dur = reduce ? 600 : 6000, f = Math.min(1, (now - S.s1.t0) / dur), secs = f * S.secs; S.heat = temps1(secs);
   if (sc) { /* the tray stays still in step 1, so the names stay over their dishes (turning is step 2) */ sc.mark(); sc.oven.drawDisplay(clock(Math.ceil(S.secs - secs)), true); sc.S.heat = { bowl: Math.max(0, (S.heat.bowl - 30) / 30), mug: Math.max(0, (S.heat.mug - 30) / 30), plate: 0 }; }
-  if (f >= 1) { S.s1.phase = 'done'; snd.humOff(); snd.bell(); if (sc) { sc.S.running = false; sc.S.spinOn = true; sc.S.spin = 0; sc.oven.drawDisplay('0:00', true); } track('finish_step', { step: 'heat' }, ['heat']); render(true); }
+  if (f >= 1) { S.s1.phase = 'done'; snd.humOff(); snd.bell(); if (sc) { sc.S.running = false; sc.S.spinOn = true; sc.S.spin = SPIN1; sc.oven.drawDisplay('0:00', true); } track('finish_step', { step: 'heat' }, ['heat']); render(true); }
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-a],[data-s]'); if (!b) return;
@@ -191,7 +193,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'copy') copy();
   else if (S.step === 2) step2.act(a, api); else if (S.step === 3) step3.act(a, api); else if (S.step === 4) step4.act(a, api);
 });
-function copy() { track('copy_link', { step: STEP_IDS[S.step] }, [STEP_IDS[S.step]]); const u = location.href.split('?')[0].split('#')[0] + (lang === 'zh' ? '?lang=zh' : ''); /* a friend starts at the first question, in this language */ const ok = () => { const b = document.querySelector('[data-a="copy"]'); if (b) { b.textContent = L().end.copied; setTimeout(() => render(true), 1500); } }; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(ok).catch(() => { }); }
+function copy() { track('copy_link', { step: STEP_IDS[S.step] }, [STEP_IDS[S.step]]); const u = location.href.split('?')[0].split('#')[0] + (lang === 'zh' ? '?lang=zh' : ''); /* a friend starts at the first question, in this language */ const ok = () => { const b = document.querySelector('[data-a="copy"]'); if (b) { b.textContent = L().end.copied; setTimeout(() => render(true), 1500); } }; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(ok).catch(() => { const b = document.querySelector('[data-a="copy"]'); if (b) { b.textContent = u.replace(/^https?:\/\//, ''); setTimeout(() => render(true), 4000); } }); } /* no clipboard: show the address instead, so the tap still does something */
 function hash() { const h = '#' + STEP_IDS[S.step]; if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h); }
 const api = { render: () => render(true), go, track, first, reached, snd, get sc() { return sc; }, get lang() { return lang; }, get unit() { return unit; }, L, deg, tu, len, reduce, isDark, layoutBox, picArea };
 
@@ -199,7 +201,7 @@ const api = { render: () => render(true), go, track, first, reached, snd, get sc
 $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); { const q = new URLSearchParams(location.search); if (q.has('lang')) { q.set('lang', lang); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } /* a lang= in the address follows the switch, so a reload keeps it */ if (!chosen) unit = lang === 'zh' ? 'C' : 'F'; track('switch_lang', { to: lang }, [lang]); if ($('about').open) about(); render(true); layout(); };
 $('theme').onclick = () => { const d = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = d; store.set('theme', d); { const q = new URLSearchParams(location.search); if (q.has('theme')) { q.set('theme', d); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } palette(); render(true); };
 $('mute').onclick = () => { snd.setMuted(!snd.isMuted()); track('switch_sound', { to: snd.isMuted() ? 'off' : 'on' }, [snd.isMuted() ? 'off' : 'on']); render(true); };
-function about() { import('./about.js?v=1e6d6d51').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
+function about() { import('./about.js?v=ffcbc0a4').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
 $('aboutB').onclick = () => { track('open_about', { step: STEP_IDS[S.step] }, [STEP_IDS[S.step]]); about(); $('about').showModal(); };
 $('aboutX').onclick = () => $('about').close(); $('about').addEventListener('click', (e) => { if (e.target === $('about')) $('about').close(); });
 function palette() { const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); $('tc').setAttribute('content', bg); if (sc) { sc.setDark(isDark()); sc.mark(); } }
@@ -224,11 +226,11 @@ async function boot() {
   const h = location.hash.slice(1), k = STEP_IDS.indexOf(h); if (k > 0) S.step = k;
   start('microwave-works', { lang }); /* before go() writes the #step into the address, so a plain visit counts as plain */
   words();
-  try { const M = await import('./scene.js?v=1e6d6d51'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
+  try { const M = await import('./scene.js?v=ffcbc0a4'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
   catch (e) { if (e.message !== 'no webgl') console.error(e); glOK = false; $('nogl').hidden = false; $('nogl').textContent = L().noGL; }
   if (sc) { let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (!sc) return; sc.view(camFor(S.step), reduce ? 0 : 450); maskGL(S.step); }, 60); }); ro.observe($('dock')); ro.observe($('words'));
     step2.init(sc, api); step3.init(sc, api); step4.init(sc, api); palette(); layout(); sc.oven.drawDisplay(clock(S.secs), false); }
   go(S.step, 'open');
-  window.__mww = { S, go, run1, api, step2, step3, step4 }; requestAnimationFrame(loop); window.__ready = true;
+  window.__mww = { S, go, run1, api, step2, step3, step4, VIEW, layout }; requestAnimationFrame(loop); window.__ready = true;
 }
 boot();

@@ -46,7 +46,7 @@ body[data-step="4"] #door { margin-top: auto; } body[data-step="4"] #steps { mar
 .tag { text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); }
 .tag em { font-style: normal; color: var(--ink2); }
 .tag b { font: 400 20px var(--t); }
-#cap { position: fixed; right: 28px; bottom: 18px; margin: 0; font-size: 12px; color: var(--muted); z-index: 2; }
+#cap { position: fixed; right: 28px; bottom: 18px; margin: 0; font-size: 12px; color: var(--ink2); z-index: 2; }
 .cap { font-size: 12px; color: var(--muted); }
 #legend { margin-top: 22px; font-size: 13px; color: var(--ink2); }
 #legend .maps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
@@ -63,8 +63,8 @@ body[data-step="4"] #door { margin-top: auto; } body[data-step="4"] #steps { mar
 #door label b { font: 400 18px var(--t); color: var(--ink); }
 #hole { width: 100%; margin: 10px 0 2px; accent-color: var(--ink); height: 32px; }
 #ruler { width: 100%; height: 86px; display: block; margin-top: 12px; }
-.meter { margin-top: 10px; display: grid; grid-template-columns: 1fr 8.5em; gap: 4px 12px; align-items: center; }
-.meter .cap { grid-column: 1 / -1; }
+.meter { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; }
+.meter .cap { grid-column: 1; grid-row: 1; } .meter b { grid-column: 2; grid-row: 1; } .meter .mbar { grid-column: 1 / -1; grid-row: 2; align-self: center; } #door .meter .mticks { grid-column: 1 / -1; grid-row: 3; } /* label and value on one line, the bar and its scale under them */
 .mbar { height: 6px; background: var(--hair); border-radius: 3px; overflow: hidden; } .mbar i { display: block; height: 100%; background: var(--accent); width: 0; }
 .meter b { font: 400 16px var(--t); text-align: right; white-space: nowrap; }
 #nogl { position: fixed; right: 40px; top: 40%; max-width: 360px; color: var(--ink2); }
@@ -95,4 +95,5 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 #legend .lrow2 { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
 #legend .dl { width: 40px; height: 12px; border-radius: 2px; flex: none; background: linear-gradient(90deg, #fff 0 8px, transparent 8px 13px) repeat-x 0 50% / 13px 2.6px, rgb(64, 88, 136); } /* white dashes on the cold colour, as drawn on the cut */
 #legend .dl.b { background: linear-gradient(90deg, #fff 0 3px, transparent 3px 6px) repeat-x 0 50% / 6px 2.6px, rgb(64, 88, 136); }
-#door .mticks { grid-column: 1; display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: -2px; } /* the bar is on a log scale: these four marks say so */
+#door .mticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: -2px; } /* the bar is on a log scale: these four marks say so */
+@media (max-width: 899px) and (max-height: 720px) { #steps button { flex-direction: row; align-items: baseline; gap: 5px; padding: 6px 0 2px; } h1 { font-size: 25px; } #door label b { font-size: 16px; } } /* short phones: each step on one line, a smaller heading */

@@ -1,7 +1,7 @@
-// The things in the picture, in centimetres: a countertop microwave oven (left side cut away so we can see in), its glass tray,
+// The things in the picture, in centimeters: a countertop microwave oven (left side cut away so we can see in), its glass tray,
 // a bowl of rice, a mug of water, an empty plate. Procedural textures only (no downloads).
-import * as T from './three.module.min.js?v=1e6d6d51';
-import { RoundedBoxGeometry } from './rbox.js?v=1e6d6d51';
+import * as T from './three.module.min.js?v=ffcbc0a4';
+import { RoundedBoxGeometry } from './rbox.js?v=ffcbc0a4';
 
 const TAU = Math.PI * 2;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -14,7 +14,7 @@ function canvasTex(w, h, draw, opts = {}) {
 function brushed() {
   return canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const y = rnd() * h, l = 40 + rnd() * 260, x = rnd() * w, v = 110 + rnd() * 60 | 0; g.strokeStyle = `rgba(${v},${v},${v},${.25 + rnd() * .35})`; g.lineWidth = .6 + rnd(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (rnd() - .5) * 1.2); g.stroke(); } }, { srgb: false });
 }
-// cooked rice: many grains, each a soft ellipse with a highlight; colour map + bump map from the same drawing
+// cooked rice: many grains, each a soft ellipse with a highlight; color map + bump map from the same drawing
 function riceTex() {
   const W = 1024, grains = []; seed = 11; // 1024 px = 6 cm: a grain is ~90 x 32 px
   for (let i = 0; i < 700; i++) grains.push([rnd() * W, rnd() * W, 38 + rnd() * 12, 14 + rnd() * 4, rnd() * Math.PI]);
@@ -34,7 +34,7 @@ function riceTex() {
   return { map, bump };
 }
 const planarUV = (geo, size) => { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / size + .5, p.getZ(i) / size + .5); return geo; };
-// the perforated metal screen of the door: one hole per tile, repeated; mipmaps average it to grey when far away
+// the perforated metal screen of the door: one hole per tile, repeated; mipmaps average it to gray when far away
 export function meshTex() {
   return canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#000'; g.beginPath(); g.arc(w / 2, h / 2, w * .37, 0, TAU); g.fill(); }, { srgb: false });
 }
@@ -51,7 +51,7 @@ export function makeMaterials(env) {
     steel: new T.MeshPhysicalMaterial({ color: 0xc9ccd0, metalness: 1, roughness: .34, roughnessMap: br, bumpMap: br, bumpScale: .02, envMapIntensity: 1 }),
     blackGlass: new T.MeshPhysicalMaterial({ color: 0x0a0b0d, metalness: 0, roughness: .06, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.2 }),
     plastic: new T.MeshStandardMaterial({ color: 0x18191c, roughness: .55, metalness: 0 }),
-    enamel: new T.MeshStandardMaterial({ color: 0x8f8c86, roughness: .55, metalness: .05, emissive: 0xfff2df, emissiveIntensity: 0 }), // a mid grey inside, so the food stands out
+    enamel: new T.MeshStandardMaterial({ color: 0x8f8c86, roughness: .55, metalness: .05, emissive: 0xfff2df, emissiveIntensity: 0 }), // a mid gray inside, so the food stands out
     enamelDark: new T.MeshStandardMaterial({ color: 0xbdb9ae, roughness: .6, metalness: .1 }),
     cut: new T.MeshStandardMaterial({ color: 0x8e9196, roughness: .45, metalness: .7 }),
     mica: new T.MeshStandardMaterial({ color: 0xcbb68a, roughness: .5, metalness: 0 }),
@@ -156,7 +156,7 @@ export function makeTray(M) {
   const prof = [[0, -.3], [R - .8, -.3], [R - .2, -.1], [R, .4], [R - .1, .7], [R - .5, .5], [R - 1.2, .2], [0, .2]];
   const disk = new T.Mesh(lathe(prof, 128), M.glass); disk.renderOrder = 5; disk.receiveShadow = true; tray.add(disk);
   const edge = new T.Mesh(new T.TorusGeometry(R - .15, .28, 10, 128), M.glassEdge); edge.rotation.x = Math.PI / 2; edge.position.y = .3; edge.renderOrder = 4; tray.add(edge);
-  // centre coupler under the glass
+  // center coupler under the glass
   const cp = new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 1.2, 6), M.rubber); cp.name = 'roller'; cp.position.y = OV.cy0 + .6; g.add(cp);
   g.position.set((OV.cx0 + OV.cx1) / 2, 0, (OV.cz0 + OV.cz1) / 2);
   return { group: g, tray };
@@ -195,6 +195,6 @@ export function makePlate(M, R = 7.5) {
   const p = new T.Mesh(lathe(prof, 128), M.plate || M.ceramic); p.castShadow = true; p.receiveShadow = false; // its own shadow on the thin rim showed as a broken dark ring
   const rimP = new T.Mesh(new T.TorusGeometry(7.5 * k, .1, 10, 160), M.plate || M.ceramic); rimP.rotation.x = Math.PI / 2; rimP.position.y = 1.28; p.add(rimP);
   const g = new T.Group(); g.add(p);
-  const band = new T.Mesh(new T.TorusGeometry(7.05 * k, .07, 6, 128), M.band); band.rotation.x = Math.PI / 2; band.position.y = 1.2; g.add(band); // a thin coloured line near the rim, as on common plates
+  const band = new T.Mesh(new T.TorusGeometry(7.05 * k, .07, 6, 128), M.band); band.rotation.x = Math.PI / 2; band.position.y = 1.2; g.add(band); // a thin colored line near the rim, as on common plates
   g.userData = { foodTop: .6, r: R }; return g;
 }
