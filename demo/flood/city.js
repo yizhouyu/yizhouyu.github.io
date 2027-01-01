@@ -1,8 +1,8 @@
 // The real lower Manhattan: loaded while you play the street. Used by the level with the lid and by "check my street".
-import { Sim } from './sim.js?v=fdd893ba';
-import { View, EX } from './render.js?v=fdd893ba';
-import * as D from './data.js?v=fdd893ba';
-import { World } from './world.js?v=fdd893ba';
+import { Sim } from './sim.js?v=2bc277ff';
+import { View, EX } from './render.js?v=2bc277ff';
+import * as D from './data.js?v=2bc277ff';
+import { World } from './world.js?v=2bc277ff';
 const { NX, NY, DX, MHHW } = D;
 export class City {
   constructor(canvas, small) { this.cv = canvas; this.small = small; this.ready = null; this.goal = MHHW; this.on = false; }

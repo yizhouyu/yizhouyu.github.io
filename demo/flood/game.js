@@ -1,9 +1,9 @@
-import { Street, ROOMS, Q, CAP, LOW, g, DRAINS, setBoard, COURT } from './street.js?v=fdd893ba';
-import { T, pickLang } from './words.js?v=fdd893ba';
-import { City } from './city.js?v=fdd893ba';
-import { Lookup } from './lookup.js?v=fdd893ba';
-import { sx } from './places.js?v=fdd893ba';
-import { start, track, once, first, reached } from './track.js?v=fdd893ba';
+import { Street, ROOMS, Q, CAP, LOW, g, DRAINS, setBoard, COURT } from './street.js?v=2bc277ff';
+import { T, pickLang } from './words.js?v=2bc277ff';
+import { City } from './city.js?v=2bc277ff';
+import { Lookup } from './lookup.js?v=2bc277ff';
+import { sx } from './places.js?v=2bc277ff';
+import { start, track, once, first, reached } from './track.js?v=2bc277ff';
 const $ = s => document.querySelector(s), ls = { get(k) { try { return localStorage.getItem('flood.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('flood.' + k, v); } catch { } } };
 let lang = pickLang(), t = T[lang], S, st, f, last = 0, need = true, speed = 0, onTick = null, fly = null, tags = [], rule = null, level = 0, gen = 0;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = () => innerWidth <= 760, small = Math.min(screen.width, screen.height) < 600;
@@ -35,7 +35,7 @@ let fitT; const fitSoon = () => { clearTimeout(fitT); fitT = setTimeout(() => S 
 let skyHex = ''; const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const lum = h => { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, n = parseInt(h.slice(1), 16); return .2126 * f(n >> 16) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); }, cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 // the words on it take the first colour that reads at 4.8:1 or better on that sky (in light rain the sky is mid grey, and the usual grey words would not)
-function sky() { const h = city && city.on ? hex(city.view.col.bg) : lk && lk.on ? (S.dark ? '#161e23' : '#c4cdd0') : S.bg ? '#' + S.bg.getHexString() : ''; if (!h || h === skyHex) return; skyHex = h; const light = cr(h, '#191c1e') >= cr(h, '#f0f0ec'), pick = L => L.find(c => cr(h, c) >= 4.8) || L[L.length - 1], R = document.documentElement.style;
+function sky() { { const z = !!(lk && lk.on && lk.v.w < .6 * (lk._w0 || (lk._w0 = lk.v.w))); if (z !== sky.z) { sky.z = z; document.documentElement.classList.toggle('lkz', z); } } /* the map zoomed in on a place: land runs under the words, so the map fades out behind them (style.css) */ const h = city && city.on ? hex(city.view.col.bg) : lk && lk.on ? (S.dark ? '#161e23' : '#c4cdd0') : S.bg ? '#' + S.bg.getHexString() : ''; if (!h || h === skyHex) return; skyHex = h; const light = cr(h, '#191c1e') >= cr(h, '#f0f0ec'), pick = L => L.find(c => cr(h, c) >= 4.8) || L[L.length - 1], R = document.documentElement.style;
   R.setProperty('--sky', h); R.setProperty('--skyink', light ? pick(['#191c1e', '#000000']) : pick(['#f0f0ec', '#ffffff'])); R.setProperty('--skydim', light ? pick(['#4f5457', '#3f4447', '#2f3336', '#191c1e']) : pick(['#adb1b3', '#c4c8ca', '#dde0e2', '#ffffff'])); }
 function loop(now) {
   requestAnimationFrame(loop); if (document.hidden) { last = 0; return; } const busy = speed > 0 || fly || onTick || S.rainAmt > .03 || Math.abs(S.stormTo - S.storm) > .01 || S.leaves.some(L => L.userData.t >= 0 && L.userData.t < 1.3) || (city && city.on && city.run > 0); if (!busy && last && now - last < 80) return; const dt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now;
@@ -46,7 +46,7 @@ function loop(now) {
 }
 // the solver lives in a worker; f is its mirror. without workers it runs here
 let W = null, wgen = 0, sent = '';
-function startWorker() { try { W = new Worker(new URL('./flow-worker.js?v=fdd893ba', import.meta.url), { type: 'module' }); W.onmessage = e => { const m = e.data; if (m.gen !== wgen) return; f.h.set(m.h); f.qx.set(m.x); f.qy.set(m.y); f.t = m.t; S.fresh = true; G.worker = true; }; W.onerror = e => { console.warn('worker', e.message); W = null; sent = ''; }; } catch { W = null; } }
+function startWorker() { try { W = new Worker(new URL('./flow-worker.js?v=2bc277ff', import.meta.url), { type: 'module' }); W.onmessage = e => { const m = e.data; if (m.gen !== wgen) return; f.h.set(m.h); f.qx.set(m.x); f.qy.set(m.y); f.t = m.t; S.fresh = true; G.worker = true; }; W.onerror = e => { console.warn('worker', e.message); W = null; sent = ''; }; } catch { W = null; } }
 function pump(dt) { S.speed = speed * .12; if (!W) { if (speed > 0) { const t0 = performance.now(), T1 = f.t + speed * dt; while (f.t < T1 - 1e-4 && performance.now() - t0 < 12) f.step(Math.min(f.dt(), T1 - f.t)); S.fresh = true; } return; } const c = S.courtSink && f.sinks.includes(S.courtSink) ? S.courtSink.cap : 0, m = { q: f.hill.q, sea: f.seaLevel, caps: f.drain.map(d => d.cap), court: c, speed }, k = JSON.stringify(m); if (k !== sent) { sent = k; W.postMessage(m); } }
 const board = w => { setBoard(f, w); if (W) W.postMessage({ board: w }); };
 function resize() { const w = innerWidth, h = innerHeight; let d = Math.min(devicePixelRatio || 1, 2); if (w * h * d * d > 5.5e6) d = Math.sqrt(5.5e6 / w / h); S.size(w, h, d); cam(shot, 0); if (lk && lk.on) lk.size(); if (city && city.view) { city.size(); if (level === 5 && city.on) setTimeout(() => placeCity(cityCam, SPOTS), 60); } }

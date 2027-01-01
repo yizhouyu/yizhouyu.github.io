@@ -86,3 +86,15 @@ html.inmap #look{top:max(150px,calc(var(--topb) + 14px))}}
 header #home,header nav,header nav button,#sub{color:var(--skydim,var(--dim))}
 #q{color:var(--skyink,var(--ink))}
 #q span,#sub span,header nav,header #home{transition:color .3s}
+/* 2027-01-01 computer, look-up map: the key sits in two lines above Back, on open sea left of Staten Island (beside Back it lay on the island at 1207 wide; no plate) */
+@media (min-width:761px){html.inmap #bot .lg{position:fixed;left:32px;bottom:calc(30px + 70px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:6px 8px;padding:0;font-size:14px}
+html.inmap #bot .lg i.r{margin-left:0}
+html.inmap #panel{max-height:calc(100vh - 400px)}}
+/* 2027-01-01 the look-up map zoomed in on a place (html.lkz, set by game.js): streets run under the words, so the map fades into the sea colour
+   behind them, with no plate. Computer: the top band behind the buttons, and the left column (title, search, key, Back). Phone: the row at the bottom (Back, key);
+   the top already fades. The whole-city view keeps the open sea and no fade. */
+html.lkz body:after{content:"";position:fixed;z-index:2;pointer-events:none;background:var(--sky)}
+@media (min-width:761px){html.inmap.lkz body:before{display:block;height:96px;-webkit-mask-image:linear-gradient(#000 0,#000 52px,rgba(0,0,0,.5) 74px,transparent 96px);mask-image:linear-gradient(#000 0,#000 52px,rgba(0,0,0,.5) 74px,transparent 96px)}
+html.lkz body:after{left:0;top:0;bottom:0;width:640px;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 490px,rgba(0,0,0,.896) 505px,rgba(0,0,0,.648) 535px,rgba(0,0,0,.352) 565px,rgba(0,0,0,.104) 595px,transparent 640px);mask-image:linear-gradient(90deg,#000 0,#000 490px,rgba(0,0,0,.896) 505px,rgba(0,0,0,.648) 535px,rgba(0,0,0,.352) 565px,rgba(0,0,0,.104) 595px,transparent 640px)}}
+@media (max-width:760px){html.lkz body:after{left:0;right:0;bottom:0;height:calc(150px + env(safe-area-inset-bottom));-webkit-mask-image:linear-gradient(0deg,#000 0,#000 90px,rgba(0,0,0,.648) 110px,rgba(0,0,0,.352) 125px,transparent 150px);mask-image:linear-gradient(0deg,#000 0,#000 90px,rgba(0,0,0,.648) 110px,rgba(0,0,0,.352) 125px,transparent 150px)}}
+html.inmap #bot .lg{color:var(--skydim,var(--dim))} /* the key reads at 4.8:1 or better on the sea (game.js sky()) */
