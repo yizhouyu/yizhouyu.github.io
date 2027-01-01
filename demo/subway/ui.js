@@ -1,9 +1,9 @@
-import { track, once, first, reached } from "./track.js?v=82d28348";
+import { track, once, first, reached } from "./track.js?v=72df488a";
 // Words and controls: the question, the five chapters, the panels.
-import { initMore } from "./more.js?v=82d28348";
+import { initMore } from "./more.js?v=72df488a";
 export function initUI(A, core) {
   const { $, S, E, D, net } = A, side = $("#side"), z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const ui = A.ui = {}; const L = {}; ui.L = L;                   // L = what has been done in the lesson
+  const ui = A.ui = {}; const L = {}; ui.L = L; const SHORT = matchMedia("(max-height:519px)");                   // L = what has been done in the lesson
   const name = k => A.tag(k);
   // ---------- the question
   ui.ask = () => {
@@ -65,7 +65,9 @@ export function initUI(A, core) {
     $("#tools").innerHTML = freeP ? b("min", t.min, S.view === "min") + b("chg", t.chg, S.tool === "chg" || S.ch < 9) + b("to", t.to, S.tool === "to") + b("sta", t.sta, S.tool === "sta") + b("game", t.game) + b("keep", t.keep) + `<button type="button" data-a="play" class="playb" aria-label="${S.playing ? t.pause : t.play}" title="${S.playing ? t.pause : t.play}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${S.playing ? '<path d="M4 2.5v11M12 2.5v11" stroke="currentColor" stroke-width="2"/>' : '<path d="M3.5 2v12l10-6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'}</svg></button>` : "";
     let ly = $("#layers"); if (!ly) { ly = document.createElement("div"); ly.id = "layers"; ly.setAttribute("role", "group"); document.body.append(ly); } ly.hidden = !!S.follow || S.hide || !!S.game || S.step === 6; const lt = z().layers; ly.setAttribute("aria-label", lt.name); ly.hidden = ly.hidden || S.route || S.pick; ly.innerHTML = (S.view === "map" && !S.hide && !S.homes ? `<span id="cap">${lt.cap(S.lim)}</span>` : "") + `<button type="button" data-a="lay" data-v="open" aria-expanded="${!!L.lay}">${lt.name}</button>` + [["homes", lt.homes], ["trains", lt.trains], ["all", lt.all]].map(([k, x]) => `<button type="button" data-a="lay" data-v="${k}" aria-pressed="${S[k]}" class="${S[k] ? "on" : ""}" ${L.lay || S[k] ? "" : "hidden"}>${x}</button>`).join("");
     // which day's timetable: free play only (the lesson and the challenge are weekdays); made here so an old cached index.html gets it too
-    let dy = $("#days"); if (!dy) { dy = document.createElement("div"); dy.id = "days"; dy.setAttribute("role", "group"); $("#clockbox").after(dy); } const wt = z().week, want = L.weekWant || A.week;
+    // on a short screen (a phone on its side) the bottom row is full: the switch sits in the middle of the top bar instead
+    let dy = $("#days"); if (!dy) { dy = document.createElement("div"); dy.id = "days"; dy.setAttribute("role", "group"); SHORT.addEventListener("change", () => ui.tools()); }
+    if (SHORT.matches ? dy.parentNode !== $("nav") : dy.previousElementSibling !== $("#clockbox")) (SHORT.matches ? $("#home") : $("#clockbox")).after(dy); const wt = z().week, want = L.weekWant || A.week;
     dy.hidden = !freeP; dy.setAttribute("aria-label", wt.name); dy.innerHTML = ["wk", "sat", "sun"].map(w => `<button type="button" data-a="week" data-v="${w}" aria-pressed="${want === w}" class="${want === w ? "on" : ""}${L.weekWant === w && !A.weekLoaded(w) ? " wait" : ""}">${wt[w]}</button>`).join("");
     let r = $("#recentre"); if (!r) { r = document.createElement("button"); r.id = "recentre"; r.type = "button"; r.dataset.a = "recentre"; document.body.append(r); } r.textContent = t.recentre; r.hidden = !A.moved || !!S.follow || S.step === 6;
     document.body.classList.toggle("free", freeP); document.body.classList.toggle("busy", !!S.follow || S.hide); document.body.classList.toggle("lesson", S.step > 0 && S.step < 6); document.body.classList.toggle("ending", S.step === 6);
