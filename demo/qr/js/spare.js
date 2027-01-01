@@ -1,14 +1,14 @@
-import { Chapter } from "./chapter.js?v=d8164753";
-import { el, clamp, ease, vib } from "./util.js?v=d8164753";
-import { encode, mapOf } from "./core.js?v=d8164753";
-import { decodeGrid } from "./decode.js?v=d8164753";
-import { squares, text, line, hatch, GREEN, cellAt } from "./draw.js?v=d8164753";
-import { INK } from "./damage.js?v=d8164753";
-import { play } from "./sound.js?v=d8164753";
-import { settle, settleCurve, TOP } from "./settle.js?v=d8164753";
+import { Chapter } from "./chapter.js?v=5a9f3ed6";
+import { el, clamp, ease, vib } from "./util.js?v=5a9f3ed6";
+import { encode, mapOf } from "./core.js?v=5a9f3ed6";
+import { decodeGrid } from "./decode.js?v=5a9f3ed6";
+import { squares, text, line, hatch, GREEN, cellAt } from "./draw.js?v=5a9f3ed6";
+import { INK } from "./damage.js?v=5a9f3ed6";
+import { play } from "./sound.js?v=5a9f3ed6";
+import { settle, settleCurve, TOP } from "./settle.js?v=5a9f3ed6";
 const X4 = [.2, .4, .6, .8], X7 = [.14, .26, .38, .5, .62, .74, .86], CURVE = [10, 5, 2, 1, 2, 5, 10], Y0 = .84, Y1 = .14, yOf = v => Y0 + (Y1 - Y0) * v / TOP, vOf = y => clamp(Math.round((Y0 - y) / (Y0 - Y1) * TOP), 0, TOP);
 export class Spare extends Chapter {
-  constructor(S) { super(S, "spare", ["line", "one", "two", "curve", "real"], 5); }
+  constructor(S) { super(S, "spare", ["line", "one", "two", "curve", "real"], 5); this.fit = 200; } // fit: on a short phone the sheet shrinks so "Break one" stays above the rail (360×640 was 6 px under)
   begin() {
     if (!this.pair) this.pair = [4, 5]; this.val = this.four(); this.vis = this.val.slice(); this.drag = -1; this.res = null; this.was = null; this.moved = new Set(); this.S.over.style.cursor = "ns-resize"; this.broken = new Set();
     if (this.name === "real") { this.e = encode(this.S.T.ruin.def, "H", { byte: true }); this.map = mapOf(this.e); this.S.over.style.cursor = "pointer"; this.pieceCheck(); }
@@ -26,7 +26,7 @@ export class Spare extends Chapter {
   pieceCheck() { const m = this.e.modules.slice(); this.broken.forEach(j => this.map.pieces[j].cells.forEach(c => m[c] ^= 1)); this.bits = m; const r = decodeGrid(m, this.e.n); this.alive = r.stage === "ok" && r.text === this.e.text; this.S.paint(); this.S.mark(); }
   smash(k) { const left = this.map.pieces.map(p => p.j).filter(j => !this.broken.has(j)); for (let i = 0; i < k && left.length; i++) this.broken.add(left.splice(Math.floor(Math.random() * left.length), 1)[0]); this.after(); }
   after() { const was = this.alive; this.pieceCheck(); this.show(); if (was && !this.alive) { this.S.flicker(); play.dead(); vib([30, 40, 80]); } else play.patch(Math.max(0, 1 - this.broken.size / 14)); if (this.broken.size >= 6 || !this.alive) this.pass(); else this.talk(); }
-  show() { if (!this.msg || this.name !== "real") return; const t = this.S.T.ruin, n = this.broken.size; this.msg.replaceChildren(...this.map.letters.map(l => el("span", { class: !this.alive ? "gone" : l.cells.some(c => this.broken.has(this.map.pieceAt[c])) ? "fix" : "" }, l.ch))); this.met.replaceChildren(el("div", { class: n > 14 ? "over" : "" }, ...Array.from({ length: 14 }, (_, i) => el("i", { class: i < n ? "on" : "" }))), el("p", {}, n > 14 ? t.meterOver(n, 14) : t.meter(n, 14))); this.talk(); }
+  show() { if (!this.msg || this.name !== "real") return; const t = this.S.T.ruin, n = this.broken.size; this.msg.replaceChildren(...this.map.letters.map(l => el("span", { class: !this.alive ? "gone" : l.cells.some(c => this.broken.has(this.map.pieceAt[c])) ? "fix" : "" }, l.ch))); this.met.replaceChildren(el("div", { class: n > 14 ? "over" : "" }, ...Array.from({ length: 14 }, (_, i) => el("i", { class: i < n ? "on" : "" }))), el("p", {}, n > 14 ? t.meterOver(n, 14) : t.meter(14 - n, 14))); this.talk(); }
   sentence() {
     const t = this.T; if (this.name === "curve" && !this.res && this.moved.size === 1) return t.oneMore; if (this.name === "two" && !this.res && this.moved.size === 1) return t.oneMore; if (this.name === "real" && this.e) { const n = this.broken.size; return n === 0 ? t.do.real : this.alive ? t.realOk(n) : t.realDead(n); }
     if (this.name === "line" && this.ok.has(0)) return t.lineNow(this.val); if (this.name === "line") return t.do.line;

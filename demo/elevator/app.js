@@ -1,10 +1,10 @@
 const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg>';
-import { P, floorY } from "./sim.js?v=b8c8d268";
-import { Game, verdict, MIN, PART, CODE, isBreak } from "./core.js?v=b8c8d268";
-import { T, pickLang } from "./i18n.js?v=b8c8d268";
-import { Sound } from "./sound.js?v=b8c8d268";
-import { aboutHTML } from "./about.js?v=b8c8d268";
-import { start, track, once, first, reached } from "./track.js?v=b8c8d268";
+import { P, floorY } from "./sim.js?v=c87efd3c";
+import { Game, verdict, MIN, PART, CODE, isBreak } from "./core.js?v=c87efd3c";
+import { T, pickLang } from "./i18n.js?v=c87efd3c";
+import { Sound } from "./sound.js?v=c87efd3c";
+import { aboutHTML } from "./about.js?v=c87efd3c";
+import { start, track, once, first, reached } from "./track.js?v=c87efd3c";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const ls = { get(k) { try { return localStorage.getItem("elevator." + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("elevator." + k, v); } catch { } } };
@@ -101,7 +101,7 @@ function reset() { S.auto = null; if (S.ch !== GAME) return go(S.ch); if (S.ende
 function floorStep(d) { const s = S.g.sim, cur = S.target ?? Math.round((s.y - P.y1) / P.floorH) + 1, f = cur + d; if (f > 12) return act("U") && (S.target = 13, tools()); if (f < 1) return act("D") && (S.target = 0, tools()); if (act("f" + f)) { S.target = f; tools(); } }
 function sendTo(f) { if (S.ch === GAME && act("f" + f)) { S.target = f; tools(); } }
 async function share() { const u = shareURL(); track(navigator.share && touchy ? "share_native" : "copy_link", { step: "ch" + S.ch }, ["ch" + S.ch]); try { if (navigator.share && touchy) { await navigator.share({ title: t.title, url: u }); return; } } catch (e) { if (e.name === "AbortError") return; } try { await navigator.clipboard.writeText(u); toast(t.copied); } catch { prompt(t.copyFail, u); } }
-async function save() { track("save_image", { step: "ch" + S.ch }, ["ch" + S.ch]); const { poster } = await import("./poster.js?v=b8c8d268"); const c = await poster({ view, S, t, lang, dist, spd, frame: draw1 }); c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "elevator.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); S.savedBytes = b.size; toast(t.saved); }, "image/png"); }
+async function save() { track("save_image", { step: "ch" + S.ch }, ["ch" + S.ch]); const { poster } = await import("./poster.js?v=c87efd3c"); const c = await poster({ view, S, t, lang, dist, spd, frame: draw1 }); c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "elevator.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4e3); S.savedBytes = b.size; toast(t.saved); }, "image/png"); }
 let toastT; function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 2400); }
 
 // ---------- words on the page
@@ -151,7 +151,7 @@ const RESET = new Set(["n_again", "n_noticed", "n_low", "n_high", "n_lateUp", "n
 const allFound = () => ROUTES.every(r => S.best[r]);
 const kgN = m => Math.round((lang === "zh" ? m : m * 2.2046) / 10) * 10, kg = m => kgN(m) + (lang === "zh" ? " 公斤" : " lb");
 function bar(label) { const m = el("div"); m.id = "meter"; m.innerHTML = `<i></i><b></b><u></u><span></span><em>${label}</em>`; return m; }
-function goals(e) { const ul = el("ul"); ul.id = "ways"; if (!e) { const c = el("li", tap(fill(t.wayPick, { n: ROUTES.filter(r => S.best[r]).length })), "cap"); c.onclick = () => { S.waysAll = !S.waysAll; ul.classList.toggle("all", S.waysAll); }; ul.append(c); ul.classList.toggle("all", !!S.waysAll); }   /* the rows are a choice, and it says so */ for (const r of ROUTES) { const you = S.best[r], now = e ? r === e.way : r === S.goal, li = el("li", null, (you ? "on" : "") + (now ? " now" : "")); li.append(el("span", (you ? "✓ " : "") + t.way[r]), el("span", (you ? fill(t.wayYou, { n: you }) + " · " : e && now && S.guest ? fill(t.wayThey, { n: e.n }) + " · " : "") + fill(t.wayMin, { n: MIN[r] }))); if (!e) { li.tabIndex = 0; li.role = "button"; li.onclick = () => { S.goalNext = r; go(GAME); }; li.onkeydown = q => { if (q.key === "Enter") li.onclick(); }; } ul.append(li); } return ul; }
+function goals(e) { const ul = el("ul"); ul.id = "ways"; if (!e) { const c = el("li", tap(fill(t.wayPick, { n: ROUTES.filter(r => S.best[r]).length })), "cap"); c.onclick = () => { S.waysAll = !S.waysAll; ul.classList.toggle("all", S.waysAll); }; ul.append(c); ul.classList.toggle("all", !!S.waysAll); }   /* the rows are a choice, and it says so */ for (const r of ROUTES) { const you = S.best[r], now = e ? r === e.way : r === S.goal, li = el("li", null, (you ? "on" : "") + (now ? " now" : "")); li.append(el("span", (you ? "✓ " : "") + t.way[r]), el("span", (you && !(e && now) ? fill(t.wayYou, { n: you }) + " · " : e && now && S.guest ? fill(t.wayThey, { n: e.n }) + " · " : "") + fill(t.wayMin, { n: MIN[r] }))); if (!e) { li.tabIndex = 0; li.role = "button"; li.onclick = () => { S.goalNext = r; go(GAME); }; li.onkeydown = q => { if (q.key === "Enter") li.onclick(); }; } ul.append(li); } return ul; }
 function stuck(ok) { if (ok) { S.alarm = S.now; S.force = null; S.tag = null; S.halos = []; snd.play("alarm"); buzz(40); S.say = [["ring6"]]; story(); $$("#act .big").forEach(b => b.disabled = true); setTimeout(() => { if (S.ch === STUCK && S.alarm != null) { S.reply = 1; win("a6", [["w6"]], [], []); } }, 2200); } else { S.force = S.now; S.say = [["no6"]]; S.tag = { name: "gap6", key: "under", t: S.now + 1, keep: 1 }; S.lit = {}; S.halos = [{ key: "under", a: 0, r: 1.6 }]; S.lit.under = S.now + 1e6; buzz(30); story(); snd.play("break"); } }
 function replay2() { S.hot = true; S.head = null; S.lock = S.lock2 = null; S.stage = 0; use(setup[2]()); S.tag = null; S.lit = {}; S.hand = { key: -4.6, auto: 1, y: 0, t: 0 }; S.say = [["re2"]]; story(); }
 function stepper(kind) { const d = el("div", null, "st"); d.append(el("span", t.riders), el("button", "−"), el("b", S.g.sim.people), el("button", "+")); const [m, p] = d.querySelectorAll("button"); m.setAttribute("aria-label", t.less); p.setAttribute("aria-label", t.more); m.onclick = () => { act("p" + (S.g.sim.people - 1)); d.querySelector("b").textContent = S.g.sim.people; }; p.onclick = () => { act("p" + (S.g.sim.people + 1)); d.querySelector("b").textContent = S.g.sim.people; }; p.className = "plus"; return d; }
@@ -181,7 +181,7 @@ function fallHud() {
 const g5 = right => S.g5 ? [[S.g5 === right ? "right5" : "wrong5"]] : [];
 function land5() { S.down = true; S.pending = null; win("a5b", [...g5(-1), ["w5b", P.bufS, S.g.sim.landV]], ["cushion"], ["buf"]); }
 function run(d, guess) { if (S.busy4()) return; S.g5 = guess || 0; S.head = null; S.tag = null; S.lit = {}; use(new Game({ floor: d > 0 ? 11 : 3, people: 1 })); S.say = [["s4f", d > 0 ? 11 : 3]]; S.slipT = 0; S.f4 = 0; act(d > 0 ? "U" : "D"); S.stageDir = d; words(); }
-function words() {
+function words() { { const c = $("#dial .cap"); if (c) c.textContent = t.dialT; }
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; document.title = t.title; $("#title").textContent = t.title; $("#home").textContent = t.home; $("#lang").textContent = t.other; $("#lang").setAttribute("aria-label", t.otherL); $("#aboutb").textContent = t.about; $("#sound").textContent = t.sound[snd.on ? 1 : 0]; $("#sound").setAttribute("aria-pressed", snd.on); $("#theme").innerHTML = ICON; $("#theme").setAttribute("aria-label", t.lightDark); $("#theme").title = t.lightDark; cv.setAttribute("aria-label", t.canvas + " " + t.nobody + " " + t.keys);
   document.body.dataset.ch = S.ch; $("#prev").textContent = t.prev; $("#prev").hidden = S.ch === 1; $("#next").textContent = t.next; $("#next").hidden = S.ch === GAME || !(S.hot || S.done.has(S.ch)); $("#next").classList.toggle("hot", S.hot); $("#skip").textContent = S.ch === GAME ? t.toStart : t.skip; $("#skip").hidden = S.hot;
   story(); tools(); ledger(); kb(); layout();
@@ -196,7 +196,7 @@ const PARTS6 = ["rope", "brake", "motor", "gov", "govRope", "jawL", "jawR", "buf
 // the list on the right in the game: every part that can be broken. Click a name, or the part itself.
 function ledger() {
   const on = S.ch === GAME, ol = $("#ll"), g = S.g; $("#ledger").hidden = !on; if (!on || !g) return; const n = g.count();
-  $("#ledgerh span").textContent = t.partsH; $("#ledgerh em").textContent = n ? fill(t.partsN, { n }) : "";
+  $("#ledgerh span").textContent = t.partsH; $("#ledgerh em").textContent = n && !S.ended ? fill(t.partsN, { n }) : ""; /* after the fall the sentence says how many: not three times on one screen (2027-01-01) */
   if (!ol.children.length) for (const k of PARTS6) { const li = el("li"), b = el("button"); b.dataset.k = k; b.append(el("span"), el("i")); b.onclick = () => { if (phone() && !(k === "rope" && S.g.sim.n > 1)) $("#ledger").classList.remove("open"); hitKey(k); }; b.onmouseenter = b.onfocus = () => { if (!S.ended) { S.lit = { [k === "rope" ? "ropes" : k]: S.now + 1e6 }; S.hov = k; } }; b.onmouseleave = b.onblur = () => { if (S.hov === k) { S.lit = {}; S.hov = null; } }; li.append(b); ol.append(li); }
   for (const li of ol.children) { const b = li.firstChild, k = b.dataset.k, cutN = g.cuts.filter(Boolean).length, gone = k === "rope" ? cutN === 6 && !g.cuts.some(c => c.self) : g.b[k] != null; b.firstChild.textContent = k === "rope" ? t.ropes : cap(t.parts[k]); const self = g.cuts.filter(c => c?.self).length; b.lastChild.textContent = k === "rope" ? (self ? fill(t.snapped, { n: self }) : (6 - cutN) + " / 6") : ""; li.classList.toggle("gone", gone); b.disabled = gone || !!S.ended; }
 }
@@ -311,7 +311,7 @@ function layout() {
 }
 // the floor dial over the list
 const ang = y => Math.PI * (1 - Math.max(-.09, Math.min(1.09, (y - P.y1) / (11 * P.floorH))));
-function makeDial() { const d = $("#dial"); let h = `<path d="M-84 0A84 84 0 0 1 84 0"/><path d="M-100 0H100"/>`; for (let f = 1; f <= 12; f++) { const a = ang(floorY(f)), c = Math.cos(a), s = -Math.sin(a); h += `<path d="M${c * 84} ${s * 84}L${c * 78} ${s * 78}"/><text class="n" data-f="${f}" x="${c * 94}" y="${s * 94 - (f === 1 || f === 12 ? 5 : 0)}">${f}</text>`; } h += `<path class="hand" d="M0 0L0-74"/><circle class="hub" r="4"/>`; d.innerHTML = h; d.querySelectorAll(".n").forEach(n => n.onclick = () => sendTo(+n.dataset.f)); }
+function makeDial() { const d = $("#dial"); let h = `<path d="M-84 0A84 84 0 0 1 84 0"/><path d="M-100 0H100"/>`; for (let f = 1; f <= 12; f++) { const a = ang(floorY(f)), c = Math.cos(a), s = -Math.sin(a); h += `<path d="M${c * 84} ${s * 84}L${c * 78} ${s * 78}"/><text class="n" data-f="${f}" x="${c * 94}" y="${s * 94 - (f === 1 || f === 12 ? 5 : 0)}">${f}</text>`; } h += `<path class="hand" d="M0 0L0-74"/><circle class="hub" r="4"/><text class="cap" x="0" y="15">${t.dialT}</text>`; d.innerHTML = h; /* what the dial is: the car's floor, like an old lobby indicator (2027-01-01) */ d.querySelectorAll(".n").forEach(n => n.onclick = () => sendTo(+n.dataset.f)); }
 function dial() { const a = ang(S.g.sim.y); $("#dial .hand").setAttribute("transform", `rotate(${90 - a * 180 / Math.PI})`); }
 // name of what saved you, with a leader line
 function tag() {
@@ -405,8 +405,8 @@ async function boot() {
   makeDial(); const force = new URLSearchParams(location.search).has("flat"); let gl = false; if (!force) try { const c = document.createElement("canvas"); gl = !!c.getContext("webgl2"); } catch { }
   try { await Promise.race([document.fonts.load("40px Goudy"), new Promise(r => setTimeout(r, 1200))]); } catch { }
   const small = Math.min(screen.width, screen.height) < 600; dpr = Math.min(devicePixelRatio || 1, small ? 2 : 2);
-  if (gl) try { const { View } = await import("./scene.js?v=b8c8d268"); view = new View(cv, { small, calm }); } catch (e) { console.info("3D off:", e.message); view = null; }
-  if (!view) { const { Flat } = await import("./flat.js?v=b8c8d268"); view = new Flat(cv, { calm }); flat = true; S.flat = true; }
+  if (gl) try { const { View } = await import("./scene.js?v=c87efd3c"); view = new View(cv, { small, calm }); } catch (e) { console.info("3D off:", e.message); view = null; }
+  if (!view) { const { Flat } = await import("./flat.js?v=c87efd3c"); view = new Flat(cv, { calm }); flat = true; S.flat = true; }
   start("elevator", { lang }); theme(); readHash(); bind(); layout(); draw1(0); frame(); draw1(0); frame(); view.look(0, true); view.render(); document.body.classList.remove("boot"); if (flat) toast(t.noGL); requestAnimationFrame(ts => { last = ts; loop(ts); });
   window.__el = { S, snd, view, act, go, rec, step, ready, fall, undo, reset, hitKey, guess, run, save, share, shareURL, pullForMe, Game, near, allow, flat, stats: () => ({ ema, dpr, calls: view.r?.info.render.calls, tri: view.r?.info.render.triangles }) };
 }

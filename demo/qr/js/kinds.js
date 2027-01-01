@@ -1,6 +1,6 @@
 // The four kinds of square (core.js kindsOf) as the page shows them: one colour each, dark and light squares told apart,
 // the same colours in the legend and in the video made from this page (the hex values are in CHECKPOINT.md).
-import { encode, kindsOf, kindCounts, mapOf, maskBit } from "./core.js?v=d8164753";
+import { encode, kindsOf, kindCounts, mapOf, maskBit } from "./core.js?v=5a9f3ed6";
 export const ORDER = [1, 2, 0, 3]; // legend order: message, spare, guide, filler
 export const NAME = ["guide", "message", "spare", "filler"];
 export const INKS = [ // [dark square, light square]

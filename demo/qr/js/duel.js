@@ -1,11 +1,11 @@
-import { el, clamp, vib } from "./util.js?v=d8164753";
-import { encode, mapOf } from "./core.js?v=d8164753";
-import { Print, QUIET, quant } from "./damage.js?v=d8164753";
-import { decodeImage, sample, threshold } from "./decode.js?v=d8164753";
-import { GREEN, bracket, line } from "./draw.js?v=d8164753";
-import { Level } from "./level.js?v=d8164753";
-import { deadly } from "./scan.js?v=d8164753";
-import { play } from "./sound.js?v=d8164753";
+import { el, clamp, vib } from "./util.js?v=5a9f3ed6";
+import { encode, mapOf } from "./core.js?v=5a9f3ed6";
+import { Print, QUIET, quant } from "./damage.js?v=5a9f3ed6";
+import { decodeImage, sample, threshold } from "./decode.js?v=5a9f3ed6";
+import { GREEN, bracket, line } from "./draw.js?v=5a9f3ed6";
+import { Level } from "./level.js?v=5a9f3ed6";
+import { deadly } from "./scan.js?v=5a9f3ed6";
+import { play } from "./sound.js?v=5a9f3ed6";
 export const STROKES = 3, LONG = .42; // strokes per turn, longest stroke (share of the sheet)
 export class Duel extends Level {
   fine = true; kills = true;
@@ -18,7 +18,7 @@ export class Duel extends Level {
   ghost() { if (this.won || this.ops.length) return null; return this.turn < 2 ? [[.36, .56], [.64, .5], [.64, .5]] : [[.14, .14], [.33, .33], [.33, .33]]; }
   check() {
     const p = this.probe, W = p.canvas.width, g = p.gray(), T = clamp(threshold(g), 60, 150), r = decodeImage(g, W, W, T), bits = sample(g, W, W, T, [8, 0, 32, 0, 8, 32, 0, 0, 1], 25), wrong = []; bits.forEach((b, i) => { if (b !== this.e.modules[i]) wrong.push(i); });
-    this.wrong = wrong; this.alive = r.stage === "ok" && r.text === this.e.text; this.lost = !r.three; const bad = new Set(wrong.map(i => this.map.pieceAt[i]).filter(k => k >= 0)); this.places = bad.size; this.three = r.three ? r.three.map(f => [(f.x + .5) / W, (f.y + .5) / W]) : null;
+    this.wrong = wrong; this.alive = r.stage === "ok" && r.text === this.e.text; const bad = new Set(wrong.map(i => this.map.pieceAt[i]).filter(k => k >= 0)); this.places = bad.size; this.lost = !r.three || !this.alive && this.places <= this.e.lay.t; /* dead with no more broken places than the spares mend: the corner (or the strip beside it) killed it, not the count (2027-01-01: "You broke 0 places, more than its spares can mend") */ this.three = r.three ? r.three.map(f => [(f.x + .5) / W, (f.y + .5) / W]) : null;
     this.dataWrong = wrong.filter(i => this.map.roles[i] !== 1); this.show(); this.S.mark();
   }
   controls() { this.msg = el("div", { class: "msg" }); this.coins = el("div", { class: "coins", role: "img" }); setTimeout(() => this.show()); return [this.msg, this.coins]; }

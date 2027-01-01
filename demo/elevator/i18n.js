@@ -26,7 +26,7 @@ const en = {
   s4r1: "Past floor 12, and the motor keeps pulling.", s4r2: "Past floor 1, at full speed.",
   take: "So if your elevator stops between floors, it is almost certainly not about to fall: something did its job. Press the alarm, stay inside, never climb out.", s5a: "Break anything. Most think of the cables first; then do it with fewer.",
   riders: "People", floor: "Floor", undo: "Undo", reset: "Reset", share: "Copy link", save: "Save the picture", hint: "Hint", goUp: "Send it up", goDown: "Send it down", pastTop: "{d} past floor 12", pastBottom: "past the bottom", topF: "top floor", botF: "bottom floor", held: "Floor {f}", copied: "Link copied", copyFail: "Copy this link:", saved: "Picture saved", less: "Fewer", more: "More",
-  list: "Broken", none: "nothing yet", things: n => n === 1 ? "1 thing" : n + " things",
+  dialT: "The car is on this floor", list: "Broken", none: "nothing yet", things: n => n === 1 ? "1 thing" : n + " things",
   v: {
     cables: n => n === 1 ? "One cable left, and it holds." : `${num(n)} cables still hold it.`, cablesBoth: n => `It holds: ${n === 1 ? "one cable" : num(n).toLowerCase() + " cables"} and the brake.`,
     clamps: d => `It fell ${d}. Then the clamps bit the rails.`, clamp1: d => `One clamp alone stopped it, after ${d}.`, stillClamped: "The clamps still hold it.", clampsBack: "It went up, fell back, and the clamps bit the rails.", stillClamp1: "One clamp still holds it.",
@@ -161,7 +161,7 @@ const zh = {
   s4r1: "过了 12 楼，马达还在拉。", s4r2: "全速冲过 1 楼。",
   take: "所以，电梯停在半路，几乎可以肯定不是要掉下去，而是有东西起了作用。按警铃，待在里面等，不要扒开门爬出来。", s5a: "什么都可以拆。先试钢缆，再想办法拆得更少。",
   riders: "人数", floor: "楼层", undo: "撤销", reset: "重来", share: "复制链接", save: "保存图片", hint: "提示", goUp: "往上开", goDown: "往下开", pastTop: "冲过 12 楼 {d}", pastBottom: "冲过底层", topF: "顶层", botF: "底层", held: "{f} 楼", copied: "链接已复制", copyFail: "请复制这个链接：", saved: "图片已保存", less: "减人", more: "加人",
-  list: "拆了", none: "还没拆", things: n => n + " 样东西",
+  dialT: "轿厢在几楼", list: "拆了", none: "还没拆", things: n => n + " 样东西",
   v: {
     cables: n => n === 1 ? "只剩 1 根钢缆，它还是吊住了。" : `还有 ${n} 根钢缆吊着。`, cablesBoth: n => `没动：还有 ${n} 根钢缆和刹车。`,
     clamps: d => `掉了 ${d}，夹钳咬住了导轨。`, clamp1: d => `只靠 1 个夹钳，滑了 ${d} 也停住了。`, stillClamped: "夹钳还咬着导轨。", clampsBack: "它先冲上去，又掉回来，夹钳咬住了导轨。", stillClamp1: "1 个夹钳还咬着导轨。",
