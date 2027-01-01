@@ -1,5 +1,5 @@
 // All drawing. World units are metres, y up. Nothing here knows the rules of the game.
-import { P, floorY } from "./sim.js?v=08254dd1";
+import { P, floorY } from "./sim.js?v=b8c8d268";
 export const C = { paper: "#f1e6cd", room: "#f7efdc", shaft: "#c3b392", shaft2: "#b3a27f", ink: "#1d1a17", soft: "#6b6052", wash: "rgba(70,55,35,.13)", brass: "#b5862f", brassHi: "#ecca7c", brassLo: "#7b5718", lamp: "#ffd98c", red: "#c5301f", steel: "#4a4641", wood: "#9a6a3c", woodLo: "#6d4726" };
 export const X = { wl: -1.55, wr: 1.85, wt: 0.35, rail: 0.99, car: 0.9, gA: -1.14, gB: -1.42, cw: P.geo.xCw, cwHalf: 0.25, ropeGap: 0.085 };
 export const MR = { floor: 45.5, top: 48.45, l: -2.75, r: 3.45 };

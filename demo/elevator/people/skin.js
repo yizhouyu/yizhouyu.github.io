@@ -1,7 +1,7 @@
 // Copied from the bed demo (demos/bed/site), unchanged but for the import path.
 // Carved bodies (build/bodies/sculpt.py): loads a .bin, makes a skinned mesh, and poses it from bone frames (bones.js).
 // Needs only three.js 0.170, nothing of the bed page, so other pages can draw the same people.
-import * as THREE from '../vendor/three.module.min.js?v=08254dd1';
+import * as THREE from '../vendor/three.module.min.js?v=b8c8d268';
 
 // files are gzipped by sculpt.py (the server sends them as they are); DecompressionStream undoes it
 const cache = new Map();
