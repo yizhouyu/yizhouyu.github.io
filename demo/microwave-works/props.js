@@ -1,7 +1,7 @@
 // The things in the picture, in centimeters: a countertop microwave oven (left side cut away so we can see in), its glass tray,
 // a bowl of rice, a mug of water, an empty plate. Procedural textures only (no downloads).
-import * as T from './three.module.min.js?v=0990cc6c';
-import { RoundedBoxGeometry } from './rbox.js?v=0990cc6c';
+import * as T from './three.module.min.js?v=84db49a5';
+import { RoundedBoxGeometry } from './rbox.js?v=84db49a5';
 
 const TAU = Math.PI * 2;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -152,16 +152,20 @@ export function makeOven(M) {
 // glass tray on a roller ring; returns { group, tray (rotates) }
 export function makeTray(M) {
   const g = new T.Group(); const R = 15, y = OV.trayY;
-  const ring = new T.Mesh(new T.TorusGeometry(9, .35, 12, 64), M.roller); ring.name = 'roller'; ring.rotation.x = Math.PI / 2; ring.position.y = OV.cy0 + .7; ring.receiveShadow = true; g.add(ring);
-  for (let i = 0; i < 3; i++) { const a = i * TAU / 3, w = new T.Mesh(new T.CylinderGeometry(.75, .75, .6, 20), M.roller); w.rotation.z = Math.PI / 2; w.rotation.y = -a; w.position.set(9 * Math.cos(a), OV.cy0 + .75, 9 * Math.sin(a)); w.name = 'roller'; g.add(w); }
+  const roll = new T.Group(); roll.name = 'roller'; g.add(roll); /* the roller ring turns at half the tray's speed */
+  const ring = new T.Mesh(new T.TorusGeometry(9, .35, 12, 64), M.roller); ring.name = 'roller'; ring.rotation.x = Math.PI / 2; ring.position.y = OV.cy0 + .7; ring.receiveShadow = true; roll.add(ring);
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3, w = new T.Mesh(new T.CylinderGeometry(.75, .75, .6, 20), M.roller); w.rotation.z = Math.PI / 2; w.rotation.y = -a; w.position.set(9 * Math.cos(a), OV.cy0 + .75, 9 * Math.sin(a)); w.name = 'roller'; roll.add(w); }
   const tray = new T.Group(); tray.position.y = y; g.add(tray);
   const prof = [[0, -.3], [R - .8, -.3], [R - .2, -.1], [R, .4], [R - .1, .7], [R - .5, .5], [R - 1.2, .2], [0, .2]];
   const disk = new T.Mesh(lathe(prof, 128), M.glass); disk.renderOrder = 5; disk.receiveShadow = true; tray.add(disk);
+  // molded ribs near the glass rim, and a small molded mark at one place (as on real trays): they show the tray turning
+  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, rib = new T.Mesh(new T.BoxGeometry(1.1, .12, .16), M.glassEdge); rib.position.set(13.75 * Math.cos(a), .24, 13.75 * Math.sin(a)); rib.rotation.y = -a; rib.renderOrder = 4; tray.add(rib); }
+  { const mk = new T.Mesh(new T.CylinderGeometry(.9, .9, .1, 24), M.glassEdge); mk.position.set(13.2 * Math.cos(1.2), .25, 13.2 * Math.sin(1.2)); mk.scale.set(1, 1, .55); mk.rotation.y = -1.2; mk.renderOrder = 4; tray.add(mk); }
   const edge = new T.Mesh(new T.TorusGeometry(R - .15, .28, 10, 128), M.glassEdge); edge.rotation.x = Math.PI / 2; edge.position.y = .3; edge.renderOrder = 4; tray.add(edge);
   // center coupler under the glass
   const cp = new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 1.2, 6), M.roller); cp.name = 'roller'; cp.position.y = OV.cy0 + .6; g.add(cp);
   g.position.set((OV.cx0 + OV.cx1) / 2, 0, (OV.cz0 + OV.cz1) / 2);
-  return { group: g, tray };
+  return { group: g, tray, roll };
 }
 
 // a bowl of rice: outer radius 5.7 at the rim, 3.8 at the foot, 6.2 tall (as in the field model)
@@ -193,9 +197,9 @@ export function makeMug(M, { cut = false } = {}) {
 // an empty side plate, radius 7.5
 export function makePlate(M, R = 7.5) {
   const k = R / 7.5;
-  const prof = [[0, .55], [5.0 * k, .55], [6.6 * k, 1.05], [7.5 * k, 1.35], [7.55 * k, 1.2], [6.7 * k, .8], [5.3 * k, .3], [4.6 * k, 0], [4.2 * k, .08], [0, .12]];
+  const prof = [[0, .55], [5.0 * k, .55], [6.6 * k, 1.05], [7.5 * k - .12, 1.33], [7.5 * k, 1.34], [7.5 * k + .1, 1.27], [7.5 * k + .06, 1.18], [7.5 * k - .2, 1.1], [6.7 * k, .8], [5.3 * k, .3], [4.6 * k, 0], [4.2 * k, .08], [0, .12]]; /* the rim ends in a rounded bead (a sharp edge showed its underside as a broken dark line) */
   const p = new T.Mesh(lathe(prof, 128), M.plate || M.ceramic); p.castShadow = true; p.receiveShadow = false; // its own shadow on the thin rim showed as a broken dark ring
-  const rimP = new T.Mesh(new T.TorusGeometry(7.5 * k, .1, 10, 160), M.plate || M.ceramic); rimP.rotation.x = Math.PI / 2; rimP.position.y = 1.28; p.add(rimP);
+  
   const g = new T.Group(); g.add(p);
   const band = new T.Mesh(new T.TorusGeometry(7.05 * k, .07, 6, 128), M.band); band.rotation.x = Math.PI / 2; band.position.y = 1.2; g.add(band); // a thin colored line near the rim, as on common plates
   g.userData = { foodTop: .6, r: R }; return g;
