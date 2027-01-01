@@ -1,6 +1,6 @@
-import { track, once, first, reached } from "./track.js?v=49c9ac6b";
+import { track, once, first, reached } from "./track.js?v=873f0713";
 // Words and controls: the question, the five chapters, the panels.
-import { initMore } from "./more.js?v=49c9ac6b";
+import { initMore } from "./more.js?v=873f0713";
 export function initUI(A, core) {
   const { $, S, E, D, net } = A, side = $("#side"), z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ui = A.ui = {}; const L = {}; ui.L = L; const SHORT = matchMedia("(max-height:519px)");                   // L = what has been done in the lesson

@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=49c9ac6b";
-import { makeGL } from "./gl.js?v=49c9ac6b";
-import { makeFlat } from "./flat.js?v=49c9ac6b";
-import { T } from "./i18n.js?v=49c9ac6b";
-import * as sky from "./sky.js?v=49c9ac6b";
-import { initUI } from "./ui.js?v=49c9ac6b";
-import { makeLabels } from "./labels.js?v=49c9ac6b";
-import { start, first } from "./track.js?v=49c9ac6b";
-import { stations, makeMap, YAW } from "./map.js?v=49c9ac6b";
-import { buildRace, drawRace } from "./race.js?v=49c9ac6b";
+import * as E from "./engine.js?v=873f0713";
+import { makeGL } from "./gl.js?v=873f0713";
+import { makeFlat } from "./flat.js?v=873f0713";
+import { T } from "./i18n.js?v=873f0713";
+import * as sky from "./sky.js?v=873f0713";
+import { initUI } from "./ui.js?v=873f0713";
+import { makeLabels } from "./labels.js?v=873f0713";
+import { start, first } from "./track.js?v=873f0713";
+import { stations, makeMap, YAW } from "./map.js?v=873f0713";
+import { buildRace, drawRace } from "./race.js?v=873f0713";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -166,7 +166,7 @@ function frameFor() {                                             // where the c
   if (S.view === "min") { const r = Math.max(60, S.lim) * MIN; return { ...o, x: cxXY[2 * S.cx], y: cxXY[2 * S.cx + 1], mpp: r / (Math.min(w, h) * .5 * (A.phone() ? 1.6 : 1.12)), yaw: 0, pitch: 0 }; }
   if (A.phone() && A.ui?.showPlaces?.()) return placesFrame(o);
   const b = S.route && S.focus?.length ? routeBox(YAW) : S.hide || S.pick ? [cxXY[2 * S.cx] * .75, cxXY[2 * S.cx + 1] * .75, 10500, 10500] : reachBox(YAW), pitch = S.homes ? .62 : 0, ph = A.phone(), mx = ph ? 26 : 64, my = ph ? 30 : 46, need = Math.max((b[2] * 2) / Math.max(80, w - 2 * mx), (b[3] * 2) * Math.cos(pitch * .9) / Math.max(80, h - 2 * my));
-  return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(ph && S.step === 6 ? 400 : S.lim > 60 ? 120 : 85, need)), yaw: YAW, pitch };   // the phone's ending: the start and its reach in a small map
+  return { ...o, x: b[0], y: b[1], mpp: Math.max(9, Math.min(ph && (S.step === 6 || (S.step === 0 && S.typ != null)) ? 400 : S.lim > 60 ? 120 : 85, need)), yaw: YAW, pitch };   // the phone's ending, and the typical view (the weekend address: from Times Sq the reach runs from the Bronx to Brooklyn): the start and all its reach in a small map
 }
 // step 1 on a phone: the twelve places and the start in the map, the Manhattan names' column on the river to their left (labels.js placesPhone)
 const mctx = document.createElement("canvas").getContext("2d");
@@ -352,7 +352,7 @@ function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(80, now - lastT); lastT = now; if (document.hidden) return;
   if (S.playing) { S.m = (S.m + dt / 1000 * 24) % 1440; dirty = stripDirty = true; A.saveURL(); }
   if (A.tick?.(dt, now)) dirty = true;
-  if (A.phone() && A.ui?.showPlaces?.() && !A.moved && !S.follow && !S.game && S.view === "map") { const k = [...A.mapRect().map(v => v | 0), S.cx, A.lang].join(); if (k !== placesK) { placesK = k; Object.assign(goal, frameFor()); dirty = true; } } else placesK = "";   // step 1 on a phone: framed again when the map's room changes (the panel below grows once its text is in)
+  if (A.phone() && (A.ui?.showPlaces?.() || (S.step === 0 && S.typ != null)) && !A.moved && !S.follow && !S.game && S.view === "map") { const k = [...A.mapRect().map(v => v | 0), S.cx, A.lang, S.typ, A.week, A.count].join(); if (k !== placesK) { placesK = k; Object.assign(goal, frameFor()); dirty = true; } } else placesK = "";   // step 1 on a phone, and the typical view of the weekend address: framed again when the map's room or the reach changes (the panel below grows once its text is in; the typical minute is solved after the first frame)
   const dk = A.palette()[2]; A.isDark = dk; const Ft = dk ? 1 : 0; if (F !== Ft) { F = A.calm ? Ft : F + Math.sign(Ft - F) * Math.min(Math.abs(Ft - F), dt / 420); dirty = stripDirty = true; }
   if (reveal < 1e8) { const u = (now - revealT) / 1000; reveal = u > 1.25 ? 1e9 : S.lim * 60 * 1.06 * (1 - (1 - Math.min(1, u / 1.2)) ** 2.2); dirty = true; }
   const ra = S.hide || S.pick || S.route || (S.follow && !S.follow.keepReach) ? 0 : 1; if (reachA !== ra) { reachA = A.calm ? ra : reachA + Math.sign(ra - reachA) * Math.min(Math.abs(ra - reachA), dt / 300); dirty = true; }
