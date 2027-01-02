@@ -4,8 +4,8 @@
 //   platform(t): you stand on the island, both trains pull in one after the other, the countdown sign over the platform.
 //   ride(t, which): you are inside the train you took, at your station: the wrong one runs through (columns and name signs sweep
 //   past the window), the right one pulls in and opens its doors.
-import { makePath, makeMotion, drawLane, CARS } from "./cars.js?v=b8c5b577";
-import * as E from "./engine.js?v=b8c5b577";
+import { makePath, makeMotion, drawLane, CARS } from "./cars.js?v=5bf1a47e";
+import * as E from "./engine.js?v=5bf1a47e";
 
 const GAP = .55, LOC_O = 9.84, LOC_D = -4.2;                  // the local track: right of the express at the start (across the island), left of it at your station
 export const carOf = name => /^[1-7S]$/.test(name) ? (/^[16S]$/.test(name) ? "R62A" : "R142") : "R179";
@@ -69,7 +69,7 @@ const person = (i, s, d, o = {}) => ({ s, d, coat: COATS[i % COATS.length], legs
 
 export function makeDrawer(sp, env) {
   const { path, STOP, cO, cD } = sp, ex = sp.ex;
-  const PAL = env.dark ? { tile: "#cfc9bb", band: "#1f3e5e", ceil: "#bdb7a9", wall: "#5d5a54", rock: "#2a2b2e", fog: "rgba(40,42,48," } : { tile: "#ece6d8", band: "#27496d", ceil: "#d9d3c4", wall: "#8f8a80" };
+  const PAL = env.dark ? { tile: "#cfc9bb", band: "#4a443d", ceil: "#bdb7a9", wall: "#5d5a54", rock: "#2a2b2e", fog: "rgba(40,42,48," } : { tile: "#ece6d8", band: "#6b6257", ceil: "#d9d3c4", wall: "#8f8a80" };
   const theme = "light";
   // ---------- the platform you start on: two islands, express and local across from each other
   // you stand on the island a few metres behind where the fronts stop, looking back along the platform: the trains pull in beside you
@@ -88,7 +88,7 @@ export function makeDrawer(sp, env) {
       onWalls: ({ onPlane, wp, ext }) => { for (let s = cO - 84; s < cO + 90; s += 24) { const d = ext(s)[1] - .04; onPlane(wp(s + 1.6, d, 3.05), wp(s - 1.6, d, 3.05), wp(s + 1.6, d, 2.6), 150, 21, q => { q.fillStyle = "#111"; q.fillRect(0, 0, 150, 21); q.fillStyle = "#fff"; q.font = "600 10.5px Helvetica, Arial, sans-serif"; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(ex.fromName, 75, 11, 140); }); } },
       cam: { at: eye, look: [eye[0] - 100, 4.75, 2.3], range: [cO - 300, eye[0] + 12], fovX: phone ? 1.25 : 1.2, horizon: phone ? .52 : .47, cxf: phone ? .5 : .68 },
       after: ({ onPlane, wp }) => {                             // the countdown sign over the platform: each train's letter in our own square, where it goes, minutes
-        const s = eye[0] - 15, d = 4.92, top = 3.95, bot = 3.35, hw = 1.05, rows = sign(t);
+        const s = eye[0] - (phone ? 6.5 : 12), d = 4.92, top = 3.98, bot = 3.18, hw = 1.4, rows = sign(t);   // near enough to read on a phone
         onPlane(wp(s, d + hw, top), wp(s, d - hw, top), wp(s, d + hw, bot), 210, 60, q => {
           q.fillStyle = "#0b0c0e"; q.fillRect(0, 0, 210, 60); q.fillStyle = "#1d1f22"; q.fillRect(0, 29, 210, 2);
           rows.forEach(([rt, col, head, min], i) => { const y0 = 15 + 30 * i; q.beginPath(); q.roundRect(5, y0 - 9, 18, 18, 3.5); q.fillStyle = col; q.fill(); q.fillStyle = rt === "N" || rt === "Q" || rt === "R" || rt === "W" ? "#111" : "#fff"; q.font = "700 13px Helvetica, Arial, sans-serif"; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(rt, 14, y0 + 1);

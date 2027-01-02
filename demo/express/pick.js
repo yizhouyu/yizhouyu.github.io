@@ -6,7 +6,7 @@
 // 30 minutes is looked at: you board its next train, then get off at the best of its next 7 stops (within 40 minutes of boarding),
 // change (the timetable's minimum change time at that station, at least REV to the other direction) and go on the fastest way. extra = that arrival - the best arrival.
 // Times are on the clock of the chosen day file (weekday, Saturday, Sunday); MTA's timetable, no delays, no planned works.
-import * as E from "./engine.js?v=b8c5b577";
+import * as E from "./engine.js?v=5bf1a47e";
 
 export const LIM = 3 * 3600, LOOK = 1800, OFF_STOPS = 7, OFF_SECS = 2400, FINE = 60, ROUNDS = 5;   // FINE: a train at most a minute later counts as right
 export const DAYS = ["day", "sat", "sun"];
@@ -127,6 +127,7 @@ export const STR = {
     pkTakeChange: (r, w, ch, n) => `Take the ${r}${w ? ` (leaves in ${w} min)` : ""}, ${ch.map(([s, q]) => `change at ${s} to the ${q}`).join(", then ")}: there in ${n} min.`,
     pkAlso: rs => `Just as good: the ${rs.join(" or the ")}, from this station in the same direction.`, pkFaster: (r, n) => `The ${r}, from this station in the same direction, gets there ${n} min sooner, but with more changes.`,
     pkNoWrong: "Every train leaving here in that direction gets you there about as fast.",
+    pkAlsoVia: (rs, r, sooner, at) => `The ${rs.join(" and the ")} ${sooner ? (rs.length > 1 ? "leave" : "leaves") + " sooner but" : ""} ${rs.length > 1 ? "don't" : "doesn't"} go there: you would change to this same ${r} ${at ? "at " + at : "on the way"} and arrive no sooner.`.replace("  ", " "),
     pkOnly: r => `Only the ${r} leaves here in that direction now: you can't take the wrong one.`,
     pkWrongSkip: (rs, s, n) => rs.length > 1 ? `The ${rs.join(" and the ")} don't stop there; their next stop is ${s}. Get on one by mistake and you arrive ${n} min later.` : `The ${rs[0]} doesn't stop there; its next stop is ${s}. Get on it by mistake and you arrive ${n} min later.`,
     pkWrongSlow: (r, n) => `The ${r} also gets there, ${n} min later.`,
@@ -137,6 +138,7 @@ export const STR = {
     pkTakeChange: (r, w, ch, n) => `坐 ${r}${w ? `（${w} 分钟后开）` : ""}，${ch.map(([s, q]) => `在 ${s} 换 ${q}`).join("，再")}，${n} 分钟到。`,
     pkAlso: rs => `这一站同方向的 ${rs.join(" 或 ")} 一样快。`, pkFaster: (r, n) => `这一站同方向的 ${r} 早 ${n} 分钟到，但换车次数更多。`,
     pkNoWrong: "这一站往这个方向的车，坐哪趟都差不多快。",
+    pkAlsoVia: (rs, r, sooner, at) => `${rs.join("、")} ${sooner ? "先开，但" : ""}不到那里：${at ? "要在 " + at + " " : "路上还是要"}换这趟 ${r}，不会早到。`,
     pkOnly: r => `现在这一站往这个方向只有 ${r}，不会坐错。`,
     pkWrongSkip: (rs, s, n) => `${rs.join("、")} 不停这一站，下一站是 ${s}。坐错了要多花 ${n} 分钟。`,
     pkWrongSlow: (r, n) => `${r} 也到，但晚 ${n} 分钟。`,
@@ -151,8 +153,11 @@ export function words(a, T, name, stopName, rn) {
   out.push(a.changes ? T.pkTakeChange(first, wait, L.slice(1).map(l => [stopName(l.from), rn(l.route)]), Math.round(a.best / 60)) : T.pkTake(first, wait, Math.round(a.best / 60)));
   const said = new Set([rn(L[0].route)]), once = c => { const n = rn(c.route); if (said.has(n)) return false; said.add(n); return true; };   // each letter once: the first train of it
   for (const c of a.right.filter(c => c.faster).sort((x, y) => x.arr - y.arr)) if (once(c)) out.push(T.pkFaster(rn(c.route), Math.round((a.best - c.arr) / 60)));   // the way has fewer changes; this one is quicker
-  const alt = a.right.filter(c => !c.faster).filter(once).map(c => rn(c.route)); if (alt.length) out.push(T.pkAlso(alt));
-  if (!a.wrong.length) out.push(a.trains.length > 1 ? T.pkNoWrong : T.pkOnly(first));
+  // trains that do not go there themselves, on a way without changes, only help you catch the same train further on: say so
+  const altC = a.right.filter(c => !c.faster).filter(once), via = altC.filter(c => !a.changes && !c.direct), alt = altC.filter(c => !via.includes(c)).map(c => rn(c.route));
+  if (alt.length) out.push(T.pkAlso(alt));
+  if (via.length) out.push(T.pkAlsoVia(via.map(c => rn(c.route)), first, via.some(c => c.dep < L[0].dep), new Set(via.map(c => c.off)).size === 1 && via[0].off >= 0 ? stopName(via[0].off) : null));
+  if (!a.wrong.length && !via.length) out.push(a.trains.length > 1 ? T.pkNoWrong : T.pkOnly(first));
   // trains that run through to the same next stop and cost the same are said in one sentence
   const skipAt = new Map();
   for (const c of a.wrong.filter(once)) { const n = Math.round(c.extra), r = rn(c.route);

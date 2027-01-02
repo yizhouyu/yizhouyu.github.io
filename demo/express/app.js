@@ -1,8 +1,8 @@
 // app.js: "Express or local?" — five steps. 1 on the platform, pick a train; 2 ride it; 3 how to tell them apart; 4 other lines and
 // hours; 5 any two stations. Timetable, tracks, map and trains are the subway page's (engine.js, gl.js, map.js, cars.js, its data files).
-import * as E from "./engine.js?v=b8c5b577"; import { makeGL } from "./gl.js?v=b8c5b577"; import * as sky from "./sky.js?v=b8c5b577"; import { stations } from "./map.js?v=b8c5b577";
-import * as P from "./pick.js?v=b8c5b577"; import { makeExample, makeDrawer, tripPath, when } from "./scene.js?v=b8c5b577"; import { T as TT, pickLang } from "./i18n.js?v=b8c5b577";
-import { makeSound } from "./sound.js?v=b8c5b577"; import { start as trackStart, track, first as trackFirst, reached } from "./track.js?v=b8c5b577";
+import * as E from "./engine.js?v=5bf1a47e"; import { makeGL } from "./gl.js?v=5bf1a47e"; import * as sky from "./sky.js?v=5bf1a47e"; import { stations } from "./map.js?v=5bf1a47e";
+import * as P from "./pick.js?v=5bf1a47e"; import { makeExample, makeDrawer, tripPath, when } from "./scene.js?v=5bf1a47e"; import { T as TT, pickLang } from "./i18n.js?v=5bf1a47e";
+import { makeSound } from "./sound.js?v=5bf1a47e"; import { start as trackStart, track, first as trackFirst, reached } from "./track.js?v=5bf1a47e";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DATA = "/demo/subway/data/";   // the subway page's timetable and map files (one copy, fetched by the same address so both pages share the cache; not versioned there either)
@@ -11,7 +11,7 @@ const Q = new URLSearchParams(location.search), HS = () => new URLSearchParams(l
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || Q.has("still");
 let lang = pickLang(), T = TT[lang];
 const S = { step: 1, phase: "platform", pick: null, ex: "ace", day: "day", min: 840, hints: 0, idle: 0, dark: false, s3: 0, tapped: 2 };
-window.__x = S; S.jump = v => { TM = v; }; S.now = () => TM; S.X = () => X;   // for the tests
+window.__x = S; S.jump = v => { TM = v; }; S.now = () => TM; S.X = () => X; S.G = () => G;   // for the tests
 
 // ---------- theme: ?theme= > this page's choice > the system's
 function themeNow() { const q = Q.get("theme"), s = store.get("theme"); return (q || s || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark"; }
@@ -112,7 +112,7 @@ function layout() {
   const big = document.body.classList.contains("bigmap"); c.style.maxHeight = big ? Math.round(H - 48 - Math.max(150, H * .27)) + "px" : ""; c.style.overflowY = big ? "auto" : "";
   const top = c.getBoundingClientRect().top;
   if (big) { lay.mt = 48; root.setProperty("--mt", "48px"); root.setProperty("--mh", Math.round(top - 48 - 8) + "px"); }
-  else { const mh = H < 700 ? 84 : 100; lay.mt = Math.round(top - mh - 6); root.setProperty("--mt", lay.mt + "px"); root.setProperty("--mh", mh + "px"); }
+  else { const mh = H < 700 ? 84 : 100; lay.mt = Math.round(top - mh - 22); root.setProperty("--mt", lay.mt + "px"); root.setProperty("--mh", mh + "px"); }
   mapSize = null; }
 
 // ---------- one frame
@@ -169,20 +169,23 @@ function showHint() { const L = hintList(), el = $("#hint"); if (!L.length || !S
 $("#hintB").onclick = () => { const L = hintList(); S.hints = Math.min(L.length, S.hints + 1); S.idle = S.hints * 7; showHint(); track("open_hint", { step: S.step, level: S.hints }, [S.step, S.hints]); };
 addEventListener("pointerdown", () => { S.idle = Math.min(S.idle, S.hints * 7); }, true);
 
-function copyWait() { const sp = X.sp, mot = S.pick === "R" ? sp.motR : sp.motW, left = mot.stand[1].arr + 4 - TM, el = $("#wait"); if (left > 1) { el.hidden = false; el.textContent = T.waitFor(S.pick === "R" ? sp.rR : sp.rW, T.secs(left)); } else el.hidden = true; }
+function copyWait() { const sp = X.sp, mot = S.pick === "R" ? sp.motR : sp.motW, left = mot.stand[1].arr + 4 - TM, el = $("#wait"); const was = el.hidden; if (left > 1) { el.hidden = false; el.textContent = T.waitFor(S.pick === "R" ? sp.rR : sp.rW, T.secs(left)); } else el.hidden = true; if (was !== el.hidden) layout(); }
 
 function show(keep) {
   const c = $("#copy"); document.body.dataset.step = S.step; document.body.classList.toggle("bigmap", S.step === 3 || S.step === 5 || (S.step === 4 && !S.s4on));
   $("#stepN").textContent = T.step(S.step, 5); $("#hintB").hidden = !hintList().length; showHint(); $("#wait").hidden = true;
   const sp = X && X.sp, e = X && X.e;
   let h = "";
-  if ((S.step === 1 || (S.step === 4 && S.s4on)) && S.phase === "platform" && X) {
-    const ask = S.step === 1 ? T.ask1 : sp.W ? T.askN : T.askOne;
-    h = `<p class="where">${T.where(e.fromFull, T.dirWord(e.dir), e.toFull)}</p><h1>${ask}</h1>${S.step === 1 ? `<p class="terms">${T.terms}</p>` : ""}<div class="pick">` +
+  if ((S.step <= 2 || (S.step === 4 && S.s4on)) && S.phase === "platform" && X) {
+    const ask = S.step <= 2 ? T.ask1 : sp.W ? T.askN : T.askOne;
+    h = `${phone && S.step === 4 ? "" : `<p class="where">${T.where(e.fromFull, T.dirWord(e.dir), e.toFull)}</p>`}<h1>${ask}</h1>${S.step <= 2 && !S.pick ? `<p class="terms">${T.terms}</p>` : ""}<div class="pick">` +
       (sp.W ? [["R", sp.rR, sp.colR, T.local, sp.R.head], ["W", sp.rW, sp.colW, T.express, sp.W.head]] : [["R", sp.rR, sp.colR, T.local, sp.R.head]])
         .sort((a, b) => (a[0] === sp.first ? -1 : 1) - (b[0] === sp.first ? -1 : 1))
         .map(([k, r, cc, kind, hd]) => `<button type="button" data-k="${k}"${S.pick === k ? ' class="on"' : ""}>${chip(r, cc)}<span><strong>${T.take(r)}</strong><small>${T.kindTo(kind, short(hd))}</small></span></button>`).join("") + `</div>`;
     if (S.step === 4 && !sp.W) h += `<p class="res">${T.noWrong(T.clockT(X.m), sp.rR, e.name)}</p>`;
+    // waiting for the chosen train: a way past the wait; in step 4 the way on is always there, no ride needed
+    if (S.pick) h += `<p class="small"><button type="button" class="lnk" data-a="skipwait">${T.skipWait}</button></p>`;
+    if (S.step === 4) h += `<div class="acts"><button type="button" class="btn2" data-a="next">${T.next4}</button></div>`;
   } else if ((S.step === 2 || S.step === 4) && X && (S.phase === "ride" || S.phase === "done")) {
     const o = X.res, R_ = S.pick === "R";
     if (S.phase === "ride") h = `<h1>${T.onBoard(chip(R_ ? sp.rR : sp.rW, R_ ? sp.colR : sp.colW))}</h1><p class="small"><button type="button" class="lnk" data-a="skip">${T.skip}</button></p>`;
@@ -193,20 +196,23 @@ function show(keep) {
     if (S.phase === "done") h += `<div class="acts"><button type="button" class="btn2" data-a="other">${T.tryOther(chip(R_ ? sp.rW || sp.rR : sp.rR))}</button><button type="button" class="btn next" data-a="next">${S.step === 2 ? T.next2 : T.next4}</button></div>`;
   } else if (S.step === 3) {
     h = `<h1>${T.s3h}</h1><ul class="rules">${T.s3.map(([k, t]) => `<li class="r-${k}">${t}</li>`).join("")}</ul><div class="tabs">${T.s3tabs.map((x, i) => `<button type="button" data-a="s3" data-v="${i}"${S.s3 === i ? ' class="on"' : ""}>${x}</button>`).join("")}</div>` +
-      `<p class="small now">${S.s3 ? T.s3night : T.s3now(T.clockT(840), T.day.day)}</p><p id="tapped" class="small" ${S.tapped < 0 ? "hidden" : ""}></p><div class="acts"><button type="button" class="btn next" data-a="next">${T.next3}</button></div>`;
+      `<p class="small now">${s3Now()}</p><p id="tapped" class="small" ${S.tapped < 0 ? "hidden" : ""}></p><div class="acts"><button type="button" class="btn next" data-a="next">${T.next3}</button></div>`;
   } else if (S.step === 4) {
     h = `<h1>${T.s4h}</h1><p class="small">${T.s4p}</p>` + groupsHTML() + `<div class="acts"><button type="button" class="btn next" data-a="next">${T.next4}</button></div>`;
   } else if (S.step === 5) h = step5HTML();
   // on a phone the colour and time pickers fold into one line once picked, so the platform keeps its room
-  if (S.step === 4 && S.s4on) h = (phone ? `<p class="s4sum">${EX[S.ex].group.map(r => chip(r)).join("")}<span>${T.times.find(([d, m]) => d === S.day && m === S.min)?.[2] || T.clockT(S.min)}</span><button type="button" class="lnk" data-a="s4change">${T.change}</button></p>` : groupsHTML(true)) + h;
+  if (S.step === 4 && S.s4on) h = (phone ? `<p class="s4sum">${EX[S.ex].group.map(r => chip(r)).join("")}<button type="button" class="lnk" data-a="s4change">${T.change}</button></p>` + groupsHTML(true, true) : groupsHTML(true)) + h;
   if (!keep || c._h !== h) { c._h = h; $("#body").innerHTML = h; bind(); }
   if (S.step === 3) tappedText();
+  // on a phone the panel keeps the height it had before the choice, so the platform and the map do not jump while you wait
+  const hold = phone && !side && S.step <= 2 && S.phase === "platform";
+  if (hold && !S.pick) { c.style.minHeight = ""; c._hh = c.offsetHeight; } else if (hold && c._hh) c.style.minHeight = c._hh + "px"; else c.style.minHeight = "";
   layout();
 }
-function groupsHTML(small) {
+function groupsHTML(small, timesOnly) {
   const gs = Object.entries(EX).map(([id, e]) => `<button type="button" data-a="grp" data-v="${id}"${S.ex === id && S.s4on ? ' class="on"' : ""} aria-label="${e.group.join(" ")}">${e.group.map(r => chip(r)).join("")}</button>`).join("");
   const ts = T.times.map(([d, m, lab], i) => `<button type="button" data-a="tm" data-v="${i}"${S.day === d && S.min === m && S.s4on ? ' class="on"' : ""}>${lab}</button>`).join("");
-  return `<div class="grps${small ? " sm" : ""}">${gs}</div><div class="times${small ? " sm" : ""}">${ts}</div>`;
+  return (timesOnly ? "" : `<div class="grps${small ? " sm" : ""}">${gs}</div>`) + `<div class="times${small ? " sm" : ""}">${ts}</div>`;
 }
 function bind() {
   $$("#body .pick button").forEach(b => b.onclick = () => choose(b.dataset.k));
@@ -220,6 +226,7 @@ function choose(k) {
 }
 async function act(a, v) {
   if (a === "next") { S.step = Math.min(5, S.step + 1); S.s4on = false; S.phase = "platform"; S.pick = null; if (S.step === 3) { S.tapped = 2; } if (S.step === 5) await init5(); show(); hashSet(); track("go_step", { to: S.step }, [S.step]); if (S.step === 5) reached("step5"); return; }
+  if (a === "skipwait") { if (S.phase === "platform" && S.pick) { const mot = S.pick === "R" ? X.sp.motR : X.sp.motW; TM = Math.max(TM, mot.stand[1].arr - 3); } return; }
   if (a === "skip") { const r = S.pick === "R" ? X.dr.rideR : X.dr.rideW; TM = r.t1; return; }
   if (a === "other") { const k = S.pick === "R" ? (X.sp.W ? "W" : "R") : "R"; S.phase = "platform"; S.pick = null; TM = X.sp.bothIn + 8; mapRun = 0; show(); choose(k); return; }
   if (a === "s3") { S.s3 = +v; S.tapped = 2; show(); track("s3_time", { v }, [v]); return; }
@@ -233,7 +240,7 @@ function doneRide() { mapRun = 0; show(); if (S.step === 2) reached("step2"); }
 
 // ---------- the map (the subway page's drawing): before the choice only where you are and where you go; after it the train's way
 const mc = $("#map"), oc = $("#over"), og = oc.getContext("2d"); let G = null, mapSize = null, mapRun = 0;
-const GS = { night: 0, warp: 0, discN: 0, ghostN: 0, reachA: 0, homesA: 0, pickA: 0, allA: .32, routeN: 0, trainN: 0 };
+const GS = { night: 0, warp: 0, discN: 0, ghostN: 0, reachA: 0, homesA: 0, pickA: 0, allA: .5, routeN: 0, trainN: 0 };
 mapReady.then(({ city, shore }) => { try { G = makeGL(mc, NET.day, city, shore); } catch (e) { G = null; console.warn("no WebGL", e); $("#mapbox").classList.add("nogl"); } });
 const XY = D.stopXY;
 function mapBox() { return $("#mapbox").getBoundingClientRect(); }
@@ -242,10 +249,16 @@ function drawMap() {
   if (!mapSize || mapSize[0] !== r.width || mapSize[1] !== r.height || mapSize[2] !== dpr) { mapSize = [r.width, r.height, dpr]; G.resize(r.width, r.height, dpr); oc.width = Math.round(r.width * dpr); oc.height = Math.round(r.height * dpr); }
   const mw = r.width, mh = r.height; GS.pal = S.dark ? sky.NIGHTP : sky.DAYP; GS.night = S.dark ? 1 : 0;
   og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, mw, mh);
-  if (S.step === 3) return map3(mw, mh);
-  if (S.step === 5) return map5(mw, mh);
-  if (!X) return; mapLine(mw, mh);
+  if (S.step === 3) map3(mw, mh); else if (S.step === 5) map5(mw, mh); else if (X) mapLine(mw, mh); else return;
+  north(mw, mh);
 }
+// which way is north: the map turns so your line runs across it (steps 1-4) and stands north-up in step 5
+function north(mw, mh) { const c = G.cam, a = G.project(c.x, c.y), b = G.project(c.x, c.y + 2000); let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy); if (!(l > 0)) return; dx /= l; dy /= l;
+  const r = phone ? 10 : 11, x = mw - r - 24, y = r + 24; og.save(); og.fillStyle = PAPER(); og.globalAlpha = .9; og.beginPath(); og.arc(x, y, r + 3, 0, 7); og.fill(); og.globalAlpha = 1;
+  // an arrow pointing north across the badge, the N at its head
+  og.translate(x, y); og.rotate(Math.atan2(dy, dx) + Math.PI / 2); og.strokeStyle = INK(); og.fillStyle = INK(); og.lineWidth = 1.5;
+  og.beginPath(); og.moveTo(0, r * .75); og.lineTo(0, -r * .1); og.stroke(); og.beginPath(); og.moveTo(0, -r * .5); og.lineTo(-r * .32, -r * .02); og.lineTo(r * .32, -r * .02); og.closePath(); og.fill();
+  og.rotate(-(Math.atan2(dy, dx) + Math.PI / 2)); og.font = `700 ${phone ? 10 : 11}px OST, Georgia, serif`; og.textAlign = "center"; og.textBaseline = "middle"; og.fillText("N", dx * (r + 9), dy * (r + 9)); og.restore(); }
 const INK = () => S.dark ? "#e9e4d8" : "#191b26", PAPER = () => S.dark ? "#16181d" : "#f2ecde", SOFT = () => S.dark ? "#a8a396" : "#5d5b58";
 function setDots(keep) { const slot = G.cam.slot; for (let s = 0; s < NET.day.nS; s++) { const j = 4 * s, one = D.complexes[NET.day.cof[s]][1][0] === s; G.dotA[j] = XY[2 * s] + ST.stopOff[2 * s] * slot; G.dotA[j + 1] = XY[2 * s + 1] + ST.stopOff[2 * s + 1] * slot; G.dotA[j + 2] = !one || keep.has(s) ? 0 : 2.2; G.dotA[j + 3] = 2; } }
 const Pj = s => G.project(XY[2 * s] + ST.stopOff[2 * s] * G.cam.slot, XY[2 * s + 1] + ST.stopOff[2 * s + 1] * G.cam.slot);
@@ -280,7 +293,7 @@ function mapLine(mw, mh) {
   G.frame(GS);
   // the two names side by side when there is room, else your stop one line lower
   const lowD = () => { og.font = `700 ${phone ? 13 : 15}px OST, Georgia, serif`; const gap = Math.abs(Pj(sD)[0] - Pj(s0)[0]); return gap < og.measureText(`${short(stopName(s0))} · ${T.youHere}`).width / 2 + og.measureText(`${e.name} · ${T.yourStop}`).width / 2 + 16 ? (phone ? 17 : 19) : 0; };
-  if (!after) { dot(sD, "you"); dot(s0, "stop"); const dy = lowD(); label(s0, `${short(stopName(s0))} · ${T.youHere}`, true, 1, "right"); if (dy) label(sD, `${e.name} · ${T.yourStop}`, true, 0, "center", -(phone ? 34 : 38)); else label(sD, `${e.name} · ${T.yourStop}`, true, 1, "left"); return; }
+  if (!after) { dot(sD, "you"); dot(s0, "stop"); const dy = lowD(); label(s0, `${short(stopName(s0))} · ${T.youHere}`, true, 1, "right"); if (dy) label(sD, `${e.name} · ${T.yourStop}`, true, 0, Pj(sD)[0] > Pj(s0)[0] ? "left" : "right", -(phone ? 34 : 38)); else label(sD, `${e.name} · ${T.yourStop}`, true, 1, "left"); return; }
   if (!wrongWay) { const L = sp.R.L; for (let q = sp.R.k + 1; q < sp.R.kd; q++) { dot(L[q].stop, "stn"); label(L[q].stop, short(stopName(L[q].stop)), false, 0); } dot(sD, "you"); dot(s0, "stop");
     label(s0, short(stopName(s0)), true, 1, "right"); label(sD, `${e.name} · ${T.yourStop}`, true, 1, "left"); trainMark(sp.motR, sp.R, sp.rR, sp.colR); return; }
   const passed = locals.filter(s => NET.day.cof[s] !== NET.day.cof[nxS]).slice(0, Math.max(0, (o.passed || 0)));
@@ -307,12 +320,14 @@ function map3(mw, mh) {
   const rsNow = [...hs.keys()], cols = [...new Set(rsNow.map(colOf))], pts = st.map(s => [XY[2 * s], XY[2 * s + 1]]), mpp = G.cam.mpp || 1;
   G.rtP.reset(); cols.forEach((c, i) => { const off = (i - (cols.length - 1) / 2) * G.cam.slot * 1.15; const q = pts.map((p, j) => { const a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * off, p[1] + dx / l * off]; }); route(q, hexRGB(c), 1.05, false); });
   G.frame(GS);
-  S.rings = st.map(s => { const stop = [], thru = []; for (const [r, set] of hs) (set.has(n.cof[s]) ? stop : thru).push(r); return { s, stop, thru, ring: thru.length === 0 }; }); if (S._rk !== S.s3 + ":" + S.tapped) { S._rk = S.s3 + ":" + S.tapped; tappedText(); }
+  S.rings = st.map(s => { const stop = [], thru = []; for (const [r, set] of hs) (set.has(n.cof[s]) ? stop : thru).push(r); return { s, stop, thru, ring: thru.length === 0 }; }); if (S._rk !== S.s3 + ":" + S.tapped) { S._rk = S.s3 + ":" + S.tapped; tappedText(); const nw = $("#body p.now"); if (nw) nw.innerHTML = s3Now(); }
   S.rings.forEach((x, i) => { dot(x.s, x.ring ? "ring" : "blk"); if (S.tapped === i) { const p = Pj(x.s); og.beginPath(); og.arc(p[0], p[1], 13, 0, 7); og.strokeStyle = "#e8b82a"; og.lineWidth = 3; og.stroke(); }
     label(x.s, tiny(stopName(x.s)), S.tapped === i, i % 2, "center"); });
   // the routes that run there now, in their squares, above the line
   const p0 = Pj(a), rs = [...hs.keys()]; rs.forEach((r, i) => square([p0[0] + 12 + i * (phone ? 24 : 28), p0[1] - (phone ? 34 : 44)], r, colOf(r), phone ? 20 : 24));
 }
+// the sentence under the 2 p.m. / 3 a.m. tabs; at 3 a.m. it names the lines of 2 p.m. that do not run then (from the timetable)
+const s3Now = () => S.s3 ? T.s3night(s3 ? [...s3.hours[0].keys()].filter(r => !s3.hours[1].has(r)).map(r => chip(r)) : []) : T.s3now(T.clockT(840), T.day.day);
 function tappedText() { const el = $("#tapped"); if (!el) return; if (S.tapped < 0 || !S.rings) { el.hidden = true; return; } const x = S.rings[S.tapped]; el.hidden = false; el.innerHTML = T.stopsHere(tiny(stopName(x.s)), x.stop.map(r => chip(r)), x.thru.map(r => chip(r))); }
 oc.addEventListener("pointerdown", ev => { if (S.step !== 3 || !S.rings) return; const r = oc.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = -1, bd = 30;
   S.rings.forEach((q, i) => { const p = Pj(q.s), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = i; } }); if (best >= 0) { S.tapped = best; tappedText(); sound.tick(); track("tap_station", { kind: S.rings[best].ring ? "ring" : "dot" }, [S.rings[best].ring ? "ring" : "dot"]); } });
@@ -336,7 +351,7 @@ function res5HTML() {
   const a = F.res; if (!a) return "";
   const wl = P.words(a, { ...P.STR[lang], pkNone: T.none }, cxName, s => short(stopName(s)), r => chip(rn(r)));
   let h = `<p class="ans">${wl[0]}</p>` + wl.slice(1).map(x => `<p class="small">${x}</p>`).join("");
-  if (a.kind === "ok" && a.trains.length) h += `<p class="cap">${T.trainsH}</p><ul class="trains">` + a.trains.slice(0, 6).map(c => `<li class="${c.ok ? "ok" : "no"}">${chip(rn(c.route))}<span class="hd">${short(c.head)}</span><span class="w">${T.min(Math.max(0, Math.round(c.dep / 60)))}</span><span class="v">${c.ok ? "✓ " + T.ok : c.arr >= E.INF ? T.never : T.late(Math.round(c.extra))}</span></li>`).join("") + `</ul>`;
+  if (a.kind === "ok" && a.trains.length) h += `<p class="cap">${T.trainsH}</p><ul class="trains">` + a.trains.slice(0, 6).map(c => `<li class="${c.ok ? "ok" : "no"}">${chip(rn(c.route))}<span class="hd">${short(c.head)}</span><span class="w">${T.min(Math.max(0, Math.round(c.dep / 60)))}</span><span class="v">${c.ok ? "✓ " + (!a.changes && !c.direct ? T.okVia(chip(rn(a.legs[0].route)), c.off >= 0 ? short(D.stops[c.off][1]) : "") : T.ok) : c.arr >= E.INF ? T.never : T.late(Math.round(c.extra))}</span></li>`).join("") + `</ul>`;
   return h;
 }
 async function solve5() { if (F.from == null || F.to == null) { F.res = null; return; } const n = await net(F.day); F.res = P.pick(n, F.from, F.to, F.min * 60); F.net = n; }
