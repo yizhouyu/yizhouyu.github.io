@@ -1,12 +1,12 @@
-import { el, clamp, vib } from "./util.js?v=9489eb6c";
-import { encode, mapOf } from "./core.js?v=9489eb6c";
-import { Print, QUIET, quant } from "./damage.js?v=9489eb6c";
-import { decodeImage, sample, threshold } from "./decode.js?v=9489eb6c";
-import { GREEN, bracket, line } from "./draw.js?v=9489eb6c";
-import { Level } from "./level.js?v=9489eb6c";
-import { deadly } from "./scan.js?v=9489eb6c";
-import { play } from "./sound.js?v=9489eb6c";
-import { track } from "./track.js?v=9489eb6c";
+import { el, clamp, vib } from "./util.js?v=04944aba";
+import { encode, mapOf } from "./core.js?v=04944aba";
+import { Print, QUIET, quant } from "./damage.js?v=04944aba";
+import { decodeImage, sample, threshold } from "./decode.js?v=04944aba";
+import { GREEN, bracket, line } from "./draw.js?v=04944aba";
+import { Level } from "./level.js?v=04944aba";
+import { deadly } from "./scan.js?v=04944aba";
+import { play } from "./sound.js?v=04944aba";
+import { track } from "./track.js?v=04944aba";
 export const STROKES = 3, LONG = .42; // strokes per turn, longest stroke (share of the sheet)
 // help when stuck (2027-01-01, the owner never saw the old hint): level 1 names the three corners and rings them, level 2 says the move and shows it.
 // Given after a turn that left it alive (turn 1: level 1, later: level 2), after 15 s untouched at the start (level 1), 12 s untouched after level 1 (level 2), or by the Hint button.

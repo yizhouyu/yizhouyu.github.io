@@ -1,10 +1,10 @@
-import { Chapter } from "./chapter.js?v=9489eb6c";
-import { el, ease, clamp } from "./util.js?v=9489eb6c";
-import { text, line, squares, GREEN } from "./draw.js?v=9489eb6c";
-import { INK, PAPER, QUIET } from "./damage.js?v=9489eb6c";
-import { play } from "./sound.js?v=9489eb6c";
-import { encode, maskBit } from "./core.js?v=9489eb6c";
-import { sheetOf, ADDRESS, INKS, FADE, ORDER as KORDER } from "./kinds.js?v=9489eb6c";
+import { Chapter } from "./chapter.js?v=04944aba";
+import { el, ease, clamp } from "./util.js?v=04944aba";
+import { text, line, squares, GREEN } from "./draw.js?v=04944aba";
+import { INK, PAPER, QUIET } from "./damage.js?v=04944aba";
+import { play } from "./sound.js?v=04944aba";
+import { encode, maskBit } from "./core.js?v=04944aba";
+import { sheetOf, ADDRESS, INKS, FADE, ORDER as KORDER } from "./kinds.js?v=04944aba";
 const enc = new TextEncoder(), dec = new TextDecoder("utf-8", { fatal: true });
 // order inside a 2-wide column going up: right then left, biggest first
 const SPOT = [[1, 3], [0, 3], [1, 2], [0, 2], [1, 1], [0, 1], [1, 0], [0, 0]];
@@ -45,7 +45,7 @@ export class Letter extends Chapter {
   }
   ghost() {
     if (this.ok.has(this.step)) return null;
-    if (this.name === "parts") { const k = this.sh.letters[Math.min(3, this.sh.letters.length - 1)].cells[2], p = this.cellPos(k); return [p, p]; }
+    if (this.name === "parts") { if (this.pick >= 0) return null; /* the ring is explained only by the first sentence; once a kind is shown it would be a ring nobody mentions (2027-01-01) */ const k = this.sh.letters[Math.min(3, this.sh.letters.length - 1)].cells[2], p = this.cellPos(k); return [p, p]; }
     if (this.name === "where") { const L = this.sh.letters, k = L[Math.min(L.length - 1, Math.floor(L.length / 2))].cells[3], p = this.cellPos(k); return [p, p]; }
     const { u, x0, y0 } = this.geo(), p = [x0 + 1.5 * u, y0 + .5 * u]; return [p, p];
   }

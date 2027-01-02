@@ -1,11 +1,11 @@
-import { Chapter } from "./chapter.js?v=9489eb6c";
-import { el, clamp, ease, vib } from "./util.js?v=9489eb6c";
-import { encode, mapOf } from "./core.js?v=9489eb6c";
-import { decodeGrid } from "./decode.js?v=9489eb6c";
-import { squares, text, line, hatch, GREEN, cellAt } from "./draw.js?v=9489eb6c";
-import { INK } from "./damage.js?v=9489eb6c";
-import { play } from "./sound.js?v=9489eb6c";
-import { settle, settleCurve, TOP } from "./settle.js?v=9489eb6c";
+import { Chapter } from "./chapter.js?v=04944aba";
+import { el, clamp, ease, vib } from "./util.js?v=04944aba";
+import { encode, mapOf } from "./core.js?v=04944aba";
+import { decodeGrid } from "./decode.js?v=04944aba";
+import { squares, text, line, hatch, GREEN, cellAt } from "./draw.js?v=04944aba";
+import { INK } from "./damage.js?v=04944aba";
+import { play } from "./sound.js?v=04944aba";
+import { settle, settleCurve, TOP } from "./settle.js?v=04944aba";
 const X4 = [.2, .4, .6, .8], X7 = [.14, .26, .38, .5, .62, .74, .86], CURVE = [10, 5, 2, 1, 2, 5, 10], Y0 = .84, Y1 = .14, yOf = v => Y0 + (Y1 - Y0) * v / TOP, vOf = y => clamp(Math.round((Y0 - y) / (Y0 - Y1) * TOP), 0, TOP);
 export class Spare extends Chapter {
   constructor(S) { super(S, "spare", ["line", "one", "two", "curve", "real"], 5); this.fit = 200; } // fit: on a short phone the sheet shrinks so "Break one" stays above the rail (360×640 was 6 px under)
