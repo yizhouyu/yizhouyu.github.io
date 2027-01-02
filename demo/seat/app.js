@@ -1,10 +1,10 @@
-import { World, seatCamera, project, light, V } from './gl.js?v=13d5991b';
-import { Cabin } from './cabin.js?v=13d5991b';
-import * as E from './engine.js?v=13d5991b';
-import { LM } from './pts.js?v=13d5991b';
-import { T, LMN, RANK, fmt } from './i18n.js?v=13d5991b';
-import { sunAt, nyNow } from './sun.js?v=13d5991b';
-import { WallMap, VIEWS, AIRPORT as AIRP } from './map.js?v=13d5991b';
+import { World, seatCamera, project, light, V } from './gl.js?v=56acb3cb';
+import { Cabin } from './cabin.js?v=56acb3cb';
+import * as E from './engine.js?v=56acb3cb';
+import { LM } from './pts.js?v=56acb3cb';
+import { T, LMN, RANK, fmt } from './i18n.js?v=56acb3cb';
+import { sunAt, nyNow } from './sun.js?v=56acb3cb';
+import { WallMap, VIEWS, AIRPORT as AIRP } from './map.js?v=56acb3cb';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -196,7 +196,7 @@ function tool(restart) {
   const w = (id) => `<button class="word" data-w="${id}" aria-haspopup="menu" aria-expanded="false">${word[id](q[id])}</button>`;
   const ask = lang === 'zh' ? `${t().sayA}${(q.k === 'A' ? '在' : '从') + w('ap') + w('k')}，${w('w')}，${q.g ? (q.k === 'A' ? '从' : '飞往') : ''}${w('g')}${q.k === 'A' && q.g ? '来' : ''}，${w('d')}，坐${w('r')}。` : `I’m ${w('k')} ${w('ap')}, ${q.w === null || q.w === 'calm' ? '' : 'with a '}${w('w')}, ${q.k === 'A' ? 'coming from' : 'heading to'} ${w('g')}, ${q.d === 'noon' ? 'around' : q.d === 'night' ? 'after' : 'in the'} ${w('d')}, sitting ${w('r')}.`;
   const ps = passList(tr, side); const line = { L: t().ansL, R: t().ansR, N: t().ansN, B: t().ansB }[a];
-  $('tool').innerHTML = `<div>${board()}<div class="row end"><button class="btn" id="b-save">${t().save}</button><button class="btn ghost" id="b-link">${t().link}</button><button class="btn ghost" id="b-ports">${t().change}</button></div><p class="rule">${t().s5w}</p><details class="more" id="more"${S.moreOpen ? ' open' : ''}><summary>${t().more}</summary><p class="ask">${ask}</p><p class="ans">${line}</p><p class="odds">${fmt(t().oddsN, { L: c.L, R: c.R, o: c.O ? fmt(t().oddsO, { O: c.O }) : '' })}${a === 'N' ? ' ' + t().aheadNote : ''}</p><p class="note">${t().tip.replace('{when}', t().when[q.k])}</p><div class="row"><button class="btn" id="b-play">${t().play}</button><button class="txt" id="b-game" ${ps.filter(p => p.b - p.a > 16 && LM[p.id].top / p.km > 11).length < 2 ? 'disabled' : ''}>${t().game}</button><button class="txt" id="b-about">${t().about}</button><button class="txt" id="b-again">${t().again}</button></div>${ps.length ? `<ol class="see" aria-label="${fmt(t().see, { s: side === 'L' ? t().left : t().right })}"><li class="hd"><span>${t()['hd' + q.k]}</span><span>${fmt(t().see, { s: side === 'L' ? t().left : t().right })}</span><span>${t().dist}</span></li>${ps.map(p => `<li><span>${whenS(tr, p)}</span><span>${lmName(p.id)}</span><span>${fmt(t().km, { n: p.km < 10 ? p.km.toFixed(1) : Math.round(p.km) })}</span></li>`).join('')}</ol>` : `<p class="note">${t().seeNone}</p>`}</details></div>`;
+  $('tool').innerHTML = `<div>${board()}<div class="row end"><button class="btn ghost" id="b-save">${t().save}</button><button class="btn ghost" id="b-link">${t().link}</button><button class="btn ghost" id="b-ports">${t().change}</button></div><p class="rule">${t().s5w}</p><details class="more" id="more"${S.moreOpen ? ' open' : ''}><summary>${t().more}</summary><p class="ask">${ask}</p><p class="ans">${line}</p><p class="odds">${fmt(t().oddsN, { L: c.L, R: c.R, o: c.O ? fmt(t().oddsO, { O: c.O }) : '' })}${a === 'N' ? ' ' + t().aheadNote : ''}</p><p class="note">${t().tip.replace('{when}', t().when[q.k])}</p><div class="row"><button class="btn" id="b-play">${t().play}</button><button class="txt" id="b-game" ${ps.filter(p => p.b - p.a > 16 && LM[p.id].top / p.km > 11).length < 2 ? 'disabled' : ''}>${t().game}</button><button class="txt" id="b-about">${t().about}</button><button class="txt" id="b-again">${t().again}</button></div>${ps.length ? `<ol class="see" aria-label="${fmt(t().see, { s: side === 'L' ? t().left : t().right })}"><li class="hd"><span>${t()['hd' + q.k]}</span><span>${fmt(t().see, { s: side === 'L' ? t().left : t().right })}</span><span>${t().dist}</span></li>${ps.map(p => `<li><span>${whenS(tr, p)}</span><span>${lmName(p.id)}</span><span>${fmt(t().km, { n: p.km < 10 ? p.km.toFixed(1) : Math.round(p.km) })}</span></li>`).join('')}</ol>` : `<p class="note">${t().seeNone}</p>`}</details></div>`;
   for (const b of $('tool').querySelectorAll('.word')) b.onclick = () => menu(b, b.dataset.w);
   $('more').ontoggle = e => { S.moreOpen = e.target.open; if (S.moreOpen) track('open_more', ['nyc']); layout(); }; $('b-play').onclick = playTool; $('b-save').onclick = saveCard; $('b-link').onclick = copyLink; $('b-about').onclick = about; $('b-ports').onclick = () => ports('answer'); $('b-again').onclick = () => { S.booked = {}; setStep(1); }; $('b-game').onclick = game;
   const h = new URLSearchParams({ ap: q.ap, k: q.k, w: q.w ?? 'any', g: q.g ?? 'any', d: q.d, r: q.r }); history.replaceState(null, '', location.pathname + location.search + '#' + h); S.game = null;
@@ -265,8 +265,8 @@ function relabel() { // same moment, other language
 async function boot() {
   words(); $('boot').textContent = t().load; resize();
   gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  let data; try { data = await (await fetch('data/flights.json?v=13d5991b')).json(); } catch { $('boot').textContent = t().err; return; }
-  S.data = E.prepare(data); fetch('data/coast.json?v=13d5991b').then(r => r.json()).then(j => wall.data(j)).catch(() => { });
+  let data; try { data = await (await fetch('data/flights.json?v=56acb3cb')).json(); } catch { $('boot').textContent = t().err; return; }
+  S.data = E.prepare(data); fetch('data/coast.json?v=56acb3cb').then(r => r.json()).then(j => wall.data(j)).catch(() => { });
   if (!gl) { S.gl = false; document.body.classList.add('nogl'); cv.hidden = true; S.step = 5; readHash(); setStep(5); $('boot').textContent = t().noGL; return; }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('boot').textContent = t().err; $('boot').style.opacity = 1; });
   cabin = new Cabin(gl); world = new World(gl); window.__world = world; resize(); const h = readHash(); requestAnimationFrame(frame); setStep(h);
