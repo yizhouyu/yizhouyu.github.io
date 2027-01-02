@@ -1,7 +1,7 @@
 // The shared New York subway map: stations, camera, mouse and finger, zoom, station dots and their tip, a route and trains drawn
 // along the tracks. Source: demos/_shared/nycmap/ (README.md); sync.py copies it unchanged into every demo that uses it — never edit a copy.
 // Nothing here knows what a demo asks (reach, puzzles): those come in through the hooks h.*.
-import * as E from "./engine.js?v=4f4f16cf";
+import * as E from "./engine.js?v=10c7c74a";
 
 export const YAW = -0.506;                                         // Manhattan's avenues run up the page (north is 29 degrees to the right)
 
@@ -147,14 +147,21 @@ export function makeMap(h, st) {
     const p = D.tripPat[l.trip], s0 = D.patOff[p], s1 = D.patOff[p + 1], o = []; let i = -1; for (let k = s0; k < s1; k++) { const s = D.patStops[k]; if (i < 0 && s === l.from) i = k; if (i < 0) continue; const end = s === l.to, hop = end ? D.patHops[k - 1] : D.patHops[k], a = pt(hop, end ? .97 : 0, [0, 0, 0, 0]), b = pt(hop, end ? 1 : .03, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, q = end ? b : a, z = l.bare ? 0 : 1; o.push([q[0], q[1], q[2] * z + y / L * l.side, q[3] * z - x / L * l.side, s]); if (end) break; } return o;
   };
   // one train as a short stroke along its track: pushes it into a packer, returns [x, y, ox, oy, state]
-  const _p = [0, 0, 0, 0], _q = [0, 0, 0, 0], _o = {};
+  const _p = [0, 0, 0, 0], _q = [0, 0, 0, 0], _r = [0, 0, 0, 0], _e = [0, 0, 0, 0], _o = {};
   m.trainSeg = (i, x, push, len, alpha, width, side = 0, colour = null) => {
     const s = E.tripState(net, i, x, _o); if (!s) return null; const hh = s.hop >> 1, L = net.hopLen[D.hopOff[hh + 1] - 1] || 1, u = s.at ? s.u : .45 * s.u + .55 * s.u * s.u * (3 - 2 * s.u); let d = Math.min(.5, len / L / 2);
     const sh = h.segLen?.(hh); if (sh) d = sh;
     const a = Math.max(0, Math.min(1 - 2 * d, u - d)), b = a + 2 * d; pt(s.hop, a, _p); pt(s.hop, b, _q);
     const ddx = _q[0] - _p[0], ddy = _q[1] - _p[1], dl = Math.hypot(ddx, ddy) || 1, sd = [ddy / dl * side, -ddx / dl * side];
-    if (push && _p[0] < 9e6) { const c = colour || G().rgb[D.hopCol[hh]]; push.push(_p[0], _p[1], _q[0], _q[1], (_p[2] + sd[0]) * 40, (_p[3] + sd[1]) * 40, (_q[2] + sd[0]) * 40, (_q[3] + sd[1]) * 40, c[0], c[1], c[2], 255, width, alpha, 0); }
-    return [(_p[0] + _q[0]) / 2, (_p[1] + _q[1]) / 2, (_p[2] + _q[2]) / 2 + sd[0], (_p[3] + _q[3]) / 2 + sd[1], s];
+    if (push && _p[0] < 9e6) {                                    // along the track's own bends: one piece between each two of its points inside [a, b]
+      const c = colour || G().rgb[D.hopCol[hh]], o0 = D.hopOff[hh], o1 = D.hopOff[hh + 1], us = [a];
+      if (!h.fewPts?.()) { const k0 = o0 + 1, k1 = o1 - 1; if (s.hop & 1) { for (let k = k1 - 1; k >= k0; k--) { const v = 1 - net.hopLen[k] / L; if (v > a && v < b) us.push(v); } } else for (let k = k0; k < k1; k++) { const v = net.hopLen[k] / L; if (v > a && v < b) us.push(v); } }
+      if (!colour && us.length > 9) { const k = Math.ceil((us.length - 1) / 8); for (let q = us.length - 1; q > 0; q--) if (q % k) us.splice(q, 1); }   // a train among hundreds: eight pieces at most
+      us.push(b); _r[0] = _p[0]; _r[1] = _p[1]; _r[2] = _p[2]; _r[3] = _p[3];
+      for (let q = 1; q < us.length; q++) { const e = q === us.length - 1 ? _q : pt(s.hop, us[q], _e); push.push(_r[0], _r[1], e[0], e[1], (_r[2] + sd[0]) * 40, (_r[3] + sd[1]) * 40, (e[2] + sd[0]) * 40, (e[3] + sd[1]) * 40, c[0], c[1], c[2], 255, width, alpha, 0); _r[0] = e[0]; _r[1] = e[1]; _r[2] = e[2]; _r[3] = e[3]; }
+    }
+    pt(s.hop, (a + b) / 2, _e); if (_e[0] > 9e6) { _e[0] = (_p[0] + _q[0]) / 2; _e[1] = (_p[1] + _q[1]) / 2; _e[2] = (_p[2] + _q[2]) / 2; _e[3] = (_p[3] + _q[3]) / 2; }
+    return [_e[0], _e[1], _e[2] + sd[0], _e[3] + sd[1], s];       // the middle of the train, on the track
   };
   return m;
 }

@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=4f4f16cf";
-import { makeGL } from "./gl.js?v=4f4f16cf";
-import { makeFlat } from "./flat.js?v=4f4f16cf";
-import { T } from "./i18n.js?v=4f4f16cf";
-import * as sky from "./sky.js?v=4f4f16cf";
-import { initUI } from "./ui.js?v=4f4f16cf";
-import { makeLabels } from "./labels.js?v=4f4f16cf";
-import { start, first } from "./track.js?v=4f4f16cf";
-import { stations, makeMap, YAW } from "./map.js?v=4f4f16cf";
-import { buildRace, drawRace } from "./race.js?v=4f4f16cf";
+import * as E from "./engine.js?v=10c7c74a";
+import { makeGL } from "./gl.js?v=10c7c74a";
+import { makeFlat } from "./flat.js?v=10c7c74a";
+import { T } from "./i18n.js?v=10c7c74a";
+import * as sky from "./sky.js?v=10c7c74a";
+import { initUI } from "./ui.js?v=10c7c74a";
+import { makeLabels } from "./labels.js?v=10c7c74a";
+import { start, first } from "./track.js?v=10c7c74a";
+import { stations, makeMap, YAW } from "./map.js?v=10c7c74a";
+import { buildRace, drawRace } from "./race.js?v=10c7c74a";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -218,6 +218,10 @@ function pt(hop, u, out) {
   E.hopPoint(net, hop, u, out); if (A.warp > 0) { const h = hop >> 1, f = hop & 1 ? 1 - u : u, a = hopEnds[2 * h], b = hopEnds[2 * h + 1]; if (wp[2 * a] > 9e6 || wp[2 * b] > 9e6) { out[0] = 1e7; return out; } const x = wp[2 * a] + (wp[2 * b] - wp[2 * a]) * f, y = wp[2 * a + 1] + (wp[2 * b + 1] - wp[2 * a + 1]) * f; out[0] += (x - out[0]) * A.warp; out[1] += (y - out[1]) * A.warp; } return out;
 }
 A.trainSeg = trainSeg;
+// tests (A.dbgTrain): the ridden and the coming train as drawn this frame, in screen pixels, with the centre line of the track it is on
+A.trackPx = (i, x, P) => { const s = E.tripState(net, i, x, {}); if (!s) return null; const h = s.hop >> 1, o = []; for (let k = D.hopOff[h]; k < D.hopOff[h + 1]; k++) { const p = D.hopPts[k] * 2; o.push(P(D.ptXY[p], D.ptXY[p + 1], D.hopOx[2 * k] / 40, D.hopOx[2 * k + 1] / 40)); } return o; };
+const dbgP = (kind, i, x) => { const sl = G.cam.slot || 0, P = (a, b, oa, ob) => { const q = G.project(a + oa * sl, b + ob * sl); return [q[0], q[1]]; }, rec = { kind, trip: i, x, seg: [], track: A.trackPx(i, x, P) }; A.trainDbg.push(rec);
+  return { push: (...v) => { G.trP.push(...v); rec.seg.push([...P(v[0], v[1], v[4] / 40, v[5] / 40), ...P(v[2], v[3], v[6] / 40, v[7] / 40)]); } }; };
 
 // ---------- drawing
 const GS = { pal: sky.DAYP, night: 0, lim: 1800, reveal: 1e9, reachA: 1, warp: 0, trainN: 0, discN: 0, routeN: 0, ride: false };
@@ -248,13 +252,13 @@ function drawGL() {
   let n = 0; if (A.warp > .5) { G.discA[0] = cxXY[2 * S.cx]; G.discA[1] = cxXY[2 * S.cx + 1]; G.discA[2] = S.lim * MIN; n = 1; } else if (reachA > .02) if (!S.pick) for (let s = 0; s < net.nS; s++) { const a = A.arr[s]; if (a <= shown) { const j = 3 * n++; G.discA[j] = XY[2 * s]; G.discA[j + 1] = XY[2 * s + 1]; G.discA[j + 2] = Math.max(300, Math.min(E.WALK_R, (lim - a) * E.WALK)); } } GS.discN = n;
   n = 0; if (A.ghost && G.ghostA) for (let s = 0; s < net.nS; s++) { const a = A.ghost[s]; if (a <= lim) { const j = 3 * n++; G.ghostA[j] = XY[2 * s]; G.ghostA[j + 1] = XY[2 * s + 1]; G.ghostA[j + 2] = Math.max(300, Math.min(E.WALK_R, (lim - a) * E.WALK)); } } GS.ghostN = n; GS.ghostK = A.ghost ? 1 : 0; GS.homesA = homesA; GS.pickA = pickA; GS.allA = Math.max(trainA, S.hide ? 1 : 0);
   // trains
-  G.trP.reset(); const sec = S.m * 60, len = Math.max(170, 5 * cam.mpp); let only = S.follow?.race;
+  G.trP.reset(); if (A.dbgTrain) A.trainDbg = []; const sec = S.m * 60, len = Math.max(170, 5 * cam.mpp); let only = S.follow?.race;
   const INKP = F > .5 ? [244, 236, 219] : INKC;
   if (only?.cars) for (const l of only.cars) { const r = only.trips.find(q => q.trip === l.t.trip); if (!r) continue; const m = l.mot.at(sec - l.t.dep + l.t.x), L = Math.max(160, 6 * cam.mpp), rgb = INKP, vp = only.legs[0]?.via || l.path, f0 = l.path.at(m.s), sv = vp === l.path ? m.s : vp.near(f0[0], f0[1]);   // the same place as in the close-up (race.js), on the line the map draws
     let a = vp.at(sv - L, [0, 0, 0, 0]); for (let q = 1; q <= 4; q++) { const b = vp.at(sv - L + L * q / 4, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1, u = y / d * r.side * 40, v = -x / d * r.side * 40; G.trP.push(a[0], a[1], b[0], b[1], u, v, u, v, rgb[0], rgb[1], rgb[2], 255, 1.35, 1, 0); a = b; } }
   else if (only) for (const r of only.trips) trainSeg(r.trip, A.raceX(r, sec), G.trP, len * 1.6, 1, 1.35, r.side, INKP);
-  else if (A.warp < .6 && !A.noTrains && (trainA > .02 || moveA > .02 || S.follow)) { const mine = new Set(A.cxRoutes[S.cx]); E.eachTrain(net, sec % 86400, (i, x) => { const f = S.follow && S.follow.trip === i, al = f ? 1 : S.follow ? 0 : S.hide ? 0 : Math.max(trainA, mine.has(D.patRoute[D.tripPat[i]]) ? moveA * .9 : 0); if (al > .02) trainSeg(i, x, G.trP, f ? len * 1.4 : len, al * (1 - A.warp / .6), f ? 1.6 : 1, 0, f ? INKP : null); }); }
-  { const ap = S.follow?.state?.appr; if (ap && A.warp < .6) trainSeg(ap.trip, ap.x, G.trP, len * 1.4, .8, 1.6, 0, INKP); }   // the train you wait for, coming in
+  else if (A.warp < .6 && !A.noTrains && (trainA > .02 || moveA > .02 || S.follow)) { const mine = new Set(A.cxRoutes[S.cx]); E.eachTrain(net, sec % 86400, (i, x) => { const f = S.follow && S.follow.trip === i, al = f ? 1 : S.follow ? 0 : S.hide ? 0 : Math.max(trainA, mine.has(D.patRoute[D.tripPat[i]]) ? moveA * .9 : 0); if (al > .02) trainSeg(i, x, f && A.dbgTrain ? dbgP("ride", i, x) : G.trP, f ? len * 1.4 : len, al * (1 - A.warp / .6), f ? 1.6 : 1, 0, f ? INKP : null); }); }
+  { const ap = S.follow?.state?.appr; if (ap && A.warp < .6) trainSeg(ap.trip, ap.x, A.dbgTrain ? dbgP("appr", ap.trip, ap.x) : G.trP, len * 1.4, .8, 1.6, 0, INKP); }   // the train you wait for, coming in
   GS.trainN = G.trP.n; GS.trainEdge = trainA > .5 && !S.follow;   // the trains layer: each train with a dark edge (the legend under Layers says so)
   // the way to the chosen station
   G.rtP.reset(); const rideF = S.follow && !S.follow.race ? S.follow : null, legs = S.follow?.race ? S.follow.race.legs : rideF ? rideF.legs : S.route ? (A.legs2 ? [...(A.legs || []), ...A.legs2] : A.legs) : null;
