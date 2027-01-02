@@ -308,24 +308,38 @@ html.soft:not(.one-lang):not([lang|="zh"]) body [lang|="zh"]:not(.lg *):not([dat
   transform: rotate(var(--tr)); transform-origin: calc(-1 * var(--topo-x) * var(--ts)) calc(-1 * var(--topo-y) * var(--ts)); }
 /* home: the summit in the open space between the name and the portrait, its second peak below it, right of the words;
    the lines end before the words and before the photo */
-.home-pg .hero .topo { --tx: calc(77.6% - 207px); --ty: 84px; --ts: .72; --tr: 12deg;
-  --clip: linear-gradient(90deg, #000 calc(100% - 372px), transparent calc(100% - 340px));
-  --fade: radial-gradient(300px 150px at var(--tx) var(--ty), #000 35%, transparent);
+/* --nw is where the name ends (6.7em of its size); the lines start a little after it, and fade out above the line under it */
+.home-pg .hero .topo { --tx: calc(77.6% - 207px); --ty: 84px; --ts: .72; --tr: 12deg; --nw: calc(6.7 * clamp(50px, 6vw, 84px));
+  --clip: linear-gradient(90deg, transparent calc(var(--nw) + 64px), #000 calc(var(--nw) + 112px), #000 calc(100% - 372px), transparent calc(100% - 340px));
+  --fade: radial-gradient(300px 140px at calc(var(--tx) + 20px) calc(var(--ty) - 30px), #000 35%, transparent);
   --fade2: radial-gradient(135px 120px at calc(var(--tx) + 45px) calc(var(--ty) + 261px), #000 40%, transparent); }
 @media (max-width: 1100px) { .soft .bh .topo { --ts: .6; } }
+@media (max-width: 1279px) { .home-pg .hero .topo { --fade2: radial-gradient(80px 110px at calc(var(--tx) + 60px) calc(var(--ty) + 261px), #000 40%, transparent); } }
 @media (max-width: 1100px) { .home-pg .hero .topo { --ty: 70px; --ts: .5; --fade2: linear-gradient(transparent, transparent);
-  --fade: radial-gradient(200px 130px at var(--tx) var(--ty), #000 35%, transparent); } }
-@media (max-width: 900px) { .home-pg .hero .topo { --tx: calc(100% - 290px); --ty: 46px; --ts: .4; --fade: radial-gradient(130px 80px at var(--tx) var(--ty), #000 35%, transparent); } }
+  --fade: radial-gradient(200px 64px at var(--tx) calc(var(--ty) - 20px), #000 35%, transparent); } }
+@media (max-width: 959px) { .home-pg .hero .topo { display: none; } } /* no room between the name and the photo */
+/* below 900px: between the name and the photo, above the chips */
+@media (max-width: 900px) { .home-pg .hero .topo { display: block; --tx: calc(100% - 330px); --ty: 34px; --ts: .4;
+  --clip: linear-gradient(90deg, transparent calc(var(--nw) + 40px), #000 calc(var(--nw) + 80px));
+  --fade: radial-gradient(100px 58px at var(--tx) var(--ty), #000 35%, transparent); } }
+@media (max-width: 720px) { .home-pg .hero .topo { --tx: calc(100% - 150px); } }
 /* an essay: a hill rising from the lower right corner, below the title's reach */
-.post-pg .bh .topo { --clip: linear-gradient(#000, #000); --tx: calc(100% - 190px); --ty: calc(100% + 30px); --ts: 1.1; --fade: radial-gradient(420px 330px at var(--tx) var(--ty), #000 45%, transparent); }
+/* an essay: right of the words only. --tw is where the words end: the widest title now is 16em of the title's size (text-wrap:
+   balance), the line under it 36em of its own size; the lines start 24px after that. Below 900px there is no room: no lines. */
+.post-pg .bh .topo { --tw: calc(44px + max(16 * clamp(34px, 4.2vw, 56px), 36 * clamp(18px, 1.55vw, 21px)));
+  --clip: linear-gradient(90deg, transparent calc(var(--tw) + 24px), #000 calc(var(--tw) + 84px));
+  --tx: calc(100% - 190px); --ty: calc(100% + 30px); --ts: 1.1; --fade: radial-gradient(420px 330px at var(--tx) var(--ty), #000 45%, transparent); }
+@media (max-width: 1100px) { .post-pg .bh .topo { --tx: calc(100% - 110px); --ts: .85; --fade: radial-gradient(300px 260px at var(--tx) var(--ty), #000 45%, transparent); } }
+@media (max-width: 900px) { .post-pg .bh .topo { display: none; } }
 /* 404: the whole summit, above and right of the words */
 .nf-pg .bh .topo { --clip: linear-gradient(90deg, transparent 830px, #000 930px); --tx: calc(100% - 200px); --ty: 30%; --ts: .85; --tr: 35deg; --fade: radial-gradient(420px 330px at calc(var(--tx) - 40px) calc(var(--ty) + 90px), #000 50%, transparent); }
 @media (max-width: 1100px) { .nf-pg .bh .topo { --clip: linear-gradient(90deg, transparent 745px, #000 800px); --tx: calc(100% - 110px); --ty: 28%; --ts: .7; --fade: radial-gradient(300px 260px at calc(var(--tx) - 20px) calc(var(--ty) + 70px), #000 50%, transparent); } }
+@media (max-width: 767px) { .works-pg .bh .topo, .blog-pg .bh .topo { display: none; } } /* the lists: no room between the title and the counts */
 @media (max-width: 600px) {
   .soft .bh .topo { --clip: linear-gradient(#000, #000); --tx: 52%; --ty: calc(100% + 50px); --ts: .8; --fade: radial-gradient(170px 130px at var(--tx) var(--ty), #000 35%, transparent); }
   .home-pg .hero .topo { display: none; } /* no room beside the words on a phone */
-  .post-pg .bh .topo { --tx: calc(100% + 20px); --ty: -50px; --ts: .8; --tr: 90deg; --fade: radial-gradient(220px 170px at var(--tx) var(--ty), #000 40%, transparent); }
-  .nf-pg .bh .topo { --clip: linear-gradient(#000, #000); --tx: calc(100% - 95px); --ty: 60px; --ts: .6; --tr: 0deg; --fade: radial-gradient(190px 160px at var(--tx) var(--ty), #000 45%, transparent); }
+  .nf-pg .bh .topo { --clip: linear-gradient(90deg, transparent 230px, #000 262px); --tx: calc(100% - 60px); --ty: 56px; --ts: .5; --tr: 0deg;
+    --fade: radial-gradient(130px 100px at var(--tx) var(--ty), #000 45%, transparent); } /* the top right corner, right of the big 404 */
 }
 .soft .foot { display: flex; align-items: center; gap: 18px; margin-top: 72px; padding: 26px 4px 34px; border: 0; border-top: 1px solid var(--line); }
 .soft .foot .yzy { font-size: 30px; }
