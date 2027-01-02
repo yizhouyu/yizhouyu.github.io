@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=559ef5a6";
-import { makeGL } from "./gl.js?v=559ef5a6";
-import { makeFlat } from "./flat.js?v=559ef5a6";
-import { T } from "./i18n.js?v=559ef5a6";
-import * as sky from "./sky.js?v=559ef5a6";
-import { initUI } from "./ui.js?v=559ef5a6";
-import { makeLabels } from "./labels.js?v=559ef5a6";
-import { start, first } from "./track.js?v=559ef5a6";
-import { stations, makeMap, YAW } from "./map.js?v=559ef5a6";
-import { buildRace, drawRace } from "./race.js?v=559ef5a6";
+import * as E from "./engine.js?v=4f4f16cf";
+import { makeGL } from "./gl.js?v=4f4f16cf";
+import { makeFlat } from "./flat.js?v=4f4f16cf";
+import { T } from "./i18n.js?v=4f4f16cf";
+import * as sky from "./sky.js?v=4f4f16cf";
+import { initUI } from "./ui.js?v=4f4f16cf";
+import { makeLabels } from "./labels.js?v=4f4f16cf";
+import { start, first } from "./track.js?v=4f4f16cf";
+import { stations, makeMap, YAW } from "./map.js?v=4f4f16cf";
+import { buildRace, drawRace } from "./race.js?v=4f4f16cf";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
@@ -161,6 +161,11 @@ function reachBox(yaw) {                                          // what can be
 }
 function routeBox(yaw) { const c = Math.cos(yaw), s = Math.sin(yaw), ks = [S.cx, ...S.focus]; let a = 1e9, b = -1e9, d = 1e9, e = -1e9; const add = (x, y) => { const X = x * c + y * s, Y = -x * s + y * c; a = Math.min(a, X); b = Math.max(b, X); d = Math.min(d, Y); e = Math.max(e, Y); }; for (const k of ks) add(cxXY[2 * k], cxXY[2 * k + 1]); if (G) for (const l of [...(A.legs || []), ...(A.legs2 || [])]) A.legPts(l, q => add(q[0], q[1])); const mx = (a + b) / 2, my = (d + e) / 2; return [mx * c - my * s, mx * s + my * c, Math.max(1900, (b - a) / 2 + 500), Math.max(1900, (e - d) / 2 + 500)]; }
 A.reachBox = yaw => reachBox(yaw);
+// a camera that shows these points (metres) in the map's free part, north up unless told; at least minMpp metres a pixel; around c when given
+A.fitPts = (pts, yaw = 0, minMpp = 0, c0 = null) => { const [x0, y0, x1, y1] = free(), ph = A.phone(), w = Math.max(120, x1 - x0), h = Math.max(120, y1 - y0), mx = ph ? 34 : 80, my = ph ? 40 : 64, c = Math.cos(yaw), s = Math.sin(yaw), R = ([x, y]) => [x * c + y * s, -x * s + y * c];
+  let a = 1e9, b = -1e9, d = 1e9, e = -1e9; for (const q of pts) { const [X, Y] = R(q); a = Math.min(a, X); b = Math.max(b, X); d = Math.min(d, Y); e = Math.max(e, Y); }
+  let X = (a + b) / 2, Y = (d + e) / 2, hw = (b - a) / 2, hh = (e - d) / 2; if (c0) { [X, Y] = R(c0); hw = Math.max(X - a, b - X); hh = Math.max(Y - d, e - Y); }
+  const mpp = Math.max(minMpp, 1.2, hw * 2 / Math.max(60, w - 2 * mx), hh * 2 / Math.max(60, h - 2 * my)); return { x: X * c - Y * s, y: X * s + Y * c, mpp, yaw, pitch: 0, ox: (x0 + x1) / 2 - W / 2, oy: (y0 + y1) / 2 - H / 2 }; };
 function frameFor() {                                             // where the camera wants to be for the current view
   const [x0, y0, x1, y1] = free(), w = Math.max(120, x1 - x0), h = Math.max(120, y1 - y0), o = { ox: (x0 + x1) / 2 - W / 2, oy: (y0 + y1) / 2 - H / 2 };
   if (S.view === "min") { const r = Math.max(60, S.lim) * MIN; return { ...o, x: cxXY[2 * S.cx], y: cxXY[2 * S.cx + 1], mpp: r / (Math.min(w, h) * .5 * (A.phone() ? 1.6 : 1.12)), yaw: 0, pitch: 0 }; }
@@ -230,14 +235,14 @@ function drawGL() {
   // and every station a quiet ring on its own lines (map.js chooses which when they would crowd: the ends of lines, then the big ones); the one pointed at grows
   const sh = M.dots(), hv = M.hover, sz = Math.max(.9, Math.min(1.3, 22 / cam.mpp)), ride = S.follow && !S.follow.race, flatW = A.warp <= 0, lwp = G.cam.lw || 2.3;
   rep.fill(null); if (flatW) for (let k = 0; k < nC; k++) for (const c of ST.cl[k]) rep[c.s] = c;
-  cover.clear(); if (flatW) { const legs = S.follow?.race ? S.follow.race.legs : S.route ? [...(A.legs || []), ...(A.legs2 || [])] : null, rw = Math.max(3.6, lwp * 1.25), sl = G.cam.slot;   // a dot on a drawn way covers it, both sides
+  cover.clear(); if (flatW) { const legs = S.follow?.race ? S.follow.race.legs : S.follow ? S.follow.legs : S.route ? [...(A.legs || []), ...(A.legs2 || [])] : null, rw = Math.max(3.6, lwp * 1.25), sl = G.cam.slot;   // a dot on a drawn way covers it, both sides
     if (legs) { for (const l of legs) for (const q of A.legStops(l)) { const k = net.cof[q[4]], x = q[0] + q[2] * sl, y = q[1] + q[3] * sl; let bc = null, bd = 1e18; for (const c of ST.cl[k]) { const d = Math.hypot(x - c.x, y - c.y); if (d < bd) { bd = d; bc = c; } } if (bc) { if (!cover.has(bc)) cover.set(bc, []); cover.get(bc).push(x, y); } }
       for (const [c, q] of cover) { let x = 0, y = 0; const n = q.length / 2; for (let i = 0; i < q.length; i += 2) { x += q[i]; y += q[i + 1]; } x /= n; y /= n; let r = 0; for (let i = 0; i < q.length; i += 2) r = Math.max(r, Math.hypot(q[i] - x, q[i + 1] - y)); cover.set(c, { x, y, r: r / cam.mpp + rw / 2 + .6 }); } } }
   for (let s = 0; s < net.nS; s++) {
     const p = stopPos(s, _s), j = 4 * s, a = A.arr[s], k = net.cof[s], on = a <= shown && reachA > .4, c = flatW ? rep[s] : null, one = flatW ? !!c : D.complexes[k][1][0] === s, st = sh[k] === 1, cq = c && cover.get(c); G.dotA[j] = p[0]; G.dotA[j + 1] = p[1];
     if (one && (named.has(k) || st || k === hv || S.route && (k === S.dest || k === S.alt))) { const q = cq ? [cq.x, cq.y] : c ? [c.x, c.y] : cxPos(k); G.dotA[j] = q[0]; G.dotA[j + 1] = q[1]; }
     const fit = c ? c.r / cam.mpp + (reachA > .5 && on ? lwp / 2 : .6) + .8 : 0, cv = cq?.r || 0;
-    let r = 0, kind = 1; if (p[2]) r = 0; else if (S.route && (k === S.dest || k === S.alt)) r = one ? Math.max(6, cv) : 0; else if (k === S.cx) r = 0; else if (one && k === hv) { r = Math.max(5.6, fit + 1.5, cv + 1); kind = 3; } else if (cq) r = 0; else if (named.has(k)) r = one ? Math.max(3.6, fit) : 0; else if (ride) { r = 1.6; kind = on ? 1 : 0; } else if (on && nt > .02 && st && !one) r = 1.5 * dz * nt; else if (st && one) { r = Math.max((A.big[k] ? 2.9 : 2.1) * sz * (S.pick ? 1.15 : 1), fit); kind = 2; }
+    let r = 0, kind = 1; if (p[2]) r = 0; else if (S.route && (k === S.dest || k === S.alt)) r = one && !ride ? Math.max(6, cv) : 0; else if (k === S.cx) r = 0; else if (one && k === hv) { r = Math.max(5.6, fit + 1.5, cv + 1); kind = 3; } else if (cq) r = 0; else if (named.has(k)) r = one ? Math.max(3.6, fit) : 0; else if (ride) { r = 1.6; kind = on ? 1 : 0; } else if (on && nt > .02 && st && !one) r = 1.5 * dz * nt; else if (st && one) { r = Math.max((A.big[k] ? 2.9 : 2.1) * sz * (S.pick ? 1.15 : 1), fit); kind = 2; }
     G.dotA[j + 2] = r; G.dotA[j + 3] = kind;
   }
   let n = 0; if (A.warp > .5) { G.discA[0] = cxXY[2 * S.cx]; G.discA[1] = cxXY[2 * S.cx + 1]; G.discA[2] = S.lim * MIN; n = 1; } else if (reachA > .02) if (!S.pick) for (let s = 0; s < net.nS; s++) { const a = A.arr[s]; if (a <= shown) { const j = 3 * n++; G.discA[j] = XY[2 * s]; G.discA[j + 1] = XY[2 * s + 1]; G.discA[j + 2] = Math.max(300, Math.min(E.WALK_R, (lim - a) * E.WALK)); } } GS.discN = n;
@@ -248,16 +253,32 @@ function drawGL() {
   if (only?.cars) for (const l of only.cars) { const r = only.trips.find(q => q.trip === l.t.trip); if (!r) continue; const m = l.mot.at(sec - l.t.dep + l.t.x), L = Math.max(160, 6 * cam.mpp), rgb = INKP, vp = only.legs[0]?.via || l.path, f0 = l.path.at(m.s), sv = vp === l.path ? m.s : vp.near(f0[0], f0[1]);   // the same place as in the close-up (race.js), on the line the map draws
     let a = vp.at(sv - L, [0, 0, 0, 0]); for (let q = 1; q <= 4; q++) { const b = vp.at(sv - L + L * q / 4, [0, 0, 0, 0]), x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1, u = y / d * r.side * 40, v = -x / d * r.side * 40; G.trP.push(a[0], a[1], b[0], b[1], u, v, u, v, rgb[0], rgb[1], rgb[2], 255, 1.35, 1, 0); a = b; } }
   else if (only) for (const r of only.trips) trainSeg(r.trip, A.raceX(r, sec), G.trP, len * 1.6, 1, 1.35, r.side, INKP);
-  else if (A.warp < .6 && !A.noTrains && (trainA > .02 || moveA > .02 || S.follow)) { const mine = new Set(A.cxRoutes[S.cx]); E.eachTrain(net, sec % 86400, (i, x) => { const f = S.follow && S.follow.trip === i, al = f ? 1 : S.follow ? .5 : S.hide ? 0 : Math.max(trainA, mine.has(D.patRoute[D.tripPat[i]]) ? moveA * .9 : 0); if (al > .02) trainSeg(i, x, G.trP, f ? len * 1.4 : len, al * (1 - A.warp / .6), f ? 1.6 : 1, 0, f ? INKP : null); }); }
+  else if (A.warp < .6 && !A.noTrains && (trainA > .02 || moveA > .02 || S.follow)) { const mine = new Set(A.cxRoutes[S.cx]); E.eachTrain(net, sec % 86400, (i, x) => { const f = S.follow && S.follow.trip === i, al = f ? 1 : S.follow ? 0 : S.hide ? 0 : Math.max(trainA, mine.has(D.patRoute[D.tripPat[i]]) ? moveA * .9 : 0); if (al > .02) trainSeg(i, x, G.trP, f ? len * 1.4 : len, al * (1 - A.warp / .6), f ? 1.6 : 1, 0, f ? INKP : null); }); }
+  { const ap = S.follow?.state?.appr; if (ap && A.warp < .6) trainSeg(ap.trip, ap.x, G.trP, len * 1.4, .8, 1.6, 0, INKP); }   // the train you wait for, coming in
   GS.trainN = G.trP.n; GS.trainEdge = trainA > .5 && !S.follow;   // the trains layer: each train with a dark edge (the legend under Layers says so)
   // the way to the chosen station
-  G.rtP.reset(); const legs = S.follow?.race ? S.follow.race.legs : S.route ? (A.legs2 ? [...(A.legs || []), ...A.legs2] : A.legs) : null;
-  if (legs) for (const pass of [0, 1]) for (const l of legs) A.legPts(l, (a, b, c) => { const x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, k = l.side || 0, u = y / L * k, v = -x / L * k, w = l.w || 1; if (!pass) c = INKP; G.rtP.push(a[0], a[1], b[0], b[1], (a[2] + u) * 40, (a[3] + v) * 40, (b[2] + u) * 40, (b[3] + v) * 40, c[0], c[1], c[2], 255, pass ? w : w * 1.45, 1, 0); }); GS.routeN = G.rtP.n;
+  G.rtP.reset(); const rideF = S.follow && !S.follow.race ? S.follow : null, legs = S.follow?.race ? S.follow.race.legs : rideF ? rideF.legs : S.route ? (A.legs2 ? [...(A.legs || []), ...A.legs2] : A.legs) : null;
+  if (legs) { const st = rideF?.state, cur = st ? legs.indexOf(st.leg) : -1, wq = A.warp, sp = [], dbg = A.routeDbg = [];
+    // between minutes and map the way never moves stop by stop (that folds it): the straight strokes of the minutes fade out, the real way fades in, moved and scaled as one piece
+    const cl = v => Math.max(0, Math.min(1, v)), aS = wq <= 0 ? 0 : wq >= 1 ? 1 : cl((wq - .35) / .5), aG = wq <= 0 ? 1 : cl((.65 - wq) / .5);
+    const w0 = A.warp; A.warp = 0; for (const l of legs) { const pc = []; A.legPts(l, (a, b, c) => pc.push([a.slice(), b.slice(), c])); sp.push([l, pc]); } A.warp = w0;
+    if (aG > 0 && wq > 0) { const XY = D.stopXY, s0 = legs[0].from, s1 = legs[legs.length - 1].to, g0 = [XY[2 * s0], XY[2 * s0 + 1]], g1 = [XY[2 * s1], XY[2 * s1 + 1]], p0 = stopPos(s0, [0, 0, 0]), p1 = stopPos(s1, [0, 0, 0]);
+      const gx = g1[0] - g0[0], gy = g1[1] - g0[1], px = p1[0] - p0[0], py = p1[1] - p0[1], gl = Math.hypot(gx, gy), pl = Math.hypot(px, py), k = gl > 1 && pl > 1 ? pl / gl : 1, r = gl > 1 && pl > 1 ? Math.atan2(py, px) - Math.atan2(gy, gx) : 0, c = Math.cos(r) * k, sn = Math.sin(r) * k, cr = Math.cos(r), sr = Math.sin(r);
+      for (const [, pc] of sp) for (const q of pc) for (const pt of [q[0], q[1]]) { const x = pt[0] - g0[0], y = pt[1] - g0[1], ox = pt[2], oy = pt[3]; pt[0] = p0[0] + x * c - y * sn; pt[1] = p0[1] + x * sn + y * c; pt[2] = (ox * cr - oy * sr) * (1 - wq); pt[3] = (ox * sr + oy * cr) * (1 - wq); } }
+    const cut = (l, pc, li) => { let k = -1; if (st && li === cur && (st.mode === "run" || st.mode === "at")) { let bd = 1e18; pc.forEach(([a, b], i) => { const d = Math.hypot((a[0] + b[0]) / 2 - st.x, (a[1] + b[1]) / 2 - st.y); if (d < bd) { bd = d; k = i; } }); } return k; };
+    const push = (l, pc, done, al, pass) => pc.forEach(([a, b, c], i) => { const x = b[0] - a[0], y = b[1] - a[1], L = Math.hypot(x, y) || 1, k = l.side || 0, u = y / L * k * (1 - wq), v = -x / L * k * (1 - wq), w = l.w || 1, dn = done(i); if (!pass) c = INKP; G.rtP.push(a[0], a[1], b[0], b[1], (a[2] + u) * 40, (a[3] + v) * 40, (b[2] + u) * 40, (b[3] + v) * 40, c[0], c[1], c[2], 255, pass ? w : w * 1.45, (dn ? (pass ? .3 : .12) : 1) * al, 0); });
+    const geo = sp.map(([l, pc], li) => { const k = cut(l, pc, li); return [l, pc, i => st && st.mode !== "end" && (li < cur || li === cur && k >= 0 && i < k)]; });
+    const str = aS > 0 ? sp.map(([l, pc], li) => { const P0 = stopPos(l.from, [0, 0, 0]), P1 = stopPos(l.to, [0, 0, 0]); return [l, pc.length ? [[[P0[0], P0[1], 0, 0], [P1[0], P1[1], 0, 0], pc[0][2]]] : [], () => st && st.mode !== "end" && li < cur]; }) : [];
+    for (const pass of [0, 1]) { if (aG > 0) for (const [l, pc, done] of geo) push(l, pc, done, aG, pass); for (const [l, pc, done] of str) push(l, pc, done, aS, pass); }
+    if (A.dbgRoute) { for (const [, pc] of geo) dbg.push({ a: aG, kind: "geo", pts: pc.map(q => [q[0].slice(0, 4), q[1].slice(0, 4)]) }); for (const [, pc] of str) dbg.push({ a: aS, kind: "str", pts: pc.map(q => [q[0].slice(0, 4), q[1].slice(0, 4)]) }); dbg.w = wq; } }
+  GS.routeN = G.rtP.n;
   G.setCam(cam); const [pal] = A.palette(); GS.pal = pal; G.frame(GS);
 }
 A.legPts = M.legPts;
 A.raceX = (r, sec) => Math.min(r.x1, r.x0 + (sec - r.clock0));
 A.legStops = M.legStops;
+// a change between two stops of one station is named by both: the train you leave, the one you board ("5 Av / 42 St-Bryant Pk")
+A.xferNames = () => { const ls = A.legs || [], m = new Map(); for (let i = 1; i < ls.length; i++) { const a = ls[i - 1].to, b = ls[i].from, k = net.cof[b]; if (a !== b && net.cof[a] === k && D.stops[a][1] !== D.stops[b][1]) m.set(k, `${D.stops[a][1]} / ${D.stops[b][1]}`); } return m.size ? m : null; };
 // labels
 const oc = $("#over").getContext("2d");
 const GEO = [["man", -1500, 5900, 11, 1], ["bk", 1500, -9200, 15, 0], ["qn", 12500, 1500, 15, 0], ["bx", 8200, 13200, 14, 0], ["si", -16500, -15500, 14, 0], ["nj", -13500, 2500, 14, 0], ["hud", -5900, 5200, 14, 2], ["bay", -7300, -8300, 14, 2], ["jam", 9500, -13300, 13, 2], ["sea", 4500, -20500, 15, 2], ["lb", -5500, -19000, 14, 2], ["snd", 15500, 11000, 13, 2]];
@@ -286,7 +307,7 @@ function drawOver() {
   const halo = (tx, x, yy, col, lw = 4) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeText(tx, x, yy); g.fillStyle = ink; g.fillText(tx, x, yy); };
   if (still) {
     const pl = A.ui?.showPlaces?.() ? A.ui.places() : null, must = pl ? [...pl.all].sort((p, q) => (q.a <= S.lim * 60) - (p.a <= S.lim * 60)).map(x => x.k) : S.focus || []; const r0 = phone ? 6 : 9, zoom = S.view === "map" ? Math.max(1, frameFor().mpp / cam.mpp) : 1, n = Math.round((S.hide ? r0 + 4 : r0) * (zoom > 1.5 ? Math.min(2.6, zoom) : 1)), moving = drag.strip || S.playing || !!A.ui?.L?.anim || !!A.ui?.lim?.busy, quiet = !!S.route;
-    placed = pl && phone ? LB.placesPhone(g, { view, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, dots: dotBoxes, shortPlate: true, items: pl.all.map(x => ({ k: x.k, text: x.name.replace(/^the /, ""), m: x.m, need: x.a <= S.lim * 60 })), key: [view.map(v => v | 0), cam.x | 0, cam.y | 0, cam.mpp.toFixed(2), cam.yaw.toFixed(3), cam.pitch.toFixed(2), cam.ox | 0, cam.oy | 0, S.cx, A.lang, S.lim, A.count, Math.floor(S.m), plateSize(), rings.map(b => b.map(v => v | 0)).join(";")].join() }) : LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
+    placed = pl && phone ? LB.placesPhone(g, { view, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, dots: dotBoxes, shortPlate: true, items: pl.all.map(x => ({ k: x.k, text: x.name.replace(/^the /, ""), m: x.m, need: x.a <= S.lim * 60 })), key: [view.map(v => v | 0), cam.x | 0, cam.y | 0, cam.mpp.toFixed(2), cam.yaw.toFixed(3), cam.pitch.toFixed(2), cam.ox | 0, cam.oy | 0, S.cx, A.lang, S.lim, A.count, Math.floor(S.m), plateSize(), rings.map(b => b.map(v => v | 0)).join(";")].join() }) : LB.place(g, { view, n: reveal < 1e8 && !quiet ? Math.min(n, 99) : n, lim, font: `${fs}px ${FONT()}`, lh: fs + 3, plate: plateSize(), boxes: rings, space: S.hide ? (phone ? 62 : 84) : phone ? 56 : 74, must, only: quiet || !!pl, names: pl ? new Map(pl.all.map(x => [x.k, x.name])) : S.route && !S.follow ? A.xferNames() : null, soft: !!pl && phone, all: S.hide || S.pick, frozen: moving || reveal < 1e8, dots: dotBoxes });
     A.placed = placed; A.named = pl ? EMPTY : new Set(placed.filter(p => !p.plate).map(p => p.k)); if (pl) for (const x of pl.all) { if (x.k === S.cx) continue; const q = G.project(...cxPos(x.k)); if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) continue; const ok = x.a <= lim; g.globalAlpha = 1; g.beginPath(); g.arc(q[0], q[1], ok ? 5.2 : 4.6, 0, 7); g.fillStyle = ok ? ink : sky.css(pal.land); g.fill(); g.lineWidth = 1.5; g.strokeStyle = ok ? sky.css(pal.bg) : ink; g.stroke(); } const bgc = sky.css(w > .5 ? pal.bg : pal.land);
     g.font = `${fs}px ${FONT()}`; g.textAlign = "left";
     for (const p of placed) { if (p.lead) { g.globalAlpha = p.plate ? 1 : .6; g.strokeStyle = ink; g.lineWidth = p.plate ? 1.3 : .9; g.beginPath(); g.moveTo(p.lead[0], p.lead[1]); g.lineTo(p.lead[2], p.lead[3]); g.stroke(); g.globalAlpha = 1; } if (p.plate) { if (y.dataset.s !== (p.short ? shortTag() : "0")) { y.dataset.s = p.short ? shortTag() : "0"; y.innerHTML = p.short ? shortTag() : A.tag(S.cx); } y.style.transform = `translate(${p.box[0].toFixed(1)}px,${p.box[1].toFixed(1)}px)`; A.plateBox = p.box; } else { g.font = `${p.k === S.dest ? "bold " : ""}${fs}px ${FONT()}`; if (pl) g.globalAlpha = A.arrCx(p.k) <= lim ? 1 : .68; halo(p.text, p.box[0], p.box[1] + fs - 1, bgc, 3); } }
@@ -320,7 +341,7 @@ function drawStrip() {
   // one hairline per minute (per pixel column on small screens): its height is the number of stations
   g.globalAlpha = 1; const step = Math.max(1, Math.ceil(1440 / w * 2.2)), px = w / 1440 * step, lw = 1; let last = -1;
   if (!S.hide) { const Y = a => bot - a / mx * (bot - top), col = []; for (let x = 0; x < w; x++) { let lo = 1e9, hi = -1; for (let q = Math.floor(x / w * 1440), e = Math.max(q + 1, Math.ceil((x + 1) / w * 1440)); q < e && q < 1440; q++) if (v[q] >= 0) { lo = Math.min(lo, v[q]); hi = Math.max(hi, v[q]); } if (hi < 0) { lo = hi = last; } else last = hi; col.push([lo, hi]); } g.fillStyle = ink; for (const [k, al] of [[1, .16], [0, .2]]) { g.globalAlpha = al; g.beginPath(); g.moveTo(0, bot); col.forEach((c2, x) => g.lineTo(x + .5, Y(Math.max(0, c2[k])))); g.lineTo(w, bot); g.fill(); } g.globalAlpha = .9; g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); col.forEach((c2, x) => x ? g.lineTo(x + .5, Y(Math.max(0, c2[1]))) : g.moveTo(.5, Y(Math.max(0, c2[1])))); g.stroke(); }
-  g.font = `${w < 700 ? 14 : 15}px ${FONT()}`; g.globalAlpha = .85; g.textAlign = "left"; g.fillStyle = ink; if (!S.hide && top > 10) g.fillText(z.cap, w < 700 ? 18 : 48, 14);
+  { const cx0 = w < 700 ? 18 : 48; let fz = w < 700 ? 14 : 15; g.font = `${fz}px ${FONT()}`; while (fz > 11 && g.measureText(z.cap).width > w - 2 * cx0) { fz -= .5; g.font = `${fz}px ${FONT()}`; } g.globalAlpha = .85; g.textAlign = "left"; g.fillStyle = ink; if (!S.hide && top > 10) g.fillText(z.cap, cx0, 14); }   // never cut at the right edge (360 px)
   // cursor
   g.globalAlpha = 1; g.fillStyle = ink; const cv = v[Math.floor(S.m) % 1440], cy = cv >= 0 && !S.hide ? bot - cv / mx * (bot - top) : top; g.fillRect(cur - .75, top - 6, 1.5, bot - top + 12); g.beginPath(); g.arc(cur, cy, document.activeElement === c ? 8 : 5.5, 0, 7); g.fillStyle = sky.css(pal.bg); g.fill(); g.lineWidth = 2; g.strokeStyle = ink; g.stroke(); g.beginPath(); g.arc(cur, cy, 2, 0, 7); g.fillStyle = ink; g.fill();
   // hours
@@ -333,7 +354,7 @@ let shownN = -1, lastMin = -1;
 // on a weekend the unit says the weekday number for the same station and minute ("204 on a weekday")
 export function numbers() {
   const z = A.t(), m = Math.floor(S.m) % 1440; const key = [A.lang, m, A.count, S.lim, S.cx, S.hide, S.pick, A.ui?.showPlaces?.(), S.step, S.tool, S.ch, !!S.game, !!S.follow, S.playing, drag.strip, !!A.ui?.lim?.busy, A.week, S.typ, Object.keys(weekFiles).length, A.phone()].join(); if (key === shownN) return; shownN = key;
-  $("#clock").innerHTML = z.clock(m); const st = $("#strip"); st.setAttribute("aria-valuenow", m); st.setAttribute("aria-valuetext", z.slider(z.time(m), A.count, A.cxName[S.cx]));
+  $("#clock").innerHTML = z.clock(m) + (S.follow && !S.follow.race && S.follow.spd ? `<span class="spd">${z.spd(S.follow.spd)}</span>` : ""); const st = $("#strip"); st.setAttribute("aria-valuenow", m); st.setAttribute("aria-valuetext", z.slider(z.time(m), A.count, A.cxName[S.cx]));
   const p = A.homes / HM.total * 100, ptxt = p >= 9.95 ? Math.round(p) : p.toFixed(1); $("#ans").hidden = S.hide || S.pick || S.step === 6; const pl = A.ui?.showPlaces?.() ? A.ui.places() : null; $("#ans b").textContent = pl ? pl.n : A.count; $("#ans .u").textContent = pl ? z.ans1(pl.of) : !A.short && A.week !== "wk" && S.ch === 9 && !S.hide ? z.ansWk(A.countWk(S.cx, m)) : z.ans(A.count); $("#ans .h").textContent = pl ? z.ans1b(A.count) : A.phone() ? z.homesShort(ptxt) : z.homes(ptxt);
   if (A.short) typLine(z, m, pl);
   let bm = -1; if (!A.short && S.step === 0 && !S.game && !S.follow && !S.tool && !S.playing && !drag.strip && !A.ui?.lim?.busy) { const base = A.count; let bv = Math.max(base * 1.15, base + 5); for (let q = 1; q <= 15; q++) { const c = A.countAt(S.cx, (m + q) % 1440); if (c > bv) { bv = c; bm = (m + q) % 1440; } } if (bm >= 0) { $("#ans .w").dataset.v = bm; $("#ans .w").textContent = z.again1(z.time(bm), bv); } } $("#ans .w").hidden = bm < 0;
@@ -459,4 +480,6 @@ if (A.short) (async () => { for (const w of ["sat", "sun"]) { try { weekFiles[w]
 { let n0 = 0, t0 = 0; setTimeout(() => { n0 = A.frames; t0 = performance.now(); dirty = true; setTimeout(() => { const f = (A.frames - n0) / (performance.now() - t0) * 1000; if (f < 24 && !document.hidden) { A.lowRes = true; resize(); } }, 2500); }, 1500); }
 addEventListener("hashchange", async () => { A.fromURL(); if (S.step) S.week = "wk"; if (S.week !== A.week && !(await A.setWeek(S.week))) S.week = A.week; solve(); dirty = stripDirty = true; A.ui.start(true); });
 { const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--dock", $("#dock").getBoundingClientRect().height + "px")); ro.observe($("#dock")); }
+// a phone's map is what the panel and the dock leave: when either changes height after the panel was written (the ending's list, a route folding the hours away), frame again, unless the reader moved the map
+{ let k = ""; const ro = new ResizeObserver(() => { const n = [$("#side"), $("#dock")].map(e => e.getBoundingClientRect().height | 0).join(); if (n === k) return; k = n; if (!A.phone() || A.moved || S.follow || S.game || S.view !== "map" || !G) return; const f = frameFor(); A.look({ ox: f.ox, oy: f.oy, mpp: f.mpp, x: f.x, y: f.y }); }); ro.observe($("#side")); ro.observe($("#dock")); }
 { A.boxGen = 0; const ro = new ResizeObserver(() => { A.boxGen++; dirty = true; }); for (const q of ["header", "#side", "nav"]) ro.observe($(q)); }   // the words over the map moved: dots chosen again
