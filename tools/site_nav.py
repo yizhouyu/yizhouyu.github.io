@@ -22,7 +22,7 @@ import glob, hashlib, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # page -> (the tab it belongs to, its languages: "both" | "one" | "app")
-PAGES = {"index.html": (None, "one"), "demo/index.html": ("demo", "both"), "blog/index.html": ("blog", "one"),
+PAGES = {"index.html": (None, "both"), "demo/index.html": ("demo", "both"), "blog/index.html": ("blog", "one"),
          "404.html": (None, "one"), "vlogs/index.html": ("vlogs", "app")}
 for p in sorted(glob.glob(os.path.join(ROOT, "blog/posts/*/index.html"))):
     PAGES[os.path.relpath(p, ROOT)] = ("blog", "one")

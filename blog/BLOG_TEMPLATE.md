@@ -30,7 +30,7 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
   <meta name="color-scheme" content="light dark">
   <!-- favicon + theme snippet: copy verbatim -->
   <!-- Archivo link + Noto Sans SC link ending in &text= (filled by tools/cjk_subset.py) -->
-  <link rel="stylesheet" href="/assets/site.css?v=d3a36d2b">
+  <link rel="stylesheet" href="/assets/site.css?v=b31da692">
 <!-- site-head: written by tools/site_nav.py; do not edit here -->
 <link rel="stylesheet" href="/assets/nav.css?v=d5e411e3">
 <!-- /site-head -->
@@ -90,7 +90,7 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
   </div>
   <!-- footer.foot: copy verbatim -->
 </div>
-<script src="/assets/site.js?v=4d7defcb"></script>
+<script src="/assets/site.js?v=bbdebc21"></script>
 </body>
 </html>
 ```

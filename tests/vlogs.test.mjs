@@ -68,7 +68,7 @@ test('launch: running "on" again changes nothing, and the home link comes from v
     assert.match(await readFile(join(ROOT, 'tools/vlog_places.json'), 'utf8'), /"href": "\/vlogs\/"/);
     const home = await readFile(join(ROOT, 'index.html'), 'utf8');
     const block = home.slice(home.indexOf('<!-- vlogs:home'), home.indexOf('<!-- /vlogs:home -->'));
-    assert.match(block, /<a class="lnk" href="\/vlogs\/">Vlog map (<span class="zh" lang="zh-Hans">旅行视频地图<\/span> )?→<\/a>/);
+    assert.match(block, /<a class="lnk" href="\/vlogs\/"><span lang="en">Vlog map<\/span><span lang="zh-Hans">旅行视频地图<\/span> →<\/a>/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 

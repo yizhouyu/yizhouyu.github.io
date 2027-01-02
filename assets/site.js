@@ -66,9 +66,27 @@
   document.querySelectorAll('[data-gc-path]').forEach(function (el) {
     fetch('https://yizhouyu.goatcounter.com/counter/' + encodeURIComponent(el.getAttribute('data-gc-path')) + '.json')
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (d) { if (d && d.count) { el.textContent = d.count + ' views'; el.hidden = false; } })
+      .then(function (d) { if (d && d.count) { el.innerHTML = '<span lang="en">' + d.count + ' views</span><span lang="zh-Hans">' + d.count + ' 次阅读</span>'; el.hidden = false; } })   // both: the page may switch language
       .catch(function () {});
   });
+})();
+
+/* Attributes in two languages (pages with the EN / 中文 switch): an element names them in data-zh-attr ("alt aria-label") and
+   carries the Chinese in data-zh-<name>; the English stays in the attribute and is kept in data-en-<name>. */
+(function () {
+  var els = document.querySelectorAll('[data-zh-attr]'), root = document.documentElement;
+  if (!els.length) return;
+  function apply() {
+    var zh = /^zh/i.test(root.lang);
+    els.forEach(function (e) {
+      e.getAttribute('data-zh-attr').split(/\s+/).forEach(function (a) {
+        if (!e.hasAttribute('data-en-' + a)) e.setAttribute('data-en-' + a, e.getAttribute(a) || '');
+        e.setAttribute(a, zh ? e.getAttribute('data-zh-' + a) : e.getAttribute('data-en-' + a));
+      });
+    });
+  }
+  apply();
+  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['lang'] });
 })();
 
 /* Years at Meta, counted from the July 2020 start date so the copy never goes stale. */
@@ -77,7 +95,8 @@
   if (!els.length) return;
   var y = Math.floor((new Date() - new Date(2020, 6, 1)) / (365.25 * 864e5));
   var W = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen'];
-  els.forEach(function (e) { e.textContent = e.getAttribute('data-meta-years') === 'word' ? (W[y] || y) : y; });
+  var Z = ['零','一','两','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];   // data-meta-years="zh": 在 Meta 六年
+  els.forEach(function (e) { var k = e.getAttribute('data-meta-years'); e.textContent = k === 'word' ? (W[y] || y) : k === 'zh' ? (Z[y] || y) : y; });
 })();
 
 /* Live proof figures: total essay reads = sum of GoatCounter counts (static fallback stays if offline). */
@@ -143,6 +162,19 @@
     ['2026-09', 'AIGC · New AI Bets']
   ];
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  /* pages in two languages (the home page): the labels in Chinese. The list of /weeks/ is in English; a label not here stays
+     in English until it is added. */
+  var ZH = {
+    'Born in Shanghai': '生在上海', 'Shanghai Foreign Language School': '上外附中', 'Came to the US for college · Cornell': '来美国读大学 · 康奈尔',
+    'Meta intern': 'Meta 实习', 'Point72 intern': 'Point72 实习', 'Cornell M.Eng.': '康奈尔硕士（M.Eng.）', 'Meta, full-time': '入职 Meta',
+    'Started a YouTube channel': '开了 YouTube 频道', 'Experimentation Platform': 'Experimentation Platform', 'Started dating my future wife': '和后来的太太开始约会',
+    'Adopted Humi': '领养了 Humi', 'AI for Analytics': 'AI for Analytics', 'AI for Experimentation': 'AI for Experimentation', 'Married': '结婚',
+    'Agent Captain': 'Agent Captain', 'AIGC · New AI Bets': 'AIGC · New AI Bets'
+  };
+  function zh() { return /^zh/i.test(document.documentElement.lang); }
+  function mon(m) { return zh() ? (m + 1) + '月' : MON[m]; }
+  function when(d) { return zh() ? d.getFullYear() + '年' + (d.getMonth() + 1) + '月' : MON[d.getMonth()] + ' ' + d.getFullYear(); }
+  function say(l) { return zh() && ZH[l] ? ZH[l] : l; }
   var DAY = 864e5;
   function wk(d) { return Math.min(51, Math.floor((d - new Date(d.getFullYear(), 0, 1)) / (7 * DAY))); }
   var now = new Date();
@@ -151,12 +183,14 @@
   var defaultCap = cap ? cap.innerHTML : '';
   var nowKey = now.getFullYear() + ':' + wk(now);
 
+  var last = null;
   function build(M) {
+  last = M;
   var byCell = {};
   M.forEach(function (m) {
     var p = m[0].split('-'), d = new Date(+p[0], +p[1] - 1, 1);
     var k = d.getFullYear() + ':' + wk(d);
-    (byCell[k] = byCell[k] || []).push({ when: MON[d.getMonth()] + ' ' + d.getFullYear(), mon: MON[d.getMonth()], label: m[1] });
+    (byCell[k] = byCell[k] || []).push({ when: when(d), mon: mon(d.getMonth()), label: say(m[1]) });
   });
   var lived = 0, frag = document.createDocumentFragment();
   for (var y = START.getFullYear(); y <= now.getFullYear(); y++) {
@@ -194,7 +228,7 @@
       }
       row.appendChild(el);
     }
-    if (y === now.getFullYear()) notes.push('<span class="it"><b>' + MON[now.getMonth()] + '</b> <span class="now-t">This week</span></span>');
+    if (y === now.getFullYear()) notes.push('<span class="it"><b>' + mon(now.getMonth()) + '</b> <span class="now-t">' + (zh() ? '这一周' : 'This week') + '</span></span>');
     var n = document.createElement('span');
     n.className = 'ruler-note';
     n.innerHTML = notes.join('<span class="sep"> · </span>');
@@ -217,6 +251,8 @@
 
   function show(btn) { if (cap) cap.innerHTML = '<span class="ruler-hit">' + btn.getAttribute('data-label') + '</span>'; }
   function reset() { if (cap) cap.innerHTML = defaultCap; }
+  // the page changed language (the nav's EN / 中文): the labels follow
+  new MutationObserver(function () { if (last) build(last); reset(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   grid.addEventListener('pointerover', function (ev) { var b = ev.target.closest('.m'); if (b) show(b); });
   grid.addEventListener('pointerleave', reset);
   grid.addEventListener('focusin', function (ev) { var b = ev.target.closest('.m'); if (b) show(b); });

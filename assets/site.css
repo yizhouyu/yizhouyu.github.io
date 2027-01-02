@@ -154,6 +154,11 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* YZY mark: its styles and the swap are in /assets/nav.css; these two lines only keep the mark right on a page still cached
+   from before the shared nav (it does not link nav.css) */
+.yzy { display: inline-flex; align-items: baseline; text-decoration: none; color: inherit; white-space: nowrap; }
+.yzy .z { color: var(--accent); }
+
 /* ===== Blog post layout ===== */
 .ph { padding: 56px var(--gut) 40px; }
 .ph .crumbs { display: flex; gap: 10px; align-items: center; margin-bottom: 26px; }
@@ -254,7 +259,7 @@ html:not(.soft) .snav-wrap ~ .frame > .page:first-child { border-top: 1px solid 
 
 /* ===== The soft look (/demo/ and the home page, html.soft): a faint blue-grey page, no boxes, round corners, the head on a
    white sheet with faint contours (.bh), one language at a time (both are in the markup; the script in <head> picks one) ===== */
-html.soft:not([lang|="zh"]) body [lang|="zh"]:not(.lg *), html.soft[lang|="zh"] body [lang="en"]:not(.lg *) { display: none !important; }
+html.soft:not([lang|="zh"]) body [lang|="zh"]:not(.lg *):not([data-both]), html.soft[lang|="zh"] body [lang="en"]:not(.lg *):not([data-both]) { display: none !important; }
 .soft body { background: var(--pg); }
 .soft .frame { max-width: 1320px; padding: 0 clamp(14px, 3vw, 40px); }
 .soft .page { border: 0; }
