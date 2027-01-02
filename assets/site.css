@@ -176,6 +176,8 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
 .facts b { display: block; font: 700 16px/1.3 var(--font); color: var(--ink); }
 .facts b[hidden] { display: none; }
 .facts .gc-wait > * { visibility: hidden; }  /* "Read by" until its live count arrives (site.js) */
+.soft .facts .gc-wait { display: none; }  /* soft pages: no empty cell; "Read by" is the last fact, so it joins the row when its count comes and nothing moves */
+html.one-lang:not([lang|="zh"]) [data-gc-path] [lang|="zh"], html.one-lang[lang|="zh"] [data-gc-path] [lang="en"] { display: none; }  /* the count carries both languages; a one-language page shows its own */
 .facts b:not([hidden]) + .gc-fallback { display: none; }  /* the blank line that held its height goes as the number comes */
 .cover { margin-top: 20px; overflow: hidden; border-radius: 24px; background: var(--panel); }
 .cover img { width: 100%; aspect-ratio: 21 / 8; object-fit: cover; }

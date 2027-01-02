@@ -327,9 +327,9 @@
     rt.textContent = Math.max(1, Math.ceil(words / 200)) + ' min';
   }
 
-  /* "Read by": the cell keeps its place but stays invisible (class gc-wait, a blank line holding its height) until the live
-     view count arrives, then shows label and number together; no dash, nothing moves. If the count never comes (offline,
-     blocked), the cell stays empty. */
+  /* "Read by": the last fact, left out (class gc-wait) until the live view count arrives, then label and number come in
+     together at the end of the row, so nothing before it moves. If the count never comes (offline, blocked), there is no
+     cell at all. Old cached pages still carry a blank .gc-fallback line that held the cell's height. */
   var facts = document.querySelector('.facts');
   if (facts) new MutationObserver(function (_, obs) {
     var b = facts.querySelector('[data-gc-path]');

@@ -30,7 +30,7 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
   <meta name="color-scheme" content="light dark">
   <!-- favicon + theme snippet: copy verbatim -->
   <!-- Archivo link + Noto Sans SC link ending in &text= (filled by tools/cjk_subset.py) -->
-  <link rel="stylesheet" href="/assets/site.css?v=34d5b587">
+  <link rel="stylesheet" href="/assets/site.css?v=de136c3e">
 <!-- site-head: written by tools/site_nav.py; do not edit here -->
 <link rel="stylesheet" href="/assets/nav.css?v=d5e411e3">
 <!-- /site-head -->
@@ -70,8 +70,8 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
           <div class="facts">
             <div><span class="cap">Published</span><b><time datetime="YYYY-MM-DD">Mon D, YYYY</time></b></div>
             <div><span class="cap">Reading</span><b data-reading>N min</b></div>
-            <div class="gc-wait"><span class="cap">Read by</span><b data-gc-path="/blog/posts/SLUG/" hidden></b><b class="gc-fallback" aria-hidden="true">&nbsp;</b></div>
             <div><span class="cap">Filed</span><b>Topic · Topic</b></div>
+            <div class="gc-wait"><span class="cap">Read by</span><b data-gc-path="/blog/posts/SLUG/" hidden></b></div>
           </div>
           </div>
         </header>
@@ -93,7 +93,7 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
   </div>
   <!-- footer.foot: copy verbatim -->
 </div>
-<script src="/assets/site.js?v=6148ad05"></script>
+<script src="/assets/site.js?v=dd39cd86"></script>
 </body>
 </html>
 ```
