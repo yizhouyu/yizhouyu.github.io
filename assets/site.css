@@ -154,17 +154,10 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ===== YZY mark ===== */
+/* YZY mark: its styles and the swap are in /assets/nav.css; these two lines only keep the mark right on a page still cached
+   from before the shared nav (it does not link nav.css) */
 .yzy { display: inline-flex; align-items: baseline; text-decoration: none; color: inherit; white-space: nowrap; }
-.yzy span { display: inline-block; will-change: transform; }
 .yzy .z { color: var(--accent); }
-.yzy.swap .y1 { animation: yzy-over .72s cubic-bezier(.65, 0, .25, 1); }
-.yzy.swap .y2 { animation: yzy-under .72s cubic-bezier(.65, 0, .25, 1); }
-.yzy.swap .z { animation: yzy-z .72s ease; }
-@keyframes yzy-over  { 0% { transform: none; } 50% { transform: translate(calc(var(--d) / 2), -.5em) scale(.9); } 100% { transform: translate(var(--d), 0); } }
-@keyframes yzy-under { 0% { transform: none; } 50% { transform: translate(calc(var(--d) / -2), .5em) scale(.9); } 100% { transform: translate(calc(var(--d) * -1), 0); } }
-@keyframes yzy-z { 50% { transform: scale(.82); } }
-@media (prefers-reduced-motion: reduce) { .yzy.swap span { animation: none !important; } }
 
 /* ===== Blog post layout ===== */
 .ph { padding: 56px var(--gut) 40px; }
@@ -251,3 +244,37 @@ a:hover > .arrow, button:hover > .arrow { transform: translateX(3px); }
 [data-gc-path]:not([hidden]) { animation: gc-in .4s ease both; }
 @keyframes gc-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { [data-gc-path]:not([hidden]) { animation: none; } }
+
+/* ===== Site nav: the pill itself and the YZY mark are in /assets/nav.css (shared with the map of /vlogs/, which has no site.css).
+   It sits outside each page's .frame, so the page under it starts 18px lower (12px on phones). ===== */
+:root { --pg: #F4F6FB; --panel: #FFFFFF; --hl: rgba(30, 69, 255, .17); --glow: rgba(30, 69, 255, .20); --topo: rgba(30, 69, 255, .16); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pg: #0D0F15; --panel: #161922; --hl: rgba(111, 139, 255, .30); --glow: rgba(111, 139, 255, .22); --topo: rgba(111, 139, 255, .20); } }
+:root[data-theme="dark"] { --pg: #0D0F15; --panel: #161922; --hl: rgba(111, 139, 255, .30); --glow: rgba(111, 139, 255, .22); --topo: rgba(111, 139, 255, .20); }
+:root:has(.snav) { --nav-h: 80px; }
+.snav-wrap ~ .frame { padding-top: 18px; }
+/* pages in the hairline look used the old nav as the top edge of their box: it gets its own line now */
+html:not(.soft) .snav-wrap ~ .frame > .page:first-child { border-top: 1px solid var(--line); }
+@media (max-width: 900px) { :root:has(.snav) { --nav-h: 116px; } }
+@media (max-width: 600px) { .snav-wrap ~ .frame { padding-top: 12px; } }
+
+/* ===== The soft look (/demo/ and the home page, html.soft): a faint blue-grey page, no boxes, round corners, the head on a
+   white sheet with faint contours (.bh), one language at a time (both are in the markup; the script in <head> picks one) ===== */
+html.soft:not([lang|="zh"]) body [lang|="zh"]:not(.lg *):not([data-both]), html.soft[lang|="zh"] body [lang="en"]:not(.lg *):not([data-both]) { display: none !important; }
+.soft body { background: var(--pg); }
+.soft .frame { max-width: 1320px; padding: 0 clamp(14px, 3vw, 40px); }
+.soft .page { border: 0; }
+.soft .bh { position: relative; overflow: hidden; display: block; margin-top: 18px; padding: 0; border-radius: 24px; background: var(--panel); }
+.soft .bh .topo { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--topo);
+  -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 62%); mask-image: linear-gradient(90deg, transparent 18%, #000 62%); }
+.soft .foot { display: flex; align-items: center; gap: 18px; margin-top: 72px; padding: 26px 4px 34px; border: 0; border-top: 1px solid var(--line); }
+.soft .foot .yzy { font-size: 30px; }
+.soft:lang(zh) .foot p { font-family: var(--font); }
+@media (max-width: 900px) {
+  .soft .frame { padding: 0 12px; }
+  .soft .main { display: block; }
+  .soft .bh .topo { -webkit-mask-image: linear-gradient(180deg, #000, rgba(0, 0, 0, .35)); mask-image: linear-gradient(180deg, #000, rgba(0, 0, 0, .35)); }
+}
+@media (max-width: 600px) {
+  .soft .bh { margin-top: 12px; border-radius: 20px; }
+  .soft .foot { margin-top: 48px; }
+}

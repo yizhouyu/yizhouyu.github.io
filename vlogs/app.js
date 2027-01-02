@@ -79,7 +79,7 @@ const T = {
 // The channel's own name (Chinese) is only on the Chinese page: the English page says "my YouTube channel".
 
 const S = {
-  lang: ['zh', 'en'].includes(qs.get('lang')) ? qs.get('lang') : (store.get('vlogs.lang') || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en')),
+  lang: ['zh', 'en'].includes(qs.get('lang')) ? qs.get('lang') : (store.get('demo.lang') || store.get('vlogs.lang') || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en')),
   view: qs.get('v') === 'world' ? 'world' : 'us',
   region: /^\d+$/.test(qs.get('r') || '') && REGIONS[+qs.get('r')] ? +qs.get('r') : -1,
   sel: STOPS[qs.get('sel')] ? qs.get('sel') : null,
@@ -225,7 +225,9 @@ function markLand(view) {
 }
 function mapStyle() { return { theme: readTheme(), font: FONT }; }
 function pad(cw, ch) { // on a phone the right edge is kept for the zoom buttons
-  return narrow.matches ? { t: 10, r: 52, b: 10, l: 8 } : { t: 24, r: 76, b: 24, l: 24 };
+  if (narrow.matches) return { t: 10, r: 52, b: 10, l: 8 };
+  const nav = document.querySelector('.snav-wrap'); // on a wide screen the site nav floats over the top of the map
+  return { t: 24 + (nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0), r: 76, b: 24, l: 24 };
 }
 
 /* ---------- page ---------- */
@@ -235,8 +237,6 @@ function setText() {
   $('#kicker').textContent = t.kicker;
   $('#h').textContent = t.title;
   $('#t-us').textContent = t.us; $('#t-world').textContent = t.world;
-  $('#lang').textContent = t.lang; $('#lang').setAttribute('aria-label', t.langLabel); $('#lang').lang = S.lang === 'zh' ? 'en' : 'zh-Hans';
-  $('#theme').setAttribute('aria-label', t.theme); $('#theme').title = t.theme;
   $('#zi').setAttribute('aria-label', t.zin); $('#zo').setAttribute('aria-label', t.zout); $('#zh').setAttribute('aria-label', t.whole);
   $('#zi').title = t.zin; $('#zo').title = t.zout; $('#zh').title = t.whole;
   $('#chan').textContent = t.channel + ' ↗';
@@ -434,7 +434,7 @@ function openStop(k, o = {}) {
   }
   card.append(head, ul);
   showCard(card);
-  if (o.video) { const hit = card.querySelector('li.hit'); if (hit && hit !== ul.firstChild) hit.scrollIntoView({ block: 'start' }); }
+  if (o.video) { const hit = card.querySelector('li.hit'); if (hit && hit !== ul.firstChild) card.scrollTop += hit.getBoundingClientRect().top - card.getBoundingClientRect().top - card.clientTop; } // the card only: scrollIntoView could move the page under it
   map && map.select(k);
   if (map) { if (o.zoom) map.focus([k], 0, reduced ? 0 : undefined); else map.reveal([k]); }
   markRows();
@@ -545,7 +545,7 @@ function syncUrl() {
   if (S.view === 'world') q.set('v', 'world');
   if (S.region >= 0) q.set('r', S.region);
   if (S.sel) q.set('sel', S.sel);
-  if (qs.get('lang') || store.get('vlogs.lang')) q.set('lang', S.lang);
+  if (qs.get('lang') || store.get('demo.lang') || store.get('vlogs.lang')) q.set('lang', S.lang);
   for (const k of ['theme', 'still']) if (qs.get(k)) q.set(k, qs.get(k));
   const s = q.toString();
   history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash);
@@ -591,9 +591,9 @@ function placeTabs() {
 async function start() {
   placeTabs(); narrow.addEventListener('change', placeTabs);
   update();
-  $('#lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; store.set('vlogs.lang', S.lang); track('switch_lang', { to: S.lang }, [S.lang]); update(); syncUrl(); if ($('#about').open) about(); };
-  $('#theme').onclick = () => { const n = themeName() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; store.set('theme', n); map && map.setStyle(mapStyle()); };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => map && map.setStyle(mapStyle()));
+  // the language and light / dark are the site nav's (/assets/nav.js): it keeps the choice ('demo.lang', 'theme') and tells the map
+  document.addEventListener('site:lang', e => { if (e.detail === S.lang) return; S.lang = e.detail; track('switch_lang', { to: S.lang }, [S.lang]); update(); syncUrl(); if ($('#about').open) about(); });
+  document.addEventListener('site:theme', () => map && map.setStyle(mapStyle()));
   for (const v of ['us', 'world']) $('#t-' + v).onclick = () => { if (S.view !== v) { setView(v); track('switch_view', { view: v }, [v]); } };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#about').open) closeCard(true); });
   const about = () => {
