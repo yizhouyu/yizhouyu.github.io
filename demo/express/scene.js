@@ -4,8 +4,8 @@
 //   platform(t): you stand on the island, both trains pull in one after the other, the countdown sign over the platform.
 //   ride(t, which): you are inside the train you took, at your station: the wrong one runs through (columns and name signs sweep
 //   past the window), the right one pulls in and opens its doors.
-import { makePath, makeMotion, drawLane, CARS } from "./cars.js?v=2ce3d7a4";
-import * as E from "./engine.js?v=2ce3d7a4";
+import { makePath, makeMotion, drawLane, CARS } from "./cars.js?v=41bb1e3d";
+import * as E from "./engine.js?v=41bb1e3d";
 
 const GAP = .55, LOC_O = 9.84, LOC_D = -4.2;                  // the local track: right of the express at the start (across the island), left of it at your station
 export const carOf = name => /^[1-7S]$/.test(name) ? (/^[16S]$/.test(name) ? "R62A" : "R142") : "R179";

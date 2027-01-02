@@ -6,7 +6,7 @@
 // 30 minutes is looked at: you board its next train, then get off at the best of its next 7 stops (within 40 minutes of boarding),
 // change (the timetable's minimum change time at that station, at least REV to the other direction) and go on the fastest way. extra = that arrival - the best arrival.
 // Times are on the clock of the chosen day file (weekday, Saturday, Sunday); MTA's timetable, no delays, no planned works.
-import * as E from "./engine.js?v=2ce3d7a4";
+import * as E from "./engine.js?v=41bb1e3d";
 
 export const LIM = 3 * 3600, LOOK = 1800, OFF_STOPS = 7, OFF_SECS = 2400, FINE = 60, ROUNDS = 5;   // FINE: a train at most a minute later counts as right
 export const DAYS = ["day", "sat", "sun"];
