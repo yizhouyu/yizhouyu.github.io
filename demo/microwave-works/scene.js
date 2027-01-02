@@ -1,7 +1,7 @@
 // The 3-D picture: renderer, light, camera moves, the oven and what is inside it for each step.
-import * as T from './three.module.min.js?v=0990cc6c';
-import { RoomEnvironment } from './room.js?v=0990cc6c';
-import { makeMaterials, makeOven, makeTray, makeBowl, makeMug, makePlate, OV } from './props.js?v=0990cc6c';
+import * as T from './three.module.min.js?v=c871c535';
+import { RoomEnvironment } from './room.js?v=c871c535';
+import { makeMaterials, makeOven, makeTray, makeBowl, makeMug, makePlate, OV } from './props.js?v=c871c535';
 
 const TAU = Math.PI * 2;
 export const ITEMS = { bowl: { a: 300 }, mug: { a: 60 }, plate: { a: 180 } }; // angle on the tray (deg), radius 7.8 cm: lab/cavity.c's layout (90/210/330) turned by 210 degrees, so the flat plate is nearest the cut side and hides nothing
@@ -58,7 +58,7 @@ export function makeScene(canvas) {
   function frame(now, dt) {
     if (S.camFrom) { const t = Math.min(1, (now - S.camT0) / S.camDur), e = ease(t), a = S.camFrom, b = S.camTo; S.cam = { pos: lerpV(a.pos, b.pos, e), look: lerpV(a.look, b.look, e), fov: (a.fov || 30) + ((b.fov || 30) - (a.fov || 30)) * e, sx: (a.sx || 0) + ((b.sx || 0) - (a.sx || 0)) * e, sy: (a.sy || 0) + ((b.sy || 0) - (a.sy || 0)) * e }; if (t >= 1) S.camFrom = null; S.dirty = true; }
     if (S.running && S.spinOn) { S.spin += dt * TAU / 10; S.dirty = true; } // a real turntable: about 10 s a turn (5-6 rpm)
-    tr.tray.rotation.y = S.spin;
+    tr.tray.rotation.y = S.spin; if (tr.roll) tr.roll.rotation.y = S.spin / 2;
     lamp.intensity = S.lampOn ? 2200 : S.running ? 900 : 0; inside.intensity = 0; M.enamel.emissiveIntensity = S.fill || 0; oven.group.getObjectByName('lampWin').material.color.set(S.running || S.lampOn ? 0xfff1cf : 0x8d8a82);
     // steam follows the item and its heat (0..1)
     let any = false;
