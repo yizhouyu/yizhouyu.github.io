@@ -1,6 +1,6 @@
 // The microwaves: a 3-D box of 5 mm cells, stepped in time (Yee's scheme). This file holds the oven, the food's effect
 // on each edge, and a plain JavaScript stepper (used by the tests and when there is no graphics card). gpu.js runs the same numbers.
-import { G } from "./heat.js?v=850909ac";
+import { G } from "./heat.js?v=35085ca2";
 export const D = .005, NC = 54, NW = 10, NX = NC + NW, NY = 54, NZ = 38, X = NX + 1, Y = NY + 1, Z = NZ + 1, SPP = 48; // 270 x 270 x 190 mm oven, 50 mm of feed pipe on the right
 export const C0 = 299792458, FREQ = 2.45e9, E0 = 8.8541878128e-12, M0 = 4e-7 * Math.PI, OM = 2 * Math.PI * FREQ, DT = 1 / FREQ / SPP;
 export const WY0 = 19, WY1 = 35, WZ0 = 33, WZ1 = 37, SRC = NX - 4; // the feed pipe: 80 x 20 mm, near the top of the right wall

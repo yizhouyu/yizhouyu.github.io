@@ -46,3 +46,10 @@ dialog { border: 0; background: var(--paper); color: var(--ink); max-width: 660p
 #tags span:not(.on) .tu, #scale.off .tu { pointer-events: none; }
 #tuTip { position: fixed; z-index: 9; left: 0; top: 0; transform: translate(-50%, -100%); padding: 2px 5px 1px; font: 400 12px/1.15 var(--t); font-variant-numeric: lining-nums; color: var(--ink); background: var(--paper); border: 1px solid var(--hair); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s; }
 #tuTip.on { opacity: 1; } #tuTip.below { transform: translate(-50%, 0); }
+
+/* The stir step on a phone: the plate at the top, the words, the scale and the buttons below it (app.js stirView sets --st, where the words start); the clock at the end of the title line */
+@media (max-width: 820px) { body.gm[data-stage="stir"] .words { top: var(--st); } body.gm[data-stage="stir"] h1 { margin-bottom: 6px; } body.gm.ck[data-stage="stir"] h1 { width: fit-content; max-width: calc(100% - 74px); } body.gm[data-stage="stir"] #clock { left: auto !important; right: 20px; transform: none; text-align: right; } body.gm[data-stage="stir"] #time { font-size: 29px; line-height: 1.18; } body.gm[data-stage="stir"] #what { display: none; } }
+/* The stir step on a computer: the spoon's handle leaves through the top above the plate, so the clock stands over the words instead of over the plate */
+@media (min-width: 821px) and (min-height: 561px) { body.gm[data-stage="stir"] #clock { left: 64px !important; transform: none; text-align: left; } body.gm[data-stage="stir"] #what { margin: 0; } }
+@media (min-width: 821px) and (max-width: 1180px) and (min-height: 561px) { body.gm[data-stage="stir"] #clock { left: 40px !important; } }
+body.gm[data-stage="stir"] #cue { text-shadow: 0 0 3px var(--bg), 0 0 7px var(--bg), 0 0 12px var(--bg); } /* the cue sits on the rice: a soft halo of the page colour keeps it readable in light and dark */

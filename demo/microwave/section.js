@@ -1,5 +1,5 @@
 // A flat drawing of the cut face: used for the tiles, the picture to keep, and devices without 3-D.
-import { G } from "./heat.js?v=850909ac"; import { glaze, SAFE } from "./glaze.js?v=850909ac";
+import { G } from "./heat.js?v=35085ca2"; import { glaze, SAFE } from "./glaze.js?v=35085ca2";
 // slice through the middle: [temperature, share, dryness] on x (NX) by z (NZ)
 export function slice(F) { const { NX, NY, NZ } = G, T = new Float32Array(NX * NZ), f = new Float32Array(NX * NZ); const j0 = NY / 2 - 1; for (let i = 0; i < NX; i++) for (let k = 0; k < NZ; k++) { const a = (i * NY + j0) * NZ + k, b = a + NZ; const fa = F.f[a], fb = F.f[b], s = fa + fb; f[i * NZ + k] = s / 2; T[i * NZ + k] = s > .02 ? (F.T[a] * fa + F.T[b] * fb) / s : NaN; } return { T, f }; }
 export function drawSection(ctx, s, pf, cx, base, mm, opt = {}) { // mm = pixels per millimetre

@@ -1,5 +1,5 @@
 // The same wave stepper as wave.js, on the graphics card. 39 layers laid out as tiles on one sheet.
-import * as W from "./wave.js?v=850909ac";
+import * as W from "./wave.js?v=35085ca2";
 const { X, Y, Z, NX, NY, NZ, NC, WY0, WY1, WZ0, WZ1, SRC, CH, MUR, SPP } = W; export const COLS = 8, TW = X * COLS, TH = Y * Math.ceil(Z / COLS);
 const VS = `#version 300 es
 void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`;
