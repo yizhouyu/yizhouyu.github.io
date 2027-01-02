@@ -4,8 +4,22 @@
 //   platform(t): you stand on the island, both trains pull in one after the other, the countdown sign over the platform.
 //   ride(t, which): you are inside the train you took, at your station: the wrong one runs through (columns and name signs sweep
 //   past the window), the right one pulls in and opens its doors.
-import { makePath, makeMotion, drawLane, CARS } from "./cars.js?v=41bb1e3d";
-import * as E from "./engine.js?v=41bb1e3d";
+import { makePath, makeMotion, drawLane, CARS } from "./cars.js?v=f2ea2d2e";
+import * as E from "./engine.js?v=f2ea2d2e";
+import { VER as PVER, PPM, SPRITES } from "./people.js?v=f2ea2d2e";
+
+// the people: the elevator page's carved people (Blender Studio Human Base Meshes, CC0) rendered standing, from behind and from the
+// front, in one small picture (build/people/people.py). Until it is in, or where it cannot be drawn, the flat figures of cars.js stand in.
+const PIMG = new Image(); let pOK = false;
+export const peopleReady = new Promise(res => { PIMG.onload = () => { pOK = true; res(true); }; PIMG.onerror = () => res(false); });
+PIMG.decoding = "async"; PIMG.src = new URL("people.webp?v=" + PVER, import.meta.url).href;
+function drawPerson(g, p, A, H) {
+  if (!pOK || p.pic == null) return false; const m = SPRITES[`${p.pic % 8}-${p.front ? "front" : "back"}`]; if (!m) return false;
+  const k = H / (p.h || 1.72) / PPM, x = A[0], y = A[1];                  // screen px per picture px
+  const sh = g.createRadialGradient(x, y, 1, x, y, .34 * k * PPM); sh.addColorStop(0, "rgba(0,0,0,.26)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+  g.save(); g.fillStyle = sh; g.beginPath(); g.ellipse(x, y, .34 * k * PPM, .07 * k * PPM, 0, 0, 7); g.fill(); g.restore();
+  g.drawImage(PIMG, m[0], m[1], m[2], m[3], x - m[4] * k, y - m[5] * k, m[2] * k, m[3] * k); return true;
+}
 
 const GAP = .55, LOC_O = 9.84, LOC_D = -4.2;                  // the local track: right of the express at the start (across the island), left of it at your station
 export const carOf = name => /^[1-7S]$/.test(name) ? (/^[16S]$/.test(name) ? "R62A" : "R142") : "R179";
@@ -65,7 +79,7 @@ export const when = (mot, s, t0, t1) => { let a = t0, b = t1; for (let i = 0; i 
 
 // people waiting, coats of a January afternoon: on the island (backs to you) and at your station (facing the track)
 const COATS = ["#7a6650", "#1f2a3a", "#5e3b36", "#44513d", "#2c2c30", "#3a3f47", "#6b5a47", "#34404f", "#8a5a3c", "#3d4a5c"], LEGS = ["#2b2e35", "#1b1d22", "#24262c", "#1f2127"], HAIR = ["#3b2b20", "#2a211c", "#d8c6a6", "#111", "#3a2a1e", "#1e1915"];
-const person = (i, s, d, o = {}) => ({ s, d, coat: COATS[i % COATS.length], legs: LEGS[i % 4], hair: HAIR[i % HAIR.length], ...o });
+const person = (i, s, d, o = {}) => ({ s, d, pic: i, coat: COATS[i % COATS.length], legs: LEGS[i % 4], hair: HAIR[i % HAIR.length], ...o });
 
 export function makeDrawer(sp, env) {
   const { path, STOP, cO, cD } = sp, ex = sp.ex;
@@ -85,7 +99,7 @@ export function makeDrawer(sp, env) {
     GL.length = 0;
     const mR = sp.motR.at(t), mW = sp.motW ? sp.motW.at(t) : null, trains = [train("R", mR)]; if (mW) trains.unshift(train("W", mW));
     const eye = eye0(phone);
-    const r = drawLane(g, w, h, { path, theme, pal: PAL, inside: true, train: trains[0], trains, rate: 1, people: people0(phone),
+    const r = drawLane(g, w, h, { path, theme, pal: PAL, inside: true, train: trains[0], trains, rate: 1, people: people0(phone), drawPerson,
       tracks: [{ d: () => LOC_O }, { d: () => -4.2 }, { d: () => -14.04 }], platforms: plats0, columns: [{ d: -2.1, every: 4.6 }],
       onWalls: ({ onPlane, wp, ext }) => { for (let s = cO - 84; s < cO + 90; s += 24) { const d = ext(s)[1] - .04; onPlane(wp(s + 1.6, d, 3.05), wp(s - 1.6, d, 3.05), wp(s + 1.6, d, 2.6), 150, 21, q => { q.fillStyle = "#111"; q.fillRect(0, 0, 150, 21); q.fillStyle = "#fff"; q.font = "600 10.5px Helvetica, Arial, sans-serif"; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(ex.fromName, 75, 11, 140); }); } },
       cam: { at: eye, look: [eye[0] - 100, 4.75, 2.3], range: [cO - 300, eye[0] + 12], fovX: phone ? 1.25 : 1.2, horizon: phone ? .52 : .47, cxf: phone ? .5 : .68 },
@@ -132,7 +146,7 @@ export function makeDrawer(sp, env) {
     const eyeU = W_ ? 0 : 2.29, lookU = eyeU + (phone ? (W_ ? 1.3 : .45) : W_ ? 2.1 : -.25), eyeH = 2.72, fov = phone ? 1.3 : 1.6;
     const N = v > .5 && !still ? 5 : v > .5 ? 12 : 1, exp = still ? .032 : .018, span = v * exp;
     const look0 = [mid + eyeU + (lookU - eyeU) * 4.4, -10.4, eyeH];
-    const opts = ds => ({ path, theme, pal: PAL, inside: true, rate: 1, people: W_ ? peopleD : peopleD.filter((p, i) => i !== 0 && i !== 2), train: { type: ty, route: W_ ? sp.rW : sp.rR, colour: W_ ? sp.colW : sp.colR, cars: 0, s: m.s, v: 0 }, trains: [],
+    const opts = ds => ({ path, theme, pal: PAL, inside: true, rate: 1, drawPerson, people: W_ ? peopleD : peopleD.filter((p, i) => i !== 0 && i !== 2), train: { type: ty, route: W_ ? sp.rW : sp.rR, colour: W_ ? sp.colW : sp.colR, cars: 0, s: m.s, v: 0 }, trains: [],
       tracks: [{ d: () => LOC_D }], platforms: platsD, columns: [{ d: -2.1, every: 4.6, from: cD - 100, to: cD + 100 }], onWalls: signs,
       cam: { at: [mid + eyeU + ds, d0 + 1.25, eyeH], look: still && W_ ? look0 : [look0[0] + ds, look0[1], look0[2]], fovX: fov, horizon: phone ? .5 : .42, cxf: phone ? .5 : .66, range: [mid - 70, mid + 70] } });
     if (!blur || blur.width !== Math.round(w * dpr) || blur.height !== Math.round(h * dpr)) { blur = document.createElement("canvas"); blur.width = Math.round(w * dpr); blur.height = Math.round(h * dpr); tmp = document.createElement("canvas"); tmp.width = blur.width; tmp.height = blur.height; }

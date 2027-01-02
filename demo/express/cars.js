@@ -166,6 +166,7 @@ export function drawLane(g, W, H, sc) {
   }
   // a person standing on the platform, seen from behind or from the side (a flat figure standing in the world, lit from above)
   function person(p) { const ft = cam(wp(p.s, p.d, FLOOR)), hd = cam(wp(p.s, p.d, FLOOR + (p.h || 1.72))); if (ft[2] < NEAR * 2 || hd[2] < NEAR * 2) return; const A0 = scr(ft), B0 = scr(hd), H = A0[1] - B0[1]; if (H < 6) return;
+    if (sc.drawPerson && sc.drawPerson(g, p, A0, H)) return;      // a page may draw its own people (feet at A0, H px for p.h metres)
     const x = A0[0], y = A0[1], u = H / 100, f = p.face || 0, coat = p.coat || "#2f3338", legs = p.legs || "#23262c", hair = p.hair || "#2a211c", skin = p.skin || "#c79a7c";
     g.save(); g.translate(x, y); g.scale(u, u);                   // 100 units = the person's height, feet at 0, up is negative
     const sh = g.createRadialGradient(0, 0, 1, 0, 0, 20); sh.addColorStop(0, "rgba(0,0,0,.28)"); sh.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sh; g.beginPath(); g.ellipse(0, 0, 20, 4.5, 0, 0, 7); g.fill();

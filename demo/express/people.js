@@ -1,0 +1,4 @@
+// made by build/people/people.py: where each person is in people.webp: [x, y, w, h, feet x, feet y] (px), PPM px per metre
+// <i>-back, <i>-front: person i seen from behind / from the front. The people are the elevator page's (Blender Studio Human Base Meshes, CC0)
+export const VER = "c610dd2e", PPM = 275.0;
+export const SPRITES = {"0-back":[574,499,180,455,90.0,455],"0-front":[755,499,180,455,90.0,455],"1-back":[282,0,141,491,71.0,491],"1-front":[424,0,141,491,70.0,491],"2-back":[292,973,174,446,93.0,446],"2-front":[467,973,174,446,81.0,446],"3-back":[0,0,140,498,70.0,498],"3-front":[141,0,140,498,70.0,498],"4-back":[566,0,180,480,80.0,480],"4-front":[747,0,180,480,100.0,480],"5-back":[278,499,147,458,82.0,458],"5-front":[426,499,147,458,65.0,458],"6-back":[0,499,138,473,69.0,473],"6-front":[139,499,138,473,69.0,473],"7-back":[0,973,145,450,64.0,450],"7-front":[146,973,145,450,81.0,450]};
