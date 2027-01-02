@@ -1,6 +1,6 @@
 // Five small experiments. Each one is a little scene, one thing to do, and a sentence afterwards.
-import { clone, PLANS } from "./plans.js?v=f099d3c0";
-import * as P from "./physics.js?v=f099d3c0";
+import { clone, PLANS } from "./plans.js?v=f88f7338";
+import * as P from "./physics.js?v=f88f7338";
 
 const empty = () => clone({ walls: [], feats: [], boxes: [], labels: [] });
 export const MATS = ["drywall", "brick", "concrete"];
