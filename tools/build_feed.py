@@ -14,7 +14,7 @@ SITE = "https://yizhouyu.dev"
 
 src = (ROOT / "blog/index.html").read_text(encoding="utf-8")
 items = re.findall(
-    r'<li class="item"><a href="([^"]+)">.*?<h2>(.*?)</h2>\s*<p>(.*?)</p>.*?<time datetime="([^"]+)"',
+    r'<li class="item"><a (?:class="[^"]*" )?href="([^"]+)">.*?<h2>(.*?)</h2>\s*<p>(.*?)</p>.*?<time datetime="([^"]+)"',
     src, re.S)
 
 def text(s):
