@@ -1,7 +1,7 @@
 // The lifelike sitters: skin lit by the same three studio lights as the stone busts (baked per vertex, the light spread under the
 // skin, red farthest), pores and fine lines from a small tiling texture made here, eyes as separate eyeballs (sclera, iris seen
 // through the cornea, the window reflected in it), hair, brows and lashes as strands. Everything is drawn into the page's canvas.
-import { mul, translate, ident } from './optics.js?v=f2971493'; import { unpack, unLod } from './mz.js?v=f2971493';
+import { mul, translate, ident } from './optics.js?v=6b600496'; import { unpack, unLod } from './mz.js?v=6b600496';
 
 const KEY = rect([-1280, 750, 260], [0, -20, 0], 700, 1100);   // as build/real/bake.py
 const FILL = rect([1100, 100, 1300], [0, -50, 0], 1400, 1600);

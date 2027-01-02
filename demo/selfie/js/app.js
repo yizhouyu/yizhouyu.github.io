@@ -1,11 +1,11 @@
-import * as O from './optics.js?v=f2971493';
-import { GL, STONE } from './gl.js?v=f2971493';
-import { S } from './i18n.js?v=f2971493';
-import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=f2971493';
-import { Rail } from './rail.js?v=f2971493';
-import { about } from './about.js?v=f2971493';
-import { poster } from './poster.js?v=f2971493';
-import { start, track, once, first, reached } from './track.js?v=f2971493';
+import * as O from './optics.js?v=6b600496';
+import { GL, STONE } from './gl.js?v=6b600496';
+import { S } from './i18n.js?v=6b600496';
+import { HUMANS, turn, pulled, F, PA, WALK, FAR, faceShare, zoomFor, guessSet, GA, SLOT, GD } from './model.js?v=6b600496';
+import { Rail } from './rail.js?v=6b600496';
+import { about } from './about.js?v=6b600496';
+import { poster } from './poster.js?v=6b600496';
+import { start, track, once, first, reached } from './track.js?v=6b600496';
 
 const $ = id => document.getElementById(id), doc = document.documentElement, store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -101,12 +101,15 @@ function photoAndRail(stage, r, o = {}) {
   };
 }
 
+// a cat or dog picked before the ears and zoom steps (they show a person) is the sitter again everywhere else
+function petBack() { if (st.pet && gl.heads[st.pet] && st.head === person()) { st.head = st.pet; hash(); } st.pet = null; }
 // 1 ---------------------------------------------------------------- near and far
 STEP.near = stage => {
+  petBack();
   const G = 1500; let th = null; if (st.enter && !st.done.near) st.d = Math.min(st.d, 320);
   const goal = { d: G, text: T.cm(G) + ' · ' + T.s1.goal, done: !!st.done.near };
   const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, goal, lines: 'fov', get: () => st.d, set: d => { st.d = d; if (!st.done.near && d >= G - 12) { once("finish_step", { step: "near" }, ["near"], "near"); st.done.near = true; goal.done = true; st.d = G; flash(); finish(); } refresh(); }, end: () => hash() }, { room: true });
-  const sit = picker(stage, () => st.head, n => { st.head = n; hash(); $('h1').textContent = s1h(); });
+  const sit = picker(stage, () => st.head, n => { st.head = n; st.pet = null; hash(); $('h1').textContent = s1h(); if (st.done.near) { finish(); layout(); } });   // (after the line, the words are redone for the new sitter: its own 20 cm number and name; the pinned photo moves for a cat or dog)
   const finish = () => { const pet = isCat(st.head) && !!gl.heads[st.head], h = pet ? gl.heads[st.head] : human(); after(`<p class="ok">${T.s1.ok}</p><p>${pet ? T.s1.whyPet(T.p0(O.noseGrowth(h, 200)), st.head) : T.s1.why(T.p0(O.noseGrowth(h, 200)), T.p0(-O.growth(h, 200, 'sh') / (1 + O.growth(h, 200, 'sh'))), T.p0(O.noseGrowth(h, G)), T.whose[h.name])}</p>`, [btn('next', T.s1.next, () => go('why'), 'next')]); $('do').classList.add('done'); if (th) th.style.display = ''; };
   // the first print stays pinned next to the live one, so the two can be compared
   const cmp = div('photo', stage), ccap = div('cap', stage); cmp.style.display = 'none'; ccap.style.display = 'none';
@@ -115,7 +118,8 @@ STEP.near = stage => {
   return {
     layout(W, H) {
       p.layout(W, H); const b = p.box, d = !!st.done.near; cmp.style.display = ccap.style.display = d ? '' : 'none';
-      if (phone()) { const w = Math.round(W * .30), h = w * 1.25; put(cmp, W - w - 8, b.h - h - 8, w, h); cmp.style.boxShadow = '0 0 0 2px var(--film)'; ccap.className = 'cap strip'; put(ccap, W - w - 10, b.h - h - 35, w + 4); sit.place(b, true); }
+      if (phone()) {   // a cat or dog fills the photo's width: its pinned photo goes smaller into the top corner, clear of the ears and the flank (a person's stays at the bottom)
+        const pet = isCat(st.head) && !!gl.heads[st.head], w = Math.round(W * (pet ? .24 : .30)), h = w * 1.25, y = pet ? 33 : b.h - h - 8; put(cmp, W - w - 8, y, w, h); cmp.style.boxShadow = '0 0 0 2px var(--film)'; ccap.className = 'cap strip'; put(ccap, W - w - 10, y - 27, w + 4); sit.place(b, true); }
       else { const w = Math.min(W - b.x - b.w - 34, 190), h = w * 1.25; if (w > 90) { put(cmp, b.x + b.w + 34, b.h - h - 34, w, h); put(ccap, b.x + b.w + 34, b.h - 26, w); } else { const w2 = 120, h2 = 150; put(cmp, b.x + b.w - w2 - 8, 8, w2, h2); put(ccap, b.x + b.w - w2 - 8, 164, w2); } sit.place(b, false); }
       ccap.textContent = T.s1.was;
     },
@@ -128,7 +132,8 @@ function aria(el, d) { el.setAttribute('role', 'img'); el.setAttribute('aria-lab
 
 // 2 ---------------------------------------------------------------- why
 STEP.why = stage => {
-  if (isCat(st.head)) st.head = person(); const h = human(); gl.earTable(h);
+  // the ears and the zoom are shown on a person; a cat or dog picked before comes back afterwards (petBack)
+  if (isCat(st.head)) { st.pet = st.head; st.head = person(); } const h = human(); gl.earTable(h);
   // ears "almost hidden": under 12 % of their far-away size, or for ears that stand out more (m1) just above what the closest phone leaves
   const thr = Math.max(.12, gl.earShare(h, 160) + .01); let target = 1000; for (let d = 1000; d > 150; d -= 5) if (gl.earShare(h, d) < thr) { target = d; break; } st.target = target; if (!st.d2 || (st.enter && !st.done.why)) st.d2 = 950;
   const goal = { d: target, text: T.s2.goal, done: !!st.done.why };
@@ -154,7 +159,8 @@ function slider(host, o) { // {min,max,get,set,l,r,log}
   return { e, update() { kn.style.left = `calc(26px + (100% - 52px) * ${u(o.get())})`; e.classList.toggle('lock', o.locked()); e.setAttribute('aria-valuenow', Math.round(u(o.get()) * 100)); e.querySelector('.rb').textContent = o.rt ? o.rt() : o.r; } };
 }
 STEP.zoom = stage => {
-  if (isCat(st.head)) st.head = person(); const h = human(), Z = zoomFor(h);
+  // the ears and the zoom are shown on a person; a cat or dog picked before comes back afterwards (petBack)
+  if (isCat(st.head)) { st.pet = st.head; st.head = person(); } const h = human(), Z = zoomFor(h);
   // the group photo (next step): its sitters fetched now, so it does not open empty
   idleLoad(GROUP()); if (st.enter && !st.done.zoom) { st.zoomA = FAR; st.zoomB = 1; st.lockA = st.lockB = false; }
   const A = div('photo', stage), B = div('photo', stage), oa = div('oval', stage), ob = div('oval', stage), ca = div('cap', stage), cb = div('cap', stage);
@@ -237,6 +243,7 @@ STEP.group = stage => {
 
 // ending ------------------------------------------------------------
 STEP.end = stage => {
+  petBack();
   const A = div('photo', stage), B = div('photo', stage), ca = div('cap', stage), cb = div('cap', stage), h = head;
   views.push(portraitView(A, h, () => 300), portraitView(B, h, () => 1500));
   // the arm's-length rule in numbers of the one in the pictures: a person, or the picked cat or dog (the same 30 and 60 cm)
@@ -246,7 +253,7 @@ STEP.end = stage => {
   say({ kick: '', h: T.end.h }); after(P ? '' : rules, [btn('next', T.end.save, save, 'save'), btn('lnk', T.end.link, () => copy(url('near'))), btn('lnk', T.end.again, restart)]);
   if (P) { const t = document.createElement('div'); t.innerHTML = rules; const u = t.firstChild; u.style.flexBasis = '100%'; u.style.margin = '4px 0 0'; $('acts').append(u); }
   const m = div('more', $('acts')); m.append(Object.assign(document.createElement('span'), { className: 'kick', textContent: T.end.more }), btn('lnk', T.end.guess, () => go('guess')), btn('lnk', T.end.eye, () => go('eye')), btn('lnk', T.end.studio, () => go('studio')));
-  return { layout(W, H) { const p = phone(), gap = p ? 2 : 10, cap = p ? 36 : 54, w = Math.min((W - gap) / 2, (H - cap) * .8), hh = w / .8, x = (W - 2 * w - gap) / 2, y = p ? 0 : Math.max(0, (H - hh - cap) / 2);[[A, ca, 0, 300], [B, cb, 1, 1500]].forEach(([e, c, i, d]) => { put(e, x + i * (w + gap), y, w, hh); put(c, x + i * (w + gap) + (p ? 10 : 0), y + hh + (p ? 4 : 14), w); c.innerHTML = `<b>${T.cm(d)}</b> &nbsp;${T.s3.nose(T.pc(O.noseGrowth(head(), d)))}`; }); }, refresh() { aria(A, 300); aria(B, 1500); } };
+  return { layout(W, H) { const p = phone(), gap = p ? 2 : 10, cap = p ? 36 : 54, w = Math.min((W - gap) / 2, (H - cap) * .8), hh = w / .8, x = (W - 2 * w - gap) / 2, y = p ? 0 : Math.max(0, (H - hh - cap) / 2);[[A, ca, 0, 300], [B, cb, 1, 1500]].forEach(([e, c, i, d]) => { put(e, x + i * (w + gap), y, w, hh); put(c, x + i * (w + gap) + (p ? 10 : 0), y + hh + (p ? 4 : 14), w); c.classList.toggle('sm', p); c.innerHTML = `<b>${T.cm(d)}</b> &nbsp;${T.s3.nose(T.pc(O.noseGrowth(head(), d)))}`; }); }, refresh() { aria(A, 300); aria(B, 1500); } };
 };
 function restart() { Object.assign(st, { done: {}, d: 200, head: DEF, groupB: false, lockA: false, lockB: false, gd: GD, d2: 950 }); go('near'); }
 async function save() { track('save_image', { step: st.step }, [st.step]); const c = poster(gl, head(), T, { portrait: O.portrait, lensZ: O.lensZ, look: LOOK(), dark: dark(), lift: lift(st.head), growth: O.noseGrowth, lang }); kick(); dl(c, 'selfie-30cm-150cm'); }
@@ -290,7 +297,8 @@ STEP.guess = stage => {
 // the photo pets turn only as far as one photo reaches: 15° left or right, 10° up or down (people and busts: 75°, 40° down, 50° up)
 const LIM = () => meta?.[st.head]?.photo ? meta[st.head].lim || [15, -10, 10] : [75, -40, 50], clA = v => Math.max(-LIM()[0], Math.min(LIM()[0], v)), clE = v => Math.max(LIM()[1], Math.min(LIM()[2], v));
 STEP.studio = stage => {
-  st.sd ??= 500; const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, lines: '', quiet: true, tilt: () => st.el, get: () => st.sd, set: d => { st.sd = d; refresh(); }, end: () => hash() }); const sit = picker(stage, () => st.head, n => { st.head = n; st.az = clA(st.az); st.el = clE(st.el); hash(); });
+  petBack();
+  st.sd ??= 500; const p = photoAndRail(stage, { min: 150, max: 1800, head, aria: T.railAria, label: T.cm, lines: '', quiet: true, tilt: () => st.el, get: () => st.sd, set: d => { st.sd = d; refresh(); }, end: () => hash() }); const sit = picker(stage, () => st.head, n => { st.head = n; st.pet = null; st.az = clA(st.az); st.el = clE(st.el); hash(); });
   const cam = (b) => { const h = head(), el = clE(st.el) * Math.PI / 180, az = clA(st.az) * Math.PI / 180, pv = [0, 0, h.zy[2]], R = O.mul(O.translate(...pv), O.mul(O.rotX(el), O.mul(O.rotY(-az), O.translate(-pv[0], -pv[1], -pv[2])))); const zc = O.lensZ(h, st.sd) - pv[2]; return { vp: O.mul(O.portrait(h, st.sd, b.w / b.h, { eyeLine: .455 + .0 * el }), R), eye: [Math.sin(az) * Math.cos(el) * zc + pv[0], Math.sin(el) * zc, Math.cos(az) * Math.cos(el) * zc + pv[2]] }; };
   views.push(() => { const b = box(p.ph); return { ...b, ...cam(b), look: LOOK(), items: [{ head: head(), expo: lift(st.head) }] }; }); p.ph.classList.add('drag'); let a = null;
   p.ph.addEventListener('pointerdown', e => { st.az = clA(st.az); st.el = clE(st.el); a = [e.clientX, e.clientY, st.az, st.el]; p.ph.setPointerCapture(e.pointerId); e.preventDefault(); }); p.ph.addEventListener('pointermove', e => { if (!a) return; st.az = clA(a[2] + (e.clientX - a[0]) * .3); st.el = clE(a[3] - (e.clientY - a[1]) * .25); refresh(); }); for (const n of ['pointerup', 'pointercancel']) p.ph.addEventListener(n, () => { if (a) { a = null; hash(); } });
@@ -323,7 +331,7 @@ async function main() {
   if (st.step === 'near' && st.head === 'w1' && st.d === 200) { const b = photoBox(stage.clientWidth, stage.clientHeight, true), ph = div('photo still', stage, `<div class="mast" style="font-size:${Math.min(b.w * .25, b.h * .20)}px">20<i>${T.unit[0]}</i></div>`); put(ph, b.x, 0, b.w, b.h); }
   else l = div('load', stage, T.loading);
   try { gl = new GL($('gl')); } catch (e) { console.info(e.message); return fail(T.nogl); } gl.onrestore = kick;
-  try { meta = await (await fetch('assets/meta.json?v=f2971493')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=f2971493')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
+  try { meta = await (await fetch('assets/meta.json?v=6b600496')).json(); if (REAL) Object.assign(meta, await (await fetch('assets/real/meta.json?v=6b600496')).json()); const first = [st.head]; if (isCat(st.head)) first.push(REAL && !LOW ? 'w1' : 'plaster'); await Promise.all(first.map(n => gl.load(n, meta[n]))); } catch (e) { console.info(e.message); fail(T.err); $('acts').replaceChildren(btn('next', T.retry, () => location.reload())); return; }
   const still = stage.querySelector('.still'); still?.remove();
   ready = true; st.enter = !location.hash.includes('d='); wasPhone = phone(); build(); hash(); window.__all = 1;
   // the still stays under the canvas until the 3D has drawn over it: no empty frame
