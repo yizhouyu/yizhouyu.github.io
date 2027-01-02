@@ -1,11 +1,11 @@
 // Step 2: a plate of rice spread 1.2 cm thick, heated 45 s with the turntable stopped, then turning.
 // The power per area of the layer comes from the 3-D field of the oven box (lab/cavity.c scene 2, in data.js). The load is a
 // round plate in the middle of the tray, so turning it does not change the field: the food simply moves through it.
-import * as T from './three.module.min.js?v=c871c535';
-import { makePlate, OV } from './props.js?v=c871c535';
-import { DATA } from './data.js?v=c871c535';
-import { THERM } from './phys.js?v=c871c535';
-import * as R2 from './rice2.js?v=c871c535';
+import * as T from './three.module.min.js?v=ddddab90';
+import { makePlate, OV } from './props.js?v=ddddab90';
+import { DATA } from './data.js?v=ddddab90';
+import { THERM } from './phys.js?v=ddddab90';
+import * as R2 from './rice2.js?v=ddddab90';
 
 const N = DATA.step2.n, SPAN = DATA.step2.span, COL = DATA.step2.col; // W/m2 on an N x N grid over 260 mm, x left->right, y door->back
 const SECS = 45, RHO_C = THERM.rice.rho * THERM.rice.cp, H = .012, R_FOOD = 110; // mm

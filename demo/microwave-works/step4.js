@@ -1,7 +1,7 @@
 // Step 4: the door. Its metal screen has holes about 1 mm across; the visitor makes them bigger and sees when waves start to leak.
 // How much gets through comes from lab/mesh.c (3-D field through one cell of the hole pattern, in data.js); light always passes.
-import { DATA } from './data.js?v=c871c535';
-import { LAMBDA, LIGHT } from './phys.js?v=c871c535';
+import { DATA } from './data.js?v=ddddab90';
+import { LAMBDA, LIGHT } from './phys.js?v=ddddab90';
 // what would come out at the door, in mW/cm²: the share that gets through × the waves hitting the inside of the door (step 1's field)
 export const leakMW = (T) => T * (DATA.door && DATA.door.S_mean ? DATA.door.S_mean : 7000) / 10;
 
@@ -10,6 +10,9 @@ let S = null, screen0 = null;
 export function reset() { S = { d: 1, moved: false, big: false, nudge: 0 }; }
 reset();
 const toD = (u) => DMIN * Math.pow(DMAX / DMIN, u), toU = (d) => Math.log(d / DMIN) / Math.log(DMAX / DMIN);
+// the hole size in the steps it is shown in (0.1 mm below 1 cm, then 1 mm: len() in app.js, both languages), so one size shown is always one result
+export const snap = (d) => Math.min(DMAX, Math.max(DMIN, d < 9.95 ? Math.round(d * 10) / 10 : Math.round(d)));
+const SIZES = []; for (let i = 5; i < 100; i++) SIZES.push(i / 10); for (let i = 10; i <= 60; i++) SIZES.push(i); // every size that can be shown, in order (the arrow keys go one at a time)
 // power transmission for hole d (mm): the computed table (log-log interpolation); before it exists, the small-hole estimate
 export function trans(d) {
   const M = DATA.mesh; if (M && M.length > 2) { const m = M.slice().sort((a, b) => a[0] - b[0]); if (d <= m[0][0]) return m[0][2] * Math.pow(d / m[0][0], 6); for (let i = 1; i < m.length; i++) if (d <= m[i][0]) { const f = Math.log(d / m[i - 1][0]) / Math.log(m[i][0] / m[i - 1][0]); return Math.exp(Math.log(m[i - 1][2]) + f * (Math.log(m[i][2]) - Math.log(m[i - 1][2]))); } return m[m.length - 1][2]; }
@@ -39,11 +42,11 @@ export function overlay(now, api) {
   const el = document.getElementById('door'); if (!el) return;
   const t = api.L().s4;
   if (!el.dataset.built) { el.dataset.built = 1; el.innerHTML = `<label class="cap" for="hole"><span id="holeL"></span> <b id="holeV"></b></label><input id="hole" type="range" min="0" max="1" step="0.001"><canvas id="ruler" height="86"></canvas><div class="meter"><div class="cap" id="thrL"></div><div class="mbar"><i id="mfill"></i></div><b id="thrV"></b><div class="mticks" id="mticks"></div></div>`;
-    const inp = el.querySelector('#hole'); inp.value = toU(S.d); inp.addEventListener('input', () => { S.d = Number(toD(+inp.value).toPrecision(2)); /* two figures, as the size is shown: the same shown size always gives the same numbers */ if (!S.moved) { S.moved = true; api.first('door'); } setHoles(api.sc, S.d); api.render(); }); inp.addEventListener('change', () => api.track('set_hole', { mm: Math.round(S.d) }, [String(Math.round(S.d))])); }
+    const inp = el.querySelector('#hole'); inp.value = toU(S.d); inp.addEventListener('input', () => { S.d = snap(toD(+inp.value)); inp.value = toU(S.d); /* the slider stops at the size it shows and works out that size: the same size shown always gives the same numbers */ if (!S.moved) { S.moved = true; api.first('door'); } setHoles(api.sc, S.d); api.render(); }); inp.addEventListener('keydown', (e) => { const k = e.key, i = SIZES.findIndex((v) => Math.abs(v - S.d) < 1e-9); const j = k === 'ArrowRight' || k === 'ArrowUp' ? i + 1 : k === 'ArrowLeft' || k === 'ArrowDown' ? i - 1 : k === 'PageUp' ? i + 10 : k === 'PageDown' ? i - 10 : k === 'Home' ? 0 : k === 'End' ? SIZES.length - 1 : null; if (j === null || i < 0) return; e.preventDefault(); inp.value = toU(SIZES[Math.max(0, Math.min(SIZES.length - 1, j))]); inp.dispatchEvent(new Event('input')); inp.dispatchEvent(new Event('change')); }); /* keys: one shown size at a time (a step of the range itself is smaller than one shown size and would snap back) */ inp.addEventListener('change', () => api.track('set_hole', { mm: Math.round(S.d) }, [String(Math.round(S.d))])); }
   { const inp = el.querySelector('#hole'); /* the nudge: 0.6 s after the step opens, the holes widen to 1.8 mm and back in 1.4 s (real numbers all the way); not with reduced motion, never once the visitor has moved it */
     if (S.nudge === -1) S.nudge = api.reduce ? 0 : now + 600;
     if (S.nudge > 0 && S.moved) S.nudge = 0;
-    if (S.nudge > 0 && now >= S.nudge) { const p = (now - S.nudge) / 1400; S.d = p >= 1 ? 1 : Math.exp(Math.log(1.8) * Math.sin(Math.PI * p)); if (p >= 1) S.nudge = 0; inp.value = toU(S.d); setHoles(api.sc, S.d); api.render(); } }
+    if (S.nudge > 0 && now >= S.nudge) { const p = (now - S.nudge) / 1400; S.d = p >= 1 ? 1 : snap(Math.exp(Math.log(1.8) * Math.sin(Math.PI * p))); if (p >= 1) S.nudge = 0; inp.value = toU(S.d); setHoles(api.sc, S.d); api.render(); } }
   const T_ = trans(S.d); el.querySelector('#holeL').textContent = t.hole; el.querySelector('#holeV').textContent = api.len(S.d);
   el.querySelector('#thrL').textContent = t.through; el.querySelector('#mticks').innerHTML = t.scale.map((x) => `<span>${x}</span>`).join(''); el.querySelector('#thrV').textContent = fmtFrac(T_, api.lang);
   el.querySelector('#mfill').style.width = Math.max(0, Math.min(100, (Math.log10(Math.max(T_, 1e-9)) + 9) / 9 * 100)) + '%';

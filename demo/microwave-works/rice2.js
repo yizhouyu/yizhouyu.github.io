@@ -1,7 +1,7 @@
 // Step 2's plate of rice as rice: a layer with an uneven edge and low lumps, loose grains on top and at the edge, a few
 // grains fallen on the plate, and the temperature colors laid on the grains as heating goes on. Only the picture: the
 // heating model (step2.js) still treats the food as a disc 1.2 cm thick and 11 cm in radius.
-import * as T from './three.module.min.js?v=c871c535';
+import * as T from './three.module.min.js?v=ddddab90';
 
 const TAU = Math.PI * 2;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
