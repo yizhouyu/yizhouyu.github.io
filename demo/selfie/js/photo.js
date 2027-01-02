@@ -1,7 +1,7 @@
 // The dog and the cat: a real photo laid on its measured depth (build/photo). No lighting: the photo's own light is the light.
 // The depth grid is a PNG (R, G = 16-bit depth, B = coverage); every node goes back through the photo's pinhole camera to the head frame (optics.js),
 // as build/photo/pack_photo.py did. The side diagram shows a profile photo of the same kind of animal, placed by its cornea and nose tip.
-import { ident } from './optics.js?v=f2971493';
+import { ident } from './optics.js?v=6b600496';
 const VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec2 uv;uniform mat4 vp,model;out vec2 vuv;out float hx;
 void main(){vuv=uv;hx=p.x;gl_Position=vp*model*vec4(p,1.);}`;
