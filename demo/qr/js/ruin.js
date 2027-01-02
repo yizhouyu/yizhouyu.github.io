@@ -1,11 +1,11 @@
-import { track } from "./track.js?v=9489eb6c";
-import { el, store, vib, clamp } from "./util.js?v=9489eb6c";
-import { encode, mapOf, LEVELS, MAX_VERSION } from "./core.js?v=9489eb6c";
-import { decodeImage, decodeGrid, sample, threshold } from "./decode.js?v=9489eb6c";
-import { Print, QUIET, quant, packOps, unpackOps, strPack, strUnpack, SCRATCH_W } from "./damage.js?v=9489eb6c";
-import { GREEN, line, bracket, hatch, cellAt } from "./draw.js?v=9489eb6c";
-import { poster } from "./poster.js?v=9489eb6c";
-import { play } from "./sound.js?v=9489eb6c";
+import { track } from "./track.js?v=04944aba";
+import { el, store, vib, clamp } from "./util.js?v=04944aba";
+import { encode, mapOf, LEVELS, MAX_VERSION } from "./core.js?v=04944aba";
+import { decodeImage, decodeGrid, sample, threshold } from "./decode.js?v=04944aba";
+import { Print, QUIET, quant, packOps, unpackOps, strPack, strUnpack, SCRATCH_W } from "./damage.js?v=04944aba";
+import { GREEN, line, bracket, hatch, cellAt } from "./draw.js?v=04944aba";
+import { poster } from "./poster.js?v=04944aba";
+import { play } from "./sound.js?v=04944aba";
 
 const ICON = {
   s: '<circle cx="13" cy="13" r="8.5"/><circle cx="13" cy="13" r="5.6"/>', d: '<path d="M16.5 4.5 21.5 9.5 17 11 12.5 15.5 11 21 5 15 10.5 13.5 15 9z M8 18 4 22"/>',

@@ -1,4 +1,4 @@
-import { el } from "./util.js?v=9489eb6c";
+import { el } from "./util.js?v=04944aba";
 // A chapter = a few steps. Each step: one action, one sentence, something you can now see.
 export class Chapter {
   constructor(S, id, steps, num) { this.S = S; this.id = id; this.steps = steps; this.num = num; this.step = 0; this.ok = new Set(); }
