@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* ?notrack=1 (kept in this browser, ?notrack=0 undoes it): Cloudflare adds its own visitor beacon to every page on the way; tell it it already ran, and drop anything it would send */(function(){try{var m=location.search.match(/[?&]notrack=([01])/);if(m)localStorage.setItem('visa.notrack',m[1]);if(localStorage.getItem('visa.notrack')!=='1')return;window.__cfBeacon={load:'single'};var r=/\/cdn-cgi\/rum/,n=navigator,b=n.sendBeacon,f=window.fetch,x=XMLHttpRequest.prototype,o=x.open,s=x.send;if(b)n.sendBeacon=function(u,d){return r.test(String(u))||b.call(n,u,d)};if(f)window.fetch=function(u){return r.test(String(u&&u.url||u))?Promise.resolve(new Response(null,{status:204})):f.apply(this,arguments)};x.open=function(a,u){this._nt=r.test(String(u));return o.apply(this,arguments)};x.send=function(){if(!this._nt)return s.apply(this,arguments)}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="canonical" href="https://yizhouyu.dev/demo/express/">
+<title>Express or local?</title>
+<meta name="description" content="Two trains come in at a New York subway platform. One stops at your station, one runs right past it. Pick one, ride it, then check any trip. 快车还是慢车？在纽约地铁站台上选一趟车。">
+<meta property="og:title" content="Express or local? · 快车还是慢车？">
+<meta property="og:description" content="Two blue trains at 59 St. One skips your stop and costs you about 19 minutes. From MTA's real timetable.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yizhouyu.dev/demo/express/">
+<meta property="og:image" content="https://yizhouyu.dev/demo/express/cover.jpg?v=716b31f5">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f2ecde">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="font/ost-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(){try{var q=new URLSearchParams(location.search),l=q.get("lang")||localStorage.getItem("demo.lang")||navigator.language||"en";document.documentElement.lang=/^zh/i.test(l)?"zh-CN":"en";var t=q.get("theme")||localStorage.getItem("express.theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t==="dark"?"dark":"light"}catch(e){}})()</script>
+<link rel="stylesheet" href="style.css?v=b8c5b577">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="fade"></div>
+<nav><a id="home" href="/demo/">← All demos</a><button id="aboutB" type="button">About</button><button id="snd" type="button" class="ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z" fill="currentColor"/><path class="w" d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4M17.6 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="theme" type="button" class="ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button">中文</button></nav>
+<main id="copy"><p id="stepN"></p><div id="body"></div><p id="wait" hidden></p><p id="hint" hidden role="status"></p><p class="hintrow"><button id="hintB" type="button" class="lnk">Hint</button></p></main>
+<div id="mapbox"><canvas id="map" aria-hidden="true"></canvas><canvas id="over" aria-hidden="true"></canvas></div>
+<div id="clock" aria-hidden="true"></div>
+<dialog id="about"></dialog>
+<noscript>This page needs JavaScript. 这个网页需要 JavaScript。</noscript>
+<script type="module" src="app.js?v=b8c5b577"></script>
+</body>
+</html>

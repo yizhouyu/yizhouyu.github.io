@@ -1,14 +1,14 @@
 // The page: state, camera, drawing, input. Chapters, panels, game and poster live in ui.js / more.js.
-import * as E from "./engine.js?v=10c7c74a";
-import { makeGL } from "./gl.js?v=10c7c74a";
-import { makeFlat } from "./flat.js?v=10c7c74a";
-import { T } from "./i18n.js?v=10c7c74a";
-import * as sky from "./sky.js?v=10c7c74a";
-import { initUI } from "./ui.js?v=10c7c74a";
-import { makeLabels } from "./labels.js?v=10c7c74a";
-import { start, first } from "./track.js?v=10c7c74a";
-import { stations, makeMap, YAW } from "./map.js?v=10c7c74a";
-import { buildRace, drawRace } from "./race.js?v=10c7c74a";
+import * as E from "./engine.js?v=b24052d3";
+import { makeGL } from "./gl.js?v=b24052d3";
+import { makeFlat } from "./flat.js?v=b24052d3";
+import { T } from "./i18n.js?v=b24052d3";
+import * as sky from "./sky.js?v=b24052d3";
+import { initUI } from "./ui.js?v=b24052d3";
+import { makeLabels } from "./labels.js?v=b24052d3";
+import { start, first } from "./track.js?v=b24052d3";
+import { stations, makeMap, YAW } from "./map.js?v=b24052d3";
+import { buildRace, drawRace } from "./race.js?v=b24052d3";
 
 const $ = s => document.querySelector(s);
 const store = { get: k => { try { return localStorage.getItem("subway." + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("subway." + k, v); } catch { } } };
