@@ -51,7 +51,12 @@
       panel.hidden = !open;
       if (open && focus) { var f = panel.querySelector('input:not([type=hidden])'); if (f) f.focus({ preventScroll: true }); }
     }
-    b.addEventListener('click', function () { show(b.getAttribute('aria-expanded') !== 'true', true); });
+    b.addEventListener('click', function () {
+      var open = b.getAttribute('aria-expanded') !== 'true';
+      show(open, true);
+      // the form opens below the cards: on a phone that is off screen, so bring it up (only as far as needed)
+      if (open) { var r = panel.getBoundingClientRect(); if (r.top > innerHeight - 160 || r.bottom > innerHeight) panel.scrollIntoView({ block: r.height > innerHeight * .8 ? 'start' : 'nearest' }); }
+    });
     function fromHash() {
       if (location.hash !== '#' + panel.id) return;
       show(true, true);
@@ -173,7 +178,7 @@
   };
   function zh() { return /^zh/i.test(document.documentElement.lang); }
   function mon(m) { return zh() ? (m + 1) + '月' : MON[m]; }
-  function when(d) { return zh() ? d.getFullYear() + '年' + (d.getMonth() + 1) + '月' : MON[d.getMonth()] + ' ' + d.getFullYear(); }
+  function when(d) { return zh() ? d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月' : MON[d.getMonth()] + ' ' + d.getFullYear(); }
   function say(l) { return zh() && ZH[l] ? ZH[l] : l; }
   var DAY = 864e5;
   function wk(d) { return Math.min(51, Math.floor((d - new Date(d.getFullYear(), 0, 1)) / (7 * DAY))); }

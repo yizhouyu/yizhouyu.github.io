@@ -47,13 +47,29 @@
     if (lg && !app && T.zh) document.title = T[l];
     themeText();
   }
+  /* the other language is longer or shorter, so the page would jump: keep the part you were reading under the nav
+     (the innermost section at the nav line, and how far into it you were) */
+  function keep() {
+    if (scrollY < 8) return function () {};
+    var line = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + 1, at = null, f = 0;
+    document.querySelectorAll('main section, main .sec, main > *').forEach(function (s) {
+      var r = s.getBoundingClientRect(); if (r.height && r.top <= line && r.bottom > line) { at = s; f = (line - r.top) / r.height; }
+    });
+    if (!at) return function () {};
+    return function () {
+      var r = at.getBoundingClientRect(); if (!r.height) return;
+      window.scrollTo({ top: Math.max(0, scrollY + r.top + f * r.height - line), behavior: 'instant' });
+    };
+  }
   function set(l) {
     try { localStorage.setItem('demo.lang', l); } catch (e) {}
     if (app) { document.dispatchEvent(new CustomEvent('site:lang', { detail: l })); return; }
+    var back = keep();
     root.lang = l === 'zh' ? 'zh-Hans' : 'en';
     try { var u = new URL(location.href); if (u.searchParams.has('lang')) { u.searchParams.set('lang', l); history.replaceState(history.state, '', u); } } catch (e) {}
     show();
     document.dispatchEvent(new CustomEvent('site:lang', { detail: l }));
+    back(); requestAnimationFrame(back);   // again once the page has redrawn (the home's weeks grid is rebuilt for the language)
   }
   if (lg) lg.querySelectorAll('[data-lang-set]').forEach(function (b) { b.addEventListener('click', function () { if (b.getAttribute('data-lang-set') !== lang()) set(b.getAttribute('data-lang-set')); }); });
   new MutationObserver(show).observe(root, { attributes: true, attributeFilter: ['lang', 'data-theme'] });
