@@ -18,6 +18,7 @@ blog/posts/<slug>/      index.html + images/ (cover.*, cover-thumb.* for list/ho
 blog/BLOG_TEMPLATE.md   Post skeleton + checklist
 data/                   profile.jpg (original), profile-1400.jpg (web copy used on the site)
 tools/cjk_subset.py     Regenerates the Chinese font subsets
+tools/topo.py           Draws the contour lines of every page head into site.css (one terrain, lines never cross; --check)
 tools/verify_bodies.py  Checks post bodies are unchanged vs a git revision
 tools/protect.mjs       Builds password-protected pages from ../private-pages (see tools/PROTECT.md)
 secret/                 Generated ciphertext of a protected test page; never hand-edit
@@ -42,7 +43,7 @@ Pages use root-absolute paths (`/assets/site.css`, `/blog/posts/...`), so test w
 
 Hairline-gridded editorial layout. Everything lives in `assets/site.css`; pages keep only page-specific CSS inline (home sections, blog list).
 
-- **Soft look (home, /demo/, /blog/, every essay, 404):** `<html class="soft soft-ui">` (+ `one-lang` on pages in one language, so a Chinese word inside English stays visible). Faint page `--pg`, white sheet `.bh` with the contour `<svg class="topo">` (same SVG on every page), rounded cards `.card`, pill buttons, numbered `.shd` heads, normal-case titles. The shared pieces are the `.soft-ui` rules in `assets/site.css`; pages add only their own layout inline.
+- **Soft look (home, /demo/, /blog/, every essay, 404):** `<html class="soft soft-ui">` (+ `one-lang` on pages in one language, so a Chinese word inside English stays visible). Faint page `--pg`, white sheet `.bh` with the contour lines (an empty `<span class="topo" aria-hidden="true">` in the head; the drawing lives once in `assets/site.css`, made by `tools/topo.py`, and each kind of page places its summit there), rounded cards `.card`, pill buttons, numbered `.shd` heads, normal-case titles. The shared pieces are the `.soft-ui` rules in `assets/site.css`; pages add only their own layout inline.
 
 - **Tokens** (`:root`, dark overrides under `prefers-color-scheme` and `[data-theme="dark"]`): `--bg #fff / --bg-2 / --ink #0B0D12 / --ink-2 / --muted / --line / --accent #1E45FF (dark #6F8BFF) / --tint / --live`. Never hardcode colors; use tokens.
 - **Type:** Archivo (variable, width 100-125) for everything; Noto Sans SC for Chinese. Display headings use class `d` (weight 900, wide, uppercase, tight leading). Small labels use `cap` (12px caps, muted).
