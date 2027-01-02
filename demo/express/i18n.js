@@ -1,5 +1,5 @@
 // i18n.js: every word of the page, English and Chinese (one language at a time). Station names stay as MTA writes them.
-import { REV } from "./pick.js?v=41bb1e3d";
+import { REV } from "./pick.js?v=f2ea2d2e";
 const h12 = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0"); return [`${(h + 11) % 12 + 1}:${mm}`, h < 12 ? "a.m." : "p.m."]; };
 const zhT = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0"); return `${h}:${mm}`; };
 const list = (a, and) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + ` ${and} ` + a[a.length - 1];
@@ -53,6 +53,7 @@ export const T = {
       `Changing to the platform for the other direction counts as ${REV / 60} minutes (the stairs), unless MTA gives a longer time. Changing across the same platform counts as MTA gives it.`,
       "Minutes later: you get on the next train that skips your station, get off at the best of its next stops, and take the fastest way back; compared with the next train that stops there, both counting the wait on the platform.",
       "The line squares are drawn for this page; MTA's round line signs are its trademarks. Station names are MTA's.",
+      "The people on the platforms are this site's elevator riders (bodies and heads from <a href=\"https://studio.blender.org/training/human-base-meshes/\">Blender Studio Human Base Meshes v1.4.1</a>, CC0), drawn once in 3D with <a href=\"https://threejs.org/\">three.js</a> (MIT) and shown here as pictures.",
       "Anonymous counts: which steps are used and the language, never the stations you type or where you are.",
       "The trains and the map are the ones of <a href=\"/demo/subway/?lang=en\">How far in 30 minutes?</a>"],
     toSubway: "How far can you get in 30 minutes? →",
@@ -105,6 +106,7 @@ export const T = {
       `换到对面站台按 ${REV / 60} 分钟算（要走楼梯），MTA 写了更长时间的用 MTA 的。同一个站台对面换车，按 MTA 写的时间算。`,
       "晚多少分钟：上下一趟不停你那站的车，在它后面最合适的一站下车，走最快的路回来；跟下一趟停你那站的车比，两边都算上在站台等车的时间。",
       "线路方块是这一页自己画的；MTA 的圆形线路标志是它的商标。站名是 MTA 的。",
+      "站台上的人是本站电梯那一页的乘客（身体和头来自 <a href=\"https://studio.blender.org/training/human-base-meshes/\">Blender Studio Human Base Meshes v1.4.1</a>，CC0），用 <a href=\"https://threejs.org/\">three.js</a>（MIT）在 3D 里画好一次，这里当图片用。",
       "匿名统计：只记用了哪几步和语言，不记你输入的车站，也不记你在哪里。",
       "车和地图跟 <a href=\"/demo/subway/?lang=zh\">30 分钟能到哪里？</a>是同一套。"],
     toSubway: "30 分钟能到哪里？→",

@@ -1,8 +1,8 @@
 // app.js: "Express or local?" — five steps. 1 on the platform, pick a train; 2 ride it; 3 how to tell them apart; 4 other lines and
 // hours; 5 any two stations. Timetable, tracks, map and trains are the subway page's (engine.js, gl.js, map.js, cars.js, its data files).
-import * as E from "./engine.js?v=41bb1e3d"; import { makeGL } from "./gl.js?v=41bb1e3d"; import * as sky from "./sky.js?v=41bb1e3d"; import { stations } from "./map.js?v=41bb1e3d";
-import * as P from "./pick.js?v=41bb1e3d"; import { makeExample, makeDrawer, tripPath, when } from "./scene.js?v=41bb1e3d"; import { T as TT, pickLang } from "./i18n.js?v=41bb1e3d";
-import { makeSound } from "./sound.js?v=41bb1e3d"; import { start as trackStart, track, first as trackFirst, reached } from "./track.js?v=41bb1e3d";
+import * as E from "./engine.js?v=f2ea2d2e"; import { makeGL } from "./gl.js?v=f2ea2d2e"; import * as sky from "./sky.js?v=f2ea2d2e"; import { stations } from "./map.js?v=f2ea2d2e";
+import * as P from "./pick.js?v=f2ea2d2e"; import { makeExample, makeDrawer, tripPath, when, peopleReady } from "./scene.js?v=f2ea2d2e"; import { T as TT, pickLang } from "./i18n.js?v=f2ea2d2e";
+import { makeSound } from "./sound.js?v=f2ea2d2e"; import { start as trackStart, track, first as trackFirst, reached } from "./track.js?v=f2ea2d2e";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DATA = "/demo/subway/data/";   // the subway page's timetable and map files (one copy, fetched by the same address so both pages share the cache; not versioned there either)
@@ -246,8 +246,21 @@ function doneRide() { mapRun = 0; show(); if (S.step === 2) reached("step2"); }
 // ---------- the map (the subway page's drawing): before the choice only where you are and where you go; after it the train's way
 const mc = $("#map"), oc = $("#over"), og = oc.getContext("2d"); let G = null, mapSize = null, mapRun = 0;
 const GS = { night: 0, warp: 0, discN: 0, ghostN: 0, reachA: 0, homesA: 0, pickA: 0, allA: .5, routeN: 0, trainN: 0 };
-mapReady.then(({ city, shore }) => { try { G = makeGL(mc, NET.day, city, shore); const f0 = G.frame; G.frame = s => { FR = 1; f0(s); }; } catch (e) { G = null; console.warn("no WebGL", e); $("#mapbox").classList.add("nogl"); } });
+mapReady.then(({ city, shore }) => { try { NJ = outside(city); G = makeGL(mc, NET.day, city, shore); const f0 = G.frame; G.frame = s => { FR = 1; f0(s); }; } catch (e) { G = null; console.warn("no WebGL", e); $("#mapbox").classList.add("nogl"); } });
 const XY = D.stopXY;
+/* the land outside the city (New Jersey, Westchester, Nassau) has no streets or lines on the map, and the county shapes reach the middle of the
+   Hudson: a trip on the West Side would open with a third of the map blank. inNJ(x, y): is that point on that land (its triangles in a 1 km grid) */
+let NJ = null;
+function outside(city) { const K = 2 * city.ext / 65535, e = city.ext, V = city.otherV, I = city.otherI, C = 1000, grid = new Map();
+  for (let t = 0; t < I.length; t += 3) { const q = [0, 1, 2].map(k => [V[2 * I[t + k]] * K - e, V[2 * I[t + k] + 1] * K - e]), xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+    for (let gx = Math.floor(Math.min(...xs) / C); gx <= Math.floor(Math.max(...xs) / C); gx++) for (let gy = Math.floor(Math.min(...ys) / C); gy <= Math.floor(Math.max(...ys) / C); gy++) { const k = gx * 100003 + gy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(q); } }
+  return (x, y) => { const L = grid.get(Math.floor(x / C) * 100003 + Math.floor(y / C)); if (!L) return false;
+    for (const [a, b, c] of L) { const d1 = (x - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (y - b[1]), d2 = (x - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (y - c[1]), d3 = (x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1]);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true; } return false; }; }
+/* step 5: how many pixels of that blank land the map shows at its left edge (fewest over three rows), so the view can move east by as much */
+function blankLeft(mw, mh, limit) { if (!NJ) return 0; let s = 1e9;
+  for (const f of [.2, .5, .8]) { let x = 0; for (; x < limit; x += 6) { const p = G.unproject(x, mh * f); if (!p || !NJ(p[0], p[1])) break; } s = Math.min(s, x); }
+  return s; }
 function mapBox() { return $("#mapbox").getBoundingClientRect(); }
 function drawMap() {
   if (!G) return; const r = mapBox(); if (r.width < 10 || r.height < 10) return;
@@ -406,6 +419,7 @@ function bind5() {
   $$("[data-a5]").forEach(b => b.onclick = async () => { if (b.dataset.a5 === "day") F.day = b.dataset.v; else { const now = P.nyNow(); F.day = now.day; F.min = now.m; } await solve5(); show(); hashSet(); });
   const ti = $("#fTime"); ti.onchange = async () => { const [h, m] = ti.value.split(":").map(Number); if (isFinite(h) && isFinite(m)) { F.min = h * 60 + m; await solve5(); show(); hashSet(); } };
 }
+let M5K = "", M5S = 0;   // step 5: the last trip and map size, and how far east its view moved (px)
 function map5(mw, mh) {
   const a = F.res; if (!a || a.kind !== "ok") { if (F.from != null) { const s = D.complexes[F.from][1][0]; G.setCam({ x: XY[2 * s], y: XY[2 * s + 1], mpp: 40, yaw: -0.506, pitch: 0, ox: 0, oy: 0 }); setDots(new Set()); GS.routeN = 0; G.frame(GS); } return; }
   const L = a.legs, s0 = L[0].from, s1 = L[L.length - 1].to; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const pts = [];
@@ -413,7 +427,11 @@ function map5(mw, mh) {
   for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   const yaw = -0.506, cw = Math.cos(yaw), sw = Math.sin(yaw); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [x, y] of pts) { const u = x * cw + y * sw, v = -x * sw + y * cw; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const mpp = Math.max(8, (u1 - u0) / (mw - 90), (v1 - v0) / (mh - 110)), cu = (u0 + u1) / 2, cvv = (v0 + v1) / 2;
-  G.setCam({ x: cu * cw - cvv * sw, y: cu * sw + cvv * cw, mpp, yaw, pitch: 0, ox: 0, oy: 0 }); setDots(new Set(L.flatMap(l => [l.from, l.to]))); G.frame(GS);
+  G.setCam({ x: cu * cw - cvv * sw, y: cu * sw + cvv * cw, mpp, yaw, pitch: 0, ox: 0, oy: 0 });
+  { const k = `${mw}x${mh}:${pts.length}:${pts[0]}:${pts[pts.length - 1]}`; if (k !== M5K) { M5K = k; let rx = 1e9; for (const [x, y] of pts) rx = Math.min(rx, G.project(x, y)[0]);
+      const sh = Math.max(0, Math.min(blankLeft(mw, mh, mw / 2) - 20, rx - 70)); M5S = sh; }   /* keep the route 70 px (its names) inside */
+    if (M5S > 0) { const c = G.unproject(mw / 2 + M5S, mh / 2); if (c) G.setCam({ x: c[0], y: c[1], mpp, yaw, pitch: 0, ox: 0, oy: 0 }); } }
+  setDots(new Set(L.flatMap(l => [l.from, l.to]))); G.frame(GS);
   dot(s0, "stop"); dot(s1, "you"); for (const l of L.slice(1)) dot(l.from, "stn");
   label(s0, short(stopName(s0)), true, 0); label(s1, short(stopName(s1)), true, 0); for (const l of L.slice(1)) label(l.from, short(stopName(l.from)), false, 0);
 }
@@ -441,4 +459,5 @@ resize();
   else if (s >= 2 && s <= 4) S.step = s === 2 ? 1 : s; }
 words(); trackStart("express", { lang });
 document.body.classList.add("ready");
+await Promise.race([peopleReady, new Promise(r => setTimeout(r, 1500))]);   // the people in the first picture (46 kB), not swapped in later
 requestAnimationFrame(frame);
