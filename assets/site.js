@@ -41,6 +41,23 @@
 })();
 
 (function () {
+  /* Arriving from another page at /#now, /#work …: the browser scrolls (smoothly) to the section while fonts, pictures and the
+     weeks grid are still arriving, so the page grows above it and the scroll stops short (up to ~150 px on a phone, the
+     section's title under the nav). Once the scroll has ended and the page has loaded, put the section back under the nav,
+     unless the visitor has scrolled by hand meanwhile. #contact has its own handling below. */
+  var id = location.hash.slice(1), el = null;
+  try { el = id && id !== 'contact' ? document.getElementById(decodeURIComponent(id)) : null; } catch (e) {}
+  if (!el) return;
+  var hand = false, done = false, t = 0;
+  function byHand() { hand = true; }
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (k) { addEventListener(k, byHand, { passive: true, once: true }); });
+  function again() { if (hand || done) return; el.scrollIntoView({ block: 'start', behavior: 'instant' }); }
+  function soon() { clearTimeout(t); t = setTimeout(again, 120); }
+  addEventListener('scrollend', soon);
+  addEventListener('load', function () { soon(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon); setTimeout(function () { again(); done = true; }, 3000); });
+})();
+
+(function () {
   /* Contact form reveal. A link to #contact (the hero's Contact button, /#contact from another page) opens the form and
      brings it into view, instead of landing on About with the form still folded away. */
   document.querySelectorAll('[data-contact-toggle]').forEach(function (b) {
