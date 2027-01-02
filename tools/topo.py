@@ -26,23 +26,25 @@ ROOT = Path(__file__).resolve().parent.parent
 
 TERRAIN = {
     # the window of terrain that is drawn (px, summit at 0,0): left, top, right, bottom
-    'box': (-800, -420, 420, 420),
+    'box': (-600, -380, 440, 560),
     'grid': 3.0,                       # sampling step of the height function (px)
     # the ground: a sum of bumps that fall off like cones with a soft foot (exp of the distance):
     # (x, y, height, radius along, radius across, angle in degrees)
     'bumps': [
-        (0, 0, 1.00, 200, 160, 70),        # the summit, a little taller than wide
-        (-260, 190, 0.38, 340, 130, 150),  # a long ridge falling to the lower left
-        (-600, -100, 0.12, 170, 140, 20),  # a low hill far out on the left
-        (170, -230, 0.14, 170, 100, 30),   # a shoulder behind the summit
+        (0, 0, 1.00, 200, 165, 70),        # the summit, a little taller than wide
+        (135, 335, 0.72, 140, 110, 20),    # a lower second peak down and to the right; a saddle lies between the two
+        (75, 170, 0.14, 170, 55, 65),      # the ridge joining them, bent a little off the straight line
+        (-240, 200, 0.30, 320, 120, 150),  # a long spur falling to the lower left
+        (180, -220, 0.12, 170, 100, 30),   # a shoulder behind the summit
     ],
-    'soft': 0.3,                       # rounds the tip of each cone (0 = pointed)
+    'soft': 0.12,                      # rounds the tip of each cone (0 = pointed): small, so rings go on to near the top
     'tilt': (0.00012, 0.0),            # the whole ground rises slowly to the right (per px, x and y)
     'wobble': (16, 760, 1.3),          # a soft wobble (px, wavelength px, phase): keeps lines from looking drawn with a compass
-    # lines at equal steps of height, like a survey map: first, step, count (spacing widens away from the summit)
-    'levels': (0.06, 0.046, 20),
+    # lines at equal steps of height, like a survey map: first, step, count (spacing widens away from the summit);
+    # the last one is a small ring just under the top of the summit
+    'levels': (0.06, 0.046, 25),
     'index': 5,                        # every 5th line is a little heavier
-    'tol': 1.2,                        # how far the smoothed curve may stray from the traced line (px)
+    'tol': 1.6,                        # how far the smoothed curve may stray from the traced line (px)
 }
 
 
