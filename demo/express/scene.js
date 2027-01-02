@@ -4,8 +4,8 @@
 //   platform(t): you stand on the island, both trains pull in one after the other, the countdown sign over the platform.
 //   ride(t, which): you are inside the train you took, at your station: the wrong one runs through (columns and name signs sweep
 //   past the window), the right one pulls in and opens its doors.
-import { makePath, makeMotion, drawLane, CARS } from "./cars.js?v=5bf1a47e";
-import * as E from "./engine.js?v=5bf1a47e";
+import { makePath, makeMotion, drawLane, CARS } from "./cars.js?v=2ce3d7a4";
+import * as E from "./engine.js?v=2ce3d7a4";
 
 const GAP = .55, LOC_O = 9.84, LOC_D = -4.2;                  // the local track: right of the express at the start (across the island), left of it at your station
 export const carOf = name => /^[1-7S]$/.test(name) ? (/^[16S]$/.test(name) ? "R62A" : "R142") : "R179";
@@ -71,6 +71,7 @@ export function makeDrawer(sp, env) {
   const { path, STOP, cO, cD } = sp, ex = sp.ex;
   const PAL = env.dark ? { tile: "#cfc9bb", band: "#4a443d", ceil: "#bdb7a9", wall: "#5d5a54", rock: "#2a2b2e", fog: "rgba(40,42,48," } : { tile: "#ece6d8", band: "#6b6257", ceil: "#d9d3c4", wall: "#8f8a80" };
   const theme = "light";
+  const GL = [];   // dark: the lit screens (the countdown sign, the screen in the car) drawn again over the dimmed picture, as bright as in light
   // ---------- the platform you start on: two islands, express and local across from each other
   // you stand on the island a few metres behind where the fronts stop, looking back along the platform: the trains pull in beside you
   const eye0 = phone => [STOP - (phone ? 4 : 7), 4.6, 2.72];
@@ -81,6 +82,7 @@ export function makeDrawer(sp, env) {
     kind: env.bare ? "" : who === "R" ? env.T.local : env.T.express, head: env.bare ? "" : short(who === "R" ? sp.R.head : sp.W.head), ...extra });
   const short = h => (h || "").replace(/-.*$/, "").replace(/ St$/, " St");
   function platform(g, w, h, t, phone) {
+    GL.length = 0;
     const mR = sp.motR.at(t), mW = sp.motW ? sp.motW.at(t) : null, trains = [train("R", mR)]; if (mW) trains.unshift(train("W", mW));
     const eye = eye0(phone);
     const r = drawLane(g, w, h, { path, theme, pal: PAL, inside: true, train: trains[0], trains, rate: 1, people: people0(phone),
@@ -89,11 +91,12 @@ export function makeDrawer(sp, env) {
       cam: { at: eye, look: [eye[0] - 100, 4.75, 2.3], range: [cO - 300, eye[0] + 12], fovX: phone ? 1.25 : 1.2, horizon: phone ? .52 : .47, cxf: phone ? .5 : .68 },
       after: ({ onPlane, wp }) => {                             // the countdown sign over the platform: each train's letter in our own square, where it goes, minutes
         const s = eye[0] - (phone ? 6.5 : 12), d = 4.92, top = 3.98, bot = 3.18, hw = 1.4, rows = sign(t);   // near enough to read on a phone
-        onPlane(wp(s, d + hw, top), wp(s, d - hw, top), wp(s, d + hw, bot), 210, 60, q => {
+        const lit = () => onPlane(wp(s, d + hw, top), wp(s, d - hw, top), wp(s, d + hw, bot), 210, 60, q => {
           q.fillStyle = "#0b0c0e"; q.fillRect(0, 0, 210, 60); q.fillStyle = "#1d1f22"; q.fillRect(0, 29, 210, 2);
           rows.forEach(([rt, col, head, min], i) => { const y0 = 15 + 30 * i; q.beginPath(); q.roundRect(5, y0 - 9, 18, 18, 3.5); q.fillStyle = col; q.fill(); q.fillStyle = rt === "N" || rt === "Q" || rt === "R" || rt === "W" ? "#111" : "#fff"; q.font = "700 13px Helvetica, Arial, sans-serif"; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(rt, 14, y0 + 1);
             q.textAlign = "left"; q.fillStyle = "#ffbf3c"; q.font = "600 12px Helvetica, Arial, sans-serif"; q.fillText(head, 30, y0 + .5, 130); q.textAlign = "right"; q.fillText(min, 202, y0 + .5); });
         });
+        lit(); if (env.dark) GL.push(lit);
       } });
     return r;
   }
@@ -124,6 +127,7 @@ export function makeDrawer(sp, env) {
   // the motion as seen from inside: the picture is several exposures a few tenths of a metre apart, averaged (a real camera's blur)
   let blur = null, tmp = null;
   function ride(g, w, h, t, who, phone, dpr, still) {
+    GL.length = 0;
     const W_ = who === "W", mot = W_ ? sp.motW : sp.motR, m = mot.at(t), ty = W_ ? sp.tyW : sp.tyR, v = W_ ? Math.max(m.v, 0) : 0, d0 = W_ ? 0 : LOC_D, mid = m.s - offMid(ty);
     const eyeU = W_ ? 0 : 2.29, lookU = eyeU + (phone ? (W_ ? 1.3 : .45) : W_ ? 2.1 : -.25), eyeH = 2.72, fov = phone ? 1.3 : 1.6;
     const N = v > .5 && !still ? 5 : v > .5 ? 12 : 1, exp = still ? .032 : .018, span = v * exp;
@@ -137,7 +141,7 @@ export function makeDrawer(sp, env) {
       q.setTransform(dpr, 0, 0, dpr, 0, 0); const r = drawLane(q, w, h, opts(ds)); if (!i) R0 = r;
       if (i) { b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1 / (i + 1); b.drawImage(tmp, 0, 0); b.globalAlpha = 1; } }
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(blur, 0, 0); g.restore();
-    carInside(g, R0, { mid, d0, route: W_ ? sp.rW : sp.rR, colour: W_ ? sp.colW : sp.colR, doors: W_ ? 0 : m.doors, next: W_ ? env.T.nextStop(sp.nextName) : env.T.thisStop(ex.name) });
+    carInside(g, R0, { mid, d0, route: W_ ? sp.rW : sp.rR, colour: W_ ? sp.colW : sp.colR, doors: W_ ? 0 : m.doors, next: W_ ? env.T.nextStop(sp.nextName) : env.T.thisStop(ex.name), glow: env.dark ? GL : null });
     return m;
   }
   // the right train pulls in: from 14 s before it stops until its doors have been open a while
@@ -145,7 +149,7 @@ export function makeDrawer(sp, env) {
   // the wrong one: from 110 m before your station until its end is 120 m past
   const rideW = sp.motW ? { t0: when(sp.motW, cD - 130 + offMid(sp.tyW), sp.motW.stand[1].dep, sp.motW.arriveEnd), t1: when(sp.motW, cD + 130 + offMid(sp.tyW), sp.motW.stand[1].dep, sp.motW.arriveEnd) } : null;
   const stillW = sp.motW ? when(sp.motW, TAB + offMid(sp.tyW) - 1, sp.motW.stand[1].dep, sp.motW.arriveEnd) : 0;
-  return { platform, ride, sign, busy0, rideR, rideW, stillW, eye0 };
+  return { platform, ride, sign, busy0, rideR, rideW, stillW, eye0, glow: () => { for (const f of GL) f(); } };
 }
 
 // the car's inside, in the car's own measures (u along the car from its middle, + = ahead; v across, - = the platform side; h above the rail)
@@ -195,7 +199,8 @@ function carInside(g, R, o) {
   { const p = proj([Lc(-12, -.96, 2.95), Lc(12, -.96, 2.95), Lc(12, -.96, 2.99), Lc(-12, -.96, 2.99)]); if (p.length > 2) { g.fillStyle = "#c5cace"; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); } }
   // the screen over the middle door: the line and the next stop (the right train: this stop)
   const sc = [Lc(2.29 - .62, WV + .06, 3.2), Lc(2.29 + .62, WV + .06, 3.2), Lc(2.29 - .62, WV + .06, 3.03)].map(p => scr(cam(p)));
-  g.save(); g.transform((sc[1][0] - sc[0][0]) / 248, (sc[1][1] - sc[0][1]) / 248, (sc[2][0] - sc[0][0]) / 34, (sc[2][1] - sc[0][1]) / 34, sc[0][0], sc[0][1]);
+  const lit = () => { g.save(); g.transform((sc[1][0] - sc[0][0]) / 248, (sc[1][1] - sc[0][1]) / 248, (sc[2][0] - sc[0][0]) / 34, (sc[2][1] - sc[0][1]) / 34, sc[0][0], sc[0][1]);
   g.fillStyle = "#0b0c0e"; g.fillRect(0, 0, 248, 34); g.beginPath(); g.roundRect(5, 5, 24, 24, 4.5); g.fillStyle = o.colour; g.fill(); g.fillStyle = /^[NQRW]$/.test(o.route) ? "#111" : "#fff"; g.font = "700 18px Helvetica, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(o.route, 17, 18);
-  g.textAlign = "left"; g.fillStyle = "#ffbf3c"; g.font = "600 14px Helvetica, Arial, sans-serif"; g.fillText(o.next, 37, 18, 205); g.restore();
+  g.textAlign = "left"; g.fillStyle = "#ffbf3c"; g.font = "600 14px Helvetica, Arial, sans-serif"; g.fillText(o.next, 37, 18, 205); g.restore(); };
+  lit(); if (o.glow) o.glow.push(lit);
 }

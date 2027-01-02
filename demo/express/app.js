@@ -1,8 +1,8 @@
 // app.js: "Express or local?" — five steps. 1 on the platform, pick a train; 2 ride it; 3 how to tell them apart; 4 other lines and
 // hours; 5 any two stations. Timetable, tracks, map and trains are the subway page's (engine.js, gl.js, map.js, cars.js, its data files).
-import * as E from "./engine.js?v=5bf1a47e"; import { makeGL } from "./gl.js?v=5bf1a47e"; import * as sky from "./sky.js?v=5bf1a47e"; import { stations } from "./map.js?v=5bf1a47e";
-import * as P from "./pick.js?v=5bf1a47e"; import { makeExample, makeDrawer, tripPath, when } from "./scene.js?v=5bf1a47e"; import { T as TT, pickLang } from "./i18n.js?v=5bf1a47e";
-import { makeSound } from "./sound.js?v=5bf1a47e"; import { start as trackStart, track, first as trackFirst, reached } from "./track.js?v=5bf1a47e";
+import * as E from "./engine.js?v=2ce3d7a4"; import { makeGL } from "./gl.js?v=2ce3d7a4"; import * as sky from "./sky.js?v=2ce3d7a4"; import { stations } from "./map.js?v=2ce3d7a4";
+import * as P from "./pick.js?v=2ce3d7a4"; import { makeExample, makeDrawer, tripPath, when } from "./scene.js?v=2ce3d7a4"; import { T as TT, pickLang } from "./i18n.js?v=2ce3d7a4";
+import { makeSound } from "./sound.js?v=2ce3d7a4"; import { start as trackStart, track, first as trackFirst, reached } from "./track.js?v=2ce3d7a4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DATA = "/demo/subway/data/";   // the subway page's timetable and map files (one copy, fetched by the same address so both pages share the cache; not versioned there either)
@@ -11,7 +11,7 @@ const Q = new URLSearchParams(location.search), HS = () => new URLSearchParams(l
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || Q.has("still");
 let lang = pickLang(), T = TT[lang];
 const S = { step: 1, phase: "platform", pick: null, ex: "ace", day: "day", min: 840, hints: 0, idle: 0, dark: false, s3: 0, tapped: 2 };
-window.__x = S; S.jump = v => { TM = v; }; S.now = () => TM; S.X = () => X; S.G = () => G;   // for the tests
+window.__x = S; S.jump = v => { TM = v; }; S.now = () => TM; S.X = () => X; S.G = () => G; S.act = (a, v) => act(a, v); S.choose = k => choose(k); S.EX = () => EX;   // for the tests
 
 // ---------- theme: ?theme= > this page's choice > the system's
 function themeNow() { const q = Q.get("theme"), s = store.get("theme"); return (q || s || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark"; }
@@ -28,7 +28,7 @@ const cxName = k => ST.cxName[k], stopName = s => D.stops[s][1];
 const short = n => n.replace(/-.*$/, "");
 // the shortest name a map label needs: "Cathedral Pkwy (110 St)" -> "110 St"
 const tiny = n => { const m = n.match(/\((\d+ St)\)/); return m ? m[1] : short(n); };
-const chip = (r, c) => `<i class="chip s" style="--c:${c || colOf(r)}"${/^[NQRW]$/.test(r) ? ' data-y="1"' : ""}>${r}</i>`;
+const chip = (r, c) => `<i class="chip s" style="--c:${c || colOf(r)}"${/^[NQRW]$/.test(r) ? ' data-y="1"' : ""}${String(r).length > 1 ? ' data-w="1"' : ""}>${r}</i>`;
 const colOf = name => { const r = D.routes.findIndex(x => P.routeName(D, D.routes.indexOf(x)) === name); return r < 0 ? "#808080" : col(r); };
 
 // ---------- the four examples (the plan's table 2): a platform, the station you want, the two kinds of train
@@ -105,14 +105,19 @@ const sceneBox = () => side ? [lay.x0, 0, W - lay.x0, lay.mt] : phone ? [0, 0, W
 // the phone: the words at the bottom, the map strip just above them, the scene above that (the map takes the top in steps 3 and 5)
 const lay = { mt: 0, x0: 0 };
 function layout() {
-  const c = $("#copy"), root = document.documentElement.style; if (!phone) { c.style.maxHeight = ""; root.removeProperty("--mt"); root.removeProperty("--mh"); return; }
+  const c = $("#copy"), root = document.documentElement.style;
+  // computer: the small map takes the room the words leave (150-250 px) and stays above the clock; the words scroll only when even that is not enough
+  if (!phone) { root.removeProperty("--mt"); root.removeProperty("--mh"); c.style.maxHeight = "";
+    if (document.body.classList.contains("bigmap")) { root.removeProperty("--dmh"); return; }
+    const top = 76, bot = 92, gap = 20, mh = Math.round(Math.max(150, Math.min(250, H - top - c.scrollHeight - gap - bot)));
+    if (root.getPropertyValue("--dmh") !== mh + "px") { root.setProperty("--dmh", mh + "px"); mapSize = null; } c.style.maxHeight = (H - top - bot - mh - gap) + "px"; return; }
   if (side) { const cw = Math.round(Math.min(420, W * .46)), big = document.body.classList.contains("bigmap"), mh = big ? H - 48 : Math.round(Math.max(96, H * .3));
     lay.x0 = cw + 24; lay.mt = big ? H : H - mh; root.setProperty("--cw", cw + "px"); root.setProperty("--mt", (big ? 48 : H - mh) + "px"); root.setProperty("--mh", mh + "px");
     c.style.maxHeight = (H - 48) + "px"; c.style.overflowY = "auto"; mapSize = null; return; }
   const big = document.body.classList.contains("bigmap"); c.style.maxHeight = big ? Math.round(H - 48 - Math.max(150, H * .27)) + "px" : ""; c.style.overflowY = big ? "auto" : "";
   const top = c.getBoundingClientRect().top;
   if (big) { lay.mt = 48; root.setProperty("--mt", "48px"); root.setProperty("--mh", Math.round(top - 48 - 8) + "px"); }
-  else { const mh = H < 700 ? 84 : 100; lay.mt = Math.round(top - mh - 22); root.setProperty("--mt", lay.mt + "px"); root.setProperty("--mh", mh + "px"); }
+  else { const mh = H < 700 ? 96 : 110; lay.mt = Math.round(top - mh - 22); root.setProperty("--mt", lay.mt + "px"); root.setProperty("--mh", mh + "px"); }
   mapSize = null; }
 
 // ---------- one frame
@@ -151,7 +156,7 @@ function draw() {
   if (X && sceneOn()) { const [x, y, w, h] = sceneBox(); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y);
     if (S.phase === "platform") X.dr.platform(g, w, h, TM, phone); else X.dr.ride(g, w, h, TM, S.pick, phone, dpr, S.phase === "done" || reduce);
     // dark: the same station, dimmed as one picture (the colours keep their relations; the light clock and words stand out on it)
-    if (S.dark) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "rgba(10,12,18,.5)"; g.fillRect(0, 0, cv.width, cv.height); const gr = g.createLinearGradient(0, 0, 0, 120 * dpr); gr.addColorStop(0, "rgba(22,24,29,.85)"); gr.addColorStop(1, "rgba(22,24,29,0)"); g.fillStyle = gr; g.fillRect(0, 0, cv.width, 120 * dpr); g.restore(); }
+    if (S.dark) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "rgba(10,12,18,.5)"; g.fillRect(0, 0, cv.width, cv.height); const gr = g.createLinearGradient(0, 0, 0, 120 * dpr); gr.addColorStop(0, "rgba(22,24,29,.85)"); gr.addColorStop(1, "rgba(22,24,29,0)"); g.fillStyle = gr; g.fillRect(0, 0, cv.width, 120 * dpr); g.restore(); X.dr.glow(); }
     g.restore();
     const c = $("#clock"), m = Math.floor(TM / 60); if (c._m !== m + S.day + lang + (warp > 1.5)) { c._m = m + S.day + lang + (warp > 1.5); c.innerHTML = T.clock(m, T.day[X.day]) + (warp > 1.5 && S.phase === "platform" ? `<span class="sped">${T.sped(6)}</span>` : ""); }
   }
@@ -248,13 +253,43 @@ function drawMap() {
   if (!G) return; const r = mapBox(); if (r.width < 10 || r.height < 10) return;
   if (!mapSize || mapSize[0] !== r.width || mapSize[1] !== r.height || mapSize[2] !== dpr) { mapSize = [r.width, r.height, dpr]; G.resize(r.width, r.height, dpr); oc.width = Math.round(r.width * dpr); oc.height = Math.round(r.height * dpr); }
   const mw = r.width, mh = r.height; GS.pal = S.dark ? sky.NIGHTP : sky.DAYP; GS.night = S.dark ? 1 : 0;
-  og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, mw, mh);
+  og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, mw, mh); LQ = []; OB = []; RW = []; TQ = [];
   if (S.step === 3) map3(mw, mh); else if (S.step === 5) map5(mw, mh); else if (X) mapLine(mw, mh); else return;
-  north(mw, mh);
+  placeLabels(mw, mh); for (const f of TQ) f(); north(mw, mh);
+  S.mapBX = { w: mw, h: mh, ob: OB.map(o => ({ ...o })), northHit: NH };   // for the tests: every dot, name and the north badge on the small map, in map pixels
+}
+// what is on the small map this frame: dots and names (OB), names still to place (LQ), the route drawn (RW, map metres), train squares (TQ)
+let LQ = [], OB = [], RW = [], TQ = [], NH = 0;
+const meets = (a, b, pad = 1) => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad;
+// names go where they were asked for when that place is free, else to the nearest free place above or below (important names first);
+// a small name with no free place is left out rather than drawn over another
+function placeLabels(mw, mh) {
+  const R0 = phone ? 17 : 19, R1 = phone ? 36 : 42;
+  const order = LQ.map((l, i) => [l, i]).sort((a, b) => (b[0].big - a[0].big) || a[1] - b[1]);
+  for (const [l] of order) {
+    const p = Pj(l.s), fs = l.big ? (phone ? 13 : 15) : phone ? 11.5 : 13; og.font = `${l.big ? 700 : 400} ${fs}px OST, Georgia, serif`; const tw = og.measureText(l.txt).width;
+    const base = (l.row ? R1 : R0) + l.dy, offs = [base, ...[R0, -R0, R1, -R1, R1 + R0, -(R1 + R0)].filter(o => Math.abs(o - base) > 2)], als = [l.al, ...["center", "left", "right"].filter(a => a !== l.al)];
+    const box = (o, al) => { let x = al === "right" ? p[0] + 8 - tw : al === "left" ? p[0] - 8 : p[0] - tw / 2; x = Math.max(4, Math.min(mw - tw - 4, x)); const y = p[1] + o; return { x0: x - 4, y0: y - fs * .62, x1: x + tw + 4, y1: y + fs * .62, x, y }; };
+    let pick = null;
+    for (const o of offs) { for (const al of als) { const b = box(o, al); if (b.y0 < 2 || b.y1 > mh - 2) continue; if (!OB.some(q => meets(b, q, q.k === "dot" ? -1 : 1))) { pick = { b, o }; break; } } if (pick) break; }
+    if (!pick) { if (!l.big) continue; pick = { b: box(base, l.al), o: base }; }
+    const { b, o } = pick, y = b.y;
+    if (Math.abs(o) > R0 + 4) { og.strokeStyle = S.dark ? "rgba(233,228,216,.5)" : "rgba(25,27,38,.55)"; og.lineWidth = 1; og.beginPath(); og.moveTo(p[0], p[1] + Math.sign(o) * 8); og.lineTo(p[0], y - Math.sign(o) * fs * .6); og.stroke(); }
+    og.textAlign = "left"; og.textBaseline = "middle"; og.fillStyle = PAPER(); og.beginPath(); og.roundRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 3); og.fill();
+    og.fillStyle = l.big ? INK() : SOFT(); og.fillText(l.txt, b.x, y);
+    OB.push({ k: "label", t: l.txt, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+  }
 }
 // which way is north: the map turns so your line runs across it (steps 1-4) and stands north-up in step 5
 function north(mw, mh) { const c = G.cam, a = G.project(c.x, c.y), b = G.project(c.x, c.y + 2000); let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy); if (!(l > 0)) return; dx /= l; dy /= l;
-  const r = phone ? 10 : 11, x = mw - r - 24, y = r + 24; og.save(); og.fillStyle = PAPER(); og.globalAlpha = .9; og.beginPath(); og.arc(x, y, r + 3, 0, 7); og.fill(); og.globalAlpha = 1;
+  const r = phone ? 10 : 11, nb = (x, y) => [{ x0: x - r - 3, y0: y - r - 3, x1: x + r + 3, y1: y + r + 3 }, { x0: x + dx * (r + 9) - 6, y0: y + dy * (r + 9) - 7, x1: x + dx * (r + 9) + 6, y1: y + dy * (r + 9) + 7 }];
+  // the corner that covers no dot, name or the drawn line: top right first
+  const pts = []; for (const [a, b] of RW) { const p = G.project(a[0], a[1]), q = G.project(b[0], b[1]), n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6)); for (let i = 0; i <= n; i++) pts.push([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n]); }
+  // the badge with its N, as offsets from its centre, so it sits wholly inside the map 4 px from the edges
+  const gx = dx * (r + 9), gy = dy * (r + 9), e0 = Math.min(-r - 3, gx - 6), e1 = Math.max(r + 3, gx + 6), f0 = Math.min(-r - 3, gy - 7), f1 = Math.max(r + 3, gy + 7);
+  const L_ = 4 - e0, R_ = mw - 4 - e1, T_ = 4 - f0, B_ = mh - 4 - f1, xs = []; for (let x = R_; x >= L_; x -= 8) xs.push(x);
+  const cands = [[R_, T_], [L_, T_], [R_, B_], [L_, B_], ...xs.map(x => [x, T_]), ...xs.map(x => [x, B_])].map(([x, y]) => { const bs = nb(x, y); let hit = 0; for (const b of bs) { if (b.x0 < 0 || b.y0 < 0 || b.x1 > mw || b.y1 > mh) hit += 5; hit += OB.filter(o => meets(b, o, 1)).length * 3; hit += pts.filter(([px, py]) => px > b.x0 - 3 && px < b.x1 + 3 && py > b.y0 - 3 && py < b.y1 + 3).length; } return { x, y, hit, bs }; });
+  const best = cands.find(c => !c.hit) || cands.reduce((a, c) => c.hit < a.hit ? c : a), x = best.x, y = best.y; NH = best.hit; for (const b of best.bs) OB.push({ k: "north", ...b }); og.save(); og.fillStyle = PAPER(); og.globalAlpha = .9; og.beginPath(); og.arc(x, y, r + 3, 0, 7); og.fill(); og.globalAlpha = 1;
   // an arrow pointing north across the badge, the N at its head
   og.translate(x, y); og.rotate(Math.atan2(dy, dx) + Math.PI / 2); og.strokeStyle = INK(); og.fillStyle = INK(); og.lineWidth = 1.5;
   og.beginPath(); og.moveTo(0, r * .75); og.lineTo(0, -r * .1); og.stroke(); og.beginPath(); og.moveTo(0, -r * .5); og.lineTo(-r * .32, -r * .02); og.lineTo(r * .32, -r * .02); og.closePath(); og.fill();
@@ -262,16 +297,10 @@ function north(mw, mh) { const c = G.cam, a = G.project(c.x, c.y), b = G.project
 const INK = () => S.dark ? "#e9e4d8" : "#191b26", PAPER = () => S.dark ? "#16181d" : "#f2ecde", SOFT = () => S.dark ? "#a8a396" : "#5d5b58";
 function setDots(keep) { const slot = G.cam.slot; for (let s = 0; s < NET.day.nS; s++) { const j = 4 * s, one = D.complexes[NET.day.cof[s]][1][0] === s; G.dotA[j] = XY[2 * s] + ST.stopOff[2 * s] * slot; G.dotA[j + 1] = XY[2 * s + 1] + ST.stopOff[2 * s + 1] * slot; G.dotA[j + 2] = !one || keep.has(s) ? 0 : 2.2; G.dotA[j + 3] = 2; } }
 const Pj = s => G.project(XY[2 * s] + ST.stopOff[2 * s] * G.cam.slot, XY[2 * s + 1] + ST.stopOff[2 * s + 1] * G.cam.slot);
-function route(pts, rgb, w = 1.6, into = true) { if (into) G.rtP.reset(); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; G.rtP.push(a[0], a[1], b[0], b[1], 0, 0, 0, 0, ...rgb, 255, w, 1, 0); } GS.routeN = G.rtP.n; }
+function route(pts, rgb, w = 1.6, into = true) { if (into) G.rtP.reset(); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; RW.push([a, b]); G.rtP.push(a[0], a[1], b[0], b[1], 0, 0, 0, 0, ...rgb, 255, w, 1, 0); } GS.routeN = G.rtP.n; }
 const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-function label(s, txt, big, row, al = "center", dy = 0) {
-  const p = Pj(s), fs = big ? (phone ? 13 : 15) : phone ? 11.5 : 13, mw = mapSize[0]; og.font = `${big ? 700 : 400} ${fs}px OST, Georgia, serif`; const tw = og.measureText(txt).width, y = p[1] + (row ? (phone ? 36 : 42) : (phone ? 17 : 19)) + dy;
-  let x = al === "right" ? p[0] + 8 - tw : al === "left" ? p[0] - 8 : p[0] - tw / 2; x = Math.max(4, Math.min(mw - tw - 4, x));
-  if (row) { og.strokeStyle = S.dark ? "rgba(233,228,216,.5)" : "rgba(25,27,38,.55)"; og.lineWidth = 1; og.beginPath(); og.moveTo(p[0], p[1] + 8); og.lineTo(p[0], y - fs * .6); og.stroke(); }
-  og.textAlign = "left"; og.textBaseline = "middle"; og.fillStyle = PAPER(); og.beginPath(); og.roundRect(x - 4, y - fs * .62, tw + 8, fs * 1.24, 3); og.fill();
-  og.fillStyle = big ? INK() : SOFT(); og.fillText(txt, x, y);
-}
-function dot(s, kind, c) { const p = Pj(s); og.beginPath();
+function label(s, txt, big, row, al = "center", dy = 0) { LQ.push({ s, txt, big: !!big, row, al, dy }); }
+function dot(s, kind, c) { const p = Pj(s), rr = kind === "skip" ? 5 : kind === "ring" ? 9 : 8; OB.push({ k: "dot", s, x0: p[0] - rr, y0: p[1] - rr, x1: p[0] + rr, y1: p[1] + rr }); og.beginPath();
   if (kind === "stop") { og.arc(p[0], p[1], 6.5, 0, 7); og.fillStyle = INK(); og.fill(); og.lineWidth = 2; og.strokeStyle = PAPER(); og.stroke(); }
   else if (kind === "you") { og.arc(p[0], p[1], 7, 0, 7); og.fillStyle = PAPER(); og.fill(); og.lineWidth = 2.6; og.strokeStyle = INK(); og.stroke(); }
   else if (kind === "skip") { og.save(); og.translate(p[0], p[1]); og.strokeStyle = PAPER(); og.lineWidth = 2; og.beginPath(); og.moveTo(0, -4.5); og.lineTo(0, 4.5); og.stroke(); og.restore(); }
@@ -281,13 +310,14 @@ function dot(s, kind, c) { const p = Pj(s); og.beginPath();
 function square(p, r, c, sz) { og.beginPath(); og.roundRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz, sz * .2); og.fillStyle = c; og.fill(); og.lineWidth = 2; og.strokeStyle = PAPER(); og.stroke(); og.fillStyle = /^[NQRW]$/.test(r) ? "#111" : "#fff"; og.font = `700 ${Math.round(sz * .72)}px OST, Georgia, serif`; og.textAlign = "center"; og.textBaseline = "middle"; og.fillText(r, p[0], p[1] + 1); }
 // the example's stretch, left to right in the direction of travel
 function frameLine(mw, mh, pa, pe, oy) { const vx = pe[0] - pa[0], vy = pe[1] - pa[1], dist = Math.hypot(vx, vy), yaw = Math.atan2(vy, vx);
-  G.setCam({ x: (pa[0] + pe[0]) / 2, y: (pa[1] + pe[1]) / 2, mpp: dist / (mw - (phone ? 56 : 70)), yaw, pitch: 0, ox: 0, oy }); }
+  G.setCam({ x: (pa[0] + pe[0]) / 2, y: (pa[1] + pe[1]) / 2, mpp: dist / (mw - (phone ? 96 : 110)), yaw, pitch: 0, ox: 0, oy }); }
 function mapLine(mw, mh) {
   const { sp, e } = X, o = X.res, s0 = e.s, sD = sp.R.L[sp.R.kd].stop, nxS = sp.W ? sp.W.L[sp.W.k + 1].stop : sD;
   const after = S.phase !== "platform", wrongWay = after && S.pick === "W";
   frameLine(mw, mh, [XY[2 * s0], XY[2 * s0 + 1]], [XY[2 * nxS], XY[2 * nxS + 1]], -mh * (phone ? .12 : .1));
   const locals = sp.R.L.slice(sp.R.k + 1).map(x => x.stop).filter((s, i, a) => i < 12), line = new Set([s0, sD, nxS, ...locals]);
   setDots(line);
+  { const seq = [s0]; for (const s of locals) { seq.push(s); if (NET.day.cof[s] === NET.day.cof[nxS] || (s === sD && nxS === sD)) break; } for (let i = 1; i < seq.length; i++) RW.push([[XY[2 * seq[i - 1]], XY[2 * seq[i - 1] + 1]], [XY[2 * seq[i]], XY[2 * seq[i] + 1]]]); }   // the line you ride, for the north badge to keep off
   GS.routeN = 0; GS.trainN = 0;
   if (after) { const tr = wrongWay ? sp.W : sp.R, a = tr.k, b = wrongWay ? tr.k + 1 : sp.R.kd; route(tripPath(D, tr.trip, a, b), hexRGB(wrongWay ? sp.colW : sp.colR), 1.6); }
   G.frame(GS);
@@ -302,7 +332,7 @@ function mapLine(mw, mh) {
   label(s0, short(stopName(s0)), true, 1, "right"); label(sD, `${e.name} · ${T.yourStop}`, true, 1); label(nxS, `${o.next} · ${T.firstStop}`, true, 1, "right", 12);
   trainMark(sp.motW, sp.W, sp.rW, sp.colW);
 }
-function trainMark(mot, tr, r, c) { if (S.phase !== "ride" && S.phase !== "done") return; const m = mot.at(TM), q = X.sp.path.at(Math.min(m.s, X.sp.path.len)), p = G.project(q[0], q[1]); square(p, r, c, phone ? 17 : 19); }
+function trainMark(mot, tr, r, c) { if (S.phase !== "ride" && S.phase !== "done") return; const m = mot.at(TM), q = X.sp.path.at(Math.min(m.s, X.sp.path.len)), p = G.project(q[0], q[1]); TQ.push(() => square(p, r, c, phone ? 17 : 19)); }
 
 // ---------- step 3: one screen of rules on the map: the 8 Av line from 59 St to 125 St; rings where every train stops, dots where only the local does
 let s3 = null;
@@ -315,7 +345,7 @@ function map3(mw, mh) {
   if (!s3) { prep3(); return; }
   const st = s3.stretch, a = st[0], b = st[st.length - 1], hs = s3.hours[S.s3], n = NET.day;
   frameLine(mw, mh, [XY[2 * a], XY[2 * a + 1]], [XY[2 * b], XY[2 * b + 1]], 0);
-  setDots(new Set(st)); GS.trainN = 0;
+  setDots(new Set(st)); GS.trainN = 0; for (let i = 1; i < st.length; i++) RW.push([[XY[2 * st[i - 1]], XY[2 * st[i - 1] + 1]], [XY[2 * st[i]], XY[2 * st[i] + 1]]]);
   // the line itself in its colours: blue for the Eighth Avenue trains, orange beside it for the Sixth Avenue ones (only when they run)
   const rsNow = [...hs.keys()], cols = [...new Set(rsNow.map(colOf))], pts = st.map(s => [XY[2 * s], XY[2 * s + 1]]), mpp = G.cam.mpp || 1;
   G.rtP.reset(); cols.forEach((c, i) => { const off = (i - (cols.length - 1) / 2) * G.cam.slot * 1.15; const q = pts.map((p, j) => { const a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * off, p[1] + dx / l * off]; }); route(q, hexRGB(c), 1.05, false); });
@@ -345,7 +375,7 @@ function step5HTML() {
     <label class="st"><span>${T.to}</span><input id="fTo" autocomplete="off" spellcheck="false" placeholder="${T.placeholder}" value="${F.to != null ? cxName(F.to) : ""}"><i class="lines">${F.to != null ? lineChips(F.to) : ""}</i></label>
     <ul id="sugg" role="listbox" hidden></ul>
     <div class="when"><div class="days">${dayB}</div><input id="fTime" type="time" value="${hh}:${mm}" step="60" aria-label="${T.timeL}"><button type="button" data-a5="now" class="btn2">${T.nowB}</button></div></div>
-    <div id="res5" aria-live="polite">${res5HTML()}</div><p class="note">${T.pkNote}</p><div class="acts"><button type="button" class="btn2" data-a="again">${T.again}</button><a class="lnk" href="/demo/subway/?lang=${lang}">${T.toSubway}</a></div>`;
+    <div id="res5" aria-live="polite">${res5HTML()}</div>${F.res && F.res.kind === "ok" ? `<p class="note">${T.pkNote}</p>` : ""}<div class="acts"><button type="button" class="btn2" data-a="again">${T.again}</button><a class="lnk" href="/demo/subway/?lang=${lang}">${T.toSubway}</a></div>`;
 }
 function res5HTML() {
   const a = F.res; if (!a) return "";

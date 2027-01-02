@@ -1,5 +1,5 @@
 // i18n.js: every word of the page, English and Chinese (one language at a time). Station names stay as MTA writes them.
-import { REV } from "./pick.js?v=5bf1a47e";
+import { REV } from "./pick.js?v=2ce3d7a4";
 const h12 = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0"); return [`${(h + 11) % 12 + 1}:${mm}`, h < 12 ? "a.m." : "p.m."]; };
 const zhT = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0"); return `${h}:${mm}`; };
 const list = (a, and) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + ` ${and} ` + a[a.length - 1];
@@ -31,7 +31,7 @@ export const T = {
     s3h: "How to tell them apart",
     s3: [["col", "<b>Colour</b>: the avenue it runs under. Blue A, C, E: Eighth Av. Orange B, D, F, M: Sixth Av."],
       ["let", "<b>Letter or number</b>: which train. It is on the sign and the train."],
-      ["dot", "<b>On the map</b>: white ring, every train stops; black dot, only the local."]],
+      ["dot", "<b>On the map</b>: a big ring, every train stops; a small dot, only the local."]],
     s3now: (tm, d) => `For ${tm} on a ${d}; another hour can differ.`,
     s3night: g => `${g.length ? `The ${list(g, "and")} ${g.length > 1 ? "don't" : "doesn't"} run then, and the A` : "Then the A"} is the local: it stops at every station. The D still skips the small ones.`,
     s3tabs: ["2 p.m.", "3 a.m."], s3hint: "Tap a ring or a dot on the map.",
@@ -61,7 +61,7 @@ export const T = {
   zh: {
     lang: "zh", other: "EN", home: "← 全部作品", about: "说明", hint: "提示", close: "关闭", soundOn: "声音开", soundOff: "声音关", theme: "深色或浅色",
     title: "快车还是慢车？", step: (n, of) => `第 ${n} 步，共 ${of} 步`,
-    local: "Local", express: "Express", now: "now", min: n => `${n} min`,
+    local: "Local", express: "Express", now: "now", min: n => `${n} 分钟`,
     day: { day: "工作日", sat: "周六", sun: "周日" }, dayB: { day: "工作日", sat: "周六", sun: "周日" },
     clock: (m, d) => `<b>${zhT(m)}</b>${d}`, clockT: m => zhT(m), sped: n => `加速：1 秒 = ${n} 秒`,
     uptown: "上城", downtown: "下城", dirWord: d => d ? "下城（往南）" : "上城（往北）",
@@ -83,14 +83,14 @@ export const T = {
     s3h: "怎么分快慢车",
     s3: [["col", "<b>颜色</b>：在哪条大道下面走。蓝 A、C、E：第八大道；橙 B、D、F、M：第六大道。"],
       ["let", "<b>字母或数字</b>：是哪一趟车。站台牌子和车头上都写着。"],
-      ["dot", "<b>地图上</b>：白圈每趟都停；黑点只有慢车停。"]],
+      ["dot", "<b>地图上</b>：大圈每趟都停；小点只有慢车停。"]],
     s3now: (tm, d) => `这是${d} ${tm} 的圈和点，换个钟点可能就变了。`,
     s3night: g => `这时${g.length ? ` ${g.join("、")} 不开，` : ""}A 就是慢车，每站都停；D 仍然不停小站。`,
     s3tabs: ["下午 2 点", "凌晨 3 点"], s3hint: "点一下地图上的圈或点。",
     stopsHere: (s, a, b) => `<b>${s}</b>：${a.length ? a.join("、") + " 停" : "现在没有车停"}${b.length ? `；${b.join("、")} 不停` : ""}。`,
     next3: "下一步：换别的线试试", change: "换颜色", skipWait: "不等了，直接进站", s4h: "换别的线试试", s4p: "选一种颜色和一个时间，车都照真的时刻表来。",
     s4hint: "先选颜色，再选时间。", times: [["day", 480, "早上 8 点"], ["day", 840, "下午 2 点"], ["day", 1260, "晚上 9 点"], ["day", 180, "凌晨 3 点"], ["sat", 840, "周六下午 2 点"], ["sun", 840, "周日下午 2 点"]],
-    noWrong: (tm, r, s) => `${tm}这里每趟车都停 ${s}：上 ${r}，不会坐错。`, noWrongWhy: (w, s) => `（别的时间 ${w} 不停 ${s}）`,
+    noWrong: (tm, r, s) => `${tm} 这里每趟车都停 ${s}：上 ${r}，不会坐错。`, noWrongWhy: (w, s) => `（别的时间 ${w} 不停 ${s}）`,
     wrongSlowH: (r, s) => `${r} 不停 ${s}，但这一次不会晚。`, wrongSlowP: () => "这一次它和慢车一样早到（下一趟慢车来得晚）。要看是哪一分钟：看牌子。",
     next4: "下一步：查你自己的路线",
     s5h: "查你自己的路线", s5p: "任意两站、任意日子和时间。一开始是纽约现在的时间。",
