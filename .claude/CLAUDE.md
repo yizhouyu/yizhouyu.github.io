@@ -42,6 +42,8 @@ Pages use root-absolute paths (`/assets/site.css`, `/blog/posts/...`), so test w
 
 Hairline-gridded editorial layout. Everything lives in `assets/site.css`; pages keep only page-specific CSS inline (home sections, blog list).
 
+- **Soft look (home, /demo/, /blog/, every essay, 404):** `<html class="soft soft-ui">` (+ `one-lang` on pages in one language, so a Chinese word inside English stays visible). Faint page `--pg`, white sheet `.bh` with the contour `<svg class="topo">` (same SVG on every page), rounded cards `.card`, pill buttons, numbered `.shd` heads, normal-case titles. The shared pieces are the `.soft-ui` rules in `assets/site.css`; pages add only their own layout inline.
+
 - **Tokens** (`:root`, dark overrides under `prefers-color-scheme` and `[data-theme="dark"]`): `--bg #fff / --bg-2 / --ink #0B0D12 / --ink-2 / --muted / --line / --accent #1E45FF (dark #6F8BFF) / --tint / --live`. Never hardcode colors; use tokens.
 - **Type:** Archivo (variable, width 100-125) for everything; Noto Sans SC for Chinese. Display headings use class `d` (weight 900, wide, uppercase, tight leading). Small labels use `cap` (12px caps, muted).
 - **Structure:** `.frame` > `.nav` (hairline cells) + `.page` (main + sticky `.rail` "At a glance") + `.foot`. Sections are `.sec` with numbered `.sec-top`. Chips `.chip`, buttons `.btn`/`.btn.primary`, inline links `.lnk`.
