@@ -1,7 +1,7 @@
 // The things in the picture, in centimeters: a countertop microwave oven (left side cut away so we can see in), its glass tray,
 // a bowl of rice, a mug of water, an empty plate. Procedural textures only (no downloads).
-import * as T from './three.module.min.js?v=84db49a5';
-import { RoundedBoxGeometry } from './rbox.js?v=84db49a5';
+import * as T from './three.module.min.js?v=c871c535';
+import { RoundedBoxGeometry } from './rbox.js?v=c871c535';
 
 const TAU = Math.PI * 2;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -57,18 +57,18 @@ export function makeMaterials(env) {
     mica: new T.MeshStandardMaterial({ color: 0xcbb68a, roughness: .5, metalness: 0 }),
     glass: new T.MeshPhysicalMaterial({ color: 0xe8f2ec, metalness: 0, roughness: .03, transparent: true, opacity: .22, envMapIntensity: 1.6, depthWrite: false, side: T.DoubleSide }),
     glassEdge: new T.MeshPhysicalMaterial({ color: 0x9fc4b4, metalness: 0, roughness: .1, transparent: true, opacity: .75 }),
-    ceramic: new T.MeshPhysicalMaterial({ color: 0xf3f0e9, roughness: .22, clearcoat: .9, clearcoatRoughness: .12, metalness: 0, side: T.DoubleSide }),
-    ceramicIn: new T.MeshPhysicalMaterial({ color: 0xf6f3ed, roughness: .2, clearcoat: .9, clearcoatRoughness: .1, metalness: 0, side: T.DoubleSide }),
+    ceramic: new T.MeshPhysicalMaterial({ color: 0xf3f0e9, roughness: .16, metalness: 0, side: T.DoubleSide }),
+    ceramicIn: new T.MeshPhysicalMaterial({ color: 0xf6f3ed, roughness: .15, metalness: 0, side: T.DoubleSide }),
     rubber: new T.MeshStandardMaterial({ color: 0x222325, roughness: .8 }),
     roller: new T.MeshStandardMaterial({ color: 0xc3c8c5, roughness: .6 }), // the light plastic roller ring under the glass tray (as most are): it does not draw the eye
     water: new T.MeshPhysicalMaterial({ color: 0xbfd6dc, metalness: 0, roughness: .02, transparent: true, opacity: .62, envMapIntensity: 1.5, ior: 1.33 }),
     display: new T.MeshBasicMaterial({ color: 0x0d0f0e }),
-    plate: new T.MeshPhysicalMaterial({ color: 0xfdfcf9, roughness: .16, clearcoat: 1, clearcoatRoughness: .08, metalness: 0, side: T.DoubleSide }),
+    plate: new T.MeshPhysicalMaterial({ color: 0xfdfcf9, roughness: .12, metalness: 0, side: T.DoubleSide }), // no clearcoat on the round ceramics: at the outline its Fresnel reaches 1 and takes the whole base color away, leaving near-black specks
     band: new T.MeshStandardMaterial({ color: 0x4f6a86, roughness: .35 }),
   };
   const r = riceTex();
   M.rice = new T.MeshStandardMaterial({ map: r.map, bumpMap: r.bump, bumpScale: 1.6, roughness: .5, color: 0xffffff, side: T.DoubleSide });
-  M.bowlOut = new T.MeshPhysicalMaterial({ color: 0x35557a, roughness: .2, clearcoat: 1, clearcoatRoughness: .1, metalness: 0, side: T.DoubleSide }); // a blue-glazed rice bowl
+  M.bowlOut = new T.MeshPhysicalMaterial({ color: 0x35557a, roughness: .14, metalness: 0, side: T.DoubleSide }); // a blue-glazed rice bowl
   M.glassRim = new T.MeshPhysicalMaterial({ color: 0x8fb5aa, roughness: .08, metalness: 0, transparent: true, opacity: .7, envMapIntensity: 1 });
   return M;
 }
@@ -184,7 +184,7 @@ export function makeBowl(M, { cut = false } = {}) {
 export function makeMug(M, { cut = false } = {}) {
   const g = new T.Group(); const phi = cut ? Math.PI : TAU, st = cut ? Math.PI / 2 : 0;
   const prof = [[0, .8], [3.72, .8], [3.78, 9.4], [3.92, 9.5], [4.08, 9.42], [4.0, .35], [3.8, 0], [0, 0]];
-  const glass = new T.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .02, transmission: 1, thickness: .3, ior: 1.5, transparent: true, envMapIntensity: .7, side: T.DoubleSide, specularIntensity: .8 });
+  const glass = new T.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .02, transmission: 1, thickness: .3, ior: 1.25, /* at 1.5 the thin lip showed a dotted grey ring at 1x */ transparent: true, envMapIntensity: .7, side: T.DoubleSide, specularIntensity: .8 });
   const m = new T.Mesh(lathe(prof.reverse(), 96, phi, st), glass); m.castShadow = false; m.receiveShadow = false; m.renderOrder = 7; g.add(m);
   const rimT = new T.Mesh(new T.TorusGeometry(4.0, .09, 8, 96, phi), M.glassRim); rimT.rotation.x = Math.PI / 2; rimT.rotation.z = -st; rimT.position.y = 9.45; g.add(rimT);
   const base = new T.Mesh(new T.CylinderGeometry(3.95, 3.85, .8, 96, 1, false, st, phi), M.glassRim); base.position.y = .4; g.add(base); // the thick glass bottom looks darker, as in a real tumbler

@@ -1,7 +1,7 @@
 // Step 4: the door. Its metal screen has holes about 1 mm across; the visitor makes them bigger and sees when waves start to leak.
 // How much gets through comes from lab/mesh.c (3-D field through one cell of the hole pattern, in data.js); light always passes.
-import { DATA } from './data.js?v=84db49a5';
-import { LAMBDA, LIGHT } from './phys.js?v=84db49a5';
+import { DATA } from './data.js?v=c871c535';
+import { LAMBDA, LIGHT } from './phys.js?v=c871c535';
 // what would come out at the door, in mW/cm²: the share that gets through × the waves hitting the inside of the door (step 1's field)
 export const leakMW = (T) => T * (DATA.door && DATA.door.S_mean ? DATA.door.S_mean : 7000) / 10;
 

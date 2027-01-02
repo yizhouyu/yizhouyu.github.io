@@ -1,13 +1,13 @@
 // How does a microwave oven work? Four small experiments in one oven. Steps: 1 heat, 2 turn, 3 inside, 4 door, 5 keep.
-import { TXT } from './i18n.js?v=84db49a5';
-import * as P from './phys.js?v=84db49a5';
-import * as snd from './sound.js?v=84db49a5';
-import { drawMol } from './mol.js?v=84db49a5';
-import { start, track, once, first, reached } from './track.js?v=84db49a5';
-import { DATA } from './data.js?v=84db49a5';
-import * as step2 from './step2.js?v=84db49a5';
-import * as step3 from './step3.js?v=84db49a5';
-import * as step4 from './step4.js?v=84db49a5';
+import { TXT } from './i18n.js?v=c871c535';
+import * as P from './phys.js?v=c871c535';
+import * as snd from './sound.js?v=c871c535';
+import { drawMol } from './mol.js?v=c871c535';
+import { start, track, once, first, reached } from './track.js?v=c871c535';
+import { DATA } from './data.js?v=c871c535';
+import * as step2 from './step2.js?v=c871c535';
+import * as step3 from './step3.js?v=c871c535';
+import * as step4 from './step4.js?v=c871c535';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -212,7 +212,7 @@ const api = { render: () => render(true), go, track, first, reached, snd, get sc
 $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; store.set('lang', lang); { const q = new URLSearchParams(location.search); if (q.has('lang')) { q.set('lang', lang); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } /* a lang= in the address follows the switch, so a reload keeps it */ if (!chosen) unit = lang === 'zh' ? 'C' : 'F'; track('switch_lang', { to: lang }, [lang]); if ($('about').open) about(); render(true); layout(); };
 $('theme').onclick = () => { const d = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = d; store.set('theme', d); { const q = new URLSearchParams(location.search); if (q.has('theme')) { q.set('theme', d); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } palette(); render(true); };
 $('mute').onclick = () => { snd.setMuted(!snd.isMuted()); track('switch_sound', { to: snd.isMuted() ? 'off' : 'on' }, [snd.isMuted() ? 'off' : 'on']); render(true); };
-function about() { import('./about.js?v=84db49a5').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
+function about() { import('./about.js?v=c871c535').then((m) => { $('aboutC').innerHTML = m.aboutHTML(lang, { deg, tu, len, DATA, P }); $('aboutX').textContent = L().close; }); }
 $('aboutB').onclick = () => { track('open_about', { step: STEP_IDS[S.step] }, [STEP_IDS[S.step]]); about(); $('about').showModal(); };
 $('aboutX').onclick = () => $('about').close(); $('about').addEventListener('click', (e) => { if (e.target === $('about')) $('about').close(); });
 function palette() { const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); $('tc').setAttribute('content', bg); if (sc) { sc.setDark(isDark()); sc.mark(); } }
@@ -237,7 +237,7 @@ async function boot() {
   const h = location.hash.slice(1), k = STEP_IDS.indexOf(h); if (k > 0) S.step = k;
   start('microwave-works', { lang }); /* before go() writes the #step into the address, so a plain visit counts as plain */
   words();
-  try { const M = await import('./scene.js?v=84db49a5'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
+  try { const M = await import('./scene.js?v=c871c535'); const cv = $('gl'); const test = document.createElement('canvas'); if (!(test.getContext('webgl2') || test.getContext('webgl'))) throw new Error('no webgl'); sc = M.makeScene(cv); glOK = true; window.__sc = sc; }
   catch (e) { if (e.message !== 'no webgl') console.error(e); glOK = false; $('nogl').hidden = false; $('nogl').textContent = L().noGL; }
   if (sc) { let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (!sc) return; sc.view(camFor(S.step), reduce ? 0 : 450); maskGL(S.step); }, 60); }); ro.observe($('dock')); ro.observe($('words'));
     step2.init(sc, api); step3.init(sc, api); step4.init(sc, api); palette(); layout(); sc.oven.drawDisplay(clock(S.secs), false); }

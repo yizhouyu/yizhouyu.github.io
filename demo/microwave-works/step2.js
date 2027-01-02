@@ -1,11 +1,11 @@
 // Step 2: a plate of rice spread 1.2 cm thick, heated 45 s with the turntable stopped, then turning.
 // The power per area of the layer comes from the 3-D field of the oven box (lab/cavity.c scene 2, in data.js). The load is a
 // round plate in the middle of the tray, so turning it does not change the field: the food simply moves through it.
-import * as T from './three.module.min.js?v=84db49a5';
-import { makePlate, OV } from './props.js?v=84db49a5';
-import { DATA } from './data.js?v=84db49a5';
-import { THERM } from './phys.js?v=84db49a5';
-import * as R2 from './rice2.js?v=84db49a5';
+import * as T from './three.module.min.js?v=c871c535';
+import { makePlate, OV } from './props.js?v=c871c535';
+import { DATA } from './data.js?v=c871c535';
+import { THERM } from './phys.js?v=c871c535';
+import * as R2 from './rice2.js?v=c871c535';
 
 const N = DATA.step2.n, SPAN = DATA.step2.span, COL = DATA.step2.col; // W/m2 on an N x N grid over 260 mm, x left->right, y door->back
 const SECS = 45, RHO_C = THERM.rice.rho * THERM.rice.cp, H = .012, R_FOOD = 110; // mm
@@ -80,7 +80,7 @@ export function words(t, { tu, countdown }) {
 export function overlay(now, api) {
   const el = document.getElementById('legend'); if (S.phase === 'ready') { el.hidden = true; return; } el.hidden = false;
   const t = api.L().s2, run = S.phase.endsWith('running') ? (S.spinning ? 'on' : 'off') : null, st = run ? stats() : null;
-  const one = (k) => { const r = S.res[k] || (run === k ? st : null); if (!r) return ''; const img = run === k ? null : S.img[k]; return `<div class="map">${img ? `<img alt="" src="${img}">` : `<i class="ph"><span>${t.after}</span></i>`}<span>${k === 'on' ? t.turning : t.stopped}</span><em>${t.cold} ${api.tu(+r.lo.toFixed(1))}</em><em>${t.hot} ${api.tu(+r.hi.toFixed(1))}</em></div>`; };
+  const one = (k) => { const r = S.res[k] || (run === k ? st : null); if (!r) return ''; const img = run === k ? null : S.img[k]; return `<div class="map">${img ? `<img alt="" src="${img}">` : `<i class="ph"><span>${t.after}</span></i>`}<span>${k === 'on' ? t.turning : t.stopped}${run === k ? ` · ${t.now}` : ''}</span><em>${t.cold} ${api.tu(+r.lo.toFixed(1))}</em><em>${t.hot} ${api.tu(+r.hi.toFixed(1))}</em></div>`; };
   const h = `<div class="lt">${t.legend}</div><div class="lbar" style="background:linear-gradient(90deg,${barCSS()})"></div><div class="lticks">${STOPS.map(([c]) => `<span>${api.deg(c)}</span>`).join('')}</div><div class="maps">${one('off')}${one('on')}</div>${run ? `<div class="lt" style="margin-top:8px">${run === 'on' ? (api.reduce ? t.glowR : t.glowT) : t.glow}</div>` : ''}`;
   if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
 }
