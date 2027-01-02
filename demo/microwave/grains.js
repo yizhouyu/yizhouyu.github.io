@@ -5,7 +5,7 @@
 // the stir's result as the model computes it (mean + k × difference) once it has landed, plus whatever the model adds later where it landed (uTemp − uRef).
 // Lit as white rice; the temperature gives only the hue (out = mix(white lit, scale colour × lum(white lit) / ref, .92)), so a patch averages to the scale colour.
 // Drawn with the page's own WebGL2 into a float buffer (colour, distance); render.js lays it into the picture, so the lid and the waves still go over it.
-import { lut, T0, T1 } from "./glaze.js?v=35085ca2"; import * as snd from "./sound.js?v=35085ca2";
+import { lut, T0, T1 } from "./glaze.js?v=b57bb275"; import * as snd from "./sound.js?v=b57bb275";
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, u) => a + (b - a) * u;
 const ease = (u) => (u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const rng = (s) => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -81,25 +81,28 @@ void main(){vec3 n=normalize(vN),v=normalize(uEye-vW),L=normalize(vec3(-.52,-.42
  o=vec4(mix(lit,min(hc*clamp(lum/uRf,.2,1.6),vec3(1)),uS),1);o1=vec4(length(vW-uEye),0,0,1);}`;
 const ZFS = `#version 300 es
 precision mediump float;out vec4 o;void main(){o=vec4(0);}`;
-const SVS = HEAD + `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aE;layout(location=3) in vec3 aF;uniform vec3 uSpO,uSpX,uSpY,uSpZ;uniform float uPass;out vec3 vW,vN,vF;out float vE;
-void main(){vec3 w=uSpO+uSpX*aP.x+uSpY*aP.y+uSpZ*aP.z;vW=w;vE=aE;vF=uSpX*aF.x+uSpY*aF.y+uSpZ*aF.z;vN=uSpX*aN.x+uSpY*aN.y+uSpZ*aN.z;gl_Position=uPass>.5?uLV*vec4(w,1):cam(w);}`;
-// polished steel reads as steel by what it reflects: a studio of bright and dark bands, a window box to the left (the key light), a strip to the right, a dark figure
-const SFS = HEAD + SHD + `in vec3 vW,vN,vF;in float vE;uniform float uDark,uDbg;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;
+const SVS = HEAD + `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aE;layout(location=3) in vec3 aF;uniform vec3 uSpO,uSpX,uSpY,uSpZ;uniform float uPass;out vec3 vW,vN,vF;out float vE,vX;
+void main(){vec3 w=uSpO+uSpX*aP.x+uSpY*aP.y+uSpZ*aP.z;vW=w;vE=aE;vX=aP.x;vF=uSpX*aF.x+uSpY*aF.y+uSpZ*aF.z;vN=uSpX*aN.x+uSpY*aN.y+uSpZ*aN.z;gl_Position=uPass>.5?uLV*vec4(w,1):cam(w);}`;
+// the spoon: satin steel (see steel() below)
+const SFS = HEAD + SHD + `in vec3 vW,vN,vF;in float vE,vX;uniform float uDark,uDbg;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;
 float sm(float a,float b,float x){return smoothstep(a,b,x);}
-float pan(vec3 d,vec3 c,float hw,float hh){c=normalize(c);float k=dot(d,c);if(k<=.05)return 0.;vec3 q=d/k-c,ux=normalize(cross(c,vec3(0,0,1))),uy=cross(ux,c);float x=abs(dot(q,ux)),y=abs(dot(q,uy));return smoothstep(hw+.04,hw-.04,x)*smoothstep(hh+.04,hh-.04,y);}
-vec3 env(vec3 d){float e=degrees(asin(clamp(d.z,-1.,1.))),az=atan(-d.y,d.x);float k=e<0.?.42-.18*sm(0.,-40.,e):.16+1.5*sm(8.,14.,e)*(1.-sm(30.,36.,e))+.45*sm(30.,36.,e)+.75*sm(52.,58.,e)*(1.-sm(74.,80.,e))+.25*sm(74.,80.,e);k*=.8+.2*cos(az*2.);
- k+=5.*pan(d,vec3(-24,-18,34),.31,.24)+1.2*pan(d,vec3(38,10,20),.09,.34)+3.2*pan(d,vec3(10,-22,40),.15,.11)+1.6*pan(d,vec3(-34,-6,22),.12,.22)+2.2*pan(d,vec3(0,20,46),.3,.06);
- k=mix(k,.12,.75*pan(d,vec3(16,-36,18),.33,.4));return k*vec3(1.02,1.,.97);}
-vec3 steel(vec3 n,vec3 v,float s){float c0=dot(n,v);if(c0<.34)n=normalize(n+v*(.34-c0)*1.6); /* seen edge-on, a surface never turns further from the eye than 70° */
- vec3 r=reflect(-v,n),L=normalize(vec3(-.52,-.42,.95));vec3 tint=mix(vec3(.79,.81,.83),vec3(.63,.65,.69),uDark);float cv=max(dot(n,v),0.);vec3 F=tint+(1.-tint)*pow(1.-cv,5.);
- return F*env(r)*mix(.78,1.05*.55,uDark)*mix(.55,1.,s)+mix(vec3(1.12,1.09,1.04),vec3(1.2,1.02,.84),uDark)*pow(max(dot(n,normalize(L+v)),0.),600.)*2.5*s;}
+// satin steel (reviewer, 2027-01-02: mirroring a studio of bright and dark panels, the steep handle jumped between near black and near white as it
+// turned). The shading now follows the eye, not the room: lighter where the surface faces the eye, darker toward the outline, so the rounded handle
+// keeps the same gradient however it turns; the room adds only a soft +-4 % (lighter above and toward the key light), shadow at most -6 %; a highlight only on the bowl (a highlight sliding along the handle was what still jumped); and the
+// result is held in a mid-grey band (light: sRGB 105-165, dark: 95-170), never near the background. tests/flicker.mjs measures it.
+vec3 steel(vec3 n,vec3 v,float s,float hl){float c0=dot(n,v);if(c0<.34)n=normalize(n+v*(.34-c0)*1.6); /* seen edge-on, a surface never turns further from the eye than 70° */
+ vec3 r=reflect(-v,n),L=normalize(vec3(-.52,-.42,.95));vec3 tint=mix(vec3(.79,.81,.83),vec3(.63,.65,.69),uDark);float cv=max(dot(n,v),0.);
+ float e=.6*sm(-.6,.9,r.z)+.4*pow(max(dot(r,normalize(vec3(-24,-18,34))),0.),2.),k=(.4+.13*cv)*(.96+.08*e);
+ vec3 c=tint*k*vec3(1.02,1.,.97)*mix(.74,.82,uDark)*mix(.94,1.,s)+mix(vec3(1.12,1.09,1.04),vec3(1.2,1.02,.84),uDark)*pow(max(dot(n,normalize(L+v)),0.),60.)*hl*s;
+ return c;}
+vec3 band(vec3 c){float l=dot(c,vec3(.2126,.7152,.0722)),lo=mix(.142,.114,uDark),hi=mix(.384,.41,uDark);return c*clamp(l,lo,hi)/max(l,1e-4);}
 void main(){vec3 n=normalize(vN),v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;vec3 up=normalize(vF);if(dot(up,v)<0.)up=-up;
  // the outline. The rounded edges of the handle and of the bowl's rim are narrower than a pixel and turn the normal through 90°: shaded as they are, they
  // mirror dark bits of the studio in broken dashes along the outline (and the underside there is in the spoon's own shadow). So near the outline the
  // colour goes over to that of the face beside it (vF: the handle's top or bottom as it bends, the bowl's surface): where the normal lies in the face's
  // plane, within 3 pixels of the edge (epx) or within 0.9 mm of it. Colours are mixed, not normals, so no darker seam
  float epx=vE/max(fwidth(vE),1e-5),fl=max(1.-smoothstep(.2,.6,abs(dot(n,up))),max(1.-smoothstep(.5,3.,epx),1.-smoothstep(.03,.09,vE)));
- float s=shd(vW+n*.04,.002),sf=shd(vW+up*.04,.002);vec3 c=mix(steel(n,v,s),steel(up,v,max(sf,fl)),fl);
+ float s=shd(vW+n*.04,.002),sf=shd(vW+up*.04,.002);float hl=.12*sm(-2.6,-1.9,vX);vec3 c=band(mix(steel(n,v,s,hl),steel(up,v,max(sf,fl),hl),fl)*(.84+.2*sm(0.,.35,vE))); /* a little darker toward the outline, in the spoon's own frame, so it never changes as it turns */
  if(uDbg==3.||uDbg==15.)c=vec3(1,0,1);if(uDbg==6.)discard;
  // how much of the pixel the spoon covers, from the distance to its edge in pixels; premultiplied, blended over what is already there (grains, or nothing: render.js fills that with the plate and the table)
  float cov=uDbg==3.||uDbg==15.?1.:clamp(epx+.15,0.,1.);o=vec4(min(c,vec3(1))*cov,cov);o1=vec4(length(vW-uEye),0,0,1);}`; // uDbg (S.dbgSp, tests/outline.mjs): 3 the spoon in one colour, 15 the same without the grains, 6 the spoon hidden (its shadow stays); S.dbgSp 7 draws no spoon at all
