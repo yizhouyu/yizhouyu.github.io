@@ -59,9 +59,6 @@ ol,ul{list-style:none}
 @media (min-width:900px){#top #fbb{display:inline-flex}}
 .fbl{margin-top:14px}
 .fbl .lnk{font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer}
-#home{position:relative}
-#home::before{content:"";position:absolute;inset:6px -10px;z-index:-1;background:color-mix(in srgb,var(--bg) 88%,transparent);border-radius:6px}
-#lang{min-width:2.6em;justify-content:center}
 /* Copy link: both words sit in the same cell, so the button is as wide as the longer one and "Copied" moves nothing */
 #top #share{display:inline-grid;align-items:center}
 #share>span{grid-area:1/1;text-align:center}
@@ -204,8 +201,6 @@ dialog .more a{white-space:nowrap}
      narrow, so nothing is pushed off the screen */
   #top{gap:12px}
   #top button{flex:none}
-  #top #home{display:block;flex:0 1 auto;min-width:1.8em;min-height:0;line-height:44px;overflow:hidden;text-overflow:ellipsis}
-  #home::before{display:none}
   #app{position:static;display:block}
   #head{padding:calc(var(--topbar) + 12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border-left:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:end}
   /* the head is short at all times (title and number, then the number by country), so a card under the map strip has room
@@ -264,9 +259,34 @@ dialog .more a{white-space:nowrap}
   #head{padding-top:calc(var(--topbar) + 6px + env(safe-area-inset-top));padding-bottom:6px}
   #num{font-size:30px}
 }
-/* 360-380 wide: a little less room between the items, so "← yizhouyu.dev" still fits whole beside the four buttons */
-@media (max-width:380px){ #top{gap:9px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))} #top .ic{width:36px} #lang{min-width:2.2em} }
-@media (max-width:340px){ #top{gap:8px;font-size:13px} #top #home{min-width:1.4em} }
+/* 360-380 wide: a little less room between the items */
+@media (max-width:380px){ #top{gap:9px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))} }
+@media (max-width:340px){ #top{gap:8px;font-size:13px} }
 /* a phone on its side: one screen high, the map beside nothing; keep it short */
 @media (max-height:559px) and (min-width:761px){:root{--map-h:200px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* ===== The site nav (/assets/nav.css: the same pill, at the same place, as on every page of the site; it also holds light /
+   dark and the language). About, Feedback and Copy link stay in the map's own row, under it. --snb: the bottom of the nav as
+   it opens, --sns: once the page has scrolled and it sticks (the same numbers as on the other pages). This file comes before
+   nav.css, so the rules on the nav's box start with body>. ===== */
+:root{--snb:74px;--sns:68px}
+@media (max-width:900px){:root{--snb:111px;--sns:107px}}
+body>.snav-wrap{padding-top:calc(16px + env(safe-area-inset-top))}
+@media (max-width:900px){body>.snav-wrap{padding-top:calc(10px + env(safe-area-inset-top))}}
+/* a screen for the map beside the list: the nav floats over the top of the map (app.js keeps the pins out from under it) */
+@media (min-width:761px) and (min-height:560px){
+  body>.snav-wrap{position:fixed;top:0;left:0;right:0}
+  #top{top:calc(var(--snb) + env(safe-area-inset-top));height:44px}
+  #head{padding-top:calc(var(--snb) + 56px)}
+}
+/* a phone: the page scrolls, the nav sticks at the top as on every page, the map strip under it */
+@media (max-width:760px),(max-height:559px){
+  :root{--topbar:var(--sns)}
+  #top{position:relative;inset:auto;height:auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background:none;border-bottom:0}
+  #top a,#top button{min-height:40px}
+  #head{padding-top:6px}
+}
+/* a small phone: the nav is taller than the old bar; the map strip keeps 200 and the legend line gives way (About says
+   what a pin is; the peach of a state filmed in is then unexplained on these phones), so a card still shows two episodes */
+@media (max-width:760px) and (max-height:700px){ :root{--map-h:200px} #head{padding-top:2px} #key{display:none} }

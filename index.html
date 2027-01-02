@@ -49,8 +49,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=%E4%B8%80%E4%B8%9C%E4%BD%9B%E4%BF%9E%E5%8A%A0%E5%8D%97%E5%91%A8%E5%9B%BD%E5%A5%95%E5%B7%9E%E7%9A%84%E7%BD%97%E7%BE%8E%E8%88%9F%E8%A5%BF%E8%BE%BE%E9%87%8C%EF%BC%9A" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=4ce05105">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=%E4%B8%80%E4%B8%9C%E4%B8%AD%E4%BA%8E%E4%BD%9B%E4%BD%9C%E4%BF%9E%E5%85%B3%E5%86%B5%E5%8A%A0%E5%8D%97%E5%8E%86%E5%91%A8%E5%93%81%E5%9B%BD%E5%A5%95%E5%B7%9E%E5%B7%A5%E6%96%87%E7%9A%84%E7%AB%A0%E7%BD%97%E7%BE%8E%E8%88%9F%E8%A5%BF%E8%A7%86%E8%A8%80%E8%AF%AD%E8%BE%BE%E8%BF%91%E9%87%8C%E9%A2%91%EF%BC%9A" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=d3a36d2b">
+<!-- site-head: written by tools/site_nav.py; do not edit here -->
+<link rel="stylesheet" href="/assets/nav.css?v=d5e411e3">
+<!-- /site-head -->
 <style>
 
 /* ---------- Hero ---------- */
@@ -221,24 +224,28 @@
 <noscript><style>.wk-wait { visibility: visible; }</style></noscript>
 </head>
 <body>
-<div class="frame">
-  <header class="nav">
+<!-- site-nav: written by tools/site_nav.py (the one template of the site nav); do not edit here -->
+<div class="snav-wrap"><header class="snav">
     <div class="brand">
       <a class="yzy" href="/" aria-label="YZY — Yizhou Yu, home"><span class="y1">Y</span><span class="z">Z</span><span class="y2">Y</span></a>
-      <span class="who">Yizhou Yu · <span class="zh" lang="zh-Hans">俞奕舟</span></span>
+      <span class="who"><span lang="en">Yizhou Yu</span><span lang="zh-Hans">俞奕舟</span></span>
     </div>
     <nav class="cells" aria-label="Site">
-      <a href="/blog/">Writing</a>
-      <a href="/demo/">Demos</a>
-      <a href="/vlogs/">Vlogs</a>
-      <a href="/weeks/">Weeks</a>
+      <a href="/blog/"><span lang="en">Writing</span><span lang="zh-Hans">文章</span></a>
+      <a href="/demo/"><span lang="en">Demos</span><span lang="zh-Hans">作品</span></a>
+      <a href="/vlogs/"><span lang="en">Vlogs</span><span lang="zh-Hans">视频</span></a>
+      <a href="/weeks/"><span lang="en">Weeks</span><span lang="zh-Hans">周历</span></a>
       <span class="nav-sep" aria-hidden="true"></span>
-      <a href="/#now">Now</a>
-      <a href="/#contact-sec">About</a>
-      <a href="/#work">Work</a>
+      <a href="/#now" data-sec="now"><span lang="en">Now</span><span lang="zh-Hans">近况</span></a>
+      <a href="/#contact-sec" data-sec="contact-sec"><span lang="en">About</span><span lang="zh-Hans">关于</span></a>
+      <a href="/#work" data-sec="work"><span lang="en">Work</span><span lang="zh-Hans">工作</span></a>
     </nav>
+    <div class="lg" role="group" aria-label="Language / 语言" data-off aria-hidden="true"><button type="button" data-lang-set="en" lang="en" disabled tabindex="-1">EN</button><button type="button" data-lang-set="zh" lang="zh-Hans" disabled tabindex="-1">中文</button></div>
     <button class="tt" type="button" data-theme-toggle><svg class="tt-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg><span data-theme-label>Light</span></button>
-  </header>
+</header></div>
+<script src="/assets/nav.js?v=ef6cc77b"></script>
+<!-- /site-nav -->
+<div class="frame">
 
   <div class="page">
     <main class="main">
@@ -418,6 +425,6 @@
     <button class="lnk fbk" type="button" data-feedback>Feedback</button>
   </footer>
 </div>
-<script src="/assets/site.js?v=ac057bc2"></script>
+<script src="/assets/site.js?v=4d7defcb"></script>
 </body>
 </html>

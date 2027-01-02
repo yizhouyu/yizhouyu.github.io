@@ -164,7 +164,8 @@ for (const [name, opts] of [['desktop', DESKTOP], ['laptop', LAPTOP], ['phone', 
       }
       // a list row's place button opens the card too, and the list does not move under it
       const loc = page.locator('#list .row .loc').nth(2);
-      await loc.scrollIntoViewIfNeeded(); await page.waitForTimeout(100);
+      await loc.scrollIntoViewIfNeeded(); // then under the sticky nav, map strip and regions, where a finger can reach it
+      await loc.evaluate(e => scrollBy(0, e.getBoundingClientRect().top - document.querySelector('#regions').getBoundingClientRect().bottom - 60)); await page.waitForTimeout(100);
       const before = await layout(page);
       await loc.click();
       await page.waitForTimeout(100);
@@ -217,11 +218,11 @@ for (const [name, opts] of [['desktop', DESKTOP], ['phone', PHONE]]) {
       ({ page, ctx } = await open(opts, 'lang=zh&theme=' + theme));
       await page.evaluate(() => window.__vlogs.openStop('santa-fe', {}));
       const txt = await page.evaluate(() => {
-        const skipSel = '.tt'; // the titles of the videos, as they are on YouTube (a closed dialog is not shown: the text for crawlers in About)
-        const walk = n => n.nodeType === 3 ? (n.parentElement.closest(skipSel) || n.parentElement.closest('[hidden], dialog:not([open])') ? '' : n.textContent) : /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.nodeName) ? '' : [...n.childNodes].map(walk).join(' ');
+        const skipSel = '#app .tt, dialog .tt'; // the titles of the videos, as they are on YouTube (a closed dialog is not shown: the text for crawlers in About)
+        const walk = n => n.nodeType === 3 ? (n.parentElement.closest(skipSel) || n.parentElement.closest('[hidden], dialog:not([open])') || !n.parentElement.getClientRects().length ? '' : n.textContent) : /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.nodeName) ? '' : [...n.childNodes].map(walk).join(' ');
         return walk(document.body) + ' ' + [...document.querySelectorAll('[aria-label],[title]')].map(e => (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '')).join(' ');
       });
-      const names = w => !/^(YouTube|Yizhou|EN|English|yizhouyu\.dev|Belleayre|El|Yunque|Punaluʻu|JavaScript)$/.test(w);
+      const names = w => !/^(YouTube|Yizhou|YZY|EN|English|yizhouyu\.dev|Belleayre|El|Yunque|Punaluʻu|JavaScript)$/.test(w);
       const words = (txt.match(/[A-Za-z][A-Za-z'’.]+/g) || []).filter(names);
       assert.deepEqual(words, [], 'English words in the Chinese interface');
       // About in Chinese: only names (the channel, YouTube, the base maps)
@@ -484,7 +485,7 @@ for (const [name, opts] of [['desktop', DESKTOP], ['laptop', LAPTOP], ['phone', 
 }
 
 /* ---------- the top bar: the same as the other maps (review #7), and links to them (#17) ---------- */
-test('top bar: About · Feedback (from 900 px) · Copy link · light/dark · language, in that order, on every width; nothing cut off or moved by "Copied"', { skip }, async () => {
+test('top bar: the site nav (light/dark and the language in it), then About · Feedback (from 900 px) · Copy link, in that order, on every width; nothing cut off or moved by "Copied"', { skip }, async () => {
   const CIRCLE = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
   for (const opts of [DESKTOP, LAPTOP, PHONE, CIRCLE]) for (const lang of ['en', 'zh']) {
     const { page, ctx } = await open(opts, 'lang=' + lang + '&theme=light');
@@ -492,11 +493,15 @@ test('top bar: About · Feedback (from 900 px) · Copy link · light/dark · lan
     const bar = () => page.evaluate(() => [...document.querySelectorAll('#top > a, #top > button')].filter(e => !e.hidden && e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return { id: e.id, text: e.innerText.trim(), x: Math.round(b.x), w: Math.round(b.width), cut: e.scrollWidth > e.clientWidth + 1 && e.id === 'home' && getComputedStyle(e).display === 'block' }; }));
     const b0 = await bar();
     const wide = opts.viewport.width >= 900;
-    assert.deepEqual(b0.map(b => b.id), ['home', 'aboutb'].concat(wide ? ['fbb'] : [], ['share', 'theme', 'lang']));
-    assert.deepEqual(b0.map(b => b.text), (lang === 'zh' ? ['← yizhouyu.dev', '说明'].concat(wide ? ['反馈'] : [], ['复制链接', '', 'EN']) : ['← yizhouyu.dev', 'About'].concat(wide ? ['Feedback'] : [], ['Copy link', '', '中文'])));
+    assert.deepEqual(b0.map(b => b.id), ['aboutb'].concat(wide ? ['fbb'] : [], ['share']));
+    assert.deepEqual(b0.map(b => b.text), (lang === 'zh' ? ['说明'].concat(wide ? ['反馈'] : [], ['复制链接']) : ['About'].concat(wide ? ['Feedback'] : [], ['Copy link'])));
     assert.deepEqual(b0.filter(b => b.cut).map(b => b.id), [], 'cut off');
     assert.ok(b0.every(b => b.x >= 0 && b.x + b.w <= opts.viewport.width), 'off the screen');
-    assert.equal(await page.evaluate(() => document.querySelector('#theme').getAttribute('aria-label')), lang === 'zh' ? '浅色 / 深色' : 'Light / dark');
+    assert.equal(await page.evaluate(() => document.querySelector('.snav [data-theme-toggle]').getAttribute('aria-label')), lang === 'zh' ? '现在是浅色，换成深色' : 'Theme: light. Switch to dark');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.snav [data-lang-set]')].map(b => b.getAttribute('aria-pressed'))), lang === 'zh' ? ['false', 'true'] : ['true', 'false']);
+    // the nav ends above the map's own row, which ends above the head
+    const [nav, top] = await page.evaluate(() => ['.snav', '#aboutb'].map(s => document.querySelector(s).getBoundingClientRect()).map(r => [r.top, r.bottom]));
+    assert.ok(nav[1] <= top[0], 'the nav covers About');
     await page.click('#share'); await page.waitForTimeout(120);
     assert.ok(await page.evaluate(() => document.querySelector('#share').classList.contains('done')), 'no "Copied"');
     assert.deepEqual((await bar()).map(b => [b.x, b.w]), b0.map(b => [b.x, b.w]), 'the bar moved when it said Copied');
@@ -520,9 +525,21 @@ test('Copy link: the address of what is on screen (map, region, place, language)
 test('light / dark is kept under the same key as /trip/ and the rest of the site ("theme")', { skip }, async () => {
   const { page, ctx } = await open(DESKTOP, 'lang=en', () => { try { localStorage.setItem('theme', 'dark'); } catch (e) { } });
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
-  await page.click('#theme');
+  await page.click('.snav [data-theme-toggle]');
   assert.deepEqual(await page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem('theme')]), ['light', 'light']);
   await ctx.close();
+});
+test('the language is the site nav\'s: EN / 中文 there turns the map, kept under the key of every page (demo.lang)', { skip }, async () => {
+  const { page, ctx } = await open(DESKTOP, 'lang=en');
+  assert.equal(await page.textContent('#aboutb'), 'About');
+  await page.click('.snav [data-lang-set="zh"]'); await page.waitForTimeout(80);
+  assert.deepEqual(await page.evaluate(() => [document.documentElement.lang, window.__vlogs.S.lang, localStorage.getItem('demo.lang'), new URLSearchParams(location.search).get('lang'), document.querySelector('.snav [data-lang-set="zh"]').getAttribute('aria-pressed')]), ['zh-Hans', 'zh', 'zh', 'zh', 'true']);
+  assert.equal(await page.textContent('#aboutb'), '说明');
+  await ctx.close();
+  // a choice made on another page of the site opens the map in that language
+  const o = await open(DESKTOP, 'v=us', () => { try { localStorage.setItem('demo.lang', 'zh'); } catch (e) { } });
+  assert.equal(await o.page.evaluate(() => window.__vlogs.S.lang), 'zh');
+  await o.ctx.close();
 });
 test('the footer and About link the other two maps, in the language shown', { skip }, async () => {
   for (const [lang, want] of [['en', ["Where we've been", 'Visa map']], ['zh', ['我们去过的地方', '护照地图']]]) {

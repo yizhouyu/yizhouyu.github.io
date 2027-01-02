@@ -1,0 +1,72 @@
+/* The site nav and the YZY mark: one pill on every page (markup from tools/site_nav.py, behaviour in /assets/nav.js).
+   Self-contained on purpose: pages with site.css and the map of /vlogs/ (its own style.css) link this same file, so the nav
+   has its own colours (--sn-*, the site's tokens) and resets, and looks the same whatever the page around it.
+   It sits outside each page's frame, in .snav-wrap, so its width, height and place are the same on every page. */
+.snav-wrap {
+  --sn-font: 'Archivo', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
+  --sn-panel: #FFFFFF; --sn-pg: #F4F6FB; --sn-line: #DADDE4; --sn-ink: #0B0D12; --sn-ink-2: #353A45; --sn-muted: #646B78; --sn-accent: #1E45FF; --sn-tint: #EEF2FF;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .snav-wrap { --sn-panel: #161922; --sn-pg: #0D0F15; --sn-line: #262A33; --sn-ink: #F3F5F9; --sn-ink-2: #C7CCD6; --sn-muted: #8C93A1; --sn-accent: #6F8BFF; --sn-tint: #141B33; } }
+:root[data-theme="dark"] .snav-wrap { --sn-panel: #161922; --sn-pg: #0D0F15; --sn-line: #262A33; --sn-ink: #F3F5F9; --sn-ink-2: #C7CCD6; --sn-muted: #8C93A1; --sn-accent: #6F8BFF; --sn-tint: #141B33; }
+/* the nav speaks the page's language: both names are in the markup, one is shown */
+html:not([lang|="zh"]) .snav [lang|="zh"]:not(.lg *), html[lang|="zh"] .snav [lang="en"]:not(.lg *) { display: none !important; }
+
+.snav-wrap { box-sizing: border-box; position: sticky; top: -6px; z-index: 30; max-width: 1320px; margin: 0 auto; padding: 16px clamp(14px, 3vw, 40px) 0; pointer-events: none; }
+.snav, .snav * { box-sizing: border-box; margin: 0; padding: 0; }
+.snav { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--sn-panel); border: 1px solid var(--sn-line); border-radius: 999px; }
+.snav :focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+.snav .brand { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 14px; height: 44px; min-width: 0; }
+.snav .brand .yzy { font: 900 23px/1 var(--sn-font); font-stretch: 112%; letter-spacing: .01em; color: var(--sn-ink); }
+.snav .brand .who { font: 550 14px/1 var(--sn-font); letter-spacing: 0; color: var(--sn-ink-2); white-space: nowrap; }
+.snav .cells { display: flex; gap: 2px; align-items: center; }
+.snav .nav-sep { flex: none; width: 1px; height: 18px; margin: 0 6px; border: 0; background: var(--sn-line); }
+.snav .cells a, .snav .tt { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 0; border-radius: 999px; font: 550 14px/1 var(--sn-font); letter-spacing: 0; text-transform: none; text-decoration: none; color: var(--sn-ink-2); background: none; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.snav .cells a:hover, .snav .tt:hover { background: var(--sn-tint); color: var(--sn-accent); }
+.snav .cells a[aria-current] { background: var(--sn-tint); color: var(--sn-accent); }
+.snav .tt { width: 38px; padding: 0; justify-content: center; overflow: visible; -webkit-line-clamp: none; }   /* .tt is also a class of /vlogs/ (a video's title) */
+.snav .tt [data-theme-label] { display: none; }   /* the icon only: a word beside it ("Light") was read as the action, not the state */
+.snav .tt-icon { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+.snav .tt[data-state="dark"] .tt-icon { transform: rotate(180deg); }
+.snav .lg { display: flex; flex: none; padding: 3px; margin-left: 4px; border-radius: 999px; background: var(--sn-pg); }
+/* a page in one language, or no script: the switch keeps its place, unseen, so nothing beside it moves */
+.snav .lg[data-off], html:not(.js) .snav .lg { visibility: hidden; }
+.snav .lg button { height: 32px; min-width: 44px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--sn-muted); font: 600 13px/1 var(--sn-font); cursor: pointer; transition: background .15s, color .15s; }
+.snav .lg button[lang|="zh"] { font-weight: 500; }
+.snav .lg button:hover { color: var(--sn-accent); }
+.snav .lg button[aria-pressed="true"] { background: var(--sn-panel); color: var(--sn-ink); box-shadow: 0 1px 3px rgba(11, 13, 18, .12); }
+@media (max-width: 1100px) {
+  .snav .brand .who { display: none; }
+  .snav .cells a { padding: 0 11px; }
+}
+@media (max-width: 900px) {
+  .snav-wrap { top: -4px; padding: 10px 12px 0; }
+  .snav { flex-wrap: wrap; border-radius: 22px; padding: 4px 4px 6px; row-gap: 0; }
+  .snav .brand { height: 46px; }
+  .snav .brand .who { display: inline; }
+  .snav .lg { order: 2; }
+  .snav .tt { order: 2; height: 38px; }
+  .snav .cells { order: 3; width: 100%; border-top: 1px solid var(--sn-line); padding-top: 6px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+  .snav .cells::-webkit-scrollbar { display: none; }
+  .snav .cells a { height: 36px; padding: 0 12px; }
+  .snav .cells a:first-child { margin-left: 4px; }
+}
+@media (max-width: 600px) {
+  .snav .brand .who { font-size: 13px; }
+}
+@media (max-width: 400px) {
+  .snav .brand { padding-left: 10px; gap: 9px; }
+  .snav .brand .yzy { font-size: 21px; }
+  .snav .lg button { min-width: 38px; padding: 0 8px; }
+}
+
+/* ===== YZY mark: the string is a palindrome, so the two Ys trade places (one over the Z, one under) and land identical ===== */
+.yzy { display: inline-flex; align-items: baseline; text-decoration: none; color: inherit; white-space: nowrap; }
+.yzy span { display: inline-block; will-change: transform; }
+.yzy .z { color: var(--sn-accent, var(--accent)); }
+.yzy.swap .y1 { animation: yzy-over .72s cubic-bezier(.65, 0, .25, 1); }
+.yzy.swap .y2 { animation: yzy-under .72s cubic-bezier(.65, 0, .25, 1); }
+.yzy.swap .z { animation: yzy-z .72s ease; }
+@keyframes yzy-over  { 0% { transform: none; } 50% { transform: translate(calc(var(--d) / 2), -.5em) scale(.9); } 100% { transform: translate(var(--d), 0); } }
+@keyframes yzy-under { 0% { transform: none; } 50% { transform: translate(calc(var(--d) / -2), .5em) scale(.9); } 100% { transform: translate(calc(var(--d) * -1), 0); } }
+@keyframes yzy-z { 50% { transform: scale(.82); } }
+@media (prefers-reduced-motion: reduce) { .yzy.swap span { animation: none !important; } .snav * { transition: none !important; } }

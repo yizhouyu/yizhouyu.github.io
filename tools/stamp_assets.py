@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Cache-busting for the shared assets: run after editing assets/site.css, assets/site.js or assets/feedback.js.
+"""Cache-busting for the shared assets: run after editing assets/site.css, assets/site.js, assets/nav.css, assets/nav.js or assets/feedback.js.
 
 1. Writes the hash of assets/feedback.js into every `/assets/feedback.js?v=` (assets/site.js, vlogs/app.js; /trip/ and
    /demo/visa/ load it without a version from their own sources).
-2. Writes the hashes of assets/site.css and assets/site.js into every page that links them (all *.html, the blog template).
+2. Writes the hashes of assets/site.css, assets/site.js, assets/nav.css and assets/nav.js into every page that links them (all
+   *.html, the blog template; nav.css and nav.js sit in the blocks that tools/site_nav.py writes, which computes the same hashes).
 3. If vlogs/app.js changed, run `python3 tools/build_vlogs.py` afterwards so the vlog page's own stamps follow.
 
 python3 tools/stamp_assets.py [--check]   (--check: exit 1 if anything is stale, change nothing)
@@ -35,10 +36,12 @@ def run(check):
     fb = h("assets/feedback.js")
     for p in files():
         sub(p, "feedback.js", fb)
-    css, js = h("assets/site.css"), h("assets/site.js")  # after feedback.js went into site.js
+    css, js, nv, nc = h("assets/site.css"), h("assets/site.js"), h("assets/nav.js"), h("assets/nav.css")  # after feedback.js went into site.js
     for p in files():
         sub(p, "site.css", css)
         sub(p, "site.js", js)
+        sub(p, "nav.js", nv)
+        sub(p, "nav.css", nc)
     return sorted(set(stale))
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-/* Site-wide behaviour: theme toggle, contact reveal, GoatCounter view counts, YZY mark, proof counters, ruler, post extras, Giscus. */
+/* Site-wide behaviour: contact reveal, GoatCounter view counts, YZY mark, proof counters, ruler, post extras, Giscus. */
 
 /* Feedback (home footer): the shared dialog in /assets/feedback.js, loaded on the first click. Sends the page, never the address. */
 (function () {
@@ -8,15 +8,17 @@
   b.forEach(function (btn) {
     btn.addEventListener('click', function () {
       import('/assets/feedback.js?v=a9e55f86').then(function (m) {
-        m.openFeedback({ page: 'home', lang: 'en', ver: ver, view: null, where: 'Home page' });
+        m.openFeedback({ page: 'home', lang: /^zh/i.test(document.documentElement.lang) ? 'zh' : 'en', ver: ver, view: null, where: 'Home page' });
       });
     });
   });
 })();
 
+/* The theme button and the language switch live in /assets/nav.js with the nav itself. A page still in a browser's cache
+   from before the shared nav (no .snav, for the ~10 minutes its HTML is cached) gets its theme button here, as before. */
 (function () {
-  var root = document.documentElement;
-  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  if (document.querySelector('.snav')) return;
+  var root = document.documentElement, mq = window.matchMedia('(prefers-color-scheme: dark)');
   function current() { return root.getAttribute('data-theme') || (mq.matches ? 'dark' : 'light'); }
   function sync() {
     var t = current();
@@ -24,8 +26,6 @@
       b.setAttribute('aria-label', 'Theme: ' + t + '. Switch to ' + (t === 'dark' ? 'light' : 'dark'));
       b.title = 'Switch to ' + (t === 'dark' ? 'light' : 'dark') + ' theme';
       b.setAttribute('data-state', t);
-      var l = b.querySelector('[data-theme-label]');
-      if (l) l.textContent = t === 'dark' ? 'Dark' : 'Light';
     });
   }
   document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
@@ -33,12 +33,14 @@
       var n = current() === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', n);
       try { localStorage.setItem('theme', n); } catch (e) {}
-      sync();
+      sync(); document.dispatchEvent(new CustomEvent('site:theme', { detail: n }));
     });
   });
   if (mq.addEventListener) mq.addEventListener('change', sync);
   sync();
+})();
 
+(function () {
   /* Contact form reveal. A link to #contact (the hero's Contact button, /#contact from another page) opens the form and
      brings it into view, instead of landing on About with the form still folded away. */
   document.querySelectorAll('[data-contact-toggle]').forEach(function (b) {
@@ -226,8 +228,9 @@
   });
 })();
 
-/* YZY mark: the string is a palindrome, so the two Ys trade places (one over the Z, one under) and land identical. */
+/* YZY mark: its swap lives in /assets/nav.js now; this copy runs only on an old cached page without the new nav. */
 (function () {
+  if (document.querySelector('.snav')) return;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('.yzy').forEach(function (m) {
     var a = m.querySelector('.y1'), b = m.querySelector('.y2');
@@ -289,7 +292,7 @@
     var f = document.querySelector('iframe.giscus-frame');
     if (f && f.contentWindow) f.contentWindow.postMessage({ giscus: { setConfig: { theme: pageTheme() } } }, 'https://giscus.app');
   }
-  document.querySelectorAll('[data-theme-toggle]').forEach(function (b) { b.addEventListener('click', syncGiscus); });
+  document.addEventListener('site:theme', syncGiscus);
   var box = document.querySelector('[data-giscus]');
   if (box) {
     var g = document.createElement('script');

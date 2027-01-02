@@ -1,6 +1,6 @@
 # Blog post template (Bright Grid)
 
-Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` and edit the marked parts. Shared CSS/JS come from `/assets/site.css` and `/assets/site.js`; nothing else is needed. See `.claude/CLAUDE.md` for the full workflow.
+Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` and edit the marked parts. Shared CSS/JS come from `/assets/site.css` and `/assets/site.js`; the nav between the `site-nav` markers is written by `tools/site_nav.py` (add the new post's folder to nothing: it finds every `blog/posts/*/index.html`; run it after copying). See `.claude/CLAUDE.md` for the full workflow.
 
 ## Skeleton
 
@@ -30,11 +30,34 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
   <meta name="color-scheme" content="light dark">
   <!-- favicon + theme snippet: copy verbatim -->
   <!-- Archivo link + Noto Sans SC link ending in &text= (filled by tools/cjk_subset.py) -->
-  <link rel="stylesheet" href="/assets/site.css?v=4ce05105">
+  <link rel="stylesheet" href="/assets/site.css?v=d3a36d2b">
+<!-- site-head: written by tools/site_nav.py; do not edit here -->
+<link rel="stylesheet" href="/assets/nav.css?v=d5e411e3">
+<!-- /site-head -->
 </head>
 <body>
+<!-- site-nav: written by tools/site_nav.py (the one template of the site nav); do not edit here -->
+<div class="snav-wrap"><header class="snav">
+    <div class="brand">
+      <a class="yzy" href="/" aria-label="YZY — Yizhou Yu, home"><span class="y1">Y</span><span class="z">Z</span><span class="y2">Y</span></a>
+      <span class="who"><span lang="en">Yizhou Yu</span><span lang="zh-Hans">俞奕舟</span></span>
+    </div>
+    <nav class="cells" aria-label="Site">
+      <a href="/blog/" aria-current="page"><span lang="en">Writing</span><span lang="zh-Hans">文章</span></a>
+      <a href="/demo/"><span lang="en">Demos</span><span lang="zh-Hans">作品</span></a>
+      <a href="/vlogs/"><span lang="en">Vlogs</span><span lang="zh-Hans">视频</span></a>
+      <a href="/weeks/"><span lang="en">Weeks</span><span lang="zh-Hans">周历</span></a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a href="/#now" data-sec="now"><span lang="en">Now</span><span lang="zh-Hans">近况</span></a>
+      <a href="/#contact-sec" data-sec="contact-sec"><span lang="en">About</span><span lang="zh-Hans">关于</span></a>
+      <a href="/#work" data-sec="work"><span lang="en">Work</span><span lang="zh-Hans">工作</span></a>
+    </nav>
+    <div class="lg" role="group" aria-label="Language / 语言" data-off aria-hidden="true"><button type="button" data-lang-set="en" lang="en" disabled tabindex="-1">EN</button><button type="button" data-lang-set="zh" lang="zh-Hans" disabled tabindex="-1">中文</button></div>
+    <button class="tt" type="button" data-theme-toggle><svg class="tt-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg><span data-theme-label>Light</span></button>
+</header></div>
+<script src="/assets/nav.js?v=ef6cc77b"></script>
+<!-- /site-nav -->
 <div class="frame">
-  <!-- header.nav: copy verbatim (Writing has aria-current="page") -->
   <div class="page" style="grid-template-columns:minmax(0,1fr)">
     <main class="main">
       <article data-tags="Tag1,Tag2">
@@ -67,7 +90,7 @@ Copy `blog/posts/cultivation-ai/index.html` to `blog/posts/<slug>/index.html` an
   </div>
   <!-- footer.foot: copy verbatim -->
 </div>
-<script src="/assets/site.js?v=ac057bc2"></script>
+<script src="/assets/site.js?v=4d7defcb"></script>
 </body>
 </html>
 ```

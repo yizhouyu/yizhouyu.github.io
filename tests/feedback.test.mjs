@@ -93,11 +93,11 @@ test('vlogs: Feedback in the top bar from 900 px, in About on phones; English al
     const { ctx, page, sent, errors } = await open(DESKTOP, `/vlogs/?lang=${lang}&v=world`);
     await page.waitForFunction(() => document.querySelector('#fbb').textContent);
     const bar = await page.evaluate(() => [...document.querySelectorAll('#top > a, #top > button')].filter(e => e.getBoundingClientRect().width > 0).map(e => e.id));
-    assert.deepEqual(bar, ['home', 'aboutb', 'fbb', 'share', 'theme', 'lang']);
+    assert.deepEqual(bar, ['aboutb', 'fbb', 'share']); // light / dark and the language are in the site nav
     assert.equal(await page.textContent('#fbb'), lang === 'en' ? 'Feedback' : '反馈');
     const sizes = await page.evaluate(() => ['#aboutb', '#fbb'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.height), getComputedStyle(document.querySelector(s)).fontSize]; }));
     assert.deepEqual(sizes[0], sizes[1], 'Feedback is sized like About');
-    const sels = ['#top', '#home', '#aboutb', '#fbb', '#share', '#stage', '#side', '#head'];
+    const sels = ['.snav', '#top', '#aboutb', '#fbb', '#share', '#stage', '#side', '#head'];
     const before = await layout(page, sels);
     await page.click('#fbb'); await page.waitForSelector('dialog.fb[open]');
     assert.deepEqual(await layout(page, sels), before, 'opening moves nothing');

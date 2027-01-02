@@ -29,9 +29,10 @@
     if (t !== 'dark' && t !== 'light') { try { t = localStorage.getItem('theme'); } catch (e) {} }
     if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
     /* the language, before paint, so the first frame is already in the right one */
+    /* the same key as the site nav on every page ('demo.lang'); 'vlogs.lang' is a choice made here before the shared nav */
     var l = null;
     try { l = new URLSearchParams(location.search).get('lang'); } catch (e) {}
-    if (l !== 'zh' && l !== 'en') { try { l = localStorage.getItem('vlogs.lang'); } catch (e) {} }
+    if (l !== 'zh' && l !== 'en') { try { l = localStorage.getItem('demo.lang') || localStorage.getItem('vlogs.lang'); } catch (e) {} }
     if (l !== 'zh' && l !== 'en') l = (navigator.language || 'en').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
     document.documentElement.lang = l === 'zh' ? 'zh-Hans' : 'en';
   })();
@@ -42,10 +43,36 @@
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;112,900&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789%20%2F%25%26%27%3F.%2C-%C2%B7" onload="this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;112,900&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789%20%2F%25%26%27%3F.%2C-%C2%B7"></noscript>
-<link rel="stylesheet" href="style.css?v=8454eb16">
+<link rel="stylesheet" href="style.css?v=9abe2200">
+<!-- site-head: written by tools/site_nav.py; do not edit here -->
+<link rel="stylesheet" href="/assets/nav.css?v=d5e411e3">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,550;100,600;112,900&display=swap&text=%20ADENVWYZbeghiklmnorstuwz" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap&text=%E4%B8%AD%E4%BA%8E%E4%BD%9C%E4%BF%9E%E5%85%B3%E5%86%B5%E5%8E%86%E5%91%A8%E5%93%81%E5%A5%95%E5%B7%A5%E6%96%87%E7%AB%A0%E8%88%9F%E8%A7%86%E8%BF%91%E9%A2%91" rel="stylesheet">
+<!-- /site-head -->
 </head>
 <body>
-<nav id="top"><a id="home" href="/">← yizhouyu.dev</a><span class="sp"></span><button id="aboutb" type="button"></button><button id="fbb" type="button"></button><button id="share" type="button"><span class="a"></span><span class="b" aria-live="polite"></span></button><button id="theme" class="ic" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button><button id="lang" type="button"></button></nav>
+<!-- site-nav: written by tools/site_nav.py (the one template of the site nav); do not edit here -->
+<div class="snav-wrap"><header class="snav" data-lang="app">
+    <div class="brand">
+      <a class="yzy" href="/" aria-label="YZY — Yizhou Yu, home"><span class="y1">Y</span><span class="z">Z</span><span class="y2">Y</span></a>
+      <span class="who"><span lang="en">Yizhou Yu</span><span lang="zh-Hans">俞奕舟</span></span>
+    </div>
+    <nav class="cells" aria-label="Site">
+      <a href="/blog/"><span lang="en">Writing</span><span lang="zh-Hans">文章</span></a>
+      <a href="/demo/"><span lang="en">Demos</span><span lang="zh-Hans">作品</span></a>
+      <a href="/vlogs/" aria-current="page"><span lang="en">Vlogs</span><span lang="zh-Hans">视频</span></a>
+      <a href="/weeks/"><span lang="en">Weeks</span><span lang="zh-Hans">周历</span></a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a href="/#now" data-sec="now"><span lang="en">Now</span><span lang="zh-Hans">近况</span></a>
+      <a href="/#contact-sec" data-sec="contact-sec"><span lang="en">About</span><span lang="zh-Hans">关于</span></a>
+      <a href="/#work" data-sec="work"><span lang="en">Work</span><span lang="zh-Hans">工作</span></a>
+    </nav>
+    <div class="lg" role="group" aria-label="Language / 语言"><button type="button" data-lang-set="en" lang="en">EN</button><button type="button" data-lang-set="zh" lang="zh-Hans">中文</button></div>
+    <button class="tt" type="button" data-theme-toggle><svg class="tt-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg><span data-theme-label>Light</span></button>
+</header></div>
+<script src="/assets/nav.js?v=ef6cc77b"></script>
+<!-- /site-nav -->
+<nav id="top"><span class="sp"></span><button id="aboutb" type="button"></button><button id="fbb" type="button"></button><button id="share" type="button"><span class="a"></span><span class="b" aria-live="polite"></span></button></nav>
 <main id="app">
   <header id="head">
     <p class="cap" id="kicker"></p>
@@ -80,6 +107,6 @@
 <!-- /vlogs:static -->
 </div></dialog>
 <noscript><p style="padding:5em 2em">这张地图需要 JavaScript。This map needs JavaScript. <a href="/vlogs/zh/places/">按州和国家看</a> · <a href="/vlogs/places/">By state and country</a> · <a href="https://www.youtube.com/@yizhou8888">YouTube</a></p></noscript>
-<script type="module" src="app.js?v=221f8014"></script>
+<script type="module" src="app.js?v=6c3e6aa8"></script>
 </body>
 </html>
