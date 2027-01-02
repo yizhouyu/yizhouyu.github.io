@@ -1,13 +1,13 @@
 // The interactive version of one airport (/demo/seat/<slug>/fly/): three chapters and a card. The airport is a parameter
 // (<body data-ap="sfo">); its world, real tracks and numbers come from fly/<ap>/ (built by airports/fly_ground.py and fly_scene.py).
 // New York keeps its own five-step page at /demo/seat/ (app.js); both share gl.js and cabin.js.
-import { World, seatCamera, project, light, V } from '../gl.js?v=0d49cb41';
-import { Cabin } from '../cabin.js?v=0d49cb41';
-import * as E from './eng.js?v=0d49cb41';
-import { landmarkMesh } from './lm.js?v=0d49cb41';
-import { Wall } from './wall.js?v=0d49cb41';
-import { T, fmt } from './i18n.js?v=0d49cb41';
-import { PORTS } from './ports.js?v=0d49cb41';
+import { World, seatCamera, project, light, V } from '../gl.js?v=56acb3cb';
+import { Cabin } from '../cabin.js?v=56acb3cb';
+import * as E from './eng.js?v=56acb3cb';
+import { landmarkMesh } from './lm.js?v=56acb3cb';
+import { Wall } from './wall.js?v=56acb3cb';
+import { T, fmt } from './i18n.js?v=56acb3cb';
+import { PORTS } from './ports.js?v=56acb3cb';
 
 const $ = id => document.getElementById(id), root = document.documentElement, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms)), mix = (a, b, k) => a + (b - a) * k;
 const store = { get: k => { try { return localStorage.getItem('seat.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('seat.' + k, v); } catch { } } };
@@ -246,7 +246,7 @@ function card() {
   head(''); $('h').innerHTML = ''; const n = S.sc.num['A.any'], win = E.winner(n), tr = trk('A.' + S.sc.start); S.want.L = S.want.R = 1; S.canTap = true; loopBest(tr, tr.side);
   plates(s => `<b>${s === 'L' ? t().seatL : t().seatR}</b>`); shades(true);
   $('tool').innerHTML = `<div class="cardx"><p class="kick">${t().card} · <button type="button" class="apb2" id="apb">${w().city}<svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></p><h2>${cl(w().card)}</h2><p class="sub">${cl(w().sub)}</p>
-  <div class="row"><button class="btn" id="b-save">${t().save}</button><button class="btn ghost" id="b-link">${t().link}</button><button class="btn ghost" id="b-ports">${t().change}</button></div>
+  <div class="row"><button class="btn ghost" id="b-save">${t().save}</button><button class="btn ghost" id="b-link">${t().link}</button><button class="btn ghost" id="b-ports">${t().change}</button></div>
   <p class="num"><a href="../" id="b-num" data-ev="read_numbers/${AP}">${t().numbers}</a></p>
   <details class="more"><summary>${t().more}</summary><p><button class="txt" id="b-watch">${t().watch}</button><button class="txt" id="b-how">${t().how}</button><a class="txt" href="../../sun/#to=${S.sc.ap}" data-ev="open_sun/fly_${AP}">${t().sun}</a><button class="txt" id="b-again">${t().restart}</button></p></details></div>`;
   $('apb').onclick = () => ports('card'); $('b-save').onclick = saveCard; $('b-link').onclick = copyLink; $('b-ports').onclick = () => ports('card'); $('b-how').onclick = about; $('b-again').onclick = () => setCh(1);
