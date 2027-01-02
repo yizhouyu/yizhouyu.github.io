@@ -142,7 +142,7 @@ export function makeGL(canvas, net, city, shoreImg) {
     gl.colorMask(true, true, true, true); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
   }
   const dotA = new Float32Array(net.nS * 4), dotB = buf(dotA, gl.DYNAMIC_DRAW), dotV = vao(() => { attr(qc, 0, 2, gl.FLOAT, false, 0, 0, 0); attr(dotB, 1, 4, gl.FLOAT, false, 0, 0, 1); });
-  const trP = packer(6000), trB = buf(trP.ab, gl.DYNAMIC_DRAW), trV = capsVao(trB);
+  const trP = packer(16000), trB = buf(trP.ab, gl.DYNAMIC_DRAW), trV = capsVao(trB);
   const rtP = packer(3000), rtB = buf(rtP.ab, gl.DYNAMIC_DRAW), rtV = capsVao(rtB);
 
   let W = 1, H = 1, dpr = 1;

@@ -209,3 +209,6 @@ body.busy #days{visibility:hidden}
 @media (max-width:999px) and (min-height:520px){#layers{left:0;right:0;bottom:var(--dock,180px);margin-right:0;padding:0 calc(var(--pad) - 8px);background:var(--bg);border-top:1px solid var(--soft)}#recentre{bottom:calc(var(--dock,180px) + 54px)}}
 /* the ending on a phone: the panel as tall as its rules and buttons (60vh cut the buttons under the clock at 360x640); the map above it keeps the start */
 @media (max-width:999px) and (min-height:520px){body.ending .slip{max-height:calc(100vh - var(--dock,180px) - 110px)}}
+
+#clock .spd{display:block;font-size:13px;font-style:normal;letter-spacing:0;color:var(--soft);margin-top:5px;line-height:1.2}
+body.rtph #days,body.rtph #tools,body.rtph #strip{display:none}body.rtph #side .segs+.sm{display:none}body.rtph #side .big.s{font-size:19px;line-height:1.25}body.rtph #side .legs li{font-size:14.5px;padding:3px 0;gap:6px}body.rtph #side .segs{height:18px;margin:5px 0 4px}body.rtph #side .bd{margin-bottom:0}
