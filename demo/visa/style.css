@@ -112,7 +112,10 @@ html[lang="zh-Hans"] #share{min-width:4em}
 .lg:last-child{border-bottom:0}
 .lg .lgt{flex:1}
 .lg b{min-width:2.2em;text-align:right;font-weight:700;color:var(--ink)}
-.lg.on{background:var(--bg-2);box-shadow:0 0 0 1px var(--line)}
+/* the chosen kind: the tint reaches 8 px past the row on each side, so the swatch and the number keep clear of its edge and nothing moves when it is chosen */
+.lg[data-k]{position:relative;isolation:isolate}
+.lg[data-k]::before{content:"";position:absolute;inset:0 -8px;z-index:-1;pointer-events:none}
+.lg.on::before{background:var(--bg-2);box-shadow:0 0 0 1px var(--line)}
 button.lg:hover .lgt{text-decoration:underline;text-underline-offset:3px}
 .lg.dim{opacity:.38}
 .lg.head{font-size:12px;font-weight:600;color:var(--muted);min-height:24px;padding-top:4px;border-bottom:0}
@@ -204,14 +207,17 @@ html[lang=es] #docs{grid-template-columns:repeat(3,auto)}
 #list .none{padding:16px 0;color:var(--muted)}
 #list .cmphead{font-size:12.5px;color:var(--muted);padding:8px 0 0}
 #list .gnote{padding:10px 0 2px;font-size:13px;line-height:1.55}
-.row,.frow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);min-height:36px}
+.row,.frow{position:relative;isolation:isolate;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);min-height:36px}
 .row .nm,.frow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;font-weight:600}
 html[lang="en"] .row .nm{font-weight:700}
 .row .nm:has(.tag){white-space:normal;line-height:1.35}.row .nm .tag{display:inline-block;line-height:1.4;max-width:100%;white-space:normal}
 .frow .nm{font-size:14px}
 .row .mt,.frow .mt{font-size:13px;color:var(--muted);white-space:nowrap}
-.row:hover,.frow:hover{background:var(--bg-2)}
-.row.on,.frow.on{background:var(--bg-2);box-shadow:inset 2px 0 0 var(--accent)}
+/* hover and chosen: the tint reaches 12 px past the row on each side, so the blue bar stands 10 px left of the swatch, the right text as far from the edge,
+   and swatch and text stay where they are, in line with the heading above */
+.row::before,.frow::before{content:"";position:absolute;inset:0 -12px;z-index:-1;pointer-events:none}
+.row:hover::before,.frow:hover::before{background:var(--bg-2)}
+.row.on::before,.frow.on::before{background:var(--bg-2);box-shadow:inset 2px 0 0 var(--accent)}
 .row .sub{display:block;font-size:12px;color:var(--muted);font-weight:400}
 .tag{font-style:normal;font-size:12px;font-weight:600;margin-left:6px;padding:1px 6px;border:1px solid var(--line);color:var(--muted);vertical-align:1px;white-space:nowrap}
 .t-unsure{border-color:var(--c-loss);color:var(--c-loss)}
@@ -314,13 +320,14 @@ dialog .src{font-size:12.5px;color:var(--muted)}
   html[lang="en"] #h{font-size:20px;line-height:.95}
   @media (max-width:340px){html[lang="en"] #h{font-size:18px}}
   /* legend: three columns, every clickable item 44 px tall */
-  #legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;row-gap:0;align-content:start;margin:0;padding:4px 0}
+  #legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px;row-gap:0;align-content:start;margin:0 -6px;padding:4px 6px} /* the 6 px each side hold the chosen tint */
   .lg{min-height:44px;border-bottom:0;font-size:12px;gap:6px}
   .lg .lgt{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 46px)}
   .lg b{min-width:0;text-align:left}
   .lg.note{min-height:28px}
   .lg.note .lgt{max-width:calc(100% - 22px)}
   .lg.head{grid-column:1/-1;min-height:24px;padding-top:0}
+  .lg[data-k]::before{inset:0 -6px}
   #quick{margin:2px 0 4px}
   #qwho:not(:empty){display:block;margin:0 0 4px;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
   /* two to a row: the four main colours carry a second line, the rest their whole name ("Dot: too small to see", not "Small place") */
