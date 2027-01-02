@@ -1,5 +1,5 @@
 // i18n.js: every word of the page, English and Chinese (one language at a time). Station names stay as MTA writes them.
-import { REV } from "./pick.js?v=2ce3d7a4";
+import { REV } from "./pick.js?v=41bb1e3d";
 const h12 = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0"); return [`${(h + 11) % 12 + 1}:${mm}`, h < 12 ? "a.m." : "p.m."]; };
 const zhT = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0"); return `${h}:${mm}`; };
 const list = (a, and) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + ` ${and} ` + a[a.length - 1];
@@ -29,15 +29,15 @@ export const T = {
     mapCmp: (a, b, ra, rb) => `At ${b}: on the ${rb} ${a[1]}, on the ${ra} ${a[0]}`,
     arriveA: (r, tm) => `On the ${r}: there at ${tm}`, skip: "Skip to the end",
     s3h: "How to tell them apart",
-    s3: [["col", "<b>Colour</b>: the avenue it runs under. Blue A, C, E: Eighth Av. Orange B, D, F, M: Sixth Av."],
+    s3: [["col", "<b>Color</b>: the avenue it runs under. Blue A, C, E: Eighth Av. Orange B, D, F, M: Sixth Av."],
       ["let", "<b>Letter or number</b>: which train. It is on the sign and the train."],
       ["dot", "<b>On the map</b>: a big ring, every train stops; a small dot, only the local."]],
     s3now: (tm, d) => `For ${tm} on a ${d}; another hour can differ.`,
     s3night: g => `${g.length ? `The ${list(g, "and")} ${g.length > 1 ? "don't" : "doesn't"} run then, and the A` : "Then the A"} is the local: it stops at every station. The D still skips the small ones.`,
     s3tabs: ["2 p.m.", "3 a.m."], s3hint: "Tap a ring or a dot on the map.",
     stopsHere: (s, a, b) => `<b>${s}</b>: ${a.length ? list(a, "and") + (a.length > 1 ? " stop" : " stops") + " here" : "no train stops here now"}${b.length ? `; ${list(b, "and")} ${b.length > 1 ? "run" : "runs"} through` : ""}.`,
-    next3: "Next: try other lines", change: "Other colours", skipWait: "Skip the wait", s4h: "Try other lines", s4p: "Pick a colour and a time. The trains are the real timetable's.",
-    s4hint: "Pick a colour, then a time.", times: [["day", 480, "8 a.m."], ["day", 840, "2 p.m."], ["day", 1260, "9 p.m."], ["day", 180, "3 a.m."], ["sat", 840, "Sat 2 p.m."], ["sun", 840, "Sun 2 p.m."]],
+    next3: "Next: try other lines", change: "Other colors", skipWait: "Skip the wait", s4h: "Try other lines", s4p: "Pick a color and a time. The trains are the real timetable's.",
+    s4hint: "Pick a color, then a time.", times: [["day", 480, "8 a.m."], ["day", 840, "2 p.m."], ["day", 1260, "9 p.m."], ["day", 180, "3 a.m."], ["sat", 840, "Sat 2 p.m."], ["sun", 840, "Sun 2 p.m."]],
     noWrong: (tm, r, s) => `At ${tm} every train here stops at ${s}: take the ${r}, you can't go wrong.`, noWrongWhy: (w, s) => `(the ${w} runs through ${s} at other hours)`,
     wrongSlowH: (r, s) => `The ${r} skips ${s}, but you would not lose time.`, wrongSlowP: r => `It gets you there as soon as the local this time (the next local is late). It depends on the minute: look at the sign.`,
     next4: "Next: check your own trip",
@@ -49,7 +49,7 @@ export const T = {
     pkNote: `Changing to the platform for the other direction counts as ${REV / 60} minutes.`,
     aboutH: "About this page",
     aboutP: [
-      "Every train on this page is from MTA's own subway timetable (GTFS, feed of 28 October 2026, valid 1 November 2026 to 15 May 2027): weekday, Saturday and Sunday. Planned works and delays are not in it.",
+      "Every train on this page is from MTA's own subway timetable (GTFS, feed of October 28, 2026, valid November 1, 2026 to May 15, 2027): weekday, Saturday and Sunday. Planned work and delays are not in it.",
       `Changing to the platform for the other direction counts as ${REV / 60} minutes (the stairs), unless MTA gives a longer time. Changing across the same platform counts as MTA gives it.`,
       "Minutes later: you get on the next train that skips your station, get off at the best of its next stops, and take the fastest way back; compared with the next train that stops there, both counting the wait on the platform.",
       "The line squares are drawn for this page; MTA's round line signs are its trademarks. Station names are MTA's.",

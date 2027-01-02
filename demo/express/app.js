@@ -1,8 +1,8 @@
 // app.js: "Express or local?" — five steps. 1 on the platform, pick a train; 2 ride it; 3 how to tell them apart; 4 other lines and
 // hours; 5 any two stations. Timetable, tracks, map and trains are the subway page's (engine.js, gl.js, map.js, cars.js, its data files).
-import * as E from "./engine.js?v=2ce3d7a4"; import { makeGL } from "./gl.js?v=2ce3d7a4"; import * as sky from "./sky.js?v=2ce3d7a4"; import { stations } from "./map.js?v=2ce3d7a4";
-import * as P from "./pick.js?v=2ce3d7a4"; import { makeExample, makeDrawer, tripPath, when } from "./scene.js?v=2ce3d7a4"; import { T as TT, pickLang } from "./i18n.js?v=2ce3d7a4";
-import { makeSound } from "./sound.js?v=2ce3d7a4"; import { start as trackStart, track, first as trackFirst, reached } from "./track.js?v=2ce3d7a4";
+import * as E from "./engine.js?v=41bb1e3d"; import { makeGL } from "./gl.js?v=41bb1e3d"; import * as sky from "./sky.js?v=41bb1e3d"; import { stations } from "./map.js?v=41bb1e3d";
+import * as P from "./pick.js?v=41bb1e3d"; import { makeExample, makeDrawer, tripPath, when } from "./scene.js?v=41bb1e3d"; import { T as TT, pickLang } from "./i18n.js?v=41bb1e3d";
+import { makeSound } from "./sound.js?v=41bb1e3d"; import { start as trackStart, track, first as trackFirst, reached } from "./track.js?v=41bb1e3d";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DATA = "/demo/subway/data/";   // the subway page's timetable and map files (one copy, fetched by the same address so both pages share the cache; not versioned there either)
@@ -11,7 +11,7 @@ const Q = new URLSearchParams(location.search), HS = () => new URLSearchParams(l
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || Q.has("still");
 let lang = pickLang(), T = TT[lang];
 const S = { step: 1, phase: "platform", pick: null, ex: "ace", day: "day", min: 840, hints: 0, idle: 0, dark: false, s3: 0, tapped: 2 };
-window.__x = S; S.jump = v => { TM = v; }; S.now = () => TM; S.X = () => X; S.G = () => G; S.act = (a, v) => act(a, v); S.choose = k => choose(k); S.EX = () => EX;   // for the tests
+window.__x = S; S.jump = v => { TM = v; }; S.now = () => TM; S.X = () => X; S.G = () => G; S.act = (a, v) => act(a, v); S.choose = k => choose(k); S.EX = () => EX; S.F = () => F; S.E = E;   // for the tests
 
 // ---------- theme: ?theme= > this page's choice > the system's
 function themeNow() { const q = Q.get("theme"), s = store.get("theme"); return (q || s || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark"; }
@@ -246,20 +246,25 @@ function doneRide() { mapRun = 0; show(); if (S.step === 2) reached("step2"); }
 // ---------- the map (the subway page's drawing): before the choice only where you are and where you go; after it the train's way
 const mc = $("#map"), oc = $("#over"), og = oc.getContext("2d"); let G = null, mapSize = null, mapRun = 0;
 const GS = { night: 0, warp: 0, discN: 0, ghostN: 0, reachA: 0, homesA: 0, pickA: 0, allA: .5, routeN: 0, trainN: 0 };
-mapReady.then(({ city, shore }) => { try { G = makeGL(mc, NET.day, city, shore); } catch (e) { G = null; console.warn("no WebGL", e); $("#mapbox").classList.add("nogl"); } });
+mapReady.then(({ city, shore }) => { try { G = makeGL(mc, NET.day, city, shore); const f0 = G.frame; G.frame = s => { FR = 1; f0(s); }; } catch (e) { G = null; console.warn("no WebGL", e); $("#mapbox").classList.add("nogl"); } });
 const XY = D.stopXY;
 function mapBox() { return $("#mapbox").getBoundingClientRect(); }
 function drawMap() {
   if (!G) return; const r = mapBox(); if (r.width < 10 || r.height < 10) return;
-  if (!mapSize || mapSize[0] !== r.width || mapSize[1] !== r.height || mapSize[2] !== dpr) { mapSize = [r.width, r.height, dpr]; G.resize(r.width, r.height, dpr); oc.width = Math.round(r.width * dpr); oc.height = Math.round(r.height * dpr); }
+  // a resize clears the map: the same frame must draw it again, or the map shows empty (black) for a frame; S.blankN counts such frames (tests)
+  let resized = false; if (!mapSize || mapSize[0] !== r.width || mapSize[1] !== r.height || mapSize[2] !== dpr) { mapSize = [r.width, r.height, dpr]; G.resize(r.width, r.height, dpr); oc.width = Math.round(r.width * dpr); oc.height = Math.round(r.height * dpr); resized = true; }
+  FR = 0; try { drawMap2(r); } finally { if (resized && !FR) { S.blankN = (S.blankN || 0) + 1; G.frame(GS); } }
+}
+let FR = 0;
+function drawMap2(r) {
   const mw = r.width, mh = r.height; GS.pal = S.dark ? sky.NIGHTP : sky.DAYP; GS.night = S.dark ? 1 : 0;
-  og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, mw, mh); LQ = []; OB = []; RW = []; TQ = [];
+  og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, mw, mh); LQ = []; OB = []; RW = []; TQ = []; RT = [];
   if (S.step === 3) map3(mw, mh); else if (S.step === 5) map5(mw, mh); else if (X) mapLine(mw, mh); else return;
   placeLabels(mw, mh); for (const f of TQ) f(); north(mw, mh);
-  S.mapBX = { w: mw, h: mh, ob: OB.map(o => ({ ...o })), northHit: NH };   // for the tests: every dot, name and the north badge on the small map, in map pixels
+  S.mapBX = { w: mw, h: mh, ob: OB.map(o => ({ ...o })), northHit: NH, route: RT.map(p => [p[0], p[1], ...G.project(p[0], p[1])]) };   // for the tests: every dot, name and the north badge on the small map, in map pixels
 }
 // what is on the small map this frame: dots and names (OB), names still to place (LQ), the route drawn (RW, map metres), train squares (TQ)
-let LQ = [], OB = [], RW = [], TQ = [], NH = 0;
+let LQ = [], OB = [], RW = [], TQ = [], NH = 0, RT = [];   // RT: the points of the route drawn this frame (map metres), for the tests
 const meets = (a, b, pad = 1) => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad;
 // names go where they were asked for when that place is free, else to the nearest free place above or below (important names first);
 // a small name with no free place is left out rather than drawn over another
@@ -297,7 +302,7 @@ function north(mw, mh) { const c = G.cam, a = G.project(c.x, c.y), b = G.project
 const INK = () => S.dark ? "#e9e4d8" : "#191b26", PAPER = () => S.dark ? "#16181d" : "#f2ecde", SOFT = () => S.dark ? "#a8a396" : "#5d5b58";
 function setDots(keep) { const slot = G.cam.slot; for (let s = 0; s < NET.day.nS; s++) { const j = 4 * s, one = D.complexes[NET.day.cof[s]][1][0] === s; G.dotA[j] = XY[2 * s] + ST.stopOff[2 * s] * slot; G.dotA[j + 1] = XY[2 * s + 1] + ST.stopOff[2 * s + 1] * slot; G.dotA[j + 2] = !one || keep.has(s) ? 0 : 2.2; G.dotA[j + 3] = 2; } }
 const Pj = s => G.project(XY[2 * s] + ST.stopOff[2 * s] * G.cam.slot, XY[2 * s + 1] + ST.stopOff[2 * s + 1] * G.cam.slot);
-function route(pts, rgb, w = 1.6, into = true) { if (into) G.rtP.reset(); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; RW.push([a, b]); G.rtP.push(a[0], a[1], b[0], b[1], 0, 0, 0, 0, ...rgb, 255, w, 1, 0); } GS.routeN = G.rtP.n; }
+function route(pts, rgb, w = 1.6, into = true) { if (into) G.rtP.reset(); RT.push(...pts); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; RW.push([a, b]); G.rtP.push(a[0], a[1], b[0], b[1], 0, 0, 0, 0, ...rgb, 255, w, 1, 0); } GS.routeN = G.rtP.n; }
 const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function label(s, txt, big, row, al = "center", dy = 0) { LQ.push({ s, txt, big: !!big, row, al, dy }); }
 function dot(s, kind, c) { const p = Pj(s), rr = kind === "skip" ? 5 : kind === "ring" ? 9 : 8; OB.push({ k: "dot", s, x0: p[0] - rr, y0: p[1] - rr, x1: p[0] + rr, y1: p[1] + rr }); og.beginPath();
@@ -319,7 +324,7 @@ function mapLine(mw, mh) {
   setDots(line);
   { const seq = [s0]; for (const s of locals) { seq.push(s); if (NET.day.cof[s] === NET.day.cof[nxS] || (s === sD && nxS === sD)) break; } for (let i = 1; i < seq.length; i++) RW.push([[XY[2 * seq[i - 1]], XY[2 * seq[i - 1] + 1]], [XY[2 * seq[i]], XY[2 * seq[i] + 1]]]); }   // the line you ride, for the north badge to keep off
   GS.routeN = 0; GS.trainN = 0;
-  if (after) { const tr = wrongWay ? sp.W : sp.R, a = tr.k, b = wrongWay ? tr.k + 1 : sp.R.kd; route(tripPath(D, tr.trip, a, b), hexRGB(wrongWay ? sp.colW : sp.colR), 1.6); }
+  if (after) { const tr = wrongWay ? sp.W : sp.R, a = tr.k, b = wrongWay ? tr.k + 1 : sp.R.kd; route(tripPath(X.n.D, tr.trip, a, b), hexRGB(wrongWay ? sp.colW : sp.colR), 1.6); }
   G.frame(GS);
   // the two names side by side when there is room, else your stop one line lower
   const lowD = () => { og.font = `700 ${phone ? 13 : 15}px OST, Georgia, serif`; const gap = Math.abs(Pj(sD)[0] - Pj(s0)[0]); return gap < og.measureText(`${short(stopName(s0))} · ${T.youHere}`).width / 2 + og.measureText(`${e.name} · ${T.yourStop}`).width / 2 + 16 ? (phone ? 17 : 19) : 0; };
@@ -336,13 +341,14 @@ function trainMark(mot, tr, r, c) { if (S.phase !== "ride" && S.phase !== "done"
 
 // ---------- step 3: one screen of rules on the map: the 8 Av line from 59 St to 125 St; rings where every train stops, dots where only the local does
 let s3 = null;
-async function prep3() { const n = NET.day, e = EX.ace, stretch = []; const a = P.pick(n, e.cx, e.toCx, 14 * 3600), L = E.tripStops(n, a.right[0].trip), i0 = L.findIndex(x => x.stop === e.s);
+function prep3() { const n = NET.day, e = EX.ace, stretch = []; const a = P.pick(n, e.cx, e.toCx, 14 * 3600), L = E.tripStops(n, a.right[0].trip), i0 = L.findIndex(x => x.stop === e.s);
   for (let q = i0; q < L.length && stretch.length < 9; q++) stretch.push(L[q].stop);
   // which trains stop at each station in one hour (weekday 2 p.m. or 3 a.m.), among the lines that leave 59 St uptown then
   const at = h => { const seen = new Map(); const t0 = h * 3600; for (const c of P.platformTrains(n, e.s, e.dir, t0, 3600)) { const Ls = E.tripStops(n, c.trip), i = Ls.findIndex(x => x.stop === e.s); const stops = new Set(Ls.slice(i).map(x => n.cof[x.stop])); const r = rn(c.route); if (!seen.has(r)) seen.set(r, stops); } return seen; };
   s3 = { stretch, hours: [at(14), at(3)] }; }
+(window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { if (!s3) prep3(); });   // ready before step 3 is reached
 function map3(mw, mh) {
-  if (!s3) { prep3(); return; }
+  if (!s3) prep3();   // worked out in this same frame, so the map is drawn now (returning here left one frame empty: black)
   const st = s3.stretch, a = st[0], b = st[st.length - 1], hs = s3.hours[S.s3], n = NET.day;
   frameLine(mw, mh, [XY[2 * a], XY[2 * a + 1]], [XY[2 * b], XY[2 * b + 1]], 0);
   setDots(new Set(st)); GS.trainN = 0; for (let i = 1; i < st.length; i++) RW.push([[XY[2 * st[i - 1]], XY[2 * st[i - 1] + 1]], [XY[2 * st[i]], XY[2 * st[i] + 1]]]);
@@ -403,7 +409,7 @@ function bind5() {
 function map5(mw, mh) {
   const a = F.res; if (!a || a.kind !== "ok") { if (F.from != null) { const s = D.complexes[F.from][1][0]; G.setCam({ x: XY[2 * s], y: XY[2 * s + 1], mpp: 40, yaw: -0.506, pitch: 0, ox: 0, oy: 0 }); setDots(new Set()); GS.routeN = 0; G.frame(GS); } return; }
   const L = a.legs, s0 = L[0].from, s1 = L[L.length - 1].to; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const pts = [];
-  G.rtP.reset(); for (const l of L) { const Ls = E.tripStops(F.net, l.trip), i = Ls.findIndex(x => x.stop === l.from), j = Ls.findIndex((x, q) => q > i && x.stop === l.to); const pp = tripPath(D, l.trip, i, j); route(pp, hexRGB(col(l.route)), 1.6, false); pts.push(...pp); }
+  G.rtP.reset(); for (const l of L) { const Ls = E.tripStops(F.net, l.trip), i = Ls.findIndex(x => x.stop === l.from), j = Ls.findIndex((x, q) => q > i && x.stop === l.to); const pp = tripPath(F.net.D, l.trip, i, j); /* that day's timetable: trip numbers differ between days */ route(pp, hexRGB(col(l.route)), 1.6, false); pts.push(...pp); }
   for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   const yaw = -0.506, cw = Math.cos(yaw), sw = Math.sin(yaw); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [x, y] of pts) { const u = x * cw + y * sw, v = -x * sw + y * cw; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
   const mpp = Math.max(8, (u1 - u0) / (mw - 90), (v1 - v0) / (mh - 110)), cu = (u0 + u1) / 2, cvv = (v0 + v1) / 2;
