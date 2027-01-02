@@ -1,6 +1,6 @@
-import { track, once, first, reached } from "./track.js?v=10c7c74a";
+import { track, once, first, reached } from "./track.js?v=b24052d3";
 // Words and controls: the question, the five chapters, the panels.
-import { initMore } from "./more.js?v=10c7c74a";
+import { initMore } from "./more.js?v=b24052d3";
 export function initUI(A, core) {
   const { $, S, E, D, net } = A, side = $("#side"), z = () => A.t(), esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const ui = A.ui = {}; const L = {}; ui.L = L; const SHORT = matchMedia("(max-height:519px)");                   // L = what has been done in the lesson
@@ -254,7 +254,7 @@ export function initUI(A, core) {
   ui.find = () => {
     ui.modal(`<h2>${S.step === 2 ? z().w1 : S.step === 5 ? z().h1 : S.step === 1 ? z().s1 : z().find}</h2><input type="search" autocomplete="off" spellcheck="false" aria-label="${z().typeName}" placeholder="${z().typeName}"><ul class="list">${items("")}</ul>`, "find", ui.find); const i = $("#modal input"); i.addEventListener("input", () => { $("#modal .list").innerHTML = items(i.value); }); i.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); $("#modal .list button")?.click(); } });
   };
-  ui.about = () => ui.modal(`<h2>${z().aboutH}</h2>${(A.short ? [z().aboutTyp(S.lim), ...z().aboutP(S.lim)] : z().aboutP(S.lim)).map(p => `<p>${p}</p>`).join("")}<h3>${z().aboutQ}</h3><p>${z().aboutA}</p><div class="row"><button type="button" data-a="lesson">${z().tools.lesson}</button></div><div class="src">${z().src}</div>`, "about", ui.about);
+  ui.about = () => ui.modal(`<h2>${z().aboutH}</h2>${(A.short ? [z().aboutTyp(S.lim), ...z().aboutP(S.lim)] : z().aboutP(S.lim)).map(p => `<p>${p}</p>`).join("")}<h3>${z().aboutQ}</h3><p>${z().aboutA}</p><p class="also">${z().also}</p><div class="row"><button type="button" data-a="lesson">${z().tools.lesson}</button></div><div class="src">${z().src}</div>`, "about", ui.about);
   // ---------- clicks
   const act = {
     lay: v => { if (v === 'open') L.lay = !L.lay; else { S[v] = !S[v]; if (v === 'homes') { A.refit(); if (A.moved) A.look({ pitch: S.homes ? .62 : 0 }); } } ui.tools(); document.querySelector(`#layers [data-v="${v}"]`)?.focus({ preventScroll: true }); A.saveURL(); A.poke(); },
