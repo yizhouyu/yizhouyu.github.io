@@ -231,6 +231,7 @@
   .home-pg .glance { gap: 12px 22px; margin-top: 20px; }
   .home-pg .glance dd { font-size: 26px; }
   .home-pg .glance dt { font-size: 12.5px; max-width: 9.5em; }
+  .home-pg .glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }   /* the three numbers on one row */
   .home-pg .photo img { aspect-ratio: 4 / 3; object-position: 50% 30%; }
   .home-pg .now-grid .card, .home-pg .about .txt { padding: 18px; }
   .home-pg .prev li { grid-template-columns: 1fr; gap: 2px; }
@@ -302,7 +303,7 @@
         <dl class="glance" aria-label="At a glance" data-zh-attr="aria-label" data-zh-aria-label="一眼看">
           <div><dt><span lang="en">At Meta · now Staff Software Engineer</span><span lang="zh-Hans">在 Meta，现在是 Staff 软件工程师</span></dt><dd><span data-meta-years>6</span><small><span lang="en">yrs</span><span lang="zh-Hans">年</span></small></dd></div>
           <div><dt><span lang="en">Weeks lived, indexed</span><span lang="zh-Hans">活过的周，一周一格</span></dt><dd><a class="wk-wait" href="#weeks" data-weeks-live>1,486</a></dd></div>
-          <div><dt><span lang="en">Travel vlogs on YouTube</span><span lang="zh-Hans">YouTube 上的旅行视频</span></dt><dd><span data-vlogs-count>126</span></dd></div>
+          <div><dt><span lang="en">Travel vlogs on YouTube</span><span lang="zh-Hans">YouTube 上的<wbr>旅行视频</span></dt><dd><span data-vlogs-count>126</span></dd></div>
         </dl>
       </div>
       <figure class="photo">
