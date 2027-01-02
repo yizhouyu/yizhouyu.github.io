@@ -1,6 +1,6 @@
 // Carved bodies (build/bodies/sculpt.py): loads a .bin, makes a skinned mesh, and poses it from bone frames (bones.js).
 // Needs only three.js 0.170, nothing of the bed page, so other pages can draw the same people.
-import * as THREE from './vendor/three.module.min.js?v=e301c947';
+import * as THREE from './vendor/three.module.min.js?v=25a44942';
 
 // files are gzipped by sculpt.py (the server sends them as they are); DecompressionStream undoes it
 const cache = new Map();

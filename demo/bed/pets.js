@@ -1,11 +1,11 @@
 // Cats and dogs as one carved, skinned mesh each (build/bodies/pets.py), posed by the joints of rig.js through bones.js.
 // Only the drawing: the count still uses the capsules of rig.js.
-import * as T from './vendor/three.module.min.js?v=e301c947';
-import { pet } from './rig.js?v=e301c947';
-import { petBones } from './bones.js?v=e301c947';
-import { fetchBody, skinned, pose } from './skin.js?v=e301c947';
-import { surface, packInk } from './coat.js?v=e301c947';
-import { blob } from './look.js?v=e301c947';
+import * as T from './vendor/three.module.min.js?v=25a44942';
+import { pet } from './rig.js?v=25a44942';
+import { petBones } from './bones.js?v=25a44942';
+import { fetchBody, skinned, pose } from './skin.js?v=25a44942';
+import { surface, packInk } from './coat.js?v=25a44942';
+import { blob } from './look.js?v=25a44942';
 
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const BASE = new URL('./bodies/', import.meta.url), VER = new URL(import.meta.url).searchParams.get('v') || '';
@@ -185,21 +185,41 @@ export function shifted(j, o) { const P = v => [v[0] + o[0], v[1], v[2] + o[1]];
 // the tail kept out of the sleepers (capsules [x0,y0,z0,x1,y1,z1,r] in the pet's own coordinates) and out of the blanket: where the
 // cloth is low it lies on it (cloth(x, z): the height of the cloth there, null off the blanket; hem: near its rolled top edge),
 // where it rises high it bends back off the blanket (edge(x): the top edge); each piece keeps its length, so the tail curves aside
-export function tailClear(j, d, caps, cloth, edge, orig = null, root = 0.15) {
+export function tailClear(j, d, caps, cloth, edge, orig = null, root = 0.15, ground = null) {
   const t = j.tail.map(v => v.slice()), r = d.rL * 1.2;
-  for (let i = root > 0.3 ? 1 : 2; i < t.length; i++) { const v = t[i], a = t[i - 1], len = Math.hypot(j.tail[i][0] - j.tail[i - 1][0], j.tail[i][1] - j.tail[i - 1][1], j.tail[i][2] - j.tail[i - 1][2]);
+  for (let i = root > 0.3 ? 1 : 2; i < t.length; i++) { const v = t[i], a = t[i - 1], T0 = orig || j.tail, len = Math.hypot(T0[i][0] - T0[i - 1][0], T0[i][1] - T0[i - 1][1], T0[i][2] - T0[i - 1][2]);   // (the pieces' own lengths: a swing does not keep them)
     for (const c of caps) { const dx = c[3] - c[0], dy = c[4] - c[1], dz = c[5] - c[2], dd = dx * dx + dy * dy + dz * dz || 1e-9; let q = ((v[0] - c[0]) * dx + (v[1] - c[1]) * dy + (v[2] - c[2]) * dz) / dd; q = q < 0 ? 0 : q > 1 ? 1 : q;
       const ex = v[0] - c[0] - q * dx, ey = v[1] - c[1] - q * dy, ez = v[2] - c[2] - q * dz, e = Math.hypot(ex, ez), need = c[6] + r;
       if (Math.hypot(ex, ey, ez) < need && e > 1e-6) { const k = Math.sqrt(Math.max(0, need * need - ey * ey)) / e; if (k > 1) { v[0] = c[0] + q * dx + ex * k; v[2] = c[2] + q * dz + ez * k; } } }
     const e = edge(v[0]); if (v[2] > e - 1.8) { const c = cloth(v[0], v[2]); if (c !== null) { const lie = c + d.rL * 1.1 + (v[2] < e + 2.5 ? 1.2 : 0); if (lie - v[1] > 2.5 && v[2] < e + 6) v[2] = e - 1.8; else if (v[1] < lie) v[1] = lie; } }   // (far from the top edge: onto the cloth)
+    if (ground && i > 1) { const g = ground(v[0], v[2]); if (g !== null && v[1] > g + d.rL * 0.9) v[1] = g + d.rL * 0.9; }
     const ux = v[0] - a[0], uy = v[1] - a[1], uz = v[2] - a[2], ul = Math.hypot(ux, uy, uz) || 1, w = [a[0] + ux / ul * len, a[1] + uy / ul * len, a[2] + uz / ul * len];
     // (kept to its length it may swing back under the edge: there it stops at the edge, a little shorter)
     const e2 = edge(w[0]); if (w[2] > e2 - 1.8 && w[2] < e2 + 6) { const c = cloth(w[0], w[2]); if (c !== null && c + d.rL * 1.1 + (w[2] < e2 + 2.5 ? 1.2 : 0) - w[1] > 2.5) w[2] = e2 - 1.8; }
+    if (ground && i > 1) { const g = ground(w[0], w[2]); if (g !== null && w[1] < g + d.rL * 0.85) w[1] = g + d.rL * 0.85; }
     t[i] = w; }
   // (two passes of smoothing first: a piece pushed aside takes its neighbours along, a curve rather than a kink)
   if (orig) for (let p = 0; p < 2; p++) for (let i = 1; i < t.length - 1; i++) for (let c = 0; c < 3; c++) t[i][c] = t[i][c] * 0.5 + (t[i - 1][c] + t[i + 1][c]) * 0.25;
-  return { ...j, tail: orig ? bendLimit(t, orig, 0.5, root) : t };
+  let o = orig ? bendLimit(t, orig, 0.5, root) : t;
+  // last, smoothing and the bend limit may have let a piece sink: each piece back on the cloth under it (or the ground under a tail
+  // lying down), the next pieces following at their lengths
+  if (ground || cloth) for (let pass = 0; pass < 4; pass++) { o = o.map(v => v.slice());
+    for (let i = 2; i < o.length; i++) { const v = o[i], a = o[i - 1], len = Math.hypot(...V.sub((orig || j.tail)[i], (orig || j.tail)[i - 1]));
+      // (out of the sleepers again, sideways: the bend limit may have turned it back into one)
+      for (const c of caps) { const dx = c[3] - c[0], dy = c[4] - c[1], dz = c[5] - c[2], dd = dx * dx + dy * dy + dz * dz || 1e-9; let q = ((v[0] - c[0]) * dx + (v[1] - c[1]) * dy + (v[2] - c[2]) * dz) / dd; q = q < 0 ? 0 : q > 1 ? 1 : q;
+        const ex = v[0] - c[0] - q * dx, ey = v[1] - c[1] - q * dy, ez = v[2] - c[2] - q * dz, h = Math.hypot(ex, ez), need = c[6] + r;
+        if (Math.hypot(ex, ey, ez) < need && h > 1e-6) { const k = Math.sqrt(Math.max(0, need * need - ey * ey)) / h; if (k > 1) { v[0] = c[0] + q * dx + ex * k; v[2] = c[2] + q * dz + ez * k; } } }
+      const e = edge(v[0]); let lo = -1e9;
+      if (v[2] > e - 1.8) { const c = cloth(v[0], v[2]); if (c !== null) lo = c + d.rL * 0.95 + 1.2 * Math.min(1, Math.max(0, (e + 3.5 - v[2]) / 2)); }
+      let hi = 1e9; if (ground) { const g = ground(v[0], v[2]); if (g !== null) { lo = Math.max(lo, g + d.rL * 0.85); hi = Math.max(lo, g + d.rL * 0.9) + 0.8; } }
+      // (and lying down, not held well above it either: the bend limit may have kept a piece up)
+      if (v[1] < lo || v[1] > hi) v[1] = v[1] < lo ? lo : hi - 0.6; o[i] = V.add(a, V.nrm(V.sub(v, a)), len); }
+    // (and no sharper bend than the skin takes)
+    if (orig) o = bendLimit(o, orig, 0.5, root); }   // (every piece at its length from the one before: a piece lifted moves the rest along)
+  return { ...j, tail: o };
 }
+// how much a tail climbs above its root (inches past 1.2): a tail laid up the side of a blanket rising over a sleeper reads as a stick
+export const tailClimb = t => t.reduce((s, v) => s + Math.max(0, v[1] - t[0][1] - 1.2), 0);
 // no joint of the tail bent more than in the pose (orig) by over extra radians (the root by over root), the pieces keeping their
 // lengths: a kink stretches its skin
 function bendLimit(t, o, extra, root) {

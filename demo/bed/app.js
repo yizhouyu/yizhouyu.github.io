@@ -1,6 +1,6 @@
-import * as M from './model.js?v=e301c947';
-import { T } from './i18n.js?v=e301c947';
-import { track, visit } from './track.js?v=e301c947';
+import * as M from './model.js?v=25a44942';
+import { T } from './i18n.js?v=25a44942';
+import { track, visit } from './track.js?v=25a44942';
 const $ = q => document.querySelector(q), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const qs = new URLSearchParams(location.search);
@@ -117,7 +117,7 @@ function words() {
   $('#aboutt').innerHTML = `<h2>${t.aboutH}</h2>${t.aboutB}`; $('#aboutx').setAttribute('aria-label', lang === 'zh' ? '关闭' : 'Close'); const below = $('#below'); if (!enBelow) enBelow = below.innerHTML; below.innerHTML = enBelow; if (lang === 'zh') zhBelow(below);
   headline(); controls(); if (result) showResult(); if (stage) stage.dirty = 2;
 }
-function zhBelow(b) { b.querySelectorAll('[data-t]').forEach(e => { e.textContent = t[e.dataset.t]; }); import('./zh-links.js?v=e301c947').then(m => { if (lang === 'zh') b.querySelectorAll('.links a').forEach(a => { const n = m.default[a.getAttribute('href').replace('/', '')]; if (n) a.textContent = n; }); }); const q = b.querySelector('.qn'); if (q) q.textContent = t.qnote; }
+function zhBelow(b) { b.querySelectorAll('[data-t]').forEach(e => { e.textContent = t[e.dataset.t]; }); import('./zh-links.js?v=25a44942').then(m => { if (lang === 'zh') b.querySelectorAll('.links a').forEach(a => { const n = m.default[a.getAttribute('href').replace('/', '')]; if (n) a.textContent = n; }); }); const q = b.querySelector('.qn'); if (q) q.textContent = t.qnote; }
 
 /* ---------- start ---------- */
 words(); started = true;
@@ -130,7 +130,7 @@ document.addEventListener('click', e => { if (!e.target.closest('#pop,.ch')) clo
 $('#below').addEventListener('click', e => { const a = e.target.closest('.links a'); if (a) track('open_page', { page: a.getAttribute('href').replace(/\W+/g, '_') }, [a.getAttribute('href').replace(/^.*?([a-z0-9-]+)\/?$/, '$1')]); });
 if (s.any) $('#poster').remove();
 visit({ lang, entry: s.any ? 'state' : 'plain' });
-const boot = () => Promise.all([import('./stage.js?v=e301c947'), import('./bodies.js?v=e301c947').then(B => B.warm(M.sleepers(s)))]).then(([{ Stage }]) => {
+const boot = () => Promise.all([import('./stage.js?v=25a44942'), import('./bodies.js?v=25a44942').then(B => B.warm(M.sleepers(s)))]).then(([{ Stage }]) => {
   const phone = () => matchMedia('(max-width:640px)').matches; const ins = () => phone() ? [6, 4, 14, 4] : [16, 10, 8, s.vs && s.side ? Math.min(330, innerWidth * 0.27) : innerWidth > 900 ? 190 : 120]; insets = ins;
   stage = new Stage($('#stage'), { fmt: short, name: id => t.beds[id], fall: (e, short) => short ? t.fallS[e.kind] : t.fall[e.kind](t.the[e.id]), dims: (w, l) => [t.dimW(len(w)), t.dimL(len(l))], inset: ins(), dark: document.documentElement, onFrame: frame, onDrag: () => { $('#hint').style.opacity = 0; track('drag_view', {}, []); } }); window.addEventListener('resize', () => { stage.inset = ins(); closePop(); });
   stage.set(s, true); const p = $('#poster'); stage.warmup().then(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (p) { p.classList.add('off'); setTimeout(() => p.remove(), 500); } document.body.classList.add('ready'); }))); if (!qs.has('night')) $('#hint').hidden = false;
