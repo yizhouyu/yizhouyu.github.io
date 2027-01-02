@@ -1,6 +1,6 @@
 // Two magnifiers: water molecules twisting back and forth with the field, and the plate's atoms held in a network.
 // The field flips every 1.02 s here; in the oven it flips 4.9 billion times a second (2.45 GHz: 5 billion times slower).
-const TAU = Math.PI * 2, PERIOD = 2.04;
+const TAU = Math.PI * 2, PERIOD = 2.04; let K = 0, lastT = -1; // K: how far the molecules follow the field (0 off, 1 on)
 let seed = 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const WATER = []; for (let i = 0; i < 15; i++) { let x, y, ok; do { x = rnd() * 2 - 1; y = rnd() * 2 - 1; ok = x * x + y * y < .62 && WATER.every((m) => (m.x - x) ** 2 + (m.y - y) ** 2 > .09); } while (!ok); WATER.push({ x, y, a: rnd() * TAU, ph: rnd() * .6, amp: .7 + rnd() * .5 }); }
 const STARCH = [[[-.55, -.35], [-.2, -.42], [.15, -.3], [.5, -.38]], [[-.6, .32], [-.25, .22], [.1, .35], [.45, .25]]]; // two starch chains in the rice (sketch)
@@ -13,13 +13,18 @@ export function drawMol(g, cx, cy, R, kind, t, opt) {
   if (kind === 'water' || kind === 'rice') {
     const heat = opt.heat || 0;
     if (kind === 'rice') for (const ch of STARCH) { g.strokeStyle = dark ? 'rgba(220,210,190,.5)' : 'rgba(150,130,100,.5)'; g.lineWidth = R * .05; g.beginPath(); ch.forEach(([x, y], i) => (i ? g.lineTo(cx + x * s, cy + y * s) : g.moveTo(cx + x * s, cy + y * s))); g.stroke(); for (const [x, y] of ch) ball(g, cx + x * s, cy + y * s, R * .085, '#f3ead8', '#b9a684'); }
-    for (const m of (kind === 'rice' ? WATER.filter((w) => Math.abs(w.y) < .2 || Math.abs(w.y) > .55) : WATER)) { // twist towards the field: oxygen (negative end) away from the arrow, hydrogens with it
-      const ang = m.a * .25 + Math.PI + m.amp * 1.1 * Math.sin(TAU * t / PERIOD + m.ph) * (opt.on ? 1 : .06) + (opt.on ? 0 : Math.sin(t * 1.7 + m.a) * .08);
+    if (t !== lastT) { const dt = t - lastT; K += (opt.on ? 1 : -1) * (dt > 0 && dt < .5 ? dt / .6 : 1); lastT = t; } else if (t === 0) K = opt.on ? 1 : 0; K = Math.min(1, Math.max(0, K)); /* the field comes on and goes off over about half a second (called twice a frame, water and rice, with the same t; reduced motion keeps t at 0 and switches at once) */
+    (kind === 'rice' ? WATER.filter((w) => Math.abs(w.y) < .2 || Math.abs(w.y) > .55) : WATER).forEach((m, i) => {
+      // the dipole: the two hydrogens are the positive end, so they turn with the field, the way the arrow points (oxygen, the negative end, away from it).
+      // A little behind the field, each a little off, a few only part of the way, some swinging over the top and some under: on average they lean with the field, not in step.
+      const w = Math.tanh(2.2 * Math.cos(TAU * t / PERIOD - .35 - m.ph)), al = Math.max(-1, Math.min(1, m.amp * w)), side = i & 1 ? 1 : -1, off = ((m.a * 7.31) % 1 - .5) * .7;
+      const lined = side * (Math.PI / 2) * (1 - al) + off + Math.sin(t * 2.3 + m.a * 4) * .16, rest = m.a + Math.sin(t * 1.7 + m.a) * .08; /* with no field they point every way */
+      let d = (lined - rest) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; const ang = rest + d * K;
       const j = (opt.on ? .012 + heat * .02 : .006), x = cx + (m.x + Math.sin(t * 7.1 + m.a * 3) * j) * s, y = cy + (m.y + Math.cos(t * 6.3 + m.a * 5) * j) * s, r = R * .085;
       const hx = Math.cos(ang), hy = Math.sin(ang), sp = 52.25 * Math.PI / 180;
       for (const q of [-1, 1]) { const a = ang + q * sp; ball(g, x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15, r * .58, '#ffffff', dark ? '#9aa1a8' : '#c4c8cc'); }
       ball(g, x, y, r, '#f0806f', '#b3362a'); void hx; void hy;
-    }
+    });
   } else {
     g.strokeStyle = dark ? 'rgba(200,205,210,.35)' : 'rgba(60,65,72,.35)'; g.lineWidth = Math.max(1, R * .018);
     for (const a of NET) for (const b of NET) { const d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2; if (d > 0 && d < .1 && a.x < b.x + 1e-6) { g.beginPath(); g.moveTo(cx + a.x * s, cy + a.y * s); g.lineTo(cx + b.x * s, cy + b.y * s); g.stroke(); } }

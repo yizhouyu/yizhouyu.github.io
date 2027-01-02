@@ -10,7 +10,7 @@ import {
  	MeshStandardMaterial,
  	PointLight,
  	Scene,
-} from './three.module.min.js?v=c871c535';
+} from './three.module.min.js?v=ddddab90';
 
 class RoomEnvironment extends Scene {
 
